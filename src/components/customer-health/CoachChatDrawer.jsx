@@ -21,6 +21,7 @@ import {
 import {
   speakCoachText,
   stopCoachVoice,
+  replayLatestCoachAudio,
 } from "./healthCoachVoice";
 
 function cx(...classes) {
@@ -347,7 +348,7 @@ export default function CoachChatDrawer({
   const [showPlan,setShowPlan] = useState(false);
   useEffect(()=>{if(open){setShowPlan(false);setMenuOpen(false);}},[open]);
   const scrollRef = useRef(null);
-  useEffect(()=>{const listener=e=>setAudioLoading(e.detail==="loading");window.addEventListener("syncfit:audio-state",listener);return()=>window.removeEventListener("syncfit:audio-state",listener);},[]);
+  useEffect(()=>{const listener=e=>{setAudioLoading(e.detail==="loading");if(e.detail==="error")setProviderNote("Audio unavailable. Tap Replay latest in coach options.");};window.addEventListener("syncfit:audio-state",listener);return()=>window.removeEventListener("syncfit:audio-state",listener);},[]);
   const previousMessageCountRef = useRef(0);
 
   useEffect(() => {
@@ -406,9 +407,16 @@ export default function CoachChatDrawer({
       pitch: 1,
       volume: 1,
       cancelFirst: true,
-      eventType: "health_home_sync_replay",
+      eventType: "voice_preview",
       browserFallback: true,
     });
+  }
+
+  function replayLatest() {
+    const text=String([...chat].reverse().find(m=>m.role==="coach"||m.role==="assistant")?.content||"").trim();
+    if(!text)return;
+    if(!audioEnabled){setAudioEnabled(true);try{window.localStorage.setItem("sw_health_home_sync_audio_v1","on");}catch{}}
+    if(!replayLatestCoachAudio(text))speakCoachText({text,provider:"elevenlabs",eventType:"voice_preview",browserFallback:true,rate:.92,cancelFirst:true});
   }
 
   function toggleAudio() {
@@ -471,9 +479,7 @@ export default function CoachChatDrawer({
       const ai = await createHealthCoachTurn({
         userText: clean,
         profile:
-          localSnapshot?.profile ||
-          localSnapshot?.health_profile ||
-          {},
+          profile || localSnapshot?.profile || localSnapshot?.health_profile || {},
         snapshot: localSnapshot || {},
         history: Array.isArray(history) ? history : [],
       });
@@ -524,12 +530,12 @@ export default function CoachChatDrawer({
             pitch: 1,
             volume: 1,
             cancelFirst: true,
-            eventType: "health_home_sync_reply",
+            eventType: "voice_preview",
             browserFallback: true,
           });
         }
 
-        setProviderNote("OpenAI response Ã‚Â· SyncWorks validated");
+        setProviderNote("Coach response received");
       } else {
         setProviderNote("Conversational coach returned no answer. Showing local guidance.");
       }
@@ -633,6 +639,7 @@ export default function CoachChatDrawer({
             </div>
           </div>
           {menuOpen && <div className="syncfit-coach-options">
+            <button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button>
             <button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button>
             <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
             <button type="button" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}>Nutrition</button>
