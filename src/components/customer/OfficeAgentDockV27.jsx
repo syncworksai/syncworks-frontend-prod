@@ -269,16 +269,16 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   }
   function restoreConversation(thread){
     stopVoice();setConversationId(thread.id==="legacy"?crypto.randomUUID():thread.id);
-    setChatHistory(old=>({...old,"executive-female":thread.turns.flatMap(t=>[{by:"user",text:t.question},{by:"assistant",text:t.answer}])}));
+    setChatHistory(old=>({...old,"executive-female":thread.turns.flatMap(t=>[{by:"user",text:t.question},{by:"assistant",text:t.answer,speakerId:t.speaker_id||"executive-female"}])}));
     setChatDraft("");setPanel("chat");setShowAssignedWork(false);
   }
   const [showChatSettings,setShowChatSettings]=useState(false);
   const [memoryNotice,setMemoryNotice]=useState("");
   const memoryEndpoint="/sync-ai/assist/pilot/chief/agent/";
-  async function saveConversationTurn(question,answer){
+  async function saveConversationTurn(question,answer,speakerId="executive-female"){
     if(!rememberConversation)return;
     try{
-      const pending=api.post(memoryEndpoint,{action:"remember_turn",question,answer,conversation_id:conversationId},{timeout:15000});pendingMemory.current=pending.catch(()=>{});const {data}=await pending;
+      const pending=api.post(memoryEndpoint,{action:"remember_turn",question,answer,speaker_id:speakerId,conversation_id:conversationId},{timeout:15000});pendingMemory.current=pending.catch(()=>{});const {data}=await pending;
       setMemoryNotice(data.saved?"Conversation remembered":data.reason||"Conversation not saved");
     }catch{setMemoryNotice("Memory save could not be verified");}
   }
@@ -287,7 +287,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     catch{setMemoryNotice("Memory reset could not be verified");}
   }
 
-  async function speakText(raw,key){
+  async function speakText(raw,key,speakerId="executive-female"){
+    const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa"})[speakerId]||"founder_chief";
     if(spokenKey===key&&audioReady&&audioRef.current){
       try{await audioRef.current.play();setAudioReady(false);setSpeaking(true);setVoiceNotice("");}catch{setVoiceNotice("Tap Play again to start audio.");}return;
     }
@@ -312,7 +313,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       if(index>=chunks.length){stopVoice();return;}
       setVoiceLoading(true);setVoiceNotice("");setSpeaking(false);
       try{
-        const response=await api.post("/sync-ai/voice/synthesize/",{role:"founder_chief",text:chunks[index]},{responseType:"blob",timeout:90000});
+        const response=await api.post("/sync-ai/voice/synthesize/",{role:voiceRole,text:chunks[index]},{responseType:"blob",timeout:90000});
         if(run!==speechRun.current)return;
         if(!response.data?.size||!response.data.type?.startsWith("audio/"))throw Error("Invalid audio");
         if(audioRef.current){audioRef.current.pause();URL.revokeObjectURL(audioRef.current.src);}
@@ -490,10 +491,12 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         const answer=receipt?(detailed?"Kylee checked "+receipt.records_checked+" calendar and task records. "+findings.map(f=>f.check+": "+f.count).join("; ")+". Saved for review.":!findings.length?"Kylee returned an audit receipt, but the individual checks are unavailable.":issues.length?"Kylee completed the calendar and task audit. "+issues.map(f=>f.check+": "+f.count).join("; ")+". I've saved her findings for your review.":"Kylee has completed the calendar and task audit. Everything checked out — nothing new to report."):(runKylee?data.reason:"No saved Kylee audit results yet.");
 
         const voiceKey="kylee:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:!!receipt,link:"/sync/assist/assignments"}]}));
+        const speakerId=receipt?"quality-assurance":"executive-female";
+        const spokenAnswer=receipt?answer.replace(/^Kylee has completed/,"I completed").replace(/^Kylee checked/,"I checked").replace(/^Kylee completed/,"I completed").replace("I’ve saved her findings","I’ve saved my findings").replace("I've saved her findings","I’ve saved my findings"):answer;
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:spokenAnswer,speakerId,voiceKey,execution:!!receipt,link:"/sync/assist/assignments"}]}));
         if(receipt)window.dispatchEvent(new Event("syncworks:tasks-changed"));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        void saveConversationTurn(question,spokenAnswer,speakerId);
+        if(autoSpeak)void speakText(spokenAnswer,voiceKey,speakerId);
         return;
       }
       const propertyOn=/^(?:please )?(?:enable|start|turn on) (?:automatic |daily )?(?:sarah(?:'s|’s)? )?(?:automatic |daily )?property (?:review|monitoring)$/i.test(normalized);
@@ -506,19 +509,27 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command},{timeout:30000});
         let answer;
         if(propertyOn||propertyOff)answer=data.enabled?"Sarah's daily property review is enabled. She'll check recorded projects, lease deadlines and previously reviewed correspondence.":"Sarah's daily property review is disabled.";
-        else if(employeeStatus)answer="There are "+data.pending+" assignments awaiting execution or review, "+data.qa_reports+" saved Kylee reports and "+data.reports_awaiting_review+" audit reports awaiting review.";
+        else if(employeeStatus){
+          const parts=[];
+          if(data.qa_reports)parts.push(data.qa_attention===undefined?"Kylee has saved audit findings.":data.qa_attention?"Kylee has audit findings that need attention.":"Kylee’s audit is complete. No issues found.");
+          if(data.property_flags?.length)parts.push("Sarah flagged "+data.property_flags.map(p=>p.name).join(", ")+" for review.");
+          else if(data.property_review_available)parts.push("Sarah found no flagged issues in the recorded property review.");
+          if(data.pending)parts.push(data.pending===1?"One other assignment is still awaiting execution or review.":data.pending+" other assignments are awaiting execution or review.");
+          answer=parts.join(" ")||"No saved employee updates to report yet.";
+        }
         else {
           const report=propertyRun?data:data.report;
           if(!report)answer="Sarah hasn't saved a property review yet.";
           else if(!report.property_count)answer="Sarah found no connected property records to review.";
           else if(!report.flags?.length)answer="Sarah reviewed your recorded property operations. No flagged issues in those records. Rent reconciliation and fresh email checks are not included.";
           else if(propertyFindings)answer=report.flags.map(p=>p.name+": "+[p.overdue_projects?p.overdue_projects+" overdue projects":null,p.leases_ending?p.leases_ending+" leases ending within 60 days":null,p.correspondence_issues?.length?p.correspondence_issues.length+" recorded correspondence issues":null].filter(Boolean).join(", ")).join("; ")+". Rent balances and fresh email have not been verified.";
-          else answer="Sarah reviewed "+report.property_count+" properties. "+report.flags.map(p=>p.name).join(", ")+" need attention. Her findings are saved; ask for Sarah's findings for details.";
+          else answer="Sarah reviewed "+report.property_count+" properties. "+report.flags.map(p=>p.name).join(", ")+(report.flags.length===1?" needs":" need")+" attention. Her findings are saved; ask for Sarah's findings for details.";
         }
         const voiceKey="property:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:propertyRun||propertyFindings,link:"/pm"}]}));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        const speakerId=propertyFindings&&data.report?"property-female":"executive-female";
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:propertyRun||propertyFindings,link:"/pm"}]}));
+        void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
       const dailyOn=/^(?:please )?(?:enable|start|turn on) (?:automatic )?daily (?:executive |task )?review$/i.test(normalized);
@@ -715,10 +726,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
             <p>{active.id==="executive-female"?"What would you like to accomplish today?":"Ask about "+active.role.toLowerCase()+" priorities or assign work."}</p>
             <small>{active.id==="executive-female"?"Calendar, task and delegation commands use connected tools. Other requests may be advisory.":"Advisory conversation · assignments require review."}</small>
           </div>}
-          {messages.map((message,index)=><div key={index} className={`sw-ai-conversation-message sw-ai-conversation-message--${message.by}`}>
-            {message.by==="assistant"&&<img src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt="" aria-hidden="true"/>}
-            <div><strong>{message.by==="assistant"?active.name:"You"}</strong><p>{message.text}</p>{message.execution&&message.link&&<button type="button" className="sw-ai-review-nav" onClick={()=>goAction(message.link)}>Open saved records</button>}{active.id==="executive-female"&&message.by==="assistant"&&<button type="button" className="sw-ai-review-nav" onClick={()=>speakText(message.text,message.voiceKey||"chat:old:"+index)}>{spokenKey===(message.voiceKey||"chat:old:"+index)?voiceLoading?"Preparing audio… (stop)":speaking?"Stop audio":audioReady?"Play audio":"Listen":"Listen"}</button>}</div>
-          </div>)}
+          {messages.map((message,index)=>{const speaker=roster.find(p=>p.id===message.speakerId)||active;return <div key={index} className={`sw-ai-conversation-message sw-ai-conversation-message--${message.by}`}>
+            {message.by==="assistant"&&<img src={speaker.photo} onError={e=>{if(speaker.fallbackPhoto&&!e.currentTarget.src.endsWith(speaker.fallbackPhoto))e.currentTarget.src=speaker.fallbackPhoto;}} alt="" aria-hidden="true"/>}
+            <div><strong>{message.by==="assistant"?speaker.name:"You"}</strong><p>{message.text}</p>{message.execution&&message.link&&<button type="button" className="sw-ai-review-nav" onClick={()=>goAction(message.link)}>Open saved records</button>}{active.id==="executive-female"&&message.by==="assistant"&&<button type="button" className="sw-ai-review-nav" onClick={()=>speakText(message.text,message.voiceKey||"chat:old:"+index,speaker.id)}>{spokenKey===(message.voiceKey||"chat:old:"+index)?voiceLoading?"Preparing audio… (stop)":speaking?"Stop audio":audioReady?"Play audio":"Listen":"Listen"}</button>}</div>
+          </div>})}
           {chatBusy&&<div className="sw-ai-conversation-message sw-ai-conversation-message--assistant"><img src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt="" aria-hidden="true"/><div><strong>{active.name}</strong><p>Thinking…</p></div></div>}
           <div ref={chatEndRef}/>
         </div>
