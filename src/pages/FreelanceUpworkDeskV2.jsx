@@ -20,6 +20,13 @@ const CANDIDATES=[
  {id:"2126260564929740205",title:"Home Services Market Research & Lead Qualification",url:"https://www.upwork.com/jobs/~022126260564929740205",price:"$10–$55/hr",reason:"Saved in Upwork Nov 28. Research services and availability by calling assigned businesses.",risk:"Newer client, no completed contracts verified",score:null},
  {id:"2126716851987611053",title:"Etsy Store Helper — Data Entry",url:"https://www.upwork.com/jobs/~022126716851987611053",price:"$100 fixed",reason:"Saved in Upwork Nov 28. Product listing uploads, store setup and customer messages.",risk:"Confirm exact listing count and expected work",score:null}
 ];
+// Manual eligibility assessments; NEVER treat these as an AI-generated probability,
+// authenticated client approval, or a live job recommendation.
+const AI_FIT_REVIEWS=[
+ {id:"2126506256568733077",title:"Community Grant Research & Proposal",url:"https://www.upwork.com/jobs/~022126506256568733077",price:"$40 fixed",tier:"AI-assisted",estimate:"High",work:"Research sources, eligibility tracker, one tailored narrative",remaining:"Confirm nonprofit facts, funder eligibility and final sources",bid:"$40 fixed",risk:"Requires client facts and human verification; posting is not an accepted contract"},
+ {id:"2126716851987611053",title:"Etsy Store Helper — Data Entry",url:"https://www.upwork.com/jobs/~022126716851987611053",price:"$100 fixed",tier:"AI-assisted",estimate:"Medium",work:"Format listing copy, map products and create upload-ready files",remaining:"Client-authorized store access, actual uploads and customer support",bid:"Review exact listing count first",risk:"No permission for unsupervised messages or storefront changes"},
+ {id:"2126259811823525088",title:"Home Services Phone Research & QA",url:"https://www.upwork.com/jobs/~022126259811823525088",price:"$15–$55/hr",tier:"Human required",estimate:"Low",work:"Prepare call scripts, logging templates and reports",remaining:"Real calls to businesses and firsthand observations",bid:"Do not auto-apply",risk:"Client specifically requests U.S. phone calls"}
+];
 const WORKFLOW=[
  {id:"screen",name:"Screen job opportunities",agent:"Research Agent",state:"Suggested",detail:"Check client history, scope, pay and competition; reject misleading or low-value work."},
  {id:"draft",name:"Prepare two tailored proposals",agent:"Proposal Agent",state:"Awaiting build",detail:"Draft against the complete postings and genuine portfolio, then place in approval queue."},
@@ -32,10 +39,11 @@ function dollars(n){return "$"+Number(n).toFixed(2);}
 export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const nav=useNavigate();
  const [appearance]=useWorkspaceAppearance();
- const [tab,setTab]=useState("pipeline");
+ const [tab,setTab]=useState(()=>window.location.search.includes("tab=fit")?"fit":"pipeline");
  const [selected,setSelected]=useState(null);
  const [message,setMessage]=useState("");
  const [approvals,setApprovals]=useState({});
+ const [reviewed,setReviewed]=useState({});
  const openSydney=()=>window.dispatchEvent(new CustomEvent("syncworks:victoria-open"));
  const stored=useMemo(()=>CONFIRMED.map(p=>({...p,local:items.find(x=>x.proposalId===p.id||x.upworkJobId===p.jobId)})),[items]);
  
@@ -59,7 +67,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
    {[["Verified proposals","2","One viewed, one awaiting"],["Saved jobs","3","Confirmed Upwork bookmarks"],["Connects snapshot","132","Not live balance"],["Verified active contracts","0","No income recorded"]].map(([label,value,description])=><section key={label} className={cls+" p-3"}><p className="text-[11px] sw-pipe-muted">{label}</p><strong className="block text-2xl">{value}</strong><small className="text-[10px] sw-pipe-muted">{description}</small></section>)}
   </div>
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
-   {[["pipeline","Pipeline"],["discover","Shortlist"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
+   {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
   {tab==="pipeline"&&<div className="flex min-h-0 flex-1 flex-col gap-3">
     <div className="flex gap-1 overflow-x-auto pb-1" aria-label="Pipeline stages">{stages.map(s=><span key={s} className={"shrink-0 rounded-lg border px-2 py-1 text-[10px] "+(["Submitted"].includes(s)?"sw-pipe-line sw-pipe-accent":"sw-pipe-line sw-pipe-muted")}>{s}</span>)}</div>
@@ -71,6 +79,22 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
     {card(<div className="flex flex-wrap justify-between gap-2"><div><p className="text-sm font-semibold">Sydney's next decision</p><p className="text-xs sw-pipe-muted">Review the new shortlist, then queue only the best-fitting applications. No current automated application sending.</p></div><button className="sw-pipe-primary rounded-xl px-3 py-2 text-xs font-bold" onClick={()=>setTab("discover")}>Review candidates</button></div>,"p-4")}
    </div>}
   {tab==="discover"&&<section className="grid gap-3 lg:grid-cols-2">{CANDIDATES.map(c=><article key={c.id} className={cls+" p-4"}><div className="flex items-center justify-between"><span className="text-xs sw-pipe-accent">Saved in Upwork · Review before applying</span><strong className="text-sm">{c.price}</strong></div><h2 className="mt-2 text-base font-semibold">{c.title}</h2><p className="mt-2 text-xs sw-pipe-muted">{c.reason}</p><p className="mt-2 text-xs sw-pipe-warning"><ShieldAlert size={13} className="inline"/> {c.risk}</p><div className="mt-4 flex gap-2"><button className="rounded-lg border sw-pipe-line px-3 py-2 text-xs" onClick={()=>saveCandidate(c)}>Save locally</button><a className="rounded-lg border sw-pipe-line px-3 py-2 text-xs" href={c.url} target="_blank" rel="noopener noreferrer">Full posting <ExternalLink size={12} className="inline"/></a></div></article>)}</section>}
+  {tab==="fit"&&<section className="grid gap-3 lg:grid-cols-2" aria-label="AI suitability assessments">
+    {AI_FIT_REVIEWS.map(c=><article key={c.id} className={cls+" p-4"}>
+      <div className="flex items-center justify-between gap-2"><span className="sw-pipe-accent text-xs font-semibold">{c.tier} · {c.estimate} automation potential</span><strong className="text-xs">{c.price}</strong></div>
+      <h2 className="mt-2 text-sm font-bold">{c.title}</h2>
+      <p className="mt-2 text-xs sw-pipe-muted"><strong>AI can prepare:</strong> {c.work}</p>
+      <p className="mt-2 text-xs sw-pipe-muted"><strong>Still needs verification:</strong> {c.remaining}</p>
+      <p className="mt-2 text-xs sw-pipe-warning">{c.risk}</p>
+      <p className="mt-2 text-xs sw-pipe-accent">Suggested terms: {c.bid}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+       <button type="button" className="sw-pipe-control rounded-lg border px-3 py-2 text-xs" onClick={()=>setReviewed(a=>({...a,[c.id]:!a[c.id]}))} aria-pressed={!!reviewed[c.id]}>{reviewed[c.id]?"Marked for review":"Queue for review"}</button>
+       <a href={c.url} target="_blank" rel="noopener noreferrer" className="sw-pipe-control rounded-lg border px-3 py-2 text-xs">Open job <ExternalLink size={12} className="inline"/></a>
+      </div>
+    </article>)}
+    <div className={cls+" p-4 lg:col-span-2"}><p className="text-xs sw-pipe-muted">Assessments are based on job descriptions inspected November 28. The labels are qualitative estimates, not measured AI completion percentages. Queue decisions remain on this screen only; they do not create drafts, submit bids, spend Connects, or synchronize with Sydney's server.</p>
+    <p className="mt-2 text-xs sw-pipe-accent">{Object.values(reviewed).filter(Boolean).length} selected for later review</p></div>
+  </section>}
   {tab==="agents"&&<section className="grid gap-2 lg:grid-cols-2">{WORKFLOW.map(t=><article key={t.id} className={cls+" p-4"}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{t.name}</strong><span className="text-[10px] sw-pipe-accent">{t.state}</span></div><small className="sw-pipe-accent">{t.agent}</small><p className="mt-2 text-xs sw-pipe-muted">{t.detail}</p></article>)}</section>}
   {tab==="approvals"&&<section className={cls+" p-4"}><h2 className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Approval desk</h2><p className="mt-2 text-xs sw-pipe-muted">These are planning approvals stored only in this browser session. They do not authorize an Upwork submission.</p>{CANDIDATES.map(c=><label key={c.id} className="mt-3 flex items-center gap-3 rounded-xl border sw-pipe-line p-3 text-xs"><input type="checkbox" checked={!!approvals[c.id]} onChange={e=>setApprovals(s=>({...s,[c.id]:e.target.checked}))}/><span>Request a tailored proposal draft for: {c.title}</span></label>)}<button className="sw-pipe-control mt-4 rounded-xl border px-3 py-2 text-xs" onClick={()=>{const names=CANDIDATES.filter(c=>approvals[c.id]).map(c=>c.title); if(!names.length)return setMessage("Select at least one opportunity."); navigator.clipboard?.writeText("Draft and review only; do not submit. Jobs: "+names.join("; "));setMessage("Draft request copied. Paste into Sync Assist; no automated job was launched.");}}>Copy draft request</button></section>}
   {message&&<p role="status" className="rounded-lg border sw-pipe-line sw-pipe-inset px-3 py-2 text-xs">{message}</p>}

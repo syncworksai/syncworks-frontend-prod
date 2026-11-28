@@ -161,7 +161,7 @@ export default function SyncAssistChiefOfStaff(){
     {authorized&&<section className={`mt-3 rounded-2xl border p-4 shadow-lg backdrop-blur-xl ${design.border} ${design.panel}`} aria-label="Freelance income priorities">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><p className={`text-[10px] font-black uppercase tracking-widest ${isLight?"text-slate-700":design.accent}`}>Sydney / Income Operations</p><h2 className="mt-1 text-base font-bold">Upwork applications & saved jobs</h2></div>
-        <button type="button" onClick={()=>navigate("/customer/freelance/upwork")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold">Open pipeline <ExternalLink size={14}/></button>
+        <button type="button" onClick={()=>navigate("/customer/freelance/upwork?tab=fit")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold">Open pipeline <ExternalLink size={14}/></button>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {[["1","Proposal viewed"],["3","Jobs saved"],["0","Contracts verified"]].map(([count,label])=><div key={label} className={`rounded-xl border p-2 ${design.border}`}><strong className="block text-lg">{count}</strong><span className={`text-[10px] ${subText}`}>{label}</span></div>)}
