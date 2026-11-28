@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import FreelanceJobsPage from "./FreelanceJobsPage";
 import FreelanceOverviewDashboard from "./FreelanceOverviewDashboard";
 import FreelanceUpworkDesk from "./FreelanceUpworkDeskV2";
+import FreelanceContractWorkroom from "./FreelanceContractWorkroom";
 import FreelanceWorkspaceShell from "./FreelanceWorkspaceShell";
 import FreelanceProjectsPage from "./FreelanceProjectsPage";
 import FreelanceAutomationStudio from "./FreelanceAutomationStudio";
@@ -12,7 +13,7 @@ import { BriefcaseBusiness, Search, FileText, FolderKanban, Wallet, PlugZap, Bot
 const PILOT_EMAIL = "jacoblord7@outlook.com";
 const SECTIONS = [
   ["overview","Overview",BriefcaseBusiness],["upwork","Upwork Desk",BriefcaseBusiness],["jobs","Jobs",Search],["proposals","Proposals",FileText],
-  ["projects","Projects",FolderKanban],["studio","Automation Studio",Bot],["earnings","Earnings",Wallet],["connections","Connections",PlugZap],
+  ["projects","Projects",FolderKanban],["workroom","Workroom",FolderKanban],["studio","Automation Studio",Bot],["earnings","Earnings",Wallet],["connections","Connections",PlugZap],
   ["jarvis","Jarvis",Bot],["updates","Updates",Bell],
 ];
 const STATUSES = ["Saved","Proposal drafted","Applied","Interview","Contracted","In progress","Submitted","Paid","Declined"];
@@ -113,6 +114,7 @@ export default function FreelanceWorkCenter(){
  if(!SECTIONS.some(([id])=>id===section))return <Navigate to="/customer/freelance/overview" replace/>;
  const byStatus=(statuses)=>items.filter(j=>statuses.includes(j.status));
  if(section==="upwork")return <FreelanceUpworkDesk items={items} addJob={addJob} updateJob={updateJob}/>;
+ if(section==="workroom")return <FreelanceContractWorkroom/>;
  return <FreelanceWorkspaceShell section={section} items={items} totals={totals} addJob={addJob} updateJob={updateJob} deleteJob={deleteJob} updatedAt={data.updatedAt}/>;
  /* Kept for reference during rollout; all active sections now render in the new shell. */
  return <main className="min-h-dvh bg-[#060d19] px-4 pb-16 pt-6 text-slate-100 sm:px-7" data-sw-feature="freelance-pilot">
