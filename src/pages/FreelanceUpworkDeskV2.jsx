@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, X } from "lucide-react";
+import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, FolderOpen, X } from "lucide-react";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FreelanceUpworkDesk.css";
 import "./FreelanceUpworkPipeline.css";
@@ -66,6 +66,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
   <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
    {[["Verified proposals","2","One viewed, one awaiting"],["Saved jobs","3","Confirmed Upwork bookmarks"],["Connects snapshot","132","Not live balance"],["Verified active contracts","0","No income recorded"]].map(([label,value,description])=><section key={label} className={cls+" p-3"}><p className="text-[11px] sw-pipe-muted">{label}</p><strong className="block text-2xl">{value}</strong><small className="text-[10px] sw-pipe-muted">{description}</small></section>)}
   </div>
+  <div className="flex flex-wrap items-center gap-2"><button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={()=>nav("/customer/freelance/workroom")}><FolderOpen size={14} className="inline"/> Open Contract Workroom demo</button><span className="sw-pipe-muted text-[11px]">Synthetic files only · no cloud storage yet</span></div>
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
    {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
