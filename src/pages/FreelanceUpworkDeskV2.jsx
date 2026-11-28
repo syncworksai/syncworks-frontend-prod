@@ -39,7 +39,7 @@ function dollars(n){return "$"+Number(n).toFixed(2);}
 export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const nav=useNavigate();
  const [appearance]=useWorkspaceAppearance();
- const [tab,setTab]=useState("pipeline");
+ const [tab,setTab]=useState(()=>window.location.search.includes("tab=fit")?"fit":"pipeline");
  const [selected,setSelected]=useState(null);
  const [message,setMessage]=useState("");
  const [approvals,setApprovals]=useState({});
