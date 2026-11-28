@@ -22,6 +22,8 @@ let activeAudio = null;
 let activeAudioUrl = "";
 let activeVoiceRequest = null;
 let voiceOptionsPromise = null;
+let lastReplayBlob = null;
+let lastReplayText = "";
 
 const SILENT_AUDIO_DATA_URL = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
@@ -60,7 +62,7 @@ function requestMusicFriendlyAudioSession() {
     if (typeof navigator !== "undefined" && navigator.audioSession && "type" in navigator.audioSession) {
       // "ambient" is the music-friendly Web Audio Session mode: coach cues may
       // mix with an existing music session instead of claiming exclusive audio.
-      navigator.audioSession.type = "ambient";
+      navigator.audioSession.type = "playback";
     }
   } catch {
     // Audio Session is progressive enhancement; playback still works without it.
@@ -213,18 +215,22 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
   activeVoiceRequest = request;
   notifyAudioState("loading");
   try {
+    const timeout = setTimeout(() => request.abort(), 18000);
     const result = await createHealthCoachSpeech({
       text,
       eventType: normalizeElevenLabsEventType(eventType),
       energy: energy === "controlled" ? "balanced" : energy,
       voiceKey,
       signal: request.signal,
-    });
+    }).finally(() => clearTimeout(timeout));
     if (activeVoiceRequest !== request || request.signal.aborted) return false;
     if (activeAudioUrl && typeof URL !== "undefined") {
       URL.revokeObjectURL(activeAudioUrl);
       activeAudioUrl = "";
     }
+    if (!result.blob?.size) throw new Error("Empty coach audio");
+    lastReplayBlob = result.blob;
+    lastReplayText = text;
     activeAudioUrl = URL.createObjectURL(result.blob);
     const audio = playbackAudio || new Audio();
     activeAudio = audio;
@@ -233,8 +239,8 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
     audio.preload = "auto";
     audio.playsInline = true;
     audio.volume = Math.max(0, Math.min(1, Number(volume) || 1));
-    audio.addEventListener("ended", releaseActiveAudio, { once: true });
-    audio.addEventListener("error", releaseActiveAudio, { once: true });
+    audio.addEventListener("ended", () => { if(activeAudio===audio){releaseActiveAudio();notifyAudioState("idle");} }, { once: true });
+    audio.addEventListener("error", () => { if(activeAudio===audio)notifyAudioState("error"); }, { once: true });
     audio.load();
     requestMusicFriendlyAudioSession();
     await audio.play();
@@ -246,7 +252,7 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
     if(activeVoiceRequest !== request) return false;
     activeVoiceRequest = null;
     notifyAudioState("idle");
-    if (error?.name === "CanceledError" || error?.name === "AbortError") return false;
+    if (error?.name === "CanceledError" || error?.name === "AbortError") { notifyAudioState("error"); return false; }
     releaseActiveAudio();
     throw error;
   }
@@ -285,6 +291,7 @@ export function speakCoachText({
         : "ElevenLabs personal trainer voice unavailable; browser fallback is disabled for Trainer Mode.",
       error
     );
+    notifyAudioState("error");
     if (allowBrowserFallback) {
       speakWithBrowser({ text: cleanText, voicePreference: fallbackVoicePreference, rate, pitch, volume, cancelFirst: false });
     }
@@ -309,4 +316,18 @@ export function buildExerciseIntroSpeech(knowledge = {}) {
   const feelCue = knowledge?.feel_cue || "";
   const warning = knowledge?.correction_cue || knowledge?.coach_warning || "";
   return [name, shortCue, feelCue, warning].filter(Boolean).join(". ");
+}
+
+export function replayLatestCoachAudio(text) {
+  if (!lastReplayBlob || text !== lastReplayText || typeof Audio === "undefined") return false;
+  stopCoachVoice();
+  requestMusicFriendlyAudioSession();
+  activeAudioUrl = URL.createObjectURL(lastReplayBlob);
+  const audio = new Audio(activeAudioUrl);
+  activeAudio = audio;
+  audio.playsInline = true;
+  audio.addEventListener("ended",()=>{if(activeAudio===audio){releaseActiveAudio();notifyAudioState("idle");}},{once:true});
+  audio.addEventListener("error",()=>{if(activeAudio===audio)notifyAudioState("error");},{once:true});
+  audio.play().then(()=>{if(activeAudio===audio)notifyAudioState("playing");}).catch(()=>notifyAudioState("error"));
+  return true;
 }
