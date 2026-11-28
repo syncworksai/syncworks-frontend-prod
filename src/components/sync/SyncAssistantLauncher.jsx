@@ -183,6 +183,7 @@ export default function SyncAssistantLauncher() {
 
   if (hiddenForSports || location.pathname === "/customer/store" || HIDDEN_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return null;
 
+  const compactWorkroom = location.pathname === "/customer/freelance/workroom";
   const isCustomerHome = location.pathname === "/customer";
   const mobileVisible = isCustomerHome || showChief;
 
@@ -192,12 +193,12 @@ export default function SyncAssistantLauncher() {
         {showChief && !commandOpen && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief}
-              className="group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 pr-2 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300">
+              className={`group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactWorkroom ? "pr-1" : "pr-2"}`}>
               <span className="relative block h-11 w-11 shrink-0"><img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" className="h-11 w-11 rounded-full border border-cyan-300/55 object-cover object-top" onError={(event)=>{const fallback=getAvatarFallbackPhotoForUser(chiefAvatar,user);if(fallback && event.currentTarget.src !== new URL(fallback,window.location.href).href)event.currentTarget.src=fallback;}} />
                 {workdayStatus.available && workdayStatus.unread > 0 && <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-slate-950" aria-label={`${workdayStatus.unread} new workday results`}>{workdayStatus.unread > 99 ? "99+" : workdayStatus.unread}</span>}
                 {workdayStatus.available && workdayStatus.completed > 0 && <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-950" title="Owner-attested completion"><Check size={13} strokeWidth={3} /></span>}
               </span>
-              <span className="block min-w-0 w-[132px] sm:w-[190px] pr-1"><span className="block text-[10px] font-black uppercase tracking-wide text-cyan-300">Sydney · Chief of Staff</span><span className="block truncate text-[11px] text-slate-300">{currentTask?"Current: "+currentTask.title:"Resume daily plan"}</span>{progress&&<><span role="progressbar" aria-label="Personal task progress" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} className="block h-1 rounded-full bg-white/15 mt-1 overflow-hidden"><span className="block h-full bg-emerald-400 rounded-full" style={{width:progressPercent+"%"}}/></span><span className="block text-[10px] text-slate-300">{progress.completed}/{progress.total} tasks · {progressStale?"last known":"today & carryover"}</span></>}{!progress&&<span className="block text-[10px] text-slate-300">{progressStale?"Progress unavailable":"Loading progress…"}</span>}</span>
+              <span className={compactWorkroom ? "hidden" : "block min-w-0 w-[132px] sm:w-[190px] pr-1"}><span className="block text-[10px] font-black uppercase tracking-wide text-cyan-300">Sydney · Chief of Staff</span><span className="block truncate text-[11px] text-slate-300">{currentTask?"Current: "+currentTask.title:"Resume daily plan"}</span>{progress&&<><span role="progressbar" aria-label="Personal task progress" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} className="block h-1 rounded-full bg-white/15 mt-1 overflow-hidden"><span className="block h-full bg-emerald-400 rounded-full" style={{width:progressPercent+"%"}}/></span><span className="block text-[10px] text-slate-300">{progress.completed}/{progress.total} tasks · {progressStale?"last known":"today & carryover"}</span></>}{!progress&&<span className="block text-[10px] text-slate-300">{progressStale?"Progress unavailable":"Loading progress…"}</span>}</span>
             </button>
           </>
         )}
