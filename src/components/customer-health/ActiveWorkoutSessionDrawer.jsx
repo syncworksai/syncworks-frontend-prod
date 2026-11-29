@@ -3390,17 +3390,22 @@ export default function ActiveWorkoutSessionDrawer({
     const blocked=session.set_active || session.pending_set_logging || session.rest_active || savingSet || countdownSeconds>0;
     const normalize=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     const pending=pendingCoachAction.current;
-    const setMatch=q.match(/^(?:log(?: set)?[,: ]+)?(?:i (?:got|did) )?(\d{1,3})(?: reps)? (?:at|with) (\d{1,4}(?:\.\d+)?)\s*(pounds|lbs?|kg|kilograms)(?:\s+each)?(?:[, ]+(?:and )?(?:rpe|effort(?: was)?) (\d{1,2})(?: out of (?:10|ten))?)?[.!]?$/);
+    const setMatch=q.match(/^(?:log(?: set)?[,: ]+)?(?:set done[,: ]+)?(?:i (?:got|did|completed|finished) )?(?:1 set of |one set of )?(\d{1,3})(?: reps)?(?: (?:of )?([a-z][a-z -]*?))?(?: (each leg|per leg|each side|per side))? (?:at|with) (\d{1,4}(?:\.\d+)?)\s*(pounds|lbs?|kg|kilograms)(?:\s+(each hand|per hand|each dumbbell|per dumbbell|total|each leg|per leg|each))?(?:[, ]+(?:and )?(?:rpe|effort(?: was)?) (\d{1,2})(?: out of (?:10|ten))?)?[.!]?$/);
     if(setMatch) {
-      if(!session.pending_set_logging || session.pending_set_exercise_id!==e.id || savingSet || isTimedExercise) return "Finish the resistance set first so I can attach those numbers to the correct set.";
-      const reps=Number(setMatch[1]),weight=Number(setMatch[2]),effort=setMatch[4]?Number(setMatch[4]):null;
-      const unit=/kg|kilograms/.test(setMatch[3])?"kg":"lb";
+      if(session.status!=="active"||session.paused||savingSet||isTimedExercise||e.completed||e.skipped||countdownSeconds>0) return "Open an active resistance exercise first so I can attach the set correctly.";
+      if(session.pending_set_logging&&session.pending_set_exercise_id!==e.id) return "Finish logging the pending exercise before recording this one.";
+      if(!session.pending_set_logging&&!session.set_active&&session.rest_active) return "Finish your rest before reporting another set.";
+      const reps=Number(setMatch[1]),named=normalize(setMatch[2]),side=setMatch[3]||"",weight=Number(setMatch[4]),unit=/kg|kilograms/.test(setMatch[5])?"kg":"lb",basis=setMatch[6]||"",effort=setMatch[7]?Number(setMatch[7]):null;
+      const actualName=normalize(e.substitute_name||e.name);
+      if(named&&named!==actualName) return "I'm tracking "+e.name+" right now. Select the exercise you performed in Workout Log before recording.";
       const plannedUnit=String(e.weight_unit||session.weight_unit||"").toLowerCase().replace(/^lbs$/,"lb");
-      if(!plannedUnit || plannedUnit!==unit) return "Please confirm the weight unit in the set log before saving. I don't want to record the wrong load.";
+      if(plannedUnit&&plannedUnit!==unit) return "Your exercise uses a different weight unit. Please check the set log before saving.";
       if(reps<1||reps>100||weight<0||weight>2000||(effort!==null&&(effort<1||effort>10))) return "Those numbers need checking. Please repeat the set or use the log.";
-      if(/\beach\b/.test(q)) return "Please confirm the per-dumbbell weight convention in the set log before saving.";
-      pendingCoachAction.current={kind:"set",session:session.id,exercise:e.id,pendingStarted:session.pending_set_started_at,ordinal:(e.set_logs||[]).length,log:{actual_reps:String(reps),reps:String(reps),actual_weight:String(weight),weight:String(weight),weight_unit:unit,rpe:effort===null?"":String(effort),set_type:"working"}};
-      return e.name+": "+reps+" reps at "+weight+" "+unit+(effort===null?"":", effort "+effort+" out of ten")+". How did that feel: too easy, just right, or too hard? Say confirm to record, or repeat the numbers to correct them. If you had pain, tell me before confirming.";
+      if(side||/leg|^each$/.test(basis)) return "For each-leg or each-side sets, please use the set log to confirm the repetition and load convention. I won't guess your total volume.";
+      const perHand=/hand|dumbbell/.test(basis);
+      if(perHand) return "Please use the set log to confirm whether the stored weight is per hand or total. I won't guess your total volume.";
+      pendingCoachAction.current={kind:"set",session:session.id,exercise:e.id,pendingStarted:session.pending_set_started_at,ordinal:(e.set_logs||[]).length,wasPending:Boolean(session.pending_set_logging),wasActive:Boolean(session.set_active),log:{actual_reps:String(reps),reps:String(reps),actual_weight:String(weight),weight:String(weight),weight_unit:unit,weight_basis:basis==="total"?"total":"",rpe:effort===null?"":String(effort),set_type:"working"}};
+      return e.name+": "+reps+" reps at "+weight+" "+unit+". Say confirm to record, or tell me how it felt. If you had pain, tell me before confirming.";
     }
     if(pending?.kind==="set"){
       const difficulty = /^(?:too easy|pretty easy|easy|just right|good challenge|too hard|pretty hard|hard)[.!]?$/.test(q) ? (/easy/.test(q)?"Too Easy":/hard/.test(q)?"Too Hard":"Just Right") : "";
@@ -3409,7 +3414,7 @@ export default function ActiveWorkoutSessionDrawer({
       if(/pain|hurt|injur|sharp/.test(q)){pendingCoachAction.current=null;return "Stop that movement and assess the pain. The pending entry has not been recorded; use the set log to record your actual symptoms.";}
       if(/^(?:yes|confirm|do it|yes please)[.!]?$/.test(q)){
         pendingCoachAction.current=null;
-        if(!session.pending_set_logging || session.pending_set_exercise_id!==e.id || session.id!==pending.session || e.id!==pending.exercise || session.pending_set_started_at!==pending.pendingStarted || (e.set_logs||[]).length!==pending.ordinal || savingSet) return "That set has changed. Please check the current log before recording.";
+        if(session.status!=="active" || session.paused || e.completed || e.skipped || session.id!==pending.session || e.id!==pending.exercise || Boolean(session.pending_set_logging)!==pending.wasPending || Boolean(session.set_active)!==pending.wasActive || (session.pending_set_logging && (session.pending_set_exercise_id!==e.id || session.pending_set_started_at!==pending.pendingStarted)) || (!session.pending_set_logging&&!session.set_active&&session.rest_active) || (e.set_logs||[]).length!==pending.ordinal || savingSet || countdownSeconds>0) return "That set has changed. Please check the current log before recording.";
         saveTimedSet(pending.log);
         return {recordedSet:true};
       }
