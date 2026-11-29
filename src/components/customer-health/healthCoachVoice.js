@@ -50,11 +50,16 @@ const ELEVENLABS_EVENT_ALIASES = {
   workout_transition: "exercise_intro",
   finish_workout: "workout_completed",
   pr_celebration: "set_completed",
+  coach_message: "voice_preview",
+  health_home_sync_reply: "voice_preview",
+  health_home_sync_replay: "voice_preview",
 };
 
 function normalizeElevenLabsEventType(eventType) {
   const key = String(eventType || "voice_preview").trim().toLowerCase();
-  return ELEVENLABS_EVENT_ALIASES[key] || key;
+  const allowed = new Set(["voice_preview","daily_plan_summary","workout_welcome","exercise_intro","set_countdown","mid_set_encouragement","final_reps","set_completed","rest_started","rest_halfway","rest_ending","increase_weight","hold_weight","decrease_weight","form_warning","fatigue_response","pain_response","exercise_swap","workout_completed","recovery_day"]);
+  const normalized=ELEVENLABS_EVENT_ALIASES[key] || key;
+  return allowed.has(normalized)?normalized:"voice_preview";
 }
 
 function requestMusicFriendlyAudioSession() {
@@ -215,7 +220,7 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
   activeVoiceRequest = request;
   notifyAudioState("loading");
   try {
-    const timeout = setTimeout(() => request.abort(), 18000);
+    const timeout = setTimeout(() => request.abort(), 25000);
     const result = await createHealthCoachSpeech({
       text,
       eventType: normalizeElevenLabsEventType(eventType),
@@ -228,7 +233,7 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
       URL.revokeObjectURL(activeAudioUrl);
       activeAudioUrl = "";
     }
-    if (!result.blob?.size) throw new Error("Empty coach audio");
+    if (!result.blob?.size || !String(result.contentType||result.blob.type||"").startsWith("audio/")) throw new Error("Invalid coach audio response");
     lastReplayBlob = result.blob;
     lastReplayText = text;
     activeAudioUrl = URL.createObjectURL(result.blob);
