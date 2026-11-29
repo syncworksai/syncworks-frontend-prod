@@ -320,6 +320,8 @@ function normalizeExercise(
     planned_sets: plannedSets,
     planned_reps: plannedReps,
     planned_weight: plannedWeight,
+    weight_unit: exercise.weight_unit || "",
+    weight_basis: exercise.weight_basis || "",
 
     current_target_weight:
       cleanValue(currentTargetWeight),
@@ -642,6 +644,8 @@ function createSetRecord({
 
     actual_weight: actualWeight,
     actual_reps: actualReps,
+    weight_unit: setLog.weight_unit || exercise.weight_unit || "",
+    weight_basis: setLog.weight_basis || exercise.weight_basis || "",
 
     // Backwards compatibility.
     weight: actualWeight,

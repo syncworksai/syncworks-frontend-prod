@@ -111,6 +111,42 @@ import {
 const ACTIVE_WORKOUT_STORAGE_KEY =
   "syncworks_health_active_workout_v1";
 
+function PerformanceVolumeHUD({session}) {
+  const exercises=Array.isArray(session.exercises)?session.exercises:[];
+  const num=v=>/^\d+(\.\d+)?$/.test(String(v??"").trim())?Number(v):null;
+  const unit=v=>{const u=String(v||"").toLowerCase();return /^(kg|kilograms?)$/.test(u)?"kg":/^(lbs?|pounds?)$/.test(u)?"lb":"";};
+  let actual=0,target=0,sets=0,planned=0,reps=0,unknown=0,missingTargets=0;
+  const toLb=(w,u)=>u==="kg"?w*2.2046226218:w;
+  for(const e of exercises){
+    const count=num(e.planned_sets)||0;
+    if(!e.skipped){
+      planned+=count;
+      const w=num(e.planned_weight),n=num(e.planned_reps),u=unit(e.weight_unit||session.weight_unit);
+      if(count&&w!==null&&n!==null&&(w===0||u))target+=count*n*toLb(w,u);
+      else if(count)missingTargets++;
+    }
+    for(const l of (Array.isArray(e.set_logs)?e.set_logs:[])){
+      if(l.set_type==="warmup")continue;
+      const w=num(l.actual_weight??l.weight),n=num(l.actual_reps??l.reps),u=unit(l.weight_unit||e.weight_unit||session.weight_unit);
+      sets++;
+      if(n!==null)reps+=n;
+      if(w!==null&&n!==null&&(w===0||u))actual+=toLb(w,u)*n;
+      else unknown++;
+    }
+  }
+  const hasTarget=target>0&&!missingTargets;
+  const percent=hasTarget?Math.round(actual/target*100):0;
+  return <div className="mt-2 rounded-xl border border-[#9e6e56]/40 bg-[#17110f] px-3 py-2 text-[#f4e7df]" aria-label="Live training performance">
+    <div className="flex items-center justify-between gap-2">
+      <div><div className="text-[9px] font-bold uppercase tracking-widest text-[#c99b83]">Recorded training volume</div><div className="text-xl font-black tabular-nums">{Math.round(actual).toLocaleString()} <span className="text-xs">lb · reps</span></div></div>
+      <div className="text-right text-xs"><div className="text-[#c99b83]">{hasTarget?"Plan-based goal":"Baseline session"}</div><strong>{hasTarget?Math.round(target).toLocaleString()+" lb · reps":"Goal not established"}</strong></div>
+    </div>
+    {hasTarget&&<><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#39271e]" role="progressbar" aria-label="Training volume goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,percent)}><div className="h-full rounded-full bg-[#c58f77]" style={{width:Math.min(100,percent)+"%"}}/></div><div className="mt-1 text-[10px] text-[#e2b5a0]">{percent}% of planned volume · never add sets just to reach a number</div></>}
+    <div className="mt-1 flex justify-between text-[11px] text-[#e2b5a0]"><span>{sets} / {planned} working sets</span><span>{reps} recorded reps</span></div>
+    {unknown>0&&<div className="mt-1 text-[10px] text-[#e2b5a0]">{unknown} set(s) excluded from volume: load, reps or unit not explicit.</div>}
+  </div>;
+}
+
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
 }
@@ -4953,6 +4989,7 @@ export default function ActiveWorkoutSessionDrawer({
 
           {session ? (
             <>
+              <PerformanceVolumeHUD session={session} />
               <div className="mt-2 grid grid-cols-4 gap-1 sm:hidden">
                 <MobileStat
                   label="Total"
