@@ -477,6 +477,23 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
       // Explicit follow-up intake: one request may contain several supported objectives.
+      const evidenceRequest=/^(?:show|check|review) (?:my )?(?:weekly |employee |follow[- ]?up )?(?:work progress|follow[- ]?up evidence|follow[- ]?up progress|follow[- ]?up findings)$/i.test(normalized);
+      if(id==="executive-female"&&evidenceRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
+        const items=data.items||[];
+        const answer=items.length?items.map(t=>{
+          const e=t.evidence;
+          if(!e)return t.title+": not checked yet.";
+          if(e.status==="CHECKED")return t.title+": "+(e.new_matches?e.new_matches+" newly recorded matching emails": "no newly recorded matching emails")+" in the latest bounded inbox check.";
+          if(e.months)return t.title+": "+e.entry_count+" recorded ledger entries reviewed; reconciliation still requires payment evidence.";
+          return t.title+": "+(e.reason||"pending.");
+        }).join("\n"):"There are no open follow-ups.";
+        const voiceKey="evidence:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:"/customer/tasks"}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
       const followupList=/^(?:show|list|check) (?:my )?(?:open )?(?:follow[- ]?ups|outstanding follow[- ]?ups)$/i.test(normalized);
       const followupKeys=[];
       const instruction=/\b(?:watch|monitor|keep (?:an? )?(?:eye|lookout)|follow up|follow-up|track|reconcile|resolve|settle|fix|create|add|need to|need you to|make sure)\b/i.test(normalized);
