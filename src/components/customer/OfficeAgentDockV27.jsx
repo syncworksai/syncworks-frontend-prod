@@ -487,17 +487,36 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey);
         return;
       }
+      const friendlyTime=(value)=>{
+        if(!value)return "at an earlier check";
+        const d=new Date(value);if(!Number.isFinite(d.getTime()))return "at an earlier check";
+        const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"});
+        const day=v=>{const parts=fmt.formatToParts(v);const get=k=>Number(parts.find(p=>p.type===k)?.value);return Date.UTC(get("year"),get("month")-1,get("day"))/86400000;};
+        const delta=day(new Date())-day(d);
+        return delta===0?"earlier today":delta===1?"yesterday":delta>1&&delta<7?delta+" days ago":delta>=7?"on "+new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"long",day:"numeric",...(delta>=365?{year:"numeric"}:{})}).format(d):"at the recorded check";
+      };
+      const shortTopic=t=>({inspection:"the Roxana inspection",marcus:"Marcus Poole’s correspondence",tiffany:"Tiffany’s consolidation response",rent:"the Roxana rent ledger",abatement:"the housing assistance abatement",loan:"the consolidation decision",ymca:"the YMCA application"})[t.key]||t.title.replace(/^Follow up on /i,"");
+      const summarizeFollowup=(t,details=false)=>{
+        const e=t.evidence,topic=shortTopic(t);
+        if(!e)return "Still to check: "+topic+".";
+        if(e.status==="CHECKED"){
+          const count=Number(e.new_matches||0), when=friendlyTime(t.checked_at);
+          let line=count?"I recorded "+count+" matching "+(count===1?"email":"emails")+" about "+topic+" "+when+".":"No newly recorded emails about "+topic+" as of my last check "+when+".";
+          if(details&&e.matches?.length){const excerpts=e.matches.slice(0,2).map(m=>m.preview?m.subject+" ("+friendlyTime(m.received_at)+"): "+m.preview:m.subject+" ("+friendlyTime(m.received_at)+")").join(" ");line+=" "+excerpts;if(e.matches.some(m=>!m.preview))line+=" I have the subject lines, but haven't captured all the message contents yet.";}
+          return line;
+        }
+        if(e.status==="BLOCKED"){
+          if(t.key==="rent"||/rent.*ledger/i.test(t.title))return "I can't reconcile the rent yet because Roxana needs one verified linked tenant record."+(details&&e.candidate_tenants?.length?" Possible records: "+e.candidate_tenants.map(v=>v.first_name+" "+v.last_name).join(", ")+".":"")+(details?" The next step is to verify and link the tenant before changing any balances.":"");
+          return "My last check of "+topic+" was blocked. "+(e.reason||"The reason wasn't recorded.");
+        }
+        if(e.months)return "I reviewed "+e.entry_count+" recorded ledger entries "+friendlyTime(t.checked_at)+". I still need to match the payments against supporting evidence.";
+        return "Still outstanding: "+topic+". "+(e.reason||"");
+      };
       const propertyEvidenceRequest=/^(?:sydney[,\s]+)?(?:sarah[,\s]+)?(?:explain (?:exactly )?what is outstanding on roxana|(?:show|review|explain) (?:my |the |sarah(?:'s|’s)? )?roxana (?:findings|email findings|rent blocker|inspection update|status))$/i.test(normalized);
       if((id==="executive-female"||id==="property-female")&&propertyEvidenceRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
         const items=(data.items||[]).filter(t=>t.role==="PROPERTY_MANAGER");
-        const answer=items.length?items.map(t=>{
-          const e=t.evidence;
-          if(!e)return t.title+": no recorded check yet.";
-          if(e.status==="CHECKED")return t.title+": "+(e.matches?.length?e.matches.slice(0,2).map(m=>[m.received_at?.slice(0,10),m.subject,m.preview?"Email excerpt: "+m.preview:"Content not captured yet"].filter(Boolean).join(" — ")).join("\n"):"No matches in the latest bounded inbox check.")+" Inspection scheduling and payment changes require separate confirmation.";
-          if(e.status==="BLOCKED")return t.title+": "+e.reason+(e.candidate_tenants?.length?" Possible unlinked records: "+e.candidate_tenants.map(v=>v.first_name+" "+v.last_name).join(", ")+".":"")+(e.next_action?" "+e.next_action:"");
-          return t.title+": "+(e.reason||"pending review.");
-        }).join("\n\n"):"I have no open property follow-ups recorded.";
+        const answer=items.length?"Here’s where we stand with Roxana. "+items.map(t=>summarizeFollowup(t,true)).join(" ")+" The inspection date and final rent balance are still unverified.":"I have no open property follow-ups recorded.";
         const speakerId="property-female",voiceKey="property-evidence:"+Date.now();
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/pm/properties"}]}));
         if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
@@ -508,7 +527,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       if((id==="executive-female"||id==="business-manager")&&financeRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"finance_followup_evidence"},{timeout:30000});
         const items=data.items||[];
-        const answer=items.length?items.map(t=>{const e=t.evidence;if(!e)return t.title+": I haven't recorded a check yet.";if(e.status==="CHECKED")return t.title+": "+(e.matches?.length?e.matches.length+" matching messages in the latest inbox check; approval or terms have not been verified.":"No matching messages in the latest bounded inbox check.");return t.title+": "+(e.reason||"pending.");}).join("\n"):"I have no open financing follow-ups recorded.";
+        const answer=items.length?items.map(t=>summarizeFollowup(t)).join(" ")+" I don't have a verified loan approval or terms in these open follow-up records.":"I have no open financing follow-ups recorded.";
         const speakerId="business-manager",voiceKey="finance:"+Date.now();
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/customer/finance"}]}));
         if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
@@ -532,13 +551,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       if(id==="executive-female"&&evidenceRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
         const items=data.items||[];
-        const answer=items.length?items.map(t=>{
-          const e=t.evidence;
-          if(!e)return t.title+": not checked yet.";
-          if(e.status==="CHECKED")return t.title+": "+(e.new_matches?e.new_matches+" newly recorded matching emails": "no newly recorded matching emails")+" in the latest bounded inbox check.";
-          if(e.months)return t.title+": "+e.entry_count+" recorded ledger entries reviewed; reconciliation still requires payment evidence.";
-          return t.title+": "+(e.reason||"pending.");
-        }).join("\n"):"There are no open follow-ups.";
+        const checked=items.filter(t=>t.evidence);
+        const pending=items.filter(t=>!t.evidence);
+        const answer=items.length?["We have "+items.length+" open follow-ups.",...checked.map(t=>summarizeFollowup(t)),pending.length?"Still to check: "+pending.map(shortTopic).join("; ")+".":""].filter(Boolean).join(" "):"There are no open follow-ups.";
         const voiceKey="evidence:"+Date.now();
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:"/customer/tasks"}]}));
         void saveConversationTurn(question,answer);
@@ -633,7 +648,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         let answer;
         if(responsibilityStatus){
           const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"list_responsibilities"},{timeout:20000});
-          answer=(data.responsibilities||[]).map(item=>item.objective+": "+(item.enabled?"enabled":"disabled")+(item.last_success_at?". Last recorded successful check: "+new Date(item.last_success_at).toLocaleString():"")+(item.next_due_at?". Next eligible check: "+new Date(item.next_due_at).toLocaleString():"")+".").join("\n");
+          answer=(data.responsibilities||[]).map(item=>item.objective+" is "+(item.enabled?"active":"paused")+(item.last_success_at?". Last recorded check was "+friendlyTime(item.last_success_at):item.enabled?". No successful check recorded yet":"")+".").join(" ");
         }else{
           const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:dailyOn?"enable_daily_review":"disable_daily_review"},{timeout:20000});
           answer=data.enabled?"Daily executive review is enabled. I will check recorded upcoming bills and workout planning through the scheduled runtime. I will not make payments or assume workouts are completed.":"Daily executive review is disabled.";
