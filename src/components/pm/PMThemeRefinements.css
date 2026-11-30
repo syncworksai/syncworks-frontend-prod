@@ -62,3 +62,22 @@ body:has([data-pm-anchored="true"]){overflow:hidden!important}
 [data-pm-anchored="true"] .pm-tenant-cockpit{height:100%;overflow:hidden!important}
 [data-pm-anchored="true"] .pm-tenant-cockpit [data-pm-panel="directory"]{min-height:0;overflow:auto;overscroll-behavior:contain}
 }
+
+/* Compact desktop owner cockpit: remove duplicate shell heading, reclaim vertical space. */
+@media(min-width:768px){
+[data-pm-anchored="true"]:has([data-pm-screen="dashboard"]) .pm-theme-portfolio-header{display:none!important}
+[data-pm-anchored="true"] .pm-dashboard-main{padding:8px 14px!important;margin:0!important}
+[data-pm-anchored="true"] .pm-v3-cockpit{margin:0!important;padding:10px;border-radius:16px;gap:6px}
+[data-pm-anchored="true"] .pm-v3-intro{flex:none}
+[data-pm-anchored="true"] .pm-v3-tabs{flex:none}
+[data-pm-anchored="true"] .pm-v3-tabs button{padding:6px 12px;font-size:13px}
+[data-pm-anchored="true"] .pm-v3-kpis button{padding:8px 12px;gap:2px;min-height:64px;font-size:12px}
+[data-pm-anchored="true"] .pm-v3-kpis button svg{width:16px;height:16px}
+[data-pm-anchored="true"] .pm-v3-kpis strong{font-size:20px;line-height:1.1}
+[data-pm-anchored="true"] .pm-v3-section{padding:9px 12px}
+[data-pm-anchored="true"] .pm-v3-priority{width:100%;font-size:12px;padding:4px 0}
+[data-pm-anchored="true"] .pm-v3-quick button{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px}
+[data-pm-anchored="true"] .pm-v3-pane{flex:1;gap:7px;scrollbar-gutter:auto}
+[data-pm-anchored="true"] .pm-v3-pane[data-view="overview"]{overflow:visible}
+@media(max-height:600px){[data-pm-anchored="true"] .pm-v3-pane[data-view="overview"]{overflow:auto}}
+}
