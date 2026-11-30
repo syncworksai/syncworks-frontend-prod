@@ -345,10 +345,12 @@ export default function CoachChatDrawer({
     useState(false);
 
   const [audioLoading,setAudioLoading] = useState(false);
+  const [audioDiagnostic,setAudioDiagnostic] = useState("");
+  useEffect(()=>{const listener=e=>setAudioDiagnostic(String(e.detail||""));window.addEventListener("syncfit:audio-diagnostic",listener);return()=>window.removeEventListener("syncfit:audio-diagnostic",listener);},[]);
   const [showPlan,setShowPlan] = useState(false);
   useEffect(()=>{if(open){setShowPlan(false);setMenuOpen(false);}},[open]);
   const scrollRef = useRef(null);
-  useEffect(()=>{const listener=e=>{setAudioLoading(e.detail==="loading");if(e.detail==="error")setProviderNote("Audio unavailable. Tap Replay latest in coach options.");};window.addEventListener("syncfit:audio-state",listener);return()=>window.removeEventListener("syncfit:audio-state",listener);},[]);
+  useEffect(()=>{const listener=e=>{setAudioLoading(e.detail==="loading");if(e.detail==="loading"||e.detail==="playing")setAudioDiagnostic("");if(e.detail==="playing")setProviderNote("Coach audio playing");if(e.detail==="error")setProviderNote("Audio unavailable. Tap Replay latest in coach options.");};window.addEventListener("syncfit:audio-state",listener);return()=>window.removeEventListener("syncfit:audio-state",listener);},[]);
   const previousMessageCountRef = useRef(0);
 
   useEffect(() => {
@@ -708,7 +710,7 @@ export default function CoachChatDrawer({
           </div>
 
           <div className="sf-chat-status">
-            {audioLoading ? <span role="status" className="syncfit-audio-loading"><LoaderCircle size={14} className="animate-spin"/> Loading audio…</span> : sending ? "Thinking…" : providerNote ||
+            {audioLoading ? <span role="status" className="syncfit-audio-loading"><LoaderCircle size={14} className="animate-spin"/> Loading audio…</span> : sending ? "Thinking…" : audioDiagnostic ? "Audio: "+audioDiagnostic.replace(/_/g," ")+". Tap Replay latest." : providerNote ||
               ""}
           </div>
         </form>
