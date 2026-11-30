@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import api from "../api/client";
 import { useNavigate } from "react-router-dom";
 import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, FolderOpen, X } from "lucide-react";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
@@ -49,6 +50,24 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const [approvals,setApprovals]=useState({});
  const [reviewed,setReviewed]=useState({});
  const [applicationPage,setApplicationPage]=useState(0);
+ const [agentBusy,setAgentBusy]=useState(false);
+ const [agentError,setAgentError]=useState("");
+ const [agentReport,setAgentReport]=useState(null);
+ const reviewWithOperationsAgent=async()=>{
+  setAgentBusy(true);setAgentError("");setAgentReport(null);
+  try {
+   // Explicitly classified founder sample records; never mislabel as fresh Upwork research.
+   const jobs=[
+    {job_id:"2126506256568733077",title:"Community Grant Research & Proposal",category:"RESEARCH",proposal_competition:"unknown",human_performance_required:false},
+    {job_id:"2126716851987611053",title:"Etsy Store Helper — Data Entry",category:"DATA_ENTRY",proposal_competition:"unknown",human_performance_required:false},
+    {job_id:"2126259811823525088",title:"Home Services Phone Research & QA",category:"PHONE_CALLS",proposal_competition:"unknown",human_performance_required:true}
+   ];
+   const response=await api.post("/sync-ai/freelance/pilot/operations-intelligence/",{jobs});
+   setAgentReport(response.data);
+  } catch(error) {
+   setAgentError(error?.response?.data?.detail || "Agent analysis is not available on this deployment. The backend must be enabled for the founder pilot.");
+  } finally {setAgentBusy(false);}
+ };
  const openSydney=()=>window.dispatchEvent(new CustomEvent("syncworks:victoria-open"));
  const stored=useMemo(()=>CONFIRMED.map(p=>({...p,local:items.find(x=>x.proposalId===p.id||x.upworkJobId===p.jobId)})),[items]);
  
@@ -73,7 +92,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
   </div>
   <div className="flex flex-wrap items-center gap-2"><button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={()=>nav("/customer/freelance/workroom")}><FolderOpen size={14} className="inline"/> Open Contract Workroom demo</button><span className="sw-pipe-muted text-[11px]">Synthetic files only · no cloud storage yet</span></div>
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
-   {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
+   {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["operations","Freelance agent"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
   {tab==="pipeline"&&<div className="sw-pipe-applications flex min-h-0 flex-1 flex-col gap-3">
     <div className="flex shrink-0 items-center justify-between gap-3" aria-label="Application pages"><p className="text-xs sw-pipe-muted">Applications {applicationPage*2+1}–{Math.min(applicationPage*2+2,stored.length)} of {stored.length} · Verified snapshot</p><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Previous applications" disabled={applicationPage===0} onClick={()=>setApplicationPage(p=>Math.max(0,p-1))} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button type="button" aria-label="Next applications" disabled={(applicationPage+1)*2>=stored.length} onClick={()=>setApplicationPage(p=>p+1)} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div></div>
@@ -100,6 +119,30 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
     <div className={cls+" p-4 lg:col-span-2"}><p className="text-xs sw-pipe-muted">Submitted records were verified November 30; unsubmitted assessment examples were inspected November 28. The labels are qualitative estimates, not measured AI completion percentages. Queue decisions remain on this screen only; they do not create drafts, submit bids, spend Connects, or synchronize with Sydney's server.</p>
     <p className="mt-2 text-xs sw-pipe-accent">{Object.values(reviewed).filter(Boolean).length} selected for later review</p></div>
   </section>}
+  {tab==="operations"&&<section aria-label="Freelance Operations Agent" className="sw-pipe-agent-panel flex min-h-0 flex-col gap-3 overflow-y-auto">
+    <div className={cls+" p-4"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+       <div className="flex items-center gap-3"><span aria-hidden="true" className="sw-pipe-control rounded-full border p-3"><Bot size={24}/></span><div><h2 className="text-base font-bold">Freelance Operations Agent</h2><p className="text-xs sw-pipe-muted">Reports to Sydney · Opportunity intelligence & work coordination</p></div></div>
+       <button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={openSydney}>Brief Sydney</button>
+      </div>
+      <p className="mt-3 text-xs sw-pipe-muted">First pilot capability: rank the three dated sample opportunities by declared job type, application competition and known constraints. This is a rule-based backend assessment, not a live Upwork feed or a paid AI model. No proposal is sent, no Connects spent and no client files uploaded.</p>
+      <button type="button" disabled={agentBusy} className="sw-pipe-primary mt-3 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50" onClick={reviewWithOperationsAgent}>{agentBusy?"Analyzing saved examples…":"Analyze saved examples"}</button>
+      {agentError&&<p role="alert" className="sw-pipe-warning mt-3 text-xs">{agentError}</p>}
+    </div>
+    {agentReport&&<div className={cls+" p-4"} aria-live="polite">
+      <p className="text-xs sw-pipe-accent font-semibold">Operations report for Sydney</p>
+      <p className="mt-1 text-[11px] sw-pipe-muted">Mode: {agentReport.mode} · Model calls: {agentReport.model_calls} · External actions: {agentReport.external_actions} · Human approval required</p>
+      <div className="mt-3 grid gap-2 lg:grid-cols-2">
+       {(agentReport.ranked||[]).map(item=><article key={item.job_id} className="sw-pipe-control rounded-xl border p-3 text-xs">
+        <div className="flex flex-wrap justify-between gap-2"><strong>{item.title}</strong><span className="sw-pipe-accent">{item.verdict.replaceAll("_"," ")}</span></div>
+        <p className="mt-1 sw-pipe-muted">Assigned specialist: {item.worker} · Triage score: {item.score} (relative only)</p>
+        <p className="mt-2 sw-pipe-muted">{(item.agent_can_prepare||[]).join(" · ")}</p>
+        {(item.warnings||[]).map((warn,i)=><p key={i} className="sw-pipe-warning mt-1">{warn}</p>)}
+       </article>)}
+      </div>
+      <p className="mt-3 text-[11px] sw-pipe-muted">{agentReport.notice}</p>
+    </div>}
+   </section>}
   {tab==="agents"&&<section className="grid gap-2 lg:grid-cols-2">{WORKFLOW.map(t=><article key={t.id} className={cls+" p-4"}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{t.name}</strong><span className="text-[10px] sw-pipe-accent">{t.state}</span></div><small className="sw-pipe-accent">{t.agent}</small><p className="mt-2 text-xs sw-pipe-muted">{t.detail}</p></article>)}</section>}
   {tab==="approvals"&&<section className={cls+" p-4"}><h2 className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Approval desk</h2><p className="mt-2 text-xs sw-pipe-muted">These are planning approvals stored only in this browser session. They do not authorize an Upwork submission.</p>{CANDIDATES.map(c=><label key={c.id} className="mt-3 flex items-center gap-3 rounded-xl border sw-pipe-line p-3 text-xs"><input type="checkbox" checked={!!approvals[c.id]} onChange={e=>setApprovals(s=>({...s,[c.id]:e.target.checked}))}/><span>Request a tailored proposal draft for: {c.title}</span></label>)}<button className="sw-pipe-control mt-4 rounded-xl border px-3 py-2 text-xs" onClick={()=>{const names=CANDIDATES.filter(c=>approvals[c.id]).map(c=>c.title); if(!names.length)return setMessage("Select at least one opportunity."); navigator.clipboard?.writeText("Draft and review only; do not submit. Jobs: "+names.join("; "));setMessage("Draft request copied. Paste into Sync Assist; no automated job was launched.");}}>Copy draft request</button></section>}
   {message&&<p role="status" className="rounded-lg border sw-pipe-line sw-pipe-inset px-3 py-2 text-xs">{message}</p>}
