@@ -532,10 +532,22 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
+      const auditRoxana=/^(?:sarah[,\s]+)?(?:rerun|run|review|audit|check) (?:the )?roxana (?:rent )?ledger(?: audit)?$/i.test(normalized);
+      if(auditRoxana&&["executive-female","property-female"].includes(id)){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"rerun_roxana_ledger"},{timeout:30000});
+        const answer=data.status==="REVIEW_REQUIRED"?(data.entry_count?"I reviewed "+data.entry_count+" recorded ledger entries. The next step is to compare the monthly charges and payments against MHA, Adair and actual deposits.":"Tonya is linked, but there are no ledger entries recorded yet. We need the historical charges and payments before calculating a balance.")+(data.truncated?" The review is limited to the first 2,000 entries.":""):"I couldn't complete the ledger review. "+(data.reason||"Please check the property records.");
+        const speakerId="property-female",voiceKey="roxana-audit:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:data.status==="REVIEW_REQUIRED",link:"/pm/properties"}]}));
+        if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
+        return;
+      }
       const confirmRoxana=/^(?:sarah[,\s]+)?(?:confirm|link) tonya english (?:as (?:the )?roxana tenant|to roxana)(?: without (?:an )?invitation)?$/i.test(normalized);
       if(confirmRoxana&&["executive-female","property-female"].includes(id)){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"confirm_roxana_resident"},{timeout:30000});
-        const answer=!data.saved?data.reason:data.tenant_id?"Tonya’s existing tenant record is linked to Roxana. I’ve also recorded the December 8 inspection, noon to 5 PM. No invitation was sent. The rent reconciliation and abatement are still open.":"I’ve recorded Tonya as Roxana’s resident and the December 8 inspection, noon to 5 PM. "+data.reason+" No invitation was sent.";
+        const answerBase=!data.saved?data.reason:data.tenant_id?"Tonya’s existing tenant record is linked to Roxana. I’ve also recorded the December 8 inspection, noon to 5 PM. No invitation was sent. The rent reconciliation and abatement are still open.":"I’ve recorded Tonya as Roxana’s resident and the December 8 inspection, noon to 5 PM. "+data.reason+" No invitation was sent.";
+        const audit=data.ledger_audit;
+        const answer=answerBase+(audit?.status==="REVIEW_REQUIRED"?(audit.entry_count?" I’ve also reviewed "+audit.entry_count+" ledger entries; payment verification remains outstanding.":" I checked the ledger and found no recorded entries yet."):audit?.reason?" "+audit.reason:"");
         const speakerId="property-female",voiceKey="roxana-confirm:"+Date.now();
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:!!data.saved,link:"/pm/properties"}]}));
         if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
