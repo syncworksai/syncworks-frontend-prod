@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { AVATARS, getAvatarPhotoForUser, getAvatarFallbackPhotoForUser } from "./JarvisAvatar";
 import { getPilotAgentsForUser } from "./pilotAgentRoster";
 import "./BusinessAssistantDock.css";
@@ -12,9 +12,10 @@ import "./BusinessAssistantDock.css";
  * has a live autonomous worker connected.
  */
 export default function BusinessAssistantDock({user,onVictoria}) {
-  const navigate=useNavigate();
-  const agents=getPilotAgentsForUser(user, AVATARS);
-  return <nav className="sw-business-assist-dock" aria-label="Business AI team">
+  const {pathname}=useLocation();
+  const isPM=/^\/pm(?:\/|$)/.test(pathname);
+  const agents=getPilotAgentsForUser(user, AVATARS).filter(agent=>!isPM||["chief_of_staff","property_manager"].includes(agent.workerRole));
+  return <nav className={`sw-business-assist-dock${isPM?" sw-pm-assist-dock":""}`} aria-label={isPM?"Property management AI team":"Business AI team"}>
     <span className="sw-business-assist-caption">AI TEAM</span>
     {agents.map(agent=><button
       type="button"

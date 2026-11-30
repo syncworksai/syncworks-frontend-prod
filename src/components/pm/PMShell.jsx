@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import "./PMMobileWorkspace.css";
@@ -88,6 +88,9 @@ export default function PMShell({ children }) {
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState("Property Management");
+  const shellRef=useRef(null);
+  const anchored=pathname==="/pm"||pathname==="/pm/tenants";
+  useEffect(()=>{if(!anchored)return;const el=shellRef.current;if(!el)return;const measure=()=>el.style.setProperty("--pm-shell-top",`${Math.max(0,el.getBoundingClientRect().top)}px`);measure();window.addEventListener("resize",measure);const observer=new ResizeObserver(measure);observer.observe(el);return()=>{window.removeEventListener("resize",measure);observer.disconnect()}},[anchored]);
   const propertyProfile = /^\/pm\/properties\/\d+$/.test(pathname);
   const view = new URLSearchParams(location.search).get("view");
   const specialView = pathname === "/pm/settings" && ["messages", "leads", "make-ready"].includes(view);
@@ -123,7 +126,7 @@ export default function PMShell({ children }) {
     <div className="pm-theme-workspace-card m-3 rounded-2xl border p-4"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-2 truncate text-sm font-bold text-white">{workspaceName}</div></div>
   </div>;
 
-  return <div data-pm-command-shell className="min-h-screen bg-[#020611] text-slate-100">
+  return <div ref={shellRef} data-pm-command-shell data-pm-anchored={anchored?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
     <style>{`.pm-command-content > div > header{display:none!important}.pm-command-content>div{min-height:auto!important;background:transparent!important}.pm-command-content main{max-width:none!important}`}</style>
     <aside className="pm-theme-sidebar fixed inset-y-0 left-0 z-50 hidden w-[220px] border-r xl:block"><Sidebar /></aside>
     <header className="pm-theme-topbar sticky top-0 z-40 hidden border-b backdrop-blur-xl xl:ml-[220px] xl:block"><div className="flex min-h-[76px] items-center gap-3 px-4 sm:px-6">
@@ -134,6 +137,6 @@ export default function PMShell({ children }) {
       {!propertyProfile && !specialView ? <><button type="button" onClick={() => nav("/pm/properties/new")} className="pm-theme-top-action hidden min-h-11 rounded-xl border px-4 text-xs font-black sm:inline-flex sm:items-center">+ Add Property</button><button type="button" onClick={() => { if(window.location.pathname==="/pm/tenants")window.dispatchEvent(new Event("sw:pm-add-tenant"));else nav("/pm/tenants?create=1"); }} className="pm-theme-top-action hidden min-h-11 rounded-xl border px-4 text-xs font-black sm:inline-flex sm:items-center">+ Add Tenant</button></> : propertyProfile ? <button type="button" onClick={() => nav("/pm/properties")} className="hidden min-h-11 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-5 text-sm font-black text-cyan-100 sm:inline-flex sm:items-center">← All Properties</button> : <button type="button" onClick={() => nav("/pm")} className="hidden min-h-11 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-5 text-sm font-black text-cyan-100 sm:inline-flex sm:items-center">← Dashboard</button>}
     </div></header>
     {menuOpen ? <><button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-[70] bg-black/75 xl:hidden" /><aside className="fixed inset-y-0 left-0 z-[80] w-[min(88vw,320px)] overflow-y-auto border-r border-cyan-400/25 bg-[#040a15] pt-[env(safe-area-inset-top)] xl:hidden"><Sidebar /></aside></> : null}
-    <div className="xl:ml-[220px]">{!isMessagesView ? <section className="pm-theme-portfolio-header border-b px-3 py-2.5 sm:px-5 sm:py-4"><div className="mx-auto flex max-w-[1500px] items-center gap-2.5 xl:block"><button type="button" onClick={() => setMenuOpen(true)} aria-label="Open Property Management navigation" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 text-cyan-200 xl:hidden"><Icon name="home" /></button><div className="min-w-0"><div className="hidden text-[10px] font-black uppercase tracking-[0.22em] text-cyan-300 sm:block">Portfolio Operations</div><h1 className="truncate text-sm font-black text-white sm:mt-1 sm:text-xl xl:text-2xl">{title}</h1><p className="mt-1 hidden max-w-3xl text-xs text-slate-400 sm:block">{subtitle}</p></div></div></section> : null}<div className="pm-command-content mx-auto max-w-[1500px] pb-[calc(8rem+env(safe-area-inset-bottom))]">{children}</div></div>
+    <div className="pm-shell-workspace xl:ml-[220px]">{!isMessagesView ? <section className="pm-theme-portfolio-header border-b px-3 py-2.5 sm:px-5 sm:py-4"><div className="mx-auto flex max-w-[1500px] items-center gap-2.5 xl:block"><button type="button" onClick={() => setMenuOpen(true)} aria-label="Open Property Management navigation" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 text-cyan-200 xl:hidden"><Icon name="home" /></button><div className="min-w-0"><div className="hidden text-[10px] font-black uppercase tracking-[0.22em] text-cyan-300 sm:block">Portfolio Operations</div><h1 className="truncate text-sm font-black text-white sm:mt-1 sm:text-xl xl:text-2xl">{title}</h1><p className="mt-1 hidden max-w-3xl text-xs text-slate-400 sm:block">{subtitle}</p></div></div></section> : null}<div className="pm-command-content mx-auto max-w-[1500px] pb-[calc(8rem+env(safe-area-inset-bottom))]">{children}</div></div>
   </div>;
 }

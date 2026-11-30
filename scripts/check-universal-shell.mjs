@@ -40,7 +40,9 @@ test("PM legacy mobile rules must not suppress the v3 command center", () => {
 test("PM Tenant Center has anchored mobile tabs and edit action", () => {
   const jsx = readFileSync(new URL("../src/pages/PMTenants.jsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/components/pm/PMTenantHubV4.css", import.meta.url), "utf8");
-  assert.match(jsx, /className="pm-tenants-tabs"/);
+  assert.match(jsx, /className="pm-tenant-actions"/);
+  assert.match(jsx, /className="pm-wizard-footer"/);
+  assert.match(jsx, /\["Resident","Property","Lease","Review"\]/);
   assert.match(jsx, /data-pm-panel="directory"/);
   assert.match(jsx, /data-pm-panel="create"/);
   assert.match(jsx, /data-pm-panel="owners"/);
