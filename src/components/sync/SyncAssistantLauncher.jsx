@@ -183,7 +183,7 @@ export default function SyncAssistantLauncher() {
 
   if (hiddenForSports || location.pathname === "/customer/store" || HIDDEN_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return null;
 
-  const compactWorkroom = location.pathname === "/customer/freelance/workroom";
+  const compactWorkroom = location.pathname === "/customer/freelance/workroom" || location.pathname === "/customer/freelance/upwork";
   const isCustomerHome = location.pathname === "/customer";
   const mobileVisible = isCustomerHome || showChief;
 
