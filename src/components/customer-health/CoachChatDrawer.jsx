@@ -295,7 +295,7 @@ function MessageBubble({ message }) {
             : "rounded-bl-md border-white/10 bg-white/[0.06] text-slate-100"
         )}
       >
-        {message.content}
+        {String(message.content||"").replace(/\*\*/g,"")}
       </div>
 
       {isUser ? <UserAvatar /> : null}
@@ -461,6 +461,13 @@ export default function CoachChatDrawer({
     const clean = input.trim();
     if (!clean || sending) return;
 
+    // Launch intent is deterministic; do not send it to the weekly-plan generator.
+    if (/^(?:(?:it(?:'s| is) )?(?:time|tim) for (?:a |my )?(?:new |today's )?workout|(?:start|begin|launch)(?: my| today's| a| a new| the)? workout|i(?:'m| am) ready to (?:train|work out)|let'?s (?:train|work out))[.!]?$/i.test(clean) && onStartWorkout) {
+      setInput("");
+      stopCoachVoice();
+      onStartWorkout();
+      return;
+    }
     setSending(true);
     setProviderNote("");
 
