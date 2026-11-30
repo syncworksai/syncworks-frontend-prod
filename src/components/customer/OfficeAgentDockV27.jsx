@@ -288,7 +288,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   }
 
   async function speakText(raw,key,speakerId="executive-female"){
-    const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa"})[speakerId]||"founder_chief";
+    const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa","business-manager":"founder_finance"})[speakerId]||"founder_chief";
     if(spokenKey===key&&audioReady&&audioRef.current){
       try{await audioRef.current.play();setAudioReady(false);setSpeaking(true);setVoiceNotice("");}catch{setVoiceNotice("Tap Play again to start audio.");}return;
     }
@@ -389,7 +389,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     return {
     ...avatar,
     slotId,
-    roleKey: employee?.role || (avatar.id==="accounting-female"?"FINANCE_MANAGER":({ "executive-female":"CHIEF_OF_STAFF", "executive-male":"SALES_MANAGER", "future-female":"MARKETING_MANAGER", "future-male":"RESEARCH_ANALYST","property-female":"PROPERTY_MANAGER","customer-service":"CUSTOMER_SERVICE","executive-assistant":"EXECUTIVE_ASSISTANT","business-manager":"BUSINESS_MANAGER","technology-research":"TECHNOLOGY_RESEARCH","quality-assurance":"QUALITY_ASSURANCE"}[avatar.id])),
+    roleKey: employee?.role || (avatar.id==="accounting-female"?"BUSINESS_MANAGER":({ "executive-female":"CHIEF_OF_STAFF", "executive-male":"SALES_MANAGER", "future-female":"MARKETING_MANAGER", "future-male":"RESEARCH_ANALYST","property-female":"PROPERTY_MANAGER","customer-service":"CUSTOMER_SERVICE","executive-assistant":"EXECUTIVE_ASSISTANT","business-manager":"FINANCE_MANAGER","technology-research":"TECHNOLOGY_RESEARCH","quality-assurance":"QUALITY_ASSURANCE"}[avatar.id])),
     photo: getAvatarPhotoForUser(avatar,user) || employee?.photo,
     name: avatar.name || employee?.name,
     configured: Boolean(employee),
@@ -485,6 +485,17 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:!!data.processed,link:"/customer/tasks"}]}));
         void saveConversationTurn(question,answer);
         if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
+      const financeRequest=/^(?:sydney[,\s]+)?(?:whitney[,\s]+)?(?:show|check|review|tell me about) (?:my |our |whitney(?:'s|’s)? )?(?:finance|financial|consolidation|loan) (?:follow[- ]?ups|status|findings|progress|update)$/i.test(normalized)||/^(?:whitney[,\s]+)?(?:has|did) tiffany tolliver (?:respond|reply|responded|replied)(?: to (?:our|my|the) consolidation request)?$/i.test(normalized);
+      if((id==="executive-female"||id==="business-manager")&&financeRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"finance_followup_evidence"},{timeout:30000});
+        const items=data.items||[];
+        const answer=items.length?items.map(t=>{const e=t.evidence;if(!e)return t.title+": I haven't recorded a check yet.";if(e.status==="CHECKED")return t.title+": "+(e.matches?.length?e.matches.length+" matching messages in the latest inbox check; approval or terms have not been verified.":"No matching messages in the latest bounded inbox check.");return t.title+": "+(e.reason||"pending.");}).join("\n"):"I have no open financing follow-ups recorded.";
+        const speakerId="business-manager",voiceKey="finance:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/customer/finance"}]}));
+        if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
       const priorityRequest=/^(?:sydney[,\s]+)?(?:what are (?:my|our) (?:top )?priorities(?: today| this week)?|what should i (?:focus on|do) today|(?:show|review) (?:my )?(?:top |today's )?priorities)$/i.test(normalized);
