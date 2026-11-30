@@ -477,7 +477,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
       // Explicit follow-up intake: one request may contain several supported objectives.
-      const runFollowup=/^(?:sydney[,\s]+)?(?:run|execute|perform|start) (?:my |the )?(?:next |urgent )?follow[- ]?up (?:check|review)$/i.test(normalized);
+      const runFollowup=/^(?:sydney[,\s]+)?(?:run|execute|perform|start) (?:my |the )?(?:next )?(?:urgent )?follow[- ]?up (?:check|review)$/i.test(normalized);
       if(id==="executive-female"&&runFollowup){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"run_next_followup"},{timeout:45000});
         const answer=!data.processed?(data.reason||"No eligible check was run."):data.status==="CHECKED"?data.title+": checked the latest inbox messages; "+(data.new_matches||0)+" newly recorded matches.":data.status==="REVIEW_REQUIRED"?data.title+": reviewed "+data.entry_count+" recorded ledger entries. Payment evidence still needs reconciliation.":data.title+": "+(data.reason||data.status);
