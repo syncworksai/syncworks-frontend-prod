@@ -512,6 +512,26 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(e.months)return "I reviewed "+e.entry_count+" recorded ledger entries "+friendlyTime(t.checked_at)+". I still need to match the payments against supporting evidence.";
         return "Still outstanding: "+topic+". "+(e.reason||"");
       };
+      const readEmail=/^(?:(?:sydney|sarah|whitney)[,\s]+)?(?:show|read|open) (?:me )?(?:the |latest )?(?:roxana |inspection |tiffany(?: tolliver)?(?:'s|’s)? |marcus(?: poole)?(?:'s|’s)? |ymca )?emails?$/i.test(normalized);
+      if(readEmail&&["executive-female","property-female","business-manager"].includes(id)){
+        const context=(chatHistory[id]||[]).slice(-4).map(m=>m.text||"").join(" ");
+        const choose=s=>/tiffany/i.test(s)?"tiffany":/marcus/i.test(s)?"marcus":/ymca/i.test(s)?"ymca":/inspection/i.test(s)?"inspection":null;
+        const explicit=choose(normalized);
+        const candidates=["inspection","tiffany","marcus","ymca"].filter(k=>k==="inspection"?/inspection/i.test(context):new RegExp(k,"i").test(context));
+        const key=explicit||(candidates.length===1?candidates[0]:null);
+        let answer, emailEvidence=null;
+        if(!key)answer="Which email would you like to see — the inspection correspondence, Marcus Poole, Tiffany Tolliver, or YMCA?";
+        else{
+          const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"read_followup_email",key},{timeout:45000});
+          emailEvidence=data.messages?.[0]||null;
+          answer=emailEvidence?"Here's the latest saved matching email. You can review it below and tell me what you'd like to do next.":data.reason||"I couldn't retrieve that email.";
+        }
+        const speakerId=key==="tiffany"?"business-manager":key==="inspection"||key==="marcus"?"property-female":"executive-female",voiceKey="read-email:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,emailEvidence}]}));
+        if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
+        return;
+      }
       const propertyEvidenceRequest=/^(?:sydney[,\s]+)?(?:sarah[,\s]+)?(?:explain (?:exactly )?what is outstanding on roxana|(?:show|review|explain) (?:my |the |sarah(?:'s|’s)? )?roxana (?:findings|email findings|rent blocker|inspection update|status))$/i.test(normalized);
       if((id==="executive-female"||id==="property-female")&&propertyEvidenceRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
@@ -837,7 +857,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           </div>}
           {messages.map((message,index)=>{const speaker=roster.find(p=>p.id===message.speakerId)||active;return <div key={index} className={`sw-ai-conversation-message sw-ai-conversation-message--${message.by}`}>
             {message.by==="assistant"&&<img src={speaker.photo} onError={e=>{if(speaker.fallbackPhoto&&!e.currentTarget.src.endsWith(speaker.fallbackPhoto))e.currentTarget.src=speaker.fallbackPhoto;}} alt="" aria-hidden="true"/>}
-            <div><strong>{message.by==="assistant"?speaker.name:"You"}</strong><p>{message.text}</p>{message.execution&&message.link&&<button type="button" className="sw-ai-review-nav" onClick={()=>goAction(message.link)}>Open saved records</button>}{active.id==="executive-female"&&message.by==="assistant"&&<button type="button" className="sw-ai-review-nav" onClick={()=>speakText(message.text,message.voiceKey||"chat:old:"+index,speaker.id)}>{spokenKey===(message.voiceKey||"chat:old:"+index)?voiceLoading?"Preparing audio… (stop)":speaking?"Stop audio":audioReady?"Play audio":"Listen":"Listen"}</button>}</div>
+            <div><strong>{message.by==="assistant"?speaker.name:"You"}</strong><p>{message.text}</p>{message.emailEvidence&&<details open className="sw-ai-email-evidence"><summary>{message.emailEvidence.subject}</summary><p>{message.emailEvidence.sender} · {message.emailEvidence.received_at?new Date(message.emailEvidence.received_at).toLocaleDateString():"Date unavailable"}</p><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{message.emailEvidence.body}</p>{message.emailEvidence.truncated&&<p>Excerpt only. Open Outlook for the complete email.</p>}{message.emailEvidence.url&&<a href={message.emailEvidence.url} target="_blank" rel="noopener noreferrer">Open original in Outlook</a>}</details>}{message.execution&&message.link&&<button type="button" className="sw-ai-review-nav" onClick={()=>goAction(message.link)}>Open saved records</button>}{active.id==="executive-female"&&message.by==="assistant"&&<button type="button" className="sw-ai-review-nav" onClick={()=>speakText(message.text,message.voiceKey||"chat:old:"+index,speaker.id)}>{spokenKey===(message.voiceKey||"chat:old:"+index)?voiceLoading?"Preparing audio… (stop)":speaking?"Stop audio":audioReady?"Play audio":"Listen":"Listen"}</button>}</div>
           </div>})}
           {chatBusy&&<div className="sw-ai-conversation-message sw-ai-conversation-message--assistant"><img src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt="" aria-hidden="true"/><div><strong>{active.name}</strong><p>Thinking…</p></div></div>}
           <div ref={chatEndRef}/>
