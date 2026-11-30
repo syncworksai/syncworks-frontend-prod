@@ -523,6 +523,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const excluded=/\b(?:do not|don't|never|stop|cancel|disable|remove|delete|not yet|hold off)\b/i.test(normalized);
       if(id==="executive-female"&&instruction&&!excluded){
         if(/tiffany tolliver/i.test(normalized))followupKeys.push("tiffany");
+        if(/\bymca\b|young men[’\x27]s christian association/i.test(normalized)&&/application|athletics|hr|email|correspondence|interview/i.test(normalized))followupKeys.push("ymca");
         if(/inspections@nanmckay\.com|(?:section 8|roxana).{0,90}inspection|inspection.{0,90}(?:section 8|roxana)/i.test(normalized))followupKeys.push("inspection");
         if(/marcus poole/i.test(normalized))followupKeys.push("marcus");
         if(/roxana/i.test(normalized)&&/abatement/i.test(normalized))followupKeys.push("abatement");
