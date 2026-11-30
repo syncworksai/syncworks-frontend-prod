@@ -212,6 +212,25 @@ function speakWithBrowser({ text, voicePreference = "auto", rate = 1, pitch = 1,
   }
 }
 
+// Keep live voice cues under the server's default 600-character ceiling.
+// The complete answer stays visible in chat. Replay uses the same spoken excerpt.
+function spokenCoachExcerpt(value) {
+  const clean=String(value||"").replace(/\*\*/g,"").replace(/\s+/g," ").trim();
+  if(clean.length<=500)return clean;
+  const prefix=clean.slice(0,460);
+  const boundary=Math.max(prefix.lastIndexOf(". "),prefix.lastIndexOf("! "),prefix.lastIndexOf("? "));
+  const end=boundary>100?boundary+1:prefix.lastIndexOf(" ");
+  return prefix.slice(0,end>0?end:460).trim().replace(/[,;:]$/,".")+" The rest is in your chat.";
+}
+
+function notifyVoiceFailure(error) {
+  const status=error?.response?.status;
+  const code=error?.coachCode;
+  const reason=code|| (error?.name==="NotAllowedError"?"playback_blocked":status?"http_"+status:error?.name==="CanceledError"||error?.name==="AbortError"?"request_timeout":"playback_failed");
+  if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("syncfit:audio-diagnostic",{detail:reason}));
+  notifyAudioState("error");
+}
+
 async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume, cancelFirst }) {
   if (cancelFirst) stopCoachVoice();
   requestMusicFriendlyAudioSession();
@@ -222,7 +241,7 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
   try {
     const timeout = setTimeout(() => request.abort(), 25000);
     const result = await createHealthCoachSpeech({
-      text,
+      text: spokenCoachExcerpt(text),
       eventType: normalizeElevenLabsEventType(eventType),
       energy: energy === "controlled" ? "balanced" : energy,
       voiceKey,
@@ -257,7 +276,7 @@ async function playElevenLabsSpeech({ text, eventType, energy, voiceKey, volume,
     if(activeVoiceRequest !== request) return false;
     activeVoiceRequest = null;
     notifyAudioState("idle");
-    if (error?.name === "CanceledError" || error?.name === "AbortError") { notifyAudioState("error"); return false; }
+    if (error?.name === "CanceledError" || error?.name === "AbortError") { releaseActiveAudio(); notifyVoiceFailure(error); return false; }
     releaseActiveAudio();
     throw error;
   }
@@ -296,7 +315,7 @@ export function speakCoachText({
         : "ElevenLabs personal trainer voice unavailable; browser fallback is disabled for Trainer Mode.",
       error
     );
-    notifyAudioState("error");
+    notifyVoiceFailure(error);
     if (allowBrowserFallback) {
       speakWithBrowser({ text: cleanText, voicePreference: fallbackVoicePreference, rate, pitch, volume, cancelFirst: false });
     }
@@ -333,6 +352,6 @@ export function replayLatestCoachAudio(text) {
   audio.playsInline = true;
   audio.addEventListener("ended",()=>{if(activeAudio===audio){releaseActiveAudio();notifyAudioState("idle");}},{once:true});
   audio.addEventListener("error",()=>{if(activeAudio===audio)notifyAudioState("error");},{once:true});
-  audio.play().then(()=>{if(activeAudio===audio)notifyAudioState("playing");}).catch(()=>notifyAudioState("error"));
+  audio.play().then(()=>{if(activeAudio===audio)notifyAudioState("playing");}).catch(error=>{if(activeAudio===audio)notifyVoiceFailure(error);});
   return true;
 }
