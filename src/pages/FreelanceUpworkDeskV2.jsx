@@ -53,6 +53,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const [agentBusy,setAgentBusy]=useState(false);
  const [agentError,setAgentError]=useState("");
  const [agentReport,setAgentReport]=useState(null);
+ const [agentDetail,setAgentDetail]=useState(null);
  const reviewWithOperationsAgent=async()=>{
   setAgentBusy(true);setAgentError("");setAgentReport(null);
   try {
@@ -119,34 +120,43 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
     <div className={cls+" p-4 lg:col-span-2"}><p className="text-xs sw-pipe-muted">Submitted records were verified November 30; unsubmitted assessment examples were inspected November 28. The labels are qualitative estimates, not measured AI completion percentages. Queue decisions remain on this screen only; they do not create drafts, submit bids, spend Connects, or synchronize with Sydney's server.</p>
     <p className="mt-2 text-xs sw-pipe-accent">{Object.values(reviewed).filter(Boolean).length} selected for later review</p></div>
   </section>}
-  {tab==="operations"&&<section aria-label="Freelance Operations Agent" className="sw-pipe-agent-panel flex min-h-0 flex-col gap-3 overflow-y-auto">
-    <div className={cls+" p-4"}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-       <div className="flex items-center gap-3"><span aria-hidden="true" className="sw-pipe-control rounded-full border p-3"><Bot size={24}/></span><div><h2 className="text-base font-bold">Freelance Operations Agent</h2><p className="text-xs sw-pipe-muted">Reports to Sydney · Opportunity intelligence & work coordination</p></div></div>
-       <button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={openSydney}>Brief Sydney</button>
+  {tab==="operations"&&<section aria-label="Freelance Operations Agent" className="sw-pipe-agent-panel flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+    <div className={cls+" shrink-0 p-3"}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+       <div className="flex items-center gap-2"><span aria-hidden="true" className="sw-pipe-control rounded-full border p-2"><Bot size={20}/></span><div><h2 className="text-sm font-bold">Freelance Operations Agent</h2><p className="text-[11px] sw-pipe-muted">Reports to Sydney · Opportunity intelligence</p></div></div>
+       <div className="flex flex-wrap gap-2"><button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={openSydney}>Brief Sydney</button><button type="button" disabled={agentBusy} className="sw-pipe-primary rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50" onClick={reviewWithOperationsAgent}>{agentBusy?"Analyzing…":agentReport?"Reanalyze examples":"Analyze saved examples"}</button></div>
       </div>
-      <p className="mt-3 text-xs sw-pipe-muted">First pilot capability: rank the three dated sample opportunities by declared job type, application competition and known constraints. This is a rule-based backend assessment, not a live Upwork feed or a paid AI model. No proposal is sent, no Connects spent and no client files uploaded.</p>
-      <button type="button" disabled={agentBusy} className="sw-pipe-primary mt-3 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50" onClick={reviewWithOperationsAgent}>{agentBusy?"Analyzing saved examples…":"Analyze saved examples"}</button>
-      {agentError&&<p role="alert" className="sw-pipe-warning mt-3 text-xs">{agentError}</p>}
+      {!agentReport&&<p className="mt-2 text-xs sw-pipe-muted">Evaluate three dated sample opportunities. Rule-based pilot; no live Upwork feed, paid model calls, submitted proposals or Connects spent.</p>}
+      {agentError&&<p role="alert" className="sw-pipe-warning mt-2 text-xs">{agentError}</p>}
     </div>
-    {agentReport&&<div className={cls+" p-4"} aria-live="polite">
-      <p className="text-xs sw-pipe-accent font-semibold">Operations report for Sydney</p>
-      <p className="mt-1 text-[11px] sw-pipe-muted">Mode: {agentReport.mode} · Model calls: {agentReport.model_calls} · External actions: {agentReport.external_actions} · Human approval required</p>
-      <div className="mt-3 grid gap-2 lg:grid-cols-2">
-       {(agentReport.ranked||[]).map(item=><article key={item.job_id} className="sw-pipe-control rounded-xl border p-3 text-xs">
-        <div className="flex flex-wrap justify-between gap-2"><strong>{item.title}</strong><span className="sw-pipe-accent">{item.verdict.replaceAll("_"," ")}</span></div>
-        <p className="mt-1 sw-pipe-muted">Assigned specialist: {item.worker} · Triage score: {item.score} (relative only)</p>
-        <p className="mt-2 sw-pipe-muted">{(item.agent_can_prepare||[]).join(" · ")}</p>
-        {(item.warnings||[]).map((warn,i)=><p key={i} className="sw-pipe-warning mt-1">{warn}</p>)}
-       </article>)}
+    {agentReport&&<div className={cls+" min-h-0 flex-1 p-3"} aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs sw-pipe-accent font-semibold">Sydney's opportunity report · {agentReport.ranked?.length||0} reviewed</p><span className="text-[11px] sw-pipe-muted">Zero model calls · No external actions · Approval required</span></div>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+       {(agentReport.ranked||[]).map(item=><button type="button" key={item.job_id} onClick={()=>setAgentDetail(item)} className="sw-pipe-control flex min-w-0 flex-col items-start justify-between gap-1 rounded-xl border p-3 text-left text-xs" aria-label={`Open details for ${item.title}`}>
+        <span className="w-full font-semibold">{item.title}</span>
+        <span className="sw-pipe-accent text-[10px] font-bold">{item.verdict.replaceAll("_"," ")}</span>
+        <span className="sw-pipe-muted text-[11px]">{item.worker} · Score {item.score}</span>
+        <span className="sw-pipe-accent text-[11px]">Open analysis & details</span>
+       </button>)}
       </div>
-      <p className="mt-3 text-[11px] sw-pipe-muted">{agentReport.notice}</p>
+      <p className="mt-2 text-[11px] sw-pipe-muted">Source: dated examples supplied to internal rules, not authenticated Upwork data. Select a card for warnings, specialist tasks and reasoning.</p>
     </div>}
    </section>}
   {tab==="agents"&&<section className="grid gap-2 lg:grid-cols-2">{WORKFLOW.map(t=><article key={t.id} className={cls+" p-4"}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{t.name}</strong><span className="text-[10px] sw-pipe-accent">{t.state}</span></div><small className="sw-pipe-accent">{t.agent}</small><p className="mt-2 text-xs sw-pipe-muted">{t.detail}</p></article>)}</section>}
   {tab==="approvals"&&<section className={cls+" p-4"}><h2 className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Approval desk</h2><p className="mt-2 text-xs sw-pipe-muted">These are planning approvals stored only in this browser session. They do not authorize an Upwork submission.</p>{CANDIDATES.map(c=><label key={c.id} className="mt-3 flex items-center gap-3 rounded-xl border sw-pipe-line p-3 text-xs"><input type="checkbox" checked={!!approvals[c.id]} onChange={e=>setApprovals(s=>({...s,[c.id]:e.target.checked}))}/><span>Request a tailored proposal draft for: {c.title}</span></label>)}<button className="sw-pipe-control mt-4 rounded-xl border px-3 py-2 text-xs" onClick={()=>{const names=CANDIDATES.filter(c=>approvals[c.id]).map(c=>c.title); if(!names.length)return setMessage("Select at least one opportunity."); navigator.clipboard?.writeText("Draft and review only; do not submit. Jobs: "+names.join("; "));setMessage("Draft request copied. Paste into Sync Assist; no automated job was launched.");}}>Copy draft request</button></section>}
   {message&&<p role="status" className="rounded-lg border sw-pipe-line sw-pipe-inset px-3 py-2 text-xs">{message}</p>}
   <footer className="mt-auto flex flex-wrap justify-between gap-2 border-t sw-pipe-line pt-3 text-[10px] sw-pipe-muted"><span>Snapshot at {new Date(SNAPSHOT_AT).toLocaleString()} · Upwork not authenticated to SyncWorks · Snapshot does not update automatically</span><button className="underline" onClick={()=>nav("/customer/freelance/earnings")}>Open earnings ledger</button></footer>
+  {agentDetail&&<div className="fixed inset-0 z-[1000] flex items-center justify-center sw-pipe-overlay p-3" onMouseDown={()=>setAgentDetail(null)}><aside role="dialog" aria-modal="true" aria-label="Opportunity assessment details" onMouseDown={e=>e.stopPropagation()} className="max-h-[82dvh] w-full max-w-lg overflow-auto rounded-2xl border sw-pipe-line sw-pipe-modal p-5 shadow-2xl">
+    <div className="flex items-center justify-between gap-2"><span className="text-xs sw-pipe-accent font-bold">Freelance Operations · {agentDetail.verdict.replaceAll("_"," ")}</span><button type="button" aria-label="Close assessment" onClick={()=>setAgentDetail(null)}><X size={20}/></button></div>
+    <h2 className="mt-2 text-lg font-semibold">{agentDetail.title}</h2>
+    <p className="mt-2 text-xs sw-pipe-muted">Assigned specialist: {agentDetail.worker} · Relative triage score: {agentDetail.score}</p>
+    <h3 className="mt-4 text-sm font-semibold">What the agent can prepare</h3>
+    <ul className="mt-1 list-inside list-disc text-xs sw-pipe-muted">{(agentDetail.agent_can_prepare||[]).map(task=><li key={task}>{task}</li>)}</ul>
+    <h3 className="mt-4 text-sm font-semibold">Checks and requirements</h3>
+    {(agentDetail.warnings||[]).length?<ul className="mt-1 list-inside list-disc text-xs sw-pipe-warning">{agentDetail.warnings.map((warn,i)=><li key={i}>{warn}</li>)}</ul>:<p className="mt-1 text-xs sw-pipe-muted">Verify job details and client authorization before any action.</p>}
+    <p className="mt-4 text-xs sw-pipe-muted">This report is based on supplied sample attributes, not current Upwork provider records. It does not submit a proposal or authorize work.</p>
+    <button type="button" className="sw-pipe-control mt-4 rounded-lg border px-3 py-2 text-xs" onClick={()=>setAgentDetail(null)}>Close</button>
+   </aside></div>}
   {current&&<div className="fixed inset-0 z-[1000] flex items-center justify-center sw-pipe-overlay p-3" onMouseDown={()=>setSelected(null)}><aside role="dialog" aria-modal="true" aria-label="Application detail" onMouseDown={e=>e.stopPropagation()} className="max-h-[90dvh] w-full max-w-lg overflow-auto rounded-2xl border sw-pipe-line sw-pipe-modal p-5 shadow-2xl"><div className="flex justify-between"><span className="text-xs sw-pipe-accent">{current.stage}</span><button onClick={()=>setSelected(null)} aria-label="Close"><X size={19}/></button></div><h2 className="mt-2 text-lg font-semibold">{current.title}</h2><p className="mt-3 text-xs sw-pipe-muted">{current.details}</p><p className="mt-3 text-xs sw-pipe-accent">{current.note}</p><p className="mt-4 text-xs">Assigned: {current.bot} · Proposal ID: {current.id}</p><p className="mt-2 text-xs sw-pipe-muted">Snapshot verified November 30, 2026. Do not interpret local tracking as a current Upwork status.</p><div className="mt-5 flex gap-2"><a href={current.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border sw-pipe-line px-3 py-2 text-xs">View Upwork record</a><button className="rounded-xl border sw-pipe-line px-3 py-2 text-xs" onClick={()=>{setSelected(null);openSydney();}}>Ask Sydney</button></div></aside></div>}
  </main>;
 }
