@@ -4944,10 +4944,10 @@ export default function ActiveWorkoutSessionDrawer({
   return (
     <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]">
 <section className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
-        <header className="health-active-workout-header sticky top-0 z-30 border-b border-cyan-300/15 bg-[#020617]/97 px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
+        <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[9px] font-black uppercase tracking-[0.24em] text-cyan-200 sm:text-xs">
+              <div className="text-[9px] font-black uppercase tracking-[0.24em] text-[#c99b83] sm:text-xs">
                 {formatHealthDay(session?.scheduled_ymd || session?.ymd || new Date())} · SYNCFIT TRAINING
               </div>
 
@@ -5090,7 +5090,7 @@ export default function ActiveWorkoutSessionDrawer({
           ) : null}
         </header>
 
-        <main className="health-active-workout-main mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-2.5 py-2.5 pb-[calc(7.2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-40">
+        <main className="health-active-workout-main mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-2.5 py-2.5 pb-[calc(7.2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-40">
           {!session ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-sm text-slate-300">
               No active workout selected.
@@ -5121,7 +5121,8 @@ export default function ActiveWorkoutSessionDrawer({
                     suggestion={currentSuggestion}
                     audioOn={coachAudioMode !== "off"}
                     onStartSet={startSet}
-                    onFinishSet={requestCompleteSet}
+                    onFinishSet={()=>session.pending_set_logging?setSetCheckInOpen(true):requestCompleteSet()}
+                    onStopRest={()=>setSession(previous=>stopRestTimer(previous))}
                     onPause={() => setSession(toggleSessionPause(session))}
                     onToggleAudio={toggleCoachAudio}
                     onAskSync={() => setAskSyncOpen(true)}
@@ -5135,6 +5136,22 @@ export default function ActiveWorkoutSessionDrawer({
                 </>
               ) : null}
 
+              {!isCompleted && !warmupReady ? (
+                <DynamicWarmupCard
+                  plan={session.warmup_plan}
+                  onToggle={togglePreparationItem}
+                  onSkip={skipPreparation}
+                  onComplete={completePreparation}
+                />
+              ) : null}
+
+              {!isCompleted && !warmupReady ? (
+                <button type="button" onClick={()=>setAskSyncOpen(true)} className="w-full rounded-xl border border-[#9e6e56]/50 bg-[#211914] p-3 font-bold text-[#e2b5a0]">Ask coach</button>
+              ):null}
+              {warmupReady || isCompleted ? (
+                <details open={isCompleted || detailsOpen || modifyMenuOpen || undefined} className="syncfit-workout-details rounded-xl border border-[#9e6e56]/35 bg-[#17110f]">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-[#e2b5a0]">Workout details · history · settings</summary>
+                  <div className="space-y-3 p-2">
               {!isCompleted && warmupReady ? (
                 <details className="rounded-2xl border border-white/10 bg-white/[0.025]">
                   <summary className="cursor-pointer px-4 py-3 text-xs font-black text-white">
@@ -5150,15 +5167,6 @@ export default function ActiveWorkoutSessionDrawer({
                     />
                   </div>
                 </details>
-              ) : null}
-
-              {!isCompleted && !warmupReady ? (
-                <DynamicWarmupCard
-                  plan={session.warmup_plan}
-                  onToggle={togglePreparationItem}
-                  onSkip={skipPreparation}
-                  onComplete={completePreparation}
-                />
               ) : null}
 
               {!isCompleted && warmupReady && currentExercise ? (
@@ -5864,105 +5872,9 @@ export default function ActiveWorkoutSessionDrawer({
                 </div>
               </div>
 
-              <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-3 sm:rounded-[2rem] sm:p-4">
-                <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
-                  Finish Check-In
-                </div>
-
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <ScoreSelect
-                    label="Overall Pain"
-                    value={session.pain_score ?? ""}
-                    onChange={(value) =>
-                      canEdit &&
-                      setSession((previous) => ({
-                        ...previous,
-                        pain_score: value,
-                      }))
-                    }
-                    options={[
-                      "0",
-                      "1",
-                      "2",
-                      "3",
-                      "4",
-                      "5",
-                    ]}
-                  />
-
-                  <ScoreSelect
-                    label="Difficulty"
-                    value={
-                      session.difficulty_score || ""
-                    }
-                    onChange={(value) =>
-                      canEdit &&
-                      setSession((previous) => ({
-                        ...previous,
-                        difficulty_score: value,
-                      }))
-                    }
-                    options={[
-                      "Easy",
-                      "Medium",
-                      "Hard",
-                      "Max",
-                    ]}
-                  />
-
-                  <ScoreSelect
-                    label="Energy"
-                    value={session.energy_score || ""}
-                    onChange={(value) =>
-                      canEdit &&
-                      setSession((previous) => ({
-                        ...previous,
-                        energy_score: value,
-                      }))
-                    }
-                    options={[
-                      "Low",
-                      "Okay",
-                      "Good",
-                      "Great",
-                    ]}
-                  />
-
-                  <ScoreSelect
-                    label="Soreness"
-                    value={
-                      session.soreness_score || ""
-                    }
-                    onChange={(value) =>
-                      canEdit &&
-                      setSession((previous) => ({
-                        ...previous,
-                        soreness_score: value,
-                      }))
-                    }
-                    options={[
-                      "None",
-                      "Normal",
-                      "High",
-                      "Painful",
-                    ]}
-                  />
-                </div>
-
-                <textarea
-                  value={session.notes || ""}
-                  onChange={(event) =>
-                    canEdit &&
-                    setSession((previous) => ({
-                      ...previous,
-                      notes: event.target.value,
-                    }))
-                  }
-                  rows={3}
-                  placeholder="What felt good, what hurt, and what should change next time?"
-                  className="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-3 py-3 text-sm font-bold leading-6 text-white outline-none placeholder:text-slate-600"
-                />
-              </div>
+                  </div>
+                </details>
+              ):null}
             </div>
           )}
         </main>
