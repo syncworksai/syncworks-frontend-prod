@@ -487,6 +487,23 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey);
         return;
       }
+      const propertyEvidenceRequest=/^(?:sydney[,\s]+)?(?:sarah[,\s]+)?(?:explain (?:exactly )?what is outstanding on roxana|(?:show|review|explain) (?:my |the |sarah(?:'s|’s)? )?roxana (?:findings|email findings|rent blocker|inspection update|status))$/i.test(normalized);
+      if((id==="executive-female"||id==="property-female")&&propertyEvidenceRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
+        const items=(data.items||[]).filter(t=>t.role==="PROPERTY_MANAGER");
+        const answer=items.length?items.map(t=>{
+          const e=t.evidence;
+          if(!e)return t.title+": no recorded check yet.";
+          if(e.status==="CHECKED")return t.title+": "+(e.matches?.length?e.matches.slice(0,2).map(m=>[m.received_at?.slice(0,10),m.subject,m.preview?"Email excerpt: "+m.preview:"Content not captured yet"].filter(Boolean).join(" — ")).join("\n"):"No matches in the latest bounded inbox check.")+" Inspection scheduling and payment changes require separate confirmation.";
+          if(e.status==="BLOCKED")return t.title+": "+e.reason+(e.candidate_tenants?.length?" Possible unlinked records: "+e.candidate_tenants.map(v=>v.first_name+" "+v.last_name).join(", ")+".":"")+(e.next_action?" "+e.next_action:"");
+          return t.title+": "+(e.reason||"pending review.");
+        }).join("\n\n"):"I have no open property follow-ups recorded.";
+        const speakerId="property-female",voiceKey="property-evidence:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/pm/properties"}]}));
+        if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
+        return;
+      }
       const financeRequest=/^(?:sydney[,\s]+)?(?:whitney[,\s]+)?(?:show|check|review|tell me about) (?:my |our |whitney(?:'s|’s)? )?(?:finance|financial|consolidation|loan) (?:follow[- ]?ups|status|findings|progress|update)$/i.test(normalized)||/^(?:whitney[,\s]+)?(?:has|did) tiffany tolliver (?:respond|reply|responded|replied)(?: to (?:our|my|the) consolidation request)?$/i.test(normalized);
       if((id==="executive-female"||id==="business-manager")&&financeRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"finance_followup_evidence"},{timeout:30000});
