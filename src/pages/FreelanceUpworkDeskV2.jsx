@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import api from "../api/client";
 import { useNavigate } from "react-router-dom";
 import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, FolderOpen, X } from "lucide-react";
@@ -47,13 +47,41 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const [tab,setTab]=useState(()=>window.location.search.includes("tab=fit")?"fit":"pipeline");
  const [selected,setSelected]=useState(null);
  const [message,setMessage]=useState("");
- const [approvals,setApprovals]=useState({});
+ const [draftRequests,setDraftRequests]=useState([]);
+ const [draftLoading,setDraftLoading]=useState(false);
+ const [draftError,setDraftError]=useState("");
+ const [draftBusy,setDraftBusy]=useState("");
  const [reviewed,setReviewed]=useState({});
  const [applicationPage,setApplicationPage]=useState(0);
  const [agentBusy,setAgentBusy]=useState(false);
  const [agentError,setAgentError]=useState("");
  const [agentReport,setAgentReport]=useState(null);
  const [agentDetail,setAgentDetail]=useState(null);
+ useEffect(()=>{
+  if(tab!=="approvals")return;
+  let active=true;
+  setDraftLoading(true);setDraftError("");
+  api.get("/sync-ai/freelance/pilot/draft-requests/").then(({data})=>{if(active)setDraftRequests(data.requests||[]);}).catch(error=>{if(active)setDraftError(error?.response?.data?.detail||"Cannot load the secure draft queue. Check founder access and the backend deployment.");}).finally(()=>{if(active)setDraftLoading(false);});
+  return()=>{active=false;};
+ },[tab]);
+ const requestInternalDraft=async candidate=>{
+  setDraftBusy(candidate.id);setDraftError("");
+  try{
+   const {data}=await api.post("/sync-ai/freelance/pilot/draft-requests/",{job_id:candidate.id,title:candidate.title});
+   setDraftRequests(data.requests||[]);
+   setMessage("Internal draft request saved on the server. No Upwork proposal was sent.");
+  }catch(error){setDraftError(error?.response?.data?.detail||"Could not save request. No external action occurred.");}
+  finally{setDraftBusy("");}
+ };
+ const archiveDraft=async item=>{
+  setDraftBusy(item.id);setDraftError("");
+  try{
+   const {data}=await api.post(`/sync-ai/freelance/pilot/draft-requests/${item.id}/`,{decision:"archive"});
+   setDraftRequests(data.requests||[]);
+  }catch(error){setDraftError(error?.response?.data?.detail||"Could not archive request.");}
+  finally{setDraftBusy("");}
+ };
+
  const reviewWithOperationsAgent=async()=>{
   setAgentBusy(true);setAgentError("");setAgentReport(null);
   try {
@@ -143,7 +171,27 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
     </div>}
    </section>}
   {tab==="agents"&&<section className="grid gap-2 lg:grid-cols-2">{WORKFLOW.map(t=><article key={t.id} className={cls+" p-4"}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{t.name}</strong><span className="text-[10px] sw-pipe-accent">{t.state}</span></div><small className="sw-pipe-accent">{t.agent}</small><p className="mt-2 text-xs sw-pipe-muted">{t.detail}</p></article>)}</section>}
-  {tab==="approvals"&&<section className={cls+" p-4"}><h2 className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Approval desk</h2><p className="mt-2 text-xs sw-pipe-muted">These are planning approvals stored only in this browser session. They do not authorize an Upwork submission.</p>{CANDIDATES.map(c=><label key={c.id} className="mt-3 flex items-center gap-3 rounded-xl border sw-pipe-line p-3 text-xs"><input type="checkbox" checked={!!approvals[c.id]} onChange={e=>setApprovals(s=>({...s,[c.id]:e.target.checked}))}/><span>Request a tailored proposal draft for: {c.title}</span></label>)}<button className="sw-pipe-control mt-4 rounded-xl border px-3 py-2 text-xs" onClick={()=>{const names=CANDIDATES.filter(c=>approvals[c.id]).map(c=>c.title); if(!names.length)return setMessage("Select at least one opportunity."); navigator.clipboard?.writeText("Draft and review only; do not submit. Jobs: "+names.join("; "));setMessage("Draft request copied. Paste into Sync Assist; no automated job was launched.");}}>Copy draft request</button></section>}
+  {tab==="approvals"&&<section className={cls+" flex min-h-0 flex-col gap-3 overflow-auto p-4"}>
+  <h2 className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Sydney's approval & draft desk</h2>
+  <p className="text-xs sw-pipe-muted">These are durable, owner-only INTERNAL proposal draft requests. A client's Upwork reply, interview, offer, active contract or payment must be verified through the provider, not inferred from these records. Saving a request never sends a proposal or spends Connects.</p>
+  {draftError&&<p role="alert" className="sw-pipe-warning text-xs">{draftError}</p>}
+  {draftLoading&&<p className="text-xs sw-pipe-muted">Loading secure requests…</p>}
+  <div className="grid gap-2 lg:grid-cols-2">
+   <div className="sw-pipe-control rounded-xl border p-3"><h3 className="text-xs font-semibold">Request a proposal draft</h3>
+    {CANDIDATES.map(c=><div key={c.id} className="mt-2 flex items-center justify-between gap-2 border-t sw-pipe-line pt-2">
+      <span className="text-xs">{c.title}</span>
+      <button type="button" disabled={!!draftBusy||draftLoading} className="sw-pipe-primary shrink-0 rounded-lg px-3 py-2 text-xs disabled:opacity-50" onClick={()=>requestInternalDraft(c)}>{draftBusy===c.id?"Saving…":"Request draft"}</button>
+    </div>)}
+   </div>
+   <div className="sw-pipe-control rounded-xl border p-3"><h3 className="text-xs font-semibold">Server-saved draft requests · {draftRequests.filter(x=>x.status!=="ARCHIVED").length} active</h3>
+    {draftRequests.length===0&&!draftLoading&&<p className="mt-3 text-xs sw-pipe-muted">No draft requests have been recorded. Select a candidate to add one.</p>}
+    {draftRequests.slice(0,8).map(item=><div key={item.id} className="mt-2 flex items-center justify-between gap-2 border-t sw-pipe-line pt-2">
+      <div className="min-w-0"><p className="text-xs font-semibold">{item.title}</p><p className="text-[11px] sw-pipe-muted">{item.status.replaceAll("_"," ")} · Internal only</p>{item.status==="CHECKLIST_PREPARED"&&<details className="mt-1 text-[11px] sw-pipe-muted"><summary className="cursor-pointer sw-pipe-accent">View prepared verification checklist</summary><ul className="mt-1 list-inside list-disc">{(item.checklist||[]).map((step,i)=><li key={i}>{step}</li>)}</ul></details>}</div>
+      {item.status!=="ARCHIVED"&&<button type="button" disabled={!!draftBusy} className="sw-pipe-control rounded-lg border px-2 py-1.5 text-xs disabled:opacity-50" onClick={()=>archiveDraft(item)}>Archive</button>}
+    </div>)}
+   </div>
+  </div>
+ </section>}
   {message&&<p role="status" className="rounded-lg border sw-pipe-line sw-pipe-inset px-3 py-2 text-xs">{message}</p>}
   <footer className="mt-auto flex flex-wrap justify-between gap-2 border-t sw-pipe-line pt-3 text-[10px] sw-pipe-muted"><span>Snapshot at {new Date(SNAPSHOT_AT).toLocaleString()} · Upwork not authenticated to SyncWorks · Snapshot does not update automatically</span><button className="underline" onClick={()=>nav("/customer/freelance/earnings")}>Open earnings ledger</button></footer>
   {agentDetail&&<div className="fixed inset-0 z-[1000] flex items-center justify-center sw-pipe-overlay p-3" onMouseDown={()=>setAgentDetail(null)}><aside role="dialog" aria-modal="true" aria-label="Opportunity assessment details" onMouseDown={e=>e.stopPropagation()} className="max-h-[82dvh] w-full max-w-lg overflow-auto rounded-2xl border sw-pipe-line sw-pipe-modal p-5 shadow-2xl">
