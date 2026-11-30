@@ -477,6 +477,19 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
       // Explicit follow-up intake: one request may contain several supported objectives.
+      const priorityRequest=/^(?:sydney[,\s]+)?(?:what are (?:my|our) (?:top )?priorities(?: today| this week)?|what should i (?:focus on|do) today|(?:show|review) (?:my )?(?:top |today's )?priorities)$/i.test(normalized);
+      if(id==="executive-female"&&priorityRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
+        const items=data.items||[];
+        const order=[/inspection/i,/rent and housing/i,/abatement/i,/marcus poole/i,/tiffany/i,/loan approval/i];
+        const sorted=[...items].sort((a,b)=>{const rank=t=>{const i=order.findIndex(rx=>rx.test(t.title));return i<0?99:i;};return rank(a)-rank(b);});
+        const answer=sorted.length?"Your outstanding follow-ups are the immediate focus. "+sorted.slice(0,3).map(t=>t.title.replace(/^Follow up on /i,"")).join("; ")+". "+(sorted.some(t=>!t.evidence)?"Some checks have not run yet. ":"")+(sorted.some(t=>t.status==="BLOCKED")?"Some checks are blocked; ask for weekly work progress for details. ":"")+"This is based on saved follow-ups, not a complete review of today's calendar or freelance pipeline.":"No open executive follow-ups are recorded. I haven't reviewed today's calendar or other tasks in this check.";
+        const voiceKey="priorities:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:"/customer/tasks"}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
       const evidenceRequest=/^(?:show|check|review) (?:my )?(?:weekly |employee |follow[- ]?up )?(?:work progress|follow[- ]?up evidence|follow[- ]?up progress|follow[- ]?up findings)$/i.test(normalized);
       if(id==="executive-female"&&evidenceRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
