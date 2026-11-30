@@ -190,7 +190,7 @@ export default function SyncAssistantLauncher() {
   return (
     <>
       <div className={`fixed bottom-24 right-4 z-[260] flex flex-col items-end gap-3 lg:bottom-6 lg:right-6 ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
-        {showChief && !commandOpen && (
+        {showChief && !commandOpen && !(showBusinessDock && /^\/pm(?:\/|$)/.test(location.pathname)) && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief}
               className={`group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactWorkroom ? "pr-1" : "pr-2"}`}>
