@@ -186,7 +186,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
    <div className="sw-pipe-control rounded-xl border p-3"><h3 className="text-xs font-semibold">Server-saved draft requests · {draftRequests.filter(x=>x.status!=="ARCHIVED").length} active</h3>
     {draftRequests.length===0&&!draftLoading&&<p className="mt-3 text-xs sw-pipe-muted">No draft requests have been recorded. Select a candidate to add one.</p>}
     {draftRequests.slice(0,8).map(item=><div key={item.id} className="mt-2 flex items-center justify-between gap-2 border-t sw-pipe-line pt-2">
-      <div className="min-w-0"><p className="text-xs font-semibold">{item.title}</p><p className="text-[11px] sw-pipe-muted">{item.status.replaceAll("_"," ")} · Internal only</p></div>
+      <div className="min-w-0"><p className="text-xs font-semibold">{item.title}</p><p className="text-[11px] sw-pipe-muted">{item.status.replaceAll("_"," ")} · Internal only</p>{item.status==="CHECKLIST_PREPARED"&&<details className="mt-1 text-[11px] sw-pipe-muted"><summary className="cursor-pointer sw-pipe-accent">View prepared verification checklist</summary><ul className="mt-1 list-inside list-disc">{(item.checklist||[]).map((step,i)=><li key={i}>{step}</li>)}</ul></details>}</div>
       {item.status!=="ARCHIVED"&&<button type="button" disabled={!!draftBusy} className="sw-pipe-control rounded-lg border px-2 py-1.5 text-xs disabled:opacity-50" onClick={()=>archiveDraft(item)}>Archive</button>}
     </div>)}
    </div>
