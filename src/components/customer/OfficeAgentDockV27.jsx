@@ -502,7 +502,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(e.status==="CHECKED"){
           const count=Number(e.new_matches||0), when=friendlyTime(t.checked_at);
           let line=count?"I recorded "+count+" matching "+(count===1?"email":"emails")+" about "+topic+" "+when+".":"No newly recorded emails about "+topic+" as of my last check "+when+".";
-          if(details&&e.matches?.length){const excerpts=e.matches.slice(0,2).map(m=>m.preview?m.subject+" ("+friendlyTime(m.received_at)+"): "+m.preview:m.subject+" ("+friendlyTime(m.received_at)+")").join(" ");line+=" "+excerpts;if(e.matches.some(m=>!m.preview))line+=" I have the subject lines, but haven't captured all the message contents yet.";}
+          if(details&&e.matches?.length){const excerpts=e.matches.slice(0,2).map(m=>m.preview?m.subject+": "+m.preview:m.subject).join(" ");line+=" "+excerpts;if(e.matches.some(m=>!m.preview))line+=" I have the subject lines, but haven't captured all the message contents yet.";}
           return line;
         }
         if(e.status==="BLOCKED"){
@@ -532,11 +532,33 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
+      const confirmRoxana=/^(?:sarah[,\s]+)?(?:confirm|link) tonya english (?:as (?:the )?roxana tenant|to roxana)(?: without (?:an )?invitation)?$/i.test(normalized);
+      if(confirmRoxana&&["executive-female","property-female"].includes(id)){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"confirm_roxana_resident"},{timeout:30000});
+        const answer=!data.saved?data.reason:data.tenant_id?"Tonya’s existing tenant record is linked to Roxana. I’ve also recorded the December 8 inspection, noon to 5 PM. No invitation was sent. The rent reconciliation and abatement are still open.":"I’ve recorded Tonya as Roxana’s resident and the December 8 inspection, noon to 5 PM. "+data.reason+" No invitation was sent.";
+        const speakerId="property-female",voiceKey="roxana-confirm:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:!!data.saved,link:"/pm/properties"}]}));
+        if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
+        if(autoSpeak)void speakText(answer,voiceKey,speakerId);
+        return;
+      }
       const propertyEvidenceRequest=/^(?:sydney[,\s]+)?(?:sarah[,\s]+)?(?:explain (?:exactly )?what is outstanding on roxana|(?:show|review|explain) (?:my |the |sarah(?:'s|’s)? )?roxana (?:findings|email findings|rent blocker|inspection update|status))$/i.test(normalized);
       if((id==="executive-female"||id==="property-female")&&propertyEvidenceRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
         const items=(data.items||[]).filter(t=>t.role==="PROPERTY_MANAGER");
-        const answer=items.length?"Here’s where we stand with Roxana. "+items.map(t=>summarizeFollowup(t,true)).join(" ")+" The inspection date and final rent balance are still unverified.":"I have no open property follow-ups recorded.";
+        const guidance=data.roxana_guidance;
+        const inspection=items.find(t=>t.key==="inspection");
+        const rent=items.find(t=>t.key==="rent");
+        const marcus=items.find(t=>t.key==="marcus");
+        const lines=[];
+        if(guidance)lines.push("The inspection is scheduled for December 8, noon to 5 PM, based on the correspondence you confirmed. Tonya English is the resident. "+(guidance.tenant_id?"Her tenant record is linked.":"Her resident association is saved internally; the PM tenant record still needs linking."));
+        else if(inspection?.evidence)lines.push(summarizeFollowup(inspection));
+        else lines.push("I still need to check the inspection correspondence.");
+        if(marcus?.evidence)lines.push(summarizeFollowup(marcus));
+        else if(marcus)lines.push("Marcus’s correspondence still needs a check.");
+        if(rent)lines.push(guidance?.tenant_id&&rent.evidence?.status==="BLOCKED"?"The prior ledger blocker may now be resolved; I need to rerun the audit.":summarizeFollowup(rent));
+        if(items.some(t=>t.key==="abatement"))lines.push("Abatement remains unresolved.");
+        const answer=lines.join(" ")||"I have no open property follow-ups recorded.";
         const speakerId="property-female",voiceKey="property-evidence:"+Date.now();
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/pm/properties"}]}));
         if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
