@@ -43,3 +43,15 @@
  .sw-upwork-pipeline .sw-pipe-card{padding:11px}
  .sw-upwork-pipeline .sw-pipe-modal{max-height:85dvh;overflow-y:auto}
 }
+
+/* Founder pilot: only the current pair of verified applications is shown.
+   The shell stays locked while controls remain visible above the desktop dock. */
+.sw-upwork-pipeline .sw-pipe-applications{overflow:hidden;min-height:0;padding-bottom:12px;}
+.sw-upwork-pipeline .sw-pipe-application-grid{flex:0 0 auto;min-height:0;align-items:stretch;}
+.sw-upwork-pipeline .sw-pipe-applications .sw-pipe-card{min-width:0;}
+.sw-upwork-pipeline .sw-pipe-applications .sw-pipe-card:last-child{margin-bottom:0;}
+.sw-upwork-pipeline .sw-pipe-applications button:disabled{cursor:not-allowed;}
+@media(max-width:700px){
+ .sw-upwork-pipeline .sw-pipe-applications{overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;}
+ .sw-upwork-pipeline .sw-pipe-application-grid{grid-template-columns:1fr;}
+}

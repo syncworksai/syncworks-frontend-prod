@@ -38,7 +38,6 @@ const WORKFLOW=[
  {id:"monitor",name:"Check existing proposal status",agent:"Sydney",state:"Awaiting connection",detail:"Read Upwork statuses once server-side authorization is available; do not auto-advance."},
  {id:"deliver",name:"Prepare work deliverables",agent:"Operations Agent",state:"Awaiting contract",detail:"Only after an actual contract and permission for AI assistance; require QA approval."}
 ];
-const stages=["Discovered","Qualified","Drafted","Approval","Submitted","Viewed","Interview","Offer","Contract","Delivery","Paid"];
 const cls="sw-pipe-card rounded-2xl backdrop-blur-md";
 function dollars(n){return "$"+Number(n).toFixed(2);}
 export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
@@ -49,6 +48,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const [message,setMessage]=useState("");
  const [approvals,setApprovals]=useState({});
  const [reviewed,setReviewed]=useState({});
+ const [applicationPage,setApplicationPage]=useState(0);
  const openSydney=()=>window.dispatchEvent(new CustomEvent("syncworks:victoria-open"));
  const stored=useMemo(()=>CONFIRMED.map(p=>({...p,local:items.find(x=>x.proposalId===p.id||x.upworkJobId===p.jobId)})),[items]);
  
@@ -75,9 +75,9 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
    {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
-  {tab==="pipeline"&&<div className="flex min-h-0 flex-1 flex-col gap-3">
-    <div className="flex gap-1 overflow-x-auto pb-1" aria-label="Pipeline stages">{stages.map(s=><span key={s} className={"shrink-0 rounded-lg border px-2 py-1 text-[10px] "+(["Submitted"].includes(s)?"sw-pipe-line sw-pipe-accent":"sw-pipe-line sw-pipe-muted")}>{s}</span>)}</div>
-    <section className="grid gap-3 lg:grid-cols-2">{stored.map(p=><article key={p.id} className={cls+" p-4"}>
+  {tab==="pipeline"&&<div className="sw-pipe-applications flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex shrink-0 items-center justify-between gap-3" aria-label="Application pages"><p className="text-xs sw-pipe-muted">Applications {applicationPage*2+1}–{Math.min(applicationPage*2+2,stored.length)} of {stored.length} · Verified snapshot</p><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Previous applications" disabled={applicationPage===0} onClick={()=>setApplicationPage(p=>Math.max(0,p-1))} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button type="button" aria-label="Next applications" disabled={(applicationPage+1)*2>=stored.length} onClick={()=>setApplicationPage(p=>p+1)} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div></div>
+    <section className="sw-pipe-application-grid grid gap-3 lg:grid-cols-2">{stored.slice(applicationPage*2,applicationPage*2+2).map(p=><article key={p.id} className={cls+" p-4"}>
      <div className="mb-2 flex justify-between gap-2"><span className="text-[10px] uppercase tracking-wide sw-pipe-accent">{p.stage} · {p.submitted}</span><span className="text-xs font-bold">{p.amount}</span></div>
      <h2 className="text-sm font-semibold">{p.title}</h2><p className="mt-2 text-xs sw-pipe-muted">{p.details}</p><p className="mt-1 text-[11px] sw-pipe-accent">{p.note}</p>
      <div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>select(p)} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs">Details & actions</button><button className="rounded-lg border sw-pipe-line px-3 py-2 text-xs" onClick={()=>saveKnown(p)}>{p.local?"Tracked locally":"Track locally"}</button><a className="rounded-lg border sw-pipe-line px-3 py-2 text-xs" href={p.url} target="_blank" rel="noopener noreferrer">Upwork <ExternalLink size={12} className="inline"/></a></div>
