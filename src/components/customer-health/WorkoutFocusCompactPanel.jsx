@@ -112,7 +112,7 @@ function RecommendationBanner({ suggestion, hasHistory, onUse, onKeep, onAdjust 
     ? "border-lime-300/30 bg-lime-300/[0.08] text-lime-100"
     : isDecrease && hasHistory
     ? "border-amber-300/30 bg-amber-300/[0.08] text-amber-100"
-    : "border-cyan-300/25 bg-cyan-300/[0.07] text-cyan-100";
+    : "border-[#9e6e56]/40 bg-[#291d17] text-[#e2b5a0]";
 
   const reason = !hasHistory
     ? "Complete a clean working set first. SYNC will use your reps and effort to tell you whether to increase, hold, or reduce the next set."
@@ -142,10 +142,10 @@ function RecommendationBanner({ suggestion, hasHistory, onUse, onKeep, onAdjust 
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           <button type="button" onClick={() => onKeep?.(suggestion)} className="h-9 rounded-lg border border-white/10 bg-white/[0.04] text-[9px] font-black text-slate-200">Keep</button>
           <button type="button" onClick={() => onUse?.(suggestion)} className="h-9 rounded-lg border border-lime-300/30 bg-lime-300/15 text-[9px] font-black text-lime-100">Use SYNC</button>
-          <button type="button" onClick={() => onAdjust?.(suggestion)} className="h-9 rounded-lg border border-cyan-300/20 bg-cyan-300/10 text-[9px] font-black text-cyan-100">Adjust</button>
+          <button type="button" onClick={() => onAdjust?.(suggestion)} className="h-9 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] text-[9px] font-black text-[#e2b5a0]">Adjust</button>
         </div>
       ) : (
-        <button type="button" onClick={() => onAdjust?.(suggestion)} className="mt-2 h-9 w-full rounded-lg border border-cyan-300/20 bg-cyan-300/10 text-[9px] font-black text-cyan-100">Set starting load</button>
+        <button type="button" onClick={() => onAdjust?.(suggestion)} className="mt-2 h-9 w-full rounded-lg border border-[#9e6e56]/40 bg-[#291d17] text-[9px] font-black text-[#e2b5a0]">Set starting load</button>
       )}
     </div>
   );
@@ -184,6 +184,7 @@ export default function WorkoutFocusCompactPanel({
   const exerciseName = cleanText(currentExercise?.substitute_name || currentExercise?.name, "Exercise");
   const reps = cleanText(currentExercise?.current_target_reps || currentExercise?.planned_reps, "—");
   const weight = currentExercise?.current_target_weight || currentExercise?.planned_weight || "";
+  const timed = /\b(?:sec(?:onds?)?|min(?:utes?)?)\b/i.test(reps) || currentExercise?.tracking_type === "timed";
   const previousSets = currentExercise?.previous_performance?.last_sets || currentExercise?.previous_working_sets || currentExercise?.last_working_sets || currentExercise?.exercise_memory?.working_sets || [];
   const previousSet = Array.isArray(previousSets) ? previousSets[previousSets.length - 1] : null;
   const hasHistory = Boolean(previousSet || setLogs.length);
@@ -192,7 +193,7 @@ export default function WorkoutFocusCompactPanel({
   useEffect(()=>setImageFailed(false),[exerciseName]);
   const fallbackImage = `/health/exercises/${canonicalSlug}/${canonicalSlug}-hero.png`;
   const image = "/jarvis-avatars/sarahgym1.png";
-  const loadLabel = weight
+  const loadLabel = timed ? "—" : weight
     ? formatLoad(weight)
     : isBodyweightExercise(exerciseName)
     ? "BW"
@@ -238,10 +239,10 @@ export default function WorkoutFocusCompactPanel({
   const primaryLabel = session.pending_set_logging
     ? "Log Set"
     : session.set_active
-    ? "Finish Set"
+    ? (timed ? "Finish Timer" : "Finish Set")
     : session.rest_active
     ? `End Rest · ${formatSeconds(session.rest_remaining_seconds)}`
-    : "Start Set";
+    : (timed ? "Start Timer" : "Start Set");
 
   function primaryAction() {
     if (session.pending_set_logging || session.set_active) {
@@ -257,22 +258,22 @@ export default function WorkoutFocusCompactPanel({
 
   return (
     <>
-      <section id="health-workout-command-center" className="overflow-hidden rounded-[1.15rem] border border-cyan-300/20 bg-[radial-gradient(circle_at_88%_0%,rgba(34,211,238,0.08),transparent_28%),linear-gradient(160deg,#07101f,#020617)] shadow-[0_14px_42px_rgba(0,0,0,0.38)]">
+      <section id="health-workout-command-center" className="overflow-hidden rounded-[1.15rem] border border-[#9e6e56]/40 bg-[#17110f] shadow-[0_14px_42px_rgba(0,0,0,0.38)]">
         <div className="border-b border-white/8 px-3 py-2">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-cyan-300">Active workout</div>
+              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-[#c99b83]">Active workout</div>
               <div className="mt-0.5 truncate text-[12px] font-black text-white">{cleanText(session.workout_name, "Workout")}</div>
             </div>
             <button type="button" onClick={onEndWorkout} disabled={session.set_active} className="h-8 rounded-lg border border-rose-300/20 bg-rose-300/8 px-3 text-[8px] font-black text-rose-100 disabled:opacity-35">Finish</button>
           </div>
           <div className="mt-1.5 flex items-center gap-2">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-600" style={{ width: `${workoutProgress.percent}%` }} /></div>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-[#c58f77]" style={{ width: `${workoutProgress.percent}%` }} /></div>
             <div className="text-[7px] font-black text-slate-500">{workoutProgress.resolved}/{workoutProgress.total}</div>
           </div>
           <div className="mt-1.5 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {exercises.map((exercise, index) => (
-              <div key={exercise.id || `${exercise.name}-${index}`} className={`min-w-[84px] rounded-lg border px-2 py-1 ${index === safeNumber(session.current_exercise_index, 0) ? "border-cyan-300/30 bg-cyan-300/10" : "border-white/8 bg-black/20"}`}>
+              <div key={exercise.id || `${exercise.name}-${index}`} className={`min-w-[84px] rounded-lg border px-2 py-1 ${index === safeNumber(session.current_exercise_index, 0) ? "border-[#9e6e56]/40 bg-[#291d17]" : "border-white/8 bg-black/20"}`}>
                 <div className="text-[6px] font-black uppercase text-slate-500">{index + 1}/{exercises.length}</div>
                 <div className="mt-0.5 truncate text-[8px] font-black text-slate-200">{cleanText(exercise?.substitute_name || exercise?.name, "Exercise")}</div>
               </div>
@@ -280,31 +281,31 @@ export default function WorkoutFocusCompactPanel({
           </div>
         </div>
 
-        <div key={currentExercise.id || exerciseName} className="syncfit-current-exercise p-2.5 pb-24 sm:p-4 sm:pb-32">
+        <div key={currentExercise.id || exerciseName} className="syncfit-current-exercise p-2.5 pb-3 sm:p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[7px] font-black uppercase tracking-[0.13em] text-cyan-200">Exercise {safeNumber(session.current_exercise_index, 0) + 1} of {Math.max(1, exercises.length)}</div>
+              <div className="text-[7px] font-black uppercase tracking-[0.13em] text-[#c99b83]">Exercise {safeNumber(session.current_exercise_index, 0) + 1} of {Math.max(1, exercises.length)}</div>
               <h2 className="mt-0.5 truncate text-[16px] font-black text-white">{exerciseName}</h2>
               <div className="mt-0.5 text-[9px] font-bold text-slate-400">Set {setNumber} of {plannedSets} · {session.pending_set_logging ? "Log your result" : session.rest_active ? "Recover before next set" : session.set_active ? "Complete your reps" : "Ready to train"}</div>
             </div>
-            <button type="button" onClick={() => setDrawerMode("insight")} className="h-8 rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-3 text-[8px] font-black text-cyan-100">Info</button>
+            <button type="button" onClick={() => setDrawerMode("insight")} className="h-8 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] px-3 text-[8px] font-black text-[#e2b5a0]">Info</button>
           </div>
 
           {image ? (
-            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 block h-24 w-full overflow-hidden rounded-xl border border-white/10 bg-[#010409] sm:h-52">
+            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 block h-24 w-full overflow-hidden rounded-xl border border-white/10 bg-[#17110f] sm:h-52">
               <img src={image} alt="SYNCFIT fitness coach"  className="h-full w-full object-contain object-center" />
             </button>
           ) : (
-            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 flex h-20 w-full items-center justify-center rounded-xl border border-dashed border-cyan-300/15 bg-cyan-300/[0.03] text-center text-[9px] font-bold text-slate-500">Exercise guide · tap for movement details</button>
+            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 flex h-20 w-full items-center justify-center rounded-xl border border-dashed border-[#9e6e56]/40 bg-[#291d17] text-center text-[9px] font-bold text-slate-500">Exercise guide · tap for movement details</button>
           )}
 
           <div className="mt-2 grid grid-cols-3 gap-1.5">
-            <div className="rounded-lg border border-white/10 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">Reps</div><div className="mt-0.5 text-[15px] font-black text-white">{reps}</div></div>
-            <button type="button" onClick={() => onAdjustManually?.(suggestion)} className="rounded-lg border border-cyan-300/15 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">Load</div><div className="mt-0.5 text-[15px] font-black text-white">{loadLabel}</div></button>
-            <button type="button" onClick={() => setDrawerMode("history")} className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.06] p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-cyan-200">Last</div><div className="mt-0.5 text-[9px] font-black text-cyan-100">{previousSet ? `${formatLoad(previousSet.actual_weight || previousSet.weight, "BW")} × ${cleanText(previousSet.actual_reps || previousSet.reps, "—")}` : "Baseline"}</div></button>
+            <div className="rounded-lg border border-white/10 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">{timed ? "Duration" : "Reps"}</div><div className="mt-0.5 text-[15px] font-black text-white">{reps}</div></div>
+            <button type="button" onClick={() => onAdjustManually?.(suggestion)} className="rounded-lg border border-[#9e6e56]/40 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">Load</div><div className="mt-0.5 text-[15px] font-black text-white">{loadLabel}</div></button>
+            <button type="button" onClick={() => setDrawerMode("history")} className="rounded-lg border border-[#9e6e56]/40 bg-[#291d17] p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-[#c99b83]">Last</div><div className="mt-0.5 text-[9px] font-black text-[#e2b5a0]">{previousSet ? `${formatLoad(previousSet.actual_weight || previousSet.weight, "BW")} × ${cleanText(previousSet.actual_reps || previousSet.reps, "—")}` : "Baseline"}</div></button>
           </div>
 
-          <RecommendationBanner suggestion={suggestion} hasHistory={hasHistory} onUse={onUseRecommendation} onKeep={onKeepCurrent} onAdjust={onAdjustManually} />
+          {!timed && <RecommendationBanner suggestion={suggestion} hasHistory={hasHistory} onUse={onUseRecommendation} onKeep={onKeepCurrent} onAdjust={onAdjustManually} />}
 
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <button type="button" onClick={() => setDrawerMode("history")} className="h-8 rounded-lg border border-white/10 bg-white/[0.035] text-[8px] font-black text-slate-200">History</button>
@@ -315,10 +316,10 @@ export default function WorkoutFocusCompactPanel({
         </div>
       </section>
 
-      <div className="health-workout-action-dock fixed inset-x-0 bottom-0 z-[210] border-t border-lime-300/20 bg-[#020604]/96 px-3 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] pt-1.5 backdrop-blur-xl">
+      <div className="health-workout-action-dock fixed inset-x-0 bottom-0 z-[210] border-t border-lime-300/20 bg-[#17110f] px-3 pb-[calc(env(safe-area-inset-bottom)+0.45rem)] pt-1.5 backdrop-blur-xl">
         <div className="mx-auto grid max-w-xl grid-cols-[48px_1fr_48px] gap-1.5">
-          <button type="button" onClick={onToggleAudio} className={`h-10 rounded-lg border text-[8px] font-black ${audioOn ? "border-cyan-300/30 bg-cyan-300/12 text-cyan-100" : "border-white/10 bg-white/[0.04] text-slate-300"}`}>Audio<br />{audioOn ? "On" : "Off"}</button>
-          <button type="button" onClick={primaryAction} disabled={session.paused} className={`h-11 rounded-xl border text-[11px] font-black uppercase tracking-[0.07em] shadow-[0_0_20px_rgba(34,211,238,0.18)] disabled:opacity-55 ${session.rest_active ? "border-amber-300/35 bg-amber-300/15 text-amber-100" : "border-cyan-300/45 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 text-white"}`}>{primaryLabel}</button>
+          <button type="button" onClick={onToggleAudio} className={`h-10 rounded-lg border text-[8px] font-black ${audioOn ? "border-[#9e6e56]/40 bg-[#291d17] text-[#e2b5a0]" : "border-white/10 bg-white/[0.04] text-slate-300"}`}>Audio<br />{audioOn ? "On" : "Off"}</button>
+          <button type="button" onClick={primaryAction} disabled={session.paused} className={`h-11 rounded-xl border text-[11px] font-black uppercase tracking-[0.07em] shadow-[0_0_20px_rgba(34,211,238,0.18)] disabled:opacity-55 ${session.rest_active ? "border-amber-300/35 bg-amber-300/15 text-amber-100" : "border-[#9e6e56]/40 bg-[#95654e] text-white"}`}>{primaryLabel}</button>
           <button type="button" onClick={onAskSync} className="h-10 rounded-lg border border-fuchsia-300/25 bg-fuchsia-300/10 text-[8px] font-black text-fuchsia-100">Ask<br />SYNC</button>
         </div>
         <div className="mx-auto mt-0.5 flex max-w-xl items-center justify-between px-1 text-[6px] font-black uppercase tracking-[0.11em] text-slate-600"><button type="button" onClick={onPause} className="py-1">{session.paused ? "Resume" : "Pause"}</button><button type="button" onClick={() => setDrawerMode("timer")} className="py-1">Timer</button><button type="button" onClick={() => setDrawerMode("more")} className="py-1">More</button></div>
