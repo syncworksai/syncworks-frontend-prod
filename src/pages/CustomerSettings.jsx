@@ -5,6 +5,8 @@ import api from "../api/client";
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import Button from "../components/ui/Button";
+import { AIUsagePanel } from "./SettingsHub";
+import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight } from "lucide-react";
 
 function Field({ label, children, hint }) {
   return (
@@ -28,6 +30,9 @@ function coercePrefix(v) {
 
 export default function CustomerSettings() {
   const nav = useNavigate();
+  const [panel, setPanel] = useState(null);
+  const dialogRef = useRef(null);
+  useEffect(() => { const dialog = dialogRef.current; if (panel && dialog && !dialog.open) dialog.showModal(); else if (!panel && dialog?.open) dialog.close(); }, [panel]);
   const loc = useLocation();
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
 
@@ -72,7 +77,7 @@ export default function CustomerSettings() {
     const raw = qs.get("return") || qs.get("return_to") || "";
     if (!raw) return "/customer";
     // basic safety: only allow internal paths
-    if (raw.startsWith("/")) return raw;
+    if (raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("\\")) return raw;
     return "/customer";
   }, [qs]);
 
@@ -196,40 +201,43 @@ export default function CustomerSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const categories = [
+    ["appearance","Appearance","Themes and motion",Palette],
+    ["usage","AI Usage","Allowance and reset",Gauge],
+    ["profile","Profile","Identity and photo",UserRound],
+    ["defaults","Defaults","Address and ZIP",MapPin],
+    ["notifications","Notifications","Email and app alerts",Bell],
+    ["calendar","Calendar","Provider and sync",CalendarDays],
+    ["payments","Payments","Invoice and billing",WalletCards],
+    ["connections","Connections","Connected services",Network],
+  ];
+  const editable = ["profile","defaults","notifications","calendar"].includes(panel);
+  const light = workspaceAppearance.theme === "light";
+  const background = {classic:"classic-office",future:"syncworks-future",modern:"modern-dark",light:"clean-light"}[workspaceAppearance.theme];
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
-      <ModeBar
-        title="Customer Settings"
-        subtitle="Profile • Defaults • Notifications • Calendar • Payments"
-        rightActions={
-          <Button tone="slate" onClick={() => nav(returnTo)}>
-            Back
-          </Button>
-        }
-      />
-
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-4">
-        <section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label="Workspace appearance">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#020617] text-slate-100" data-workspace-theme={workspaceAppearance.theme}>
+      <ModeBar title="Customer Settings" subtitle="Manage your workspace" rightActions={<Button tone="slate" onClick={()=>nav(returnTo)}>Back</Button>} />
+      <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-24 pt-3 sm:px-8" style={background?{backgroundImage:"linear-gradient(#02061788,#020617cc),url(/office-themes/"+background+"-preview.webp)",backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
+        <div className="w-full max-w-5xl min-h-0 flex flex-col rounded-2xl border border-white/20 bg-slate-950/75 p-3 sm:p-6 backdrop-blur-md">
+          <header className="shrink-0 mb-3"><h1 className="text-xl sm:text-2xl font-bold">Settings</h1><p className="text-xs text-slate-300">Choose a category to manage your workspace.</p></header>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 min-h-0">
+            {categories.map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
+          </div>
+          <p className="mt-3 text-xs text-slate-300" role="status">{loading?"Loading account preferences…":err||ok||"Your preferences stay available in each category."}</p>
+        </div>
+      </main>
+      <dialog ref={dialogRef} onCancel={()=>setPanel(null)} onClose={()=>setPanel(null)} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl p-0 border-l border-white/20 bg-slate-950 text-slate-100 backdrop:bg-black/60" style={light?{background:"#172330"}:undefined}>
+        {panel && <div className="flex h-full min-h-0 flex-col">
+          <header className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{categories.find(item=>item[0]===panel)?.[1]}</h2><button autoFocus type="button" aria-label="Close settings drawer" className="rounded-xl border border-white/20 px-4 py-2" onClick={()=>setPanel(null)}>✕</button></header>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            {err && <p role="alert" className="mb-3 text-red-300">{err}</p>}
+            {ok && <p role="status" className="mb-3 text-emerald-200">{ok}</p>}
+            {panel==="appearance" && (<section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label="Workspace appearance">
           <h2 className="text-lg font-bold">Workspace Appearance</h2>
           <WorkspaceAppearancePanel settings={workspaceAppearance} update={updateWorkspaceAppearance} />
-        </section>
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-6">
-          {loading ? <div className="text-sm text-slate-400">Loading…</div> : null}
-
-          {err ? (
-            <div className="text-sm text-red-300 bg-red-900/20 border border-red-800 rounded-xl p-3 mb-4">
-              {err}
-            </div>
-          ) : null}
-
-          {ok ? (
-            <div className="text-sm text-emerald-200 bg-emerald-900/15 border border-emerald-700/30 rounded-xl p-3 mb-4">
-              {ok}
-            </div>
-          ) : null}
-
-          {/* Profile */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
+        </section>)}
+            {panel==="usage" && <AIUsagePanel />}
+            {panel==="profile" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
             <div className="font-semibold">Customer Profile</div>
             <div className="text-xs text-slate-400 mt-1">This information appears on your tickets and invoices.</div>
 
@@ -340,36 +348,8 @@ export default function CustomerSettings() {
                 </Button>
               </div>
             </div>
-          </div>
-
-          {/* Payments (NO card-on-file) */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
-            <div className="font-semibold">Payments</div>
-            <div className="text-xs text-slate-400 mt-1">
-              SyncWorks uses <span className="text-slate-200">invoice-based payments</span>. You’ll pay each invoice
-              securely through Stripe Checkout when a provider sends it — no card is stored on file.
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
-              <div className="text-sm text-slate-200">What you’ll see</div>
-              <ul className="mt-2 text-xs text-slate-400 list-disc pl-5 space-y-1">
-                <li>
-                  On an invoice: a <span className="text-slate-200">Pay</span> button opens Stripe Checkout.
-                </li>
-                <li>
-                  If a business hasn’t finished payout setup yet, you’ll see{" "}
-                  <span className="text-slate-200">“Business payout setup pending”</span> (payments may be temporarily
-                  unavailable).
-                </li>
-                <li>
-                  Invoice statuses: <span className="text-slate-200">DRAFT → SENT → PAID</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Defaults / preferences */}
-          <div className="grid md:grid-cols-2 gap-4">
+          </div>)}
+            {panel==="defaults" && (<div className="grid md:grid-cols-2 gap-4">
             <Field label="Default Address" hint="Used to prefill new service requests.">
               <input
                 value={form.default_address}
@@ -387,10 +367,8 @@ export default function CustomerSettings() {
                 placeholder="30318"
               />
             </Field>
-          </div>
-
-          <div className="mt-6 grid md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+          </div>)}
+            {panel==="notifications" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
               <div className="font-semibold">Notifications</div>
               <div className="mt-3 space-y-2 text-sm">
                 <label className="flex items-center gap-2">
@@ -420,9 +398,8 @@ export default function CustomerSettings() {
                   <span>In-app alerts</span>
                 </label>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+            </div>)}
+            {panel==="calendar" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
               <div className="font-semibold">Calendar Preference</div>
               <div className="text-xs text-slate-400 mt-1">Used for scheduling defaults.</div>
 
@@ -445,22 +422,36 @@ export default function CustomerSettings() {
                 />
                 <span>Enable calendar sync</span>
               </label>
+            </div>)}
+            {panel==="payments" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
+            <div className="font-semibold">Payments</div>
+            <div className="text-xs text-slate-400 mt-1">
+              SyncWorks uses <span className="text-slate-200">invoice-based payments</span>. You’ll pay each invoice
+              securely through Stripe Checkout when a provider sends it — no card is stored on file.
             </div>
-          </div>
 
-          <div className="mt-6 flex gap-2 flex-wrap">
-            <Button tone="cyan" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save Settings"}
-            </Button>
-            <Button tone="slate" onClick={load} disabled={loading || saving}>
-              Reset
-            </Button>
-            <Button tone="indigo" className="ml-auto" onClick={() => nav(returnTo)}>
-              Dashboard
-            </Button>
+            <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
+              <div className="text-sm text-slate-200">What you’ll see</div>
+              <ul className="mt-2 text-xs text-slate-400 list-disc pl-5 space-y-1">
+                <li>
+                  On an invoice: a <span className="text-slate-200">Pay</span> button opens Stripe Checkout.
+                </li>
+                <li>
+                  If a business hasn’t finished payout setup yet, you’ll see{" "}
+                  <span className="text-slate-200">“Business payout setup pending”</span> (payments may be temporarily
+                  unavailable).
+                </li>
+                <li>
+                  Invoice statuses: <span className="text-slate-200">DRAFT → SENT → PAID</span>
+                </li>
+              </ul>
+            </div>
+          </div>)}
+            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS")}>Manage connections</Button><Button tone="slate" onClick={()=>nav("/settings?tab=NAVIGATION")}>Navigation preferences</Button></div>}
           </div>
-        </div>
-      </main>
+          {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}
+        </div>}
+      </dialog>
     </div>
   );
 }
