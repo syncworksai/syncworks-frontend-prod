@@ -16,7 +16,7 @@ function readSaved() {
 function stableKey(entry) {
   return [entry.type, entry.id].join(":");
 }
-export default function DesktopActionAlerts({ overdueInvoices = [], urgentTickets = [], weatherAlerts = [], dueInvoices = [], onNavigate, money, isOverdue }) {
+export default function DesktopActionAlerts({ overdueInvoices = [], urgentTickets = [], weatherAlerts = [], dueInvoices = [], onNavigate, money, isOverdue, dataReady = false, dataLoading = true }) {
   const [saved, setSaved] = useState(readSaved);
   const [chosen, setChosen] = useState(null);
   const [showArchive, setShowArchive] = useState(false);
@@ -72,9 +72,10 @@ export default function DesktopActionAlerts({ overdueInvoices = [], urgentTicket
     <section className="sw-desktop-action-alerts sw-lobby-alerts" aria-label="Dashboard alerts">
       <div className="sw-alert-head">
         <div><span className="sw-alert-eyebrow"><Bell size={13}/> ALERTS</span><h2>Needs attention</h2></div>
-        <span className="sw-alert-count" aria-label={`${active.length} visible alerts`}>{active.length}</span>
+        <span className="sw-alert-count" aria-label={dataReady?`${active.length} visible alerts`:"Alert count not fully verified"}>{dataReady?active.length:"—"}</span>
       </div>
       <div className="sw-alert-items">
+        {!dataReady && <div className="sw-alert-item" role="status">{dataLoading?"Checking dashboard alerts…":"Some alert sources are unavailable. Open the relevant module to verify."}</div>}
         {active.length ? active.slice(0, 5).map(entry => (
           <div className={`sw-alert-item sw-alert-item--${entry.level}`} key={stableKey(entry)}>
             <button className="sw-alert-main" type="button" onClick={() => onNavigate(entry.route)} aria-label={`Open ${entry.title}: ${entry.detail}`}>
@@ -83,7 +84,7 @@ export default function DesktopActionAlerts({ overdueInvoices = [], urgentTicket
             </button>
             <button className="sw-alert-dismiss" type="button" aria-label={`Manage ${entry.title} alert`} title="Dismiss or snooze" onClick={() => setChosen(stableKey(entry))}><X size={15}/></button>
           </div>
-        )) : <div className="sw-alert-clear">All clear — no active dashboard alerts.</div>}
+        )) : dataReady ? <div className="sw-alert-clear">All clear — no active dashboard alerts.</div> : null}
       </div>
       {archived.length > 0 && <button type="button" className="sw-alert-archived-link" onClick={() => setShowArchive(true)}><Archive size={14}/> Archived ({archived.length})</button>}
       {chosen && selected && createPortal(<div className="sw-alert-dialog-backdrop" role="presentation" onMouseDown={() => setChosen(null)}>
