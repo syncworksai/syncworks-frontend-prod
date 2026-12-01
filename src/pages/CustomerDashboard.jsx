@@ -298,6 +298,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
               {name:"Business",description:"Work & property",icon:BriefcaseBusiness},
               {name:"Apps",description:"Explore tools",icon:LayoutGrid},
             ].map(({name,description,icon:Icon}) => <button type="button" key={name} onClick={()=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:name.toLowerCase()}))}><Icon size={20}/><span><strong>{name}</strong><small>{description}</small></span><ChevronRight size={15}/></button>)}
+            <button type="button" onClick={()=>nav("/customer/new-request")}><BriefcaseBusiness size={20}/><span><strong>New service request</strong><small>Request assistance</small></span><ChevronRight size={15}/></button>
           </div> : <><div className="space-y-1">
             <NavButton icon={Home} label="Home" active onClick={() => nav("/customer")} color="cyan" />
             <NavButton icon={CalendarDays} label="Calendar" onClick={() => nav("/calendar")} color="sky" />
