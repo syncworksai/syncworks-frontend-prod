@@ -3,6 +3,7 @@ import api from "../api/client";
 import { useNavigate } from "react-router-dom";
 import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, FolderOpen, X } from "lucide-react";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
+import SydneyFreelanceUpdates from "./SydneyFreelanceUpdates";
 import "./FreelanceUpworkDesk.css";
 import "./FreelanceUpworkPipeline.css";
 
@@ -121,9 +122,10 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
   </div>
   <div className="flex flex-wrap items-center gap-2"><button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={()=>nav("/customer/freelance/workroom")}><FolderOpen size={14} className="inline"/> Open Contract Workroom demo</button><span className="sw-pipe-muted text-[11px]">Synthetic files only · no cloud storage yet</span></div>
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
-   {[["pipeline","Pipeline"],["discover","Shortlist"],["fit","AI fit review"],["operations","Freelance agent"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
+   {[["pipeline","Pipeline"],["updates","Sydney updates"],["discover","Shortlist"],["fit","AI fit review"],["operations","Freelance agent"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
-  {tab==="pipeline"&&<div className="sw-pipe-applications flex min-h-0 flex-1 flex-col gap-3">
+  {tab==="updates"&&<SydneyFreelanceUpdates/>}
+   {tab==="pipeline"&&<div className="sw-pipe-applications flex min-h-0 flex-1 flex-col gap-3">
     <div className="flex shrink-0 items-center justify-between gap-3" aria-label="Application pages"><p className="text-xs sw-pipe-muted">Applications {applicationPage*2+1}–{Math.min(applicationPage*2+2,stored.length)} of {stored.length} · Verified snapshot</p><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Previous applications" disabled={applicationPage===0} onClick={()=>setApplicationPage(p=>Math.max(0,p-1))} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button type="button" aria-label="Next applications" disabled={(applicationPage+1)*2>=stored.length} onClick={()=>setApplicationPage(p=>p+1)} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div></div>
     <section className="sw-pipe-application-grid grid gap-3 lg:grid-cols-2">{stored.slice(applicationPage*2,applicationPage*2+2).map(p=><article key={p.id} className={cls+" p-4"}>
      <div className="mb-2 flex justify-between gap-2"><span className="text-[10px] uppercase tracking-wide sw-pipe-accent">{p.stage} · {p.submitted}</span><span className="text-xs font-bold">{p.amount}</span></div>
