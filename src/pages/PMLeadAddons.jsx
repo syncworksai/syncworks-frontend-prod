@@ -70,7 +70,8 @@ export default function PMLeadAddons() {
     finally{setBusy(false);}
   }
   const panel = "rounded-2xl border border-cyan-400/20 bg-[#07111f] p-4 sm:p-5";
-  return <main className="min-h-screen space-y-4 bg-[#020611] px-3 py-5 pb-24 text-white sm:px-6">
+  const [section,setSection]=useState("mailboxes");
+  return <main className="pm-addon-page min-h-screen space-y-4 bg-[#020611] px-3 py-5 pb-24 text-white sm:px-6">
     <header className={panel}>
       <p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">SyncWorks · Property Management Billing</p>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
@@ -92,7 +93,8 @@ export default function PMLeadAddons() {
       <div className="text-sm font-black text-emerald-200">Founder testing access · $0.00</div>
       <p className="mt-1 text-xs text-slate-300">This verified test account has access to all lead-automation entitlements and unlimited connected mailboxes. No Stripe subscription or credit card is required. Features not yet built remain marked in development.</p>
     </section>:null}
-    {founder?<section className={panel} aria-label="Founder checkout simulation">
+    <div className="pm-addon-tabs">{[["mailboxes","Mailboxes"],["features","Features"],["review","Review"],...(founder?[["demo","Founder demo"]]:[])].map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</div>
+    {founder?<section hidden={section!=="demo"} className={panel} aria-label="Founder checkout simulation">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="text-[10px] font-black uppercase tracking-[.18em] text-amber-300">Founder only · Interactive demonstration</div>
@@ -147,7 +149,7 @@ export default function PMLeadAddons() {
           className="min-h-10 rounded-lg border border-cyan-400/40 px-4 text-xs font-bold text-cyan-100 disabled:opacity-40">Manage recurring billing</button>:null}
       </div>
     </section>:null}
-    <section className={panel}>
+    <section hidden={section!=="mailboxes"} className={panel}>
       <h2 className="text-lg font-black">1 · Select mailboxes</h2>
       <p className="mt-1 text-xs text-slate-400">Base price: $9.99 per connected Outlook inbox per month. Manual leads remain included with the PM workspace.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -168,7 +170,7 @@ export default function PMLeadAddons() {
       </div>
       {founder?<p className="mt-2 text-xs text-emerald-200">Unlimited mailboxes available on this testing account.</p>:null}
     </section>
-    <section className={panel}>
+    <section hidden={section!=="features"} className={panel}>
       <h2 className="text-lg font-black">2 · Select add-ons</h2>
       <p className="mt-1 text-xs text-slate-400">Included options are selected automatically. Unreleased options cannot be charged until the service is ready.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -190,7 +192,7 @@ export default function PMLeadAddons() {
         })}
       </div>
     </section>
-    <section className={panel}>
+    <section hidden={section!=="review"} className={panel}>
       <h2 className="text-lg font-black">3 · Review your recurring total</h2>
       <div className="mt-3 space-y-2 text-xs">
         <div className="flex justify-between"><span>Mailbox capture</span><strong>{monthly(subtotal)}</strong></div>
