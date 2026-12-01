@@ -159,6 +159,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   const inOffice = workspaceTheme !== "legacy" && searchParams.get("view") === "office";
   const { user, profiles, myBusinesses, moduleAccess } = useAuth();
   const [tickets, setTickets] = useState([]);
+  const [snapshotLoading,setSnapshotLoading]=useState(true);
   const [snapshotReady,setSnapshotReady]=useState({tickets:false,invoices:false,calendar:false});
   const [invoices, setInvoices] = useState([]);
   const [calendarEvents, setCalendarEvents] = useState([]);
@@ -178,6 +179,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
       api.get("/personal-finance/dashboard/"),
     ]).then(([ticketResult, invoiceResult, calendarResult, financeResult]) => {
       if (!mounted) return;
+      setSnapshotLoading(false);
       setSnapshotReady({tickets:ticketResult.status==="fulfilled",invoices:invoiceResult.status==="fulfilled",calendar:calendarResult.status==="fulfilled"});
       setTickets(ticketResult.status === "fulfilled" ? safeList(ticketResult.value?.data) : []);
       setInvoices(invoiceResult.status === "fulfilled" ? safeList(invoiceResult.value?.data) : []);
@@ -406,7 +408,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
 
         <aside className="sw-lobby-alert-rail sw-desktop-alerts-under-office min-w-0 space-y-4 lg:col-start-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 2xl:col-start-auto 2xl:block 2xl:sticky 2xl:top-4 2xl:space-y-4">
           
-          <DesktopActionAlerts overdueInvoices={overdueInvoices} urgentTickets={urgentTickets} weatherAlerts={safeList(weather?.alerts)} dueInvoices={dueInvoices} money={money} isOverdue={invoiceIsOverdue} onNavigate={nav} />
+          <DesktopActionAlerts dataReady={snapshotReady.tickets&&snapshotReady.invoices&&!weatherLoading&&!!weather} dataLoading={snapshotLoading||weatherLoading} overdueInvoices={overdueInvoices} urgentTickets={urgentTickets} weatherAlerts={safeList(weather?.alerts)} dueInvoices={dueInvoices} money={money} isOverdue={invoiceIsOverdue} onNavigate={nav} />
 
           <div className="sw-office-extra-activity" hidden={workspaceTheme !== "legacy" && (!inOffice || !showActivity)}><section className="rounded-[1.6rem] border border-cyan-400/20 bg-cyan-500/[.05] p-4">
             <div className="flex items-center justify-between"><div><div className="text-[9px] font-black uppercase tracking-[.18em] text-cyan-200">Updates</div><h3 className="mt-1 text-base font-black text-white">Across your connected life</h3></div><button type="button" onClick={() => nav("/sync/history")} className="text-[9px] font-black text-cyan-200">History</button></div>
