@@ -527,7 +527,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     setChatError("");
     setChatDraft("");
     if(id==="executive-female"&&/^build my (schedule|week|day)[.!]?$/i.test(question)){await buildSchedule();setChatBusy(false);return;}
-    setChatHistory(previous => ({...previous,[id]:[...(previous[id]||[]),{by:"user",text:question}]}));
+    setChatHistory(previous => {const turns=previous[id]||[];const last=turns[turns.length-1];return last?.by==="user"&&last.text===question?previous:{...previous,[id]:[...turns,{by:"user",text:question}]};});
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
       const draftInput=question.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
@@ -556,7 +556,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       if(/\btiffany\b/i.test(normalized))reviewKeys.push("tiffany");
       if(/\b(mha|inspections?|section[\s-]*8)\b/i.test(normalized))reviewKeys.push("inspection");
       if(/\bmarcus\b/i.test(normalized))reviewKeys.push("marcus");
-      const reviewSlot=/\b(morning|mid[ -]?day|afternoon|evening|daily) (?:executive )?(update|review|briefing)\b/i.test(normalized);
+      const reviewSlot=/\b(?:(?:morning|mid[ -]?day|afternoon|evening|daily) (?:executive )?(?:update|review|briefing)|catch me up|bring me up to speed|what(?:'s|’s| is) happening today|how are we doing today|what (?:emails|messages) have we received|what has the team accomplished|what(?:'s|’s| is) new today)\b/i.test(normalized);
       const writeRequest=/\b(send|delete|draft|compose|write|forward|cancel|pay|approve|submit)\b/i.test(normalized);
       if(id==="executive-female"&&!writeRequest&&(reviewSlot||(updateRequest&&reviewKeys.length))){
         const keys=reviewSlot?["inspection","tiffany","marcus"]:reviewKeys;
