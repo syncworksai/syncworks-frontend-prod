@@ -306,3 +306,9 @@ body .sw-ai-conversation--sydney:not(.sw-ai-conversation--command){
 @keyframes sw-quick-rise{from{transform:translateY(28px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(max-width:700px){.sw-ai-conversation.sw-ai-conversation--quick{max-height:76dvh;width:100%}.sw-sydney-quick>button{min-height:44px;padding:4px 6px}.sw-ai-quick-story{padding:10px 14px}.sw-ai-quick-actions button{flex:1}.sw-ai-quick-actions button:last-child{flex:2;margin:0}}
 @media(prefers-reduced-motion:reduce){.sw-ai-conversation.sw-ai-conversation--quick{animation:none}}
+
+.sw-brief-hud-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:54px;flex-shrink:0;position:relative;overflow:hidden;border-block:1px solid color-mix(in srgb,currentColor 12%,transparent);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sw-workspace-accent,#abc2d0) 8%,transparent),transparent)}
+.sw-brief-hud-wave span{width:3px;border-radius:3px;background:var(--sw-workspace-accent,#abc2d0);opacity:.35;transform:scaleY(.35);transition:transform .4s,opacity .4s}
+.sw-brief-hud-wave.is-speaking span{opacity:.85;animation:sw-brief-wave .8s ease-in-out infinite alternate}
+@keyframes sw-brief-wave{0%{transform:scaleY(.3)}100%{transform:scaleY(1.25)}}
+@media(prefers-reduced-motion:reduce){.sw-brief-hud-wave.is-speaking span{animation:none;transform:scaleY(.8)}}
