@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 
+const CAMPAIGN = [["Founder introduction","I’m building SyncWorks to help small business owners spend less time juggling work. What is the biggest administrative headache in your business?"],["Scheduling","How do you keep track of appointments when the phone keeps ringing? I’m looking for business owners willing to share their scheduling workflow."],["Customer follow-up","A missed follow-up can mean a missed opportunity. What system do you use to stay in touch with customers?"],["Behind the scenes","Building SyncWorks means listening to real businesses first. If you run a small business, I’d love to hear what you wish your software did better."],["Property operations","Property managers: what takes more time than it should — maintenance, communication, or rent tracking?"],["Founder invitation","I’m inviting a small group of business owners to explore SyncWorks and share feedback. Interested in seeing what we’re building?"],["Weekly conversation","What is one repetitive business task you would happily hand off? Tell me below."]];
 const BASE = "/sync-ai/assist/pilot/growth/prospects/";
 const NICHES = [["home_services", "Home services"], ["property_management", "Property management"], ["independent_services", "Independent services"]];
 const STAGES = ["READY_FOR_REVIEW", "CONTACTED_MANUALLY", "RESPONDED", "DEMO_BOOKED", "TRIAL", "CLOSED_WON", "NOT_INTERESTED", "DO_NOT_CONTACT"];
@@ -18,6 +19,8 @@ export default function SyncAssistGrowth() {
   const [search, setSearch] = useState("");
   const [view, setView] = useState("network");
   const [copied, setCopied] = useState("");
+  const [contentDay,setContentDay] = useState(0);
+  const [contentCopy,setContentCopy] = useState(false);
   const visible = (data?.prospects || []).filter(p => [p.company,p.niche,p.stage].join(" ").toLowerCase().includes(search.toLowerCase()));
   async function copyDraft(p) { try { await navigator.clipboard.writeText(p.draft); setCopied(p.prospect_id); } catch { setError("Copy unavailable. Select and copy the draft manually."); } }
 
@@ -65,16 +68,16 @@ export default function SyncAssistGrowth() {
   return <main className="h-dvh overflow-hidden bg-[#020617] px-4 pb-24 pt-24 text-white">
     <div className="mx-auto flex h-full max-w-5xl flex-col overflow-hidden">
       <button type="button" onClick={()=>navigate("/sync/assist")} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 text-sm"><ArrowLeft size={18}/> Control Center</button>
-      <header className="rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-[#082439] to-[#180d34] p-5">
+      <header className="shrink-0 rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-[#082439] to-[#180d34] p-3">
         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-cyan-200"><Target size={18}/> SYNC Growth OS</div>
         <h1 className="mt-2 text-2xl font-black">My Network</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-300">Build a small-business outreach pipeline. Olivia prepares tailored introductions and tracks your progress, without sending unsolicited messages.</p>
-        <p className="mt-3 flex items-center gap-2 text-xs font-bold text-amber-200"><ShieldCheck size={16}/> Draft-only · No automatic Messenger, email or calls</p>
+        <p className="mt-1 hidden text-sm leading-6 text-slate-300 sm:block">Build a small-business outreach pipeline. Olivia prepares tailored introductions and tracks your progress, without sending unsolicited messages.</p>
+        <p className="mt-1 flex items-center gap-2 text-xs font-bold text-amber-200"><ShieldCheck size={16}/> Draft-only · No automatic Messenger, email or calls</p>
       </header>
       {!pilot ? <p role="alert" className="mt-4 text-rose-200">Private pilot only.</p> : <>
-        <nav aria-label="Growth workspace" className="my-2 flex shrink-0 flex-wrap gap-2">{[["network","My network"],["add","Add contact"],["offer","Campaign"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">{label}</button>)}<button type="button" onClick={()=>navigate("/sbo/growth")} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">Social connections</button><button type="button" onClick={()=>navigate("/customer/projects")} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">Projects</button></nav>
+        <nav aria-label="Growth workspace" className="my-2 flex shrink-0 flex-wrap gap-2">{[["network","My network"],["add","Add contact"],["offer","Campaign"],["content","Content studio"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setView(id)} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">{label}</button>)}<button type="button" onClick={()=>navigate("/sbo/growth")} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">Social connections</button><button type="button" onClick={()=>navigate("/customer/projects")} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs">Projects</button></nav>
         {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/40 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</p>}
-        <div className="min-h-0 flex-1 overflow-y-auto"><section hidden={view!=="offer"} className="mt-4 rounded-2xl border border-emerald-400/20 bg-slate-900/50 p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto"><section hidden={view!=="content"} className="mt-3 rounded-2xl border border-cyan-400/20 bg-slate-900/50 p-4"><h2 className="font-black">Naomi · Launch content</h2><p className="text-xs text-slate-400">Seven original starter drafts. Review before posting; no automatic publication or AI charges.</p><div className="my-3 flex flex-wrap gap-2">{CAMPAIGN.map((item,i)=><button key={i} type="button" aria-pressed={contentDay===i} onClick={()=>{setContentDay(i);setContentCopy(false);}} className="rounded-lg border border-slate-600 px-3 py-2 text-xs">Day {i+1}</button>)}</div><h3 className="font-bold">{CAMPAIGN[contentDay][0]}</h3><p className="my-3 whitespace-pre-wrap text-sm">{CAMPAIGN[contentDay][1]}{"\n\nhttps://syncworksapp.com"}</p><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(CAMPAIGN[contentDay][1]+"\n\nhttps://syncworksapp.com");setContentCopy(true);}catch{setError("Copy unavailable; select the text manually.");}}} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-sm">{contentCopy?"Copied":"Copy post"}</button><button type="button" onClick={()=>navigate("/sbo/growth")} className="ml-2 rounded-xl border border-cyan-400/30 px-3 py-2 text-sm">Social publishing</button></section><section hidden={view!=="offer"} className="mt-4 rounded-2xl border border-emerald-400/20 bg-slate-900/50 p-4">
           <button type="button" aria-expanded={offerOpen} onClick={() => setOfferOpen(!offerOpen)} className="flex min-h-11 w-full items-center justify-between gap-2 text-left font-black text-emerald-200">
             <span>Free-adoption campaign <span className="block text-xs font-normal text-slate-400">Edit the founding-business invitation · No automatic sends</span></span><span aria-hidden="true">{offerOpen ? "−" : "+"}</span>
           </button>
