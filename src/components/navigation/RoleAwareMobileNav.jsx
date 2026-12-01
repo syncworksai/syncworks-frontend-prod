@@ -25,6 +25,7 @@ import "./RoleAwareMobileNav.css";
 const STORAGE_PREFIX = "sw_mobile_nav_v1";
 
 const ITEM_LIBRARY = {
+  agents: {label:"Agents",icon:Users,routes:{CUSTOMER:"/sync/assist/employees"}},
   home: { label: "Home", icon: Home, routes: { CUSTOMER: "/customer", SBO: "/sbo", EMPLOYEE: "/employee", PM: "/pm" } },
   requests: { label: "Requests", icon: ClipboardList, routes: { CUSTOMER: "/customer/tickets", SBO: "/tickets", EMPLOYEE: "/tickets", PM: "/tickets" } },
   schedule: { label: "Schedule", icon: CalendarDays, routes: { CUSTOMER: "/calendar", SBO: "/calendar", EMPLOYEE: "/calendar", PM: "/pm/calendar" } },
@@ -193,6 +194,7 @@ export default function RoleAwareMobileNav() {
   }, [user?.id,user?.email,pathname]);
   const [aiTeamOpen, setAiTeamOpen] = useState(false);
   const [mobileAgentId, setMobileAgentId] = useState(null);
+  const [mobileAgentPanel,setMobileAgentPanel]=useState("chat");
   // The global dock is rendered outside the themed CustomerWorkspace root.
   // Keep its theme in sync with the user's saved appearance without changing
   // the appearance of non-Customer dashboards.
@@ -255,13 +257,15 @@ export default function RoleAwareMobileNav() {
 
   if (hidden) return null;
 
-  const center = healthRoute ? { label: "Sydney", route: "/sync/assist/chief", sync: true } : centerConfig(navMode);
-  const renderedItems = items.map((itemId) => {
+  const personalPilot=founderPilot&&navMode==="CUSTOMER";
+  const center = personalPilot ? {label:"Sydney",route:"/sync/assist/chief",sync:true} : healthRoute ? { label: "Sydney", route: "/sync/assist/chief", sync: true } : centerConfig(navMode);
+  const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
-    return { id: itemId, label: item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : 0 };
+    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : 0 };
   });
   const openItem = (item) => {
+    if(personalPilot&&item.id==="agents"){setMobileAgentId(null);setAiTeamOpen(v=>!v);return;}
     if (navMode === "SBO" && item.id === "more") {
       if (pathname === "/sbo") {
         window.dispatchEvent(new Event("sw:sbo-more-open"));
@@ -281,6 +285,7 @@ export default function RoleAwareMobileNav() {
   };
 
   function openCenter() {
+    if(personalPilot){setAiTeamOpen(false);setMobileAgentPanel("brief");setMobileAgentId("executive-female");return;}
     if (healthRoute) { navigate(`/sync/assist/chief?return=${encodeURIComponent(location.pathname + location.search)}`); return; }
     // The separate employee dock already opens individual bots and the team tray.
     // The center SYNC button is the direct launch point for the main assistant.
@@ -298,8 +303,8 @@ export default function RoleAwareMobileNav() {
 
   return (
     <>
-      {founderPilot && mobileAgentId && pathname === "/customer" && <OfficeAgentDock user={user} placement="launcher" theme={customerTheme} openSignal={1} initialAgentId={mobileAgentId} onDismiss={()=>setMobileAgentId(null)}/>}
-      {aiTeamOpen && teamAgents.length > 0 && navMode === "CUSTOMER" && pathname === "/customer" && (
+      {founderPilot && mobileAgentId && navMode === "CUSTOMER" && <OfficeAgentDock user={user} placement="launcher" theme={customerTheme} openSignal={1} initialAgentId={mobileAgentId} initialPanel={mobileAgentPanel} key={mobileAgentId+mobileAgentPanel} onDismiss={()=>setMobileAgentId(null)}/>}
+      {aiTeamOpen && teamAgents.length > 0 && navMode === "CUSTOMER" && (
         <div className="sw-mobile-ai-team-shade lg:hidden" onClick={() => setAiTeamOpen(false)}>
           <section className="sw-mobile-ai-team-panel" role="dialog" aria-modal="true" aria-label="Your SYNC AI employees" onClick={(event) => event.stopPropagation()}>
             <div className="sw-mobile-ai-team-head">
@@ -308,7 +313,7 @@ export default function RoleAwareMobileNav() {
             </div>
             <div className="sw-mobile-ai-team-grid">
               {teamAgents.map((worker) => (
-                <button type="button" key={worker.id} onClick={() => {setAiTeamOpen(false);setMobileAgentId(worker.id);}} aria-label={`Open ${worker.name}, ${worker.role}`}>
+                <button type="button" key={worker.id} onClick={() => {setAiTeamOpen(false);setMobileAgentPanel("chat");setMobileAgentId(worker.id);}} aria-label={`Open ${worker.name}, ${worker.role}`}>
                   <img src={getAvatarPhotoForUser(worker, user)} alt="" loading="lazy" />
                   <strong>{worker.name}</strong>
                   <small>{worker.role}</small>
@@ -319,13 +324,13 @@ export default function RoleAwareMobileNav() {
           </section>
         </div>
       )}
-      {teamAgents.length > 0 && navMode === "CUSTOMER" && pathname === "/customer" && (
+      {!personalPilot && teamAgents.length > 0 && navMode === "CUSTOMER" && pathname === "/customer" && (
         <div className={`sw-mobile-bots-dock lg:hidden ${founderPilot?"sw-mobile-bots-dock-compact":""}`} data-sync-theme={customerTheme} role="group" aria-label="Your docked AI employees">
           
           <div className="sw-mobile-bots-people">
             {teamAgents.slice(0, 4).map((worker) => (
               <button type="button" key={worker.id} aria-label={`Open ${worker.name}, ${worker.role}`}
-                onClick={() => {setAiTeamOpen(false);setMobileAgentId(worker.id);}}
+                onClick={() => {setAiTeamOpen(false);setMobileAgentPanel("chat");setMobileAgentId(worker.id);}}
                 title={`${worker.name} · ${worker.role}`}>
                 <img src={getAvatarPhotoForUser(worker, user)} alt="" loading="eager" />
                 <span>{worker.name}</span>
@@ -339,8 +344,8 @@ export default function RoleAwareMobileNav() {
       <nav className="sw-role-mobile-nav lg:hidden" aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
-          <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
-            <span className="sw-role-mobile-nav-center-orb">{healthRoute ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks-icon-192.png" alt="" />}</span>
+          <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={personalPilot ? "Open Sydney briefing" : healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
+            <span className="sw-role-mobile-nav-center-orb">{(personalPilot||healthRoute) ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks-icon-192.png" alt="" />}</span>
             <span>{center.label}</span>
           </button>
           {renderedItems.slice(2, 4).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
