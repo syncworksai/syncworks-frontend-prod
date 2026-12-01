@@ -2,7 +2,7 @@
 // audit, NOT proof that ElevenLabs playback is connected to each agent.
 // Roles stay immutable. No provider calls are initiated from this file.
 export const APPROVED_AI_IDENTITIES = Object.freeze({
-  CHIEF_OF_STAFF: {name:"Sydney",voiceName:"Approved ElevenLabs voice",voiceId:"INGJ3D4cspO0CizrVQu2",approvedPortrait:"newvictoria.png",portraitAvailable:true},
+  CHIEF_OF_STAFF: {name:"Sydney",voiceName:"Approved ElevenLabs voice",voiceId:"Dh68koMHNSYl8A1jH9Je",approvedPortrait:"newvictoria.png",portraitAvailable:true},
   FINANCE_MANAGER: {name:"Charlotte",voiceName:"Mel",voiceId:"S4nguEX1VTAu3fNbnGzT",approvedPortrait:"Charlotte.png",portraitAvailable:true},
   MARKETING_MANAGER: {name:"Naomi",voiceName:"Laura - Enthusiast, Quirky Attitude",voiceId:"FGY2WhTYpPnrIDTdsKH5",approvedPortrait:"naomi.png",portraitAvailable:true},
   SALES_MANAGER: {name:"Olivia",voiceName:"Katie - E-Learning & Podcast Host",voiceId:"YyRJWuwyhKdMZRRnm464",approvedPortrait:"olivia.png",portraitAvailable:true},
