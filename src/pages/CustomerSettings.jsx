@@ -5,7 +5,7 @@ import api from "../api/client";
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import Button from "../components/ui/Button";
-import { AIUsagePanel } from "./SettingsHub";
+import { AIUsagePanel } from "./SettingsHub.jsx";
 import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight } from "lucide-react";
 
 function Field({ label, children, hint }) {
