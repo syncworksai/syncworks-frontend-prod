@@ -20,6 +20,9 @@ export default function SettingsHubRouter() {
     return React.createElement(Navigate, { to: "/investor/settings", replace: true });
   }
 
+  // Explicit registry links open the existing authenticated account hub.
+  if (params.get("registry") === "1") return React.createElement(LegacySettingsHub);
+
   const destination = {
     CUSTOMER: "/customer/settings",
     SBO: "/sbo/settings",
