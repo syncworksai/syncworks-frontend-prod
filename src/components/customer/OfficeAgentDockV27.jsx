@@ -23,6 +23,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   useEffect(()=>{if(placement==="launcher"&&openSignal)setSelected(initialAgentId);},[placement,openSignal,initialAgentId]);
   const [workRefresh, setWorkRefresh] = useState(0);
   const [panel,setPanel]=useState("chat");
+  const [quickBrief,setQuickBrief]=useState(false);
+  const briefAttempt=useRef(false);
   const [readBrief,setReadBrief]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
   const [scheduleOpen,setScheduleOpen]=useState(false);
@@ -54,7 +56,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
 
   const autoPlanDate=useRef("");
   useEffect(()=>{
-    if(!permitted||selected!=="executive-female"||panel!=="brief")return;
+    if(!permitted||selected!=="executive-female"||panel!=="brief"||quickBrief)return;
     const today=new Date().toLocaleDateString("en-CA");
     if(autoPlanDate.current===today||scheduleBusy)return;
     autoPlanDate.current=today;
@@ -66,7 +68,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       setScheduleNotice("Your schedule is saved in the shared calendar. "+(data.created_ids||[]).length+" new blocks added.");window.dispatchEvent(new Event("syncworks:tasks-changed"));
     }).catch(()=>{if(alive){autoPlanDate.current="";setScheduleNotice("Automatic plan unavailable. Use Build my schedule to retry.");}}).finally(()=>{if(alive)setScheduleBusy(false);});
     return()=>{alive=false;autoPlanDate.current="";setScheduleBusy(false);};
-  },[permitted,selected,panel]);
+  },[permitted,selected,panel,quickBrief]);
   const [outlookRange,setOutlookRange]=useState("today");
   const [showPlan,setShowPlan]=useState(false);
   const [showArchive,setShowArchive]=useState(false);
@@ -258,8 +260,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     return()=>{alive=false;controller.abort();};
   },[selected,panel,workRefresh]);
   useEffect(()=>{
-    if(selected==="executive-female"&&panel==="brief")runDailyReview();
-  },[selected,panel]);
+    if(selected==="executive-female"&&panel==="brief"&&!quickBrief)runDailyReview();
+  },[selected,panel,quickBrief]);
   const [spokenKey,setSpokenKey]=useState("");
   const [autoSpeak,setAutoSpeak]=useState(true);
   const [rememberConversation,setRememberConversation]=useState(()=>{try{return localStorage.getItem("sw_sydney_memory_opt_in_v1")==="yes";}catch{return false;}});
@@ -332,7 +334,37 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     }
     await playChunk(0);
   }
-  async function listenBrief(){if(brief)await speakText(narrative.join("\n\n"),"brief");}
+  const quickNarrative=brief?(()=>{
+    const ctx=brief.executive_context||{},clean=v=>String(v||"").replace(/\s+/g," ").trim().slice(0,160);
+    const now=new Date(),hour=now.getHours();
+    const out=[hour<12?"Good morning. A fresh start and a chance to make some real progress today.":hour<18?"Good afternoon. Here's what deserves your attention.":"Good evening. Here's your executive overview."];
+    if(severeAlerts.length)out.push("There are weather alerts to review before heading out.");
+    if(weather.available&&forecast.temperature!=null)out.push("It's around "+Math.round(forecast.temperature)+" degrees"+(forecast.short_forecast?", "+clean(forecast.short_forecast):"")+". "+weatherAdvice()+(dailyWeather.high!=null&&dailyWeather.low!=null?" Today's high is "+Math.round(dailyWeather.high)+" and low is "+Math.round(dailyWeather.low)+".":"")+(dailyWeather.rain!=null?" Rain chance is "+Math.round(dailyWeather.rain)+" percent.":""));
+    else out.push("I haven't confirmed your local weather yet.");
+    const matches=correspondence.items.filter(t=>t.evidence?.matches?.length);
+    if(matches.length)out.push("There is saved correspondence to review for "+matches.map(t=>({inspection:"Roxana's inspection",marcus:"Roxana's housing assistance",tiffany:"debt consolidation",ymca:"your YMCA application"})[t.key]).filter(Boolean).join(", ")+".");
+    else if(correspondence.state==="error")out.push("I couldn't verify your correspondence on this check.");
+    const props=sections.find(s=>s.key==="sarah_correspondence")?.items||[];
+    if(props.length)out.push("Sarah has property work for review. "+clean(props[0].next_action||props[0].title)+".");
+    const due=ctx.money?.due_next_7_days||[];
+    if(due.length)out.push("Whitney has upcoming bills to review, including "+due.slice(0,2).map(v=>clean(v.name)).join(" and ")+".");
+    const events=(ctx.calendar?.events||[]).filter(e=>!e.metadata?.task_unscheduled&&new Date(e.start_at).getTime()>=now.getTime()&&!/sports/i.test(e.metadata?.source||"")).slice(0,2);
+    if(ctx.calendar?.available)out.push(events.length?"Your next calendar commitments are "+events.map(e=>clean(e.title)+" at "+new Date(e.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})).join(", then ")+".":"I don't see another upcoming commitment in the calendar records returned.");
+    else out.push("I couldn't verify your schedule.");
+    const health=sections.find(s=>s.key==="health")?.items||[];
+    out.push(health.length?"For training, "+clean(health[0].title)+(health[0].next_action?": "+clean(health[0].next_action):"")+".":"Your workout plan isn't confirmed in this briefing yet.");
+    if(brief.counts?.ai_assignments_pending)out.push("Your team has work waiting for your review.");
+    out.push("Focus on what moves you forward. I've kept the details in your full briefing.");
+    return out;
+  })():[];
+  async function listenBrief(){if(brief)await speakText((quickBrief?quickNarrative:narrative).join("\n\n"),"brief");}
+  useEffect(()=>{
+    if(!visible||selected!=="executive-female"||panel!=="brief"||!quickBrief||!brief||briefAttempt.current)return;
+    if(correspondence.state==="loading"||weatherLoading)return;
+    briefAttempt.current=true;
+    void speakText(quickNarrative.join("\n\n"),"brief");
+  },[visible,selected,panel,quickBrief,brief,correspondence.state,weatherLoading]);
+  useEffect(()=>{if(!visible)stopVoice();},[visible]);
 
   const [chatDraft, setChatDraft] = useState("");
   const [chatHistory, setChatHistory] = useState({});
@@ -453,13 +485,15 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   useEffect(() => { chatEndRef.current?.scrollIntoView({block:"end",behavior:"instant"}); }, [messages.length,selected,chatBusy]);
   const selectEmployee = (person,mode="chat") => {
     setTeamOpen(false);
-    if(person.id==="executive-female"&&placement!=="launcher"){const request=new CustomEvent("syncworks:victoria-open",{cancelable:true,detail:{mode}});if(!window.dispatchEvent(request))return;}
+    if(person.id==="executive-female"&&placement!=="launcher"&&mode!=="brief"){const request=new CustomEvent("syncworks:victoria-open",{cancelable:true,detail:{mode}});if(!window.dispatchEvent(request))return;}
     const computed = dockRef.current ? window.getComputedStyle(dockRef.current) : null;
     if (computed) {
       const vars = ["--sw-workspace-accent","--sw-lobby-glass","--sw-ui-surface","--sw-ui-text","--sw-lobby-border"];
       setDialogTheme(Object.fromEntries(vars.map(key=>[key,computed.getPropertyValue(key).trim()]).filter(([,value])=>value)));
     }
     setChatError("");
+    setQuickBrief(mode==="brief");
+    briefAttempt.current=false;
     setReadBrief(mode==="brief");
     setPanel(mode==="brief"?"brief":"chat");
     setShowChatSettings(mode==="settings");
@@ -861,7 +895,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         </span>
       </div>}
       {placement==="home"?<div className="sw-sydney-quick">
-        {shown.filter(p=>p.id==="executive-female").map(p=><React.Fragment key={p.id}><button className="sw-sydney-identity" type="button" onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>Chief of Staff</small></span></button><button type="button" className="sw-sydney-primary" onClick={()=>selectEmployee(p,"brief")}><Headphones size={19}/><span>Daily briefing</span></button><button type="button" onClick={()=>selectEmployee(p)}><MessageCircle size={19}/><span>Chat</span></button><button type="button" aria-label="Sydney settings" onClick={()=>selectEmployee(p,"settings")}><Settings size={19}/></button></React.Fragment>)}
+        {shown.filter(p=>p.id==="executive-female").map(p=><React.Fragment key={p.id}><button className="sw-sydney-identity" type="button" onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>Chief of Staff</small></span></button><button type="button" className="sw-sydney-primary" onClick={()=>selectEmployee(p,"brief")}><Headphones size={19}/><span>Brief</span></button><button type="button" onClick={()=>selectEmployee(p)}><MessageCircle size={19}/><span>Chat</span></button><button type="button" aria-label="Sydney settings" onClick={()=>selectEmployee(p,"settings")}><Settings size={19}/></button></React.Fragment>)}
         <button type="button" aria-expanded={teamOpen} onClick={()=>setTeamOpen(v=>!v)}><Users size={19}/><span>Team</span></button>
         {teamOpen&&<div className="sw-sydney-team-drawer"><header><strong>Your AI team</strong><button type="button" aria-label="Close team" onClick={()=>setTeamOpen(false)}><X size={18}/></button></header><div>{shown.filter(p=>p.id!=="executive-female").map(p=><button type="button" key={p.id} onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>{p.role}</small></span></button>)}</div><button type="button" onClick={()=>{setTeamOpen(false);nav("/sync/assist/employees");}}>Manage AI team</button></div>}
       </div>:<>      {moveable && <div className="sw-office-bubbles-controls">
@@ -892,8 +926,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     </section>
   );
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
-    <div className="sw-ai-conversation-overlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
-      <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?"sw-ai-conversation--command":""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
+    <div className={"sw-ai-conversation-overlay"+(panel==="brief"&&quickBrief?" sw-ai-quick-overlay":"")} role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
+      <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?(quickBrief?"sw-ai-conversation--quick":"sw-ai-conversation--command"):""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
+        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);}}>Refresh</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
         <header className="sw-ai-conversation-header">
           <div className="sw-ai-conversation-identity">
             <img className="sw-ai-conversation-photo" src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt={`${active.name}, ${active.role}`} />
@@ -978,6 +1013,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         </form>
         </>}
         <div className="sw-ai-conversation-footnote">{active.id==="executive-female"?"Private pilot · verified actions and review-only advice":"Advisor chat · pilot access only"}</div>
+      </>}
       </section>
     </div>,document.body
   ) : null;
