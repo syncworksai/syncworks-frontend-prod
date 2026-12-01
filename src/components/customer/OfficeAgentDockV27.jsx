@@ -550,33 +550,47 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
-      // Read-only correspondence requests use the authenticated worker, not advisory chat.
-      const updateRequest=/\b(update|latest|check|review|responded|replied|response|reply|anything new)\b/i.test(normalized);
+      // Executive reviews execute read-only tools; never fall through to advisory chat.
+      const updateRequest=/\b(update|latest|check|review|responded|replied|response|reply|anything new|heard|respond|accomplished)\b/i.test(normalized);
       const reviewKeys=[];
       if(/\btiffany\b/i.test(normalized))reviewKeys.push("tiffany");
-      if(/\b(mha|inspections?|section 8)\b/i.test(normalized))reviewKeys.push("inspection");
+      if(/\b(mha|inspections?|section[\s-]*8)\b/i.test(normalized))reviewKeys.push("inspection");
       if(/\bmarcus\b/i.test(normalized))reviewKeys.push("marcus");
-      const reviewSlot=/\b(morning|mid[ -]?day|evening) (?:executive )?(update|review|briefing)\b/i.test(normalized);
+      const reviewSlot=/\b(morning|mid[ -]?day|afternoon|evening|daily) (?:executive )?(update|review|briefing)\b/i.test(normalized);
       const writeRequest=/\b(send|delete|draft|compose|write|forward|cancel|pay|approve|submit)\b/i.test(normalized);
       if(id==="executive-female"&&!writeRequest&&(reviewSlot||(updateRequest&&reviewKeys.length))){
-        const keys=reviewSlot&&!reviewKeys.length?["inspection","tiffany","marcus"]:reviewKeys;
-        const results=await Promise.allSettled(keys.map(key=>api.post("/sync-ai/assist/pilot/chief/execute/",{command:"executive_correspondence_review",keys:[key]},{timeout:55000})));
-        const lines=["Correspondence review — connected Outlook mailbox, not the ticket inbox."];
-        results.forEach((result,i)=>{
-          const key=keys[i],label=key==="tiffany"?"Whitney — Tiffany Tolliver":key==="marcus"?"Sarah — Marcus Poole":"Sarah — MHA inspections";
-          if(result.status==="rejected"){lines.push(label+": connection or request failed. No fresh result verified.");return;}
-          const payload=result.value.data||{},item=(payload.items||[]).find(t=>t.key===key),run=(payload.results||[]).find(t=>t.key===key);
-          if(!item){lines.push(label+": no open tracked assignment found.");return;}
-          const e=item.evidence;
-          if(!e||e.status!=="CHECKED"){lines.push(label+": "+(e?.reason||run?.reason||"No successful mailbox check recorded."));return;}
+        const keys=reviewSlot?["inspection","tiffany","marcus"]:reviewKeys;
+        const endpoint="/sync-ai/assist/pilot/chief/execute/";
+        const wantsSarah=reviewSlot||/\bsarah\b/i.test(normalized);
+        const [mail,ledger]=await Promise.allSettled([
+          api.post(endpoint,{command:"executive_correspondence_review",keys},{timeout:55000}),
+          wantsSarah?api.post(endpoint,{command:"followup_evidence"},{timeout:30000}):Promise.resolve(null)
+        ]);
+        const lines=[reviewSlot?"Executive update — verified records":"Correspondence update — connected Outlook"];
+        const attention=[];
+        const payload=mail.status==="fulfilled"?(mail.value.data||{}):{};
+        keys.forEach(key=>{
+          const label=key==="tiffany"?"Whitney — Tiffany Tolliver":key==="marcus"?"Sarah — Marcus Poole":"Sarah — MHA inspections";
+          const item=(payload.items||[]).find(t=>t.key===key),run=(payload.results||[]).find(t=>t.key===key);
+          const e=item?.evidence;
+          if(e?.status!=="CHECKED"){lines.push(label+": "+(e?.reason||run?.reason||(mail.status==="rejected"?"Outlook check failed; response status unknown.":"No successful mailbox check recorded; response status unknown.")));return;}
           const matches=Array.isArray(e.matches)?e.matches:[];
           const checked=item.checked_at?new Date(item.checked_at).toLocaleString():"time unavailable";
-          lines.push(label+": "+(run?.processed?"Checked ":"Last saved check ")+checked+". "+matches.length+" matching messages; "+(e.new_matches??0)+" newly recorded at that check. "+(e.coverage||"Limited inbox coverage.")+(matches.length?" Latest match: "+matches[0].subject+" ("+matches[0].received_at+"). "+(matches[0].preview||""):" No match in the checked window."));
+          lines.push(label+": "+(run?.processed?"Checked ":"Last saved check ")+checked+". "+matches.length+" saved matching messages; "+(e.new_matches??0)+" newly recorded at that check. "+(e.coverage||"Limited inbox coverage.")+(matches.length?" Latest match: "+matches[0].subject+" ("+matches[0].received_at+"). "+(matches[0].preview||""):" No match in the checked window; this does not establish that no reply exists."));
+          if(matches.length)attention.push(label+": review the recorded message if a decision is needed.");
         });
-        lines.push("No emails sent. Any new external action requiring approval will be handled separately.");
+        if(wantsSarah){
+          const saved=ledger.status==="fulfilled"?ledger.value?.data:null;
+          const rent=(saved?.items||[]).find(t=>t.key==="rent"),e=rent?.evidence;
+          if(e?.status==="REVIEW_REQUIRED"&&Number.isFinite(e.entry_count)){
+            lines.push("Sarah — Roxana: last recorded ledger audit "+(rent.checked_at?new Date(rent.checked_at).toLocaleString():"(time unavailable)")+" reviewed "+e.entry_count+" ledger entries. Reconciliation remains open; no ledger changes made by this audit.");
+          }else{lines.push("Sarah — Roxana: "+(e?.reason||"No verified ledger audit receipt available."));}
+        }
+        lines.push("Attention: "+(attention.length?attention.join(" "):"No new owner decision established by these checks. Open assignments remain open; routine monitoring does not require another approval."));
         const answer=lines.join("\n\n"),voiceKey="correspondence-review:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:false,link:"/customer/tasks"}]}));
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:!!(payload.results||[]).some(r=>r.processed),link:"/customer/tasks"}]}));
         void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
         return;
       }
       // Explicit follow-up intake: one request may contain several supported objectives.
