@@ -97,7 +97,9 @@ export async function createHealthCoachSpeech({
   voiceKey = "sync_fitness_coach",
   signal,
 }) {
-  const response = await api.post(
+  let response;
+  try {
+    response = await api.post(
     "/customer-health/voice/speak/",
     {
       text,
@@ -110,6 +112,14 @@ export async function createHealthCoachSpeech({
       signal,
     }
   );
+  } catch (error) {
+    try {
+      const body=error?.response?.data;
+      const parsed=typeof body?.text==="function"?JSON.parse(await body.text()):body;
+      if(typeof parsed?.code==="string" && /^[a-z0-9_]+$/.test(parsed.code)) error.coachCode=parsed.code;
+    } catch { /* retain original request error */ }
+    throw error;
+  }
 
   return {
     blob: response.data,
