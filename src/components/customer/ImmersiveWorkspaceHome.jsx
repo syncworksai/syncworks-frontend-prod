@@ -24,7 +24,7 @@ const actionItems = [
  {label:"Inbox", path:"/customer/inbox", icon:Mail},
  {label:"Quick capture", path:"/sync?prompt=Help%20me%20turn%20an%20appointment%20message%20into%20a%20calendar%20event.", icon:ClipboardPlus},
 ];
-export default function ImmersiveWorkspaceHome({ displayName = "there", theme, onOpenLauncher, onOpenAppearance }) {
+export default function ImmersiveWorkspaceHome({ displayName = "there", theme, onOpenLauncher, onOpenAppearance, snapshot = {} }) {
   const nav = useNavigate();
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer);},[]);
@@ -53,7 +53,7 @@ export default function ImmersiveWorkspaceHome({ displayName = "there", theme, o
         <div className="sw-immersive-welcome">
           <div className="sw-immersive-kicker"><span className="sw-immersive-live-dot"/> YOUR HOME BASE <span className="sw-immersive-kicker-line"/></div>
           <time className="sw-home-digital-clock" dateTime={now.toISOString()}>{now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time><p className="sw-home-clock-date">{now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}</p><h1>Welcome, <em>{displayName}.</em></h1>
-          <p>Everything you manage, one beautiful place to begin.</p>
+          <div className="sw-home-executive-snapshot" aria-label="Executive snapshot"><small>EXECUTIVE SNAPSHOT</small><div>{[["Open requests",snapshot.requests,"/customer/tickets"],["Payments due",snapshot.payments,"/customer/finance"],["Today's agenda",snapshot.agenda,"/calendar"]].map(([label,value,path])=><button type="button" key={label} onClick={()=>nav(path)}><strong>{value??"—"}</strong><span>{label}</span></button>)}</div></div>
           <div className="sw-immersive-top-actions">
             <button type="button" onClick={()=>nav("/sync")} className="sw-immersive-ask"><Sparkles size={17}/> Talk to SYNC <ArrowUpRight size={16}/></button>
             <button type="button" onClick={onOpenAppearance} className="sw-immersive-customize"><Palette size={17}/> Customize your office</button>
