@@ -5,6 +5,16 @@ import {useAuth} from "../auth/AuthContext";
 import {addVictoriaTask,createWorkspaceProject,getWorkspaceRecords,markWorkspaceTask,itemType,openTasks,projectRecords,updateWorkspaceProject} from "../api/syncWorkspaceRecords";
 import "./CustomerProjects.css";
 
+const GROWTH_TITLE="SyncWorks — Organic Growth & My Network";
+const GROWTH_TASKS=[
+ ["Research","Yasmine","TECHNOLOGY_RESEARCH","Verify target business segments and supported product claims"],
+ ["Content","Naomi","MARKETING_MANAGER","Prepare 30-day organic campaign with captions, reels and carousels"],
+ ["Relationships","Olivia","SALES_MANAGER","Add known business contacts and prepare personalized invitations"],
+ ["Offer","Whitney","BUSINESS_MANAGER","Verify coupon terms and actual checkout redemption before advertising"],
+ ["Publishing","Naomi","MARKETING_MANAGER","Connect authorized business social accounts and test approved publishing"],
+ ["Quality","Kylee","QUALITY_ASSURANCE","Review outreach, opt-outs, duplicate prevention and publishing receipts"],
+ ["Oversight","Sydney","CHIEF_OF_STAFF","Review growth results and next actions"]
+];
 const LAUNCH_TITLE="SyncWorks — Production Readiness & Launch";
 const LAUNCH_TASKS=[
  ["Platform stability","Kylee","QUALITY_ASSURANCE","Audit desktop and mobile navigation, contrast and anchored layouts"],
@@ -40,20 +50,22 @@ export default function CustomerProjects(){
  const activeTasks=allTasks.filter(t=>activeProjects.some(p=>String(p.id)===String(t.metadata.project_id)));
  const nextTasks=activeTasks.filter(t=>!done(t));
  const completion=activeTasks.length?Math.round(activeTasks.filter(done).length/activeTasks.length*100):null;
- async function seedLaunch(){
+ async function seedLaunch(growth=false){
+   const title=growth?GROWTH_TITLE:LAUNCH_TITLE;
+   const taskList=growth?GROWTH_TASKS:LAUNCH_TASKS;
    if(busy||loading||error)return;
    setBusy(true);setError("");setNotice("");
    try{
      const fresh=await getWorkspaceRecords();
-     let project=projectRecords(fresh).find(p=>p.title===LAUNCH_TITLE);
-     if(!project)project=await createWorkspaceProject({title:LAUNCH_TITLE,type:"BUSINESS",description:"Master launch checklist coordinated by Sydney. Completion requires verified work; suggested owners do not imply automated execution."});
+     let project=projectRecords(fresh).find(p=>p.title===title);
+     if(!project)project=await createWorkspaceProject({title,type:"BUSINESS",description:growth?"Organic customer acquisition coordinated by Sydney, Naomi and Olivia. No automatic personal outreach or paid advertising.":"Master launch checklist coordinated by Sydney. Completion requires verified work; suggested owners do not imply automated execution."});
      const existing=new Set(fresh.filter(t=>itemType(t)==="TASK"&&String(t.metadata?.project_id)===String(project.id)).map(t=>t.metadata?.launch_key||t.title));
-     for(const [category,owner,role,title] of LAUNCH_TASKS){
+     for(const [category,owner,role,title] of taskList){
        if(existing.has(title))continue;
        await addVictoriaTask(title,{projectId:project.id,priority:"NORMAL",metadata:{launch_key:title,category,suggested_owner:owner,suggested_role:role}});
        existing.add(title);
      }
-     await refresh();setSelected(project);setNotice("Launch checklist saved. Suggested owners are planning labels, not executed assignments.");
+     await refresh();setSelected(project);setNotice("Project checklist saved. Suggested owners are planning labels, not executed assignments.");
    }catch(err){setError("Launch setup incomplete. Refresh before retrying; existing tasks are preserved.");}
    finally{setBusy(false);}
  }
@@ -65,7 +77,7 @@ export default function CustomerProjects(){
  return <main className="sw-projects-root">
   <div className="sw-projects-shell">
    <header className="sw-projects-top"><button type="button" onClick={()=>nav("/customer")}><ArrowLeft size={18}/> Home</button><div><span>SYNC WORKSPACE</span><h1>Projects Command Center</h1></div><button type="button" onClick={refresh} aria-label="Refresh projects" disabled={loading}><RefreshCw size={18}/></button></header>
-   <div className="sw-projects-actions"><button type="button" onClick={()=>setCreating(true)}><Plus size={17}/> New project</button><button type="button" onClick={seedLaunch} disabled={busy||loading||!!error}>{busy?"Saving…":"Set up launch project"}</button><button type="button" onClick={()=>setFilter(v=>v==="ACTIVE"?"ALL":"ACTIVE")}>{filter==="ACTIVE"?"Show all":"Show active"}</button></div>
+   <div className="sw-projects-actions"><button type="button" onClick={()=>setCreating(true)}><Plus size={17}/> New project</button><button type="button" onClick={()=>seedLaunch(false)} disabled={busy||loading||!!error}>{busy?"Saving…":"Set up launch project"}</button><button type="button" onClick={()=>seedLaunch(true)} disabled={busy||loading||!!error}>Set up growth project</button><button type="button" onClick={()=>nav("/sync/assist/growth")}>My Network</button><button type="button" onClick={()=>setFilter(v=>v==="ACTIVE"?"ALL":"ACTIVE")}>{filter==="ACTIVE"?"Show all":"Show active"}</button></div>
    {error&&<p role="alert" className="sw-projects-error">{error}</p>}{notice&&<p role="status" className="sw-projects-notice">{notice}</p>}
    <div className="sw-projects-metrics">{[["Active projects",activeProjects.length],["Open project tasks",nextTasks.length],["Completed tasks",activeTasks.filter(done).length],["Recorded progress",completion===null?"—":completion+"%"]].map(([label,value])=><div key={label}><small>{label}</small><strong>{loading||error?"—":value}</strong></div>)}</div>
    <div className="sw-projects-grid">
