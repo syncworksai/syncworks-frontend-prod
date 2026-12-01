@@ -499,6 +499,16 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     setShowChatSettings(mode==="settings");
     setSelected(person.id);
   };
+  useEffect(()=>{
+    if(!permitted||placement!=="home"||!visible||selected)return;
+    const day=new Date().toLocaleDateString("en-CA");
+    const key="sw_sydney_quick_brief_seen_v1";
+    try{if(sessionStorage.getItem(key)===day)return;}catch{return;}
+    const chief=shown.find(p=>p.id==="executive-female");
+    if(!chief)return;
+    try{sessionStorage.setItem(key,day);}catch{return;}
+    selectEmployee(chief,"brief");
+  },[permitted,placement,visible,selected,shown]);
   const sendMessage = async (event) => {
     event.preventDefault();
     const question = chatDraft.trim();
