@@ -6,7 +6,9 @@ import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import Button from "../components/ui/Button";
 import { AIUsagePanel } from "./SettingsHub.jsx";
-import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight } from "lucide-react";
+import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
+import { getCalendarConnections } from "../api/calendarConnections";
+import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight, Users, CreditCard, Building2, LayoutDashboard } from "lucide-react";
 
 function Field({ label, children, hint }) {
   return (
@@ -31,6 +33,10 @@ function coercePrefix(v) {
 export default function CustomerSettings() {
   const nav = useNavigate();
   const [panel, setPanel] = useState(null);
+  const [calendarRecords,setCalendarRecords]=useState(null);
+  const [calendarError,setCalendarError]=useState("");
+  const [photoBroken,setPhotoBroken]=useState(false);
+  useEffect(()=>{if(panel!=="calendar")return;let live=true;setCalendarRecords(null);setCalendarError("");getCalendarConnections().then(data=>{if(!live)return;if(!Array.isArray(data?.connections))throw new Error("Unexpected calendar response");setCalendarRecords(data.connections);}).catch(()=>{if(live)setCalendarError("Calendar connections could not be verified.");});return()=>{live=false;};},[panel]);
   const dialogRef = useRef(null);
   useEffect(() => { const dialog = dialogRef.current; if (panel && dialog && !dialog.open) dialog.showModal(); else if (!panel && dialog?.open) dialog.close(); }, [panel]);
   const loc = useLocation();
@@ -119,6 +125,7 @@ export default function CustomerSettings() {
         calendar_sync_enabled: safeBool(data.calendar_sync_enabled, false),
       }));
 
+      setPhotoBroken(false);
       setProfilePhotoUrl(data.profile_photo_url || null);
     } catch (e) {
       setErr(e?.response?.data?.detail || e?.message || "Failed to load settings");
@@ -162,10 +169,12 @@ export default function CustomerSettings() {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
+      setPhotoBroken(false);
       setProfilePhotoUrl(r.data?.profile_photo_url || null);
       setOk("Photo updated.");
     } catch (e) {
-      setPhotoErr(e?.response?.data?.detail || "Photo upload failed");
+      const detail=e?.response?.data?.profile_photo || e?.response?.data?.detail;
+      setPhotoErr(typeof detail==="string"?detail:Array.isArray(detail)?detail.join(" "):"Photo upload failed"+(e?.response?.status?" (HTTP "+e.response.status+")":". Check connection or image format."));
     } finally {
       setPhotoUploading(false);
     }
@@ -205,11 +214,15 @@ export default function CustomerSettings() {
     ["appearance","Appearance","Themes and motion",Palette],
     ["usage","AI Usage","Allowance and reset",Gauge],
     ["profile","Profile","Identity and photo",UserRound],
-    ["defaults","Defaults","Address and ZIP",MapPin],
+    ["defaults","Addresses","Default location",MapPin],
     ["notifications","Notifications","Email and app alerts",Bell],
     ["calendar","Calendar","Provider and sync",CalendarDays],
-    ["payments","Payments","Invoice and billing",WalletCards],
+    ["payments","Personal Payments","Invoice and payment options",WalletCards],
     ["connections","Connections","Connected services",Network],
+    ["employees","AI Employees","Manage your team",Users],
+    ["subscriptions","Subscriptions","Plans and billing",CreditCard],
+    ["businesspayments","Business Payments","Stripe and payouts",Building2],
+    ["navigation","Navigation","App preferences",LayoutDashboard],
   ];
   const editable = ["profile","defaults","notifications","calendar"].includes(panel);
   const light = workspaceAppearance.theme === "light";
@@ -322,8 +335,8 @@ export default function CustomerSettings() {
 
             <div className="mt-5 flex items-center gap-4 flex-wrap">
               <div className="h-16 w-16 rounded-2xl border border-slate-800 bg-slate-950/70 overflow-hidden shrink-0">
-                {profilePhotoUrl ? (
-                  <img src={profilePhotoUrl} alt="Profile" className="h-full w-full object-cover" />
+                {profilePhotoUrl && !photoBroken ? (
+                  <img src={profilePhotoUrl} onError={()=>setPhotoBroken(true)} alt="Profile" className="h-full w-full object-cover" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center text-slate-500 text-xs">
                     No photo
@@ -399,6 +412,7 @@ export default function CustomerSettings() {
                 </label>
               </div>
             </div>)}
+            {panel==="calendar" && <section className="mb-4 space-y-2 rounded-xl border border-white/15 p-3"><h3 className="font-semibold">Connected calendars</h3>{calendarError?<p role="alert">{calendarError}</p>:calendarRecords===null?<p role="status">Checking connected calendars…</p>:calendarRecords.length===0?<p>No calendar connections returned.</p>:calendarRecords.map((row,i)=><div key={row.id??i} className="rounded-lg border border-white/10 p-2 text-sm"><strong>{row.provider||"Calendar"}</strong><p>{row.enabled===false?"Disabled":row.connected===false?"Disconnected":"Connection recorded"}</p><p>{row.last_synced_at?"Last sync: "+new Date(row.last_synced_at).toLocaleString():"No successful sync timestamp returned."}</p></div>)}<Button tone="cyan" onClick={()=>nav("/calendar")}>Manage calendars</Button></section>}
             {panel==="calendar" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
               <div className="font-semibold">Calendar Preference</div>
               <div className="text-xs text-slate-400 mt-1">Used for scheduling defaults.</div>
@@ -447,7 +461,11 @@ export default function CustomerSettings() {
               </ul>
             </div>
           </div>)}
-            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS")}>Manage connections</Button><Button tone="slate" onClick={()=>nav("/settings?tab=NAVIGATION")}>Navigation preferences</Button></div>}
+            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS&registry=1")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
+            {panel==="navigation" && <MobileNavSettings />}
+            {panel==="employees" && <div className="space-y-3"><p>Manage available employees, activation and assignments in the AI workforce workspace.</p><Button tone="cyan" onClick={()=>nav("/sync/assist/employees")}>Manage AI employees</Button><Button tone="slate" onClick={()=>setPanel("usage")}>AI allowance</Button></div>}
+            {panel==="subscriptions" && <div className="space-y-3"><p>Review your account plans and available upgrades. Workspace access alone does not prove a paid subscription is active.</p><Button tone="cyan" onClick={()=>nav("/upgrade")}>Plans and billing</Button><Button tone="slate" onClick={()=>nav("/settings?tab=ACCOUNT&registry=1")}>Account overview</Button></div>}
+            {panel==="businesspayments" && <div className="space-y-3"><p>Stripe onboarding and payout status are managed per business, not through personal payment preferences.</p><Button tone="cyan" onClick={()=>nav("/sbo/settings")}>Business settings</Button><p className="text-xs text-slate-400">Live Stripe account status is not yet verified in this drawer.</p></div>}
           </div>
           {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}
         </div>}
