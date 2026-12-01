@@ -295,6 +295,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     catch{setMemoryNotice("Memory reset could not be verified");}
   }
 
+  const cleanMailPreview=value=>String(value||"").replace(/[\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,"").replace(/[^\S\r\n]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  const spokenNumbers=value=>String(value||"").replace(/(?<!\d)(?:\+1[ .-]?)?\(?(\d{3})\)?[ .-](\d{3})[ .-](\d{4})(?!\d)/g,(all,a,b,c)=>[a,b,c].map(group=>group.split("").map(d=>["zero","one","two","three","four","five","six","seven","eight","nine"][Number(d)]).join(" ")).join(", "));
   async function speakText(raw,key,speakerId="executive-female"){
     const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa","business-manager":"founder_finance"})[speakerId]||"founder_chief";
     if(spokenKey===key&&audioReady&&audioRef.current){
@@ -303,7 +305,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     if(spokenKey===key&&(voiceLoading||speaking)){stopVoice();return;}
     stopVoice();setSpokenKey(key);
     const run=++speechRun.current;
-    const cleaned=String(raw||"").replace(/^[#]+\s*/gm,"").replace(/\*\*/g,"").replace(/^[-•]\s+/gm,"").trim();
+    const cleaned=spokenNumbers(cleanMailPreview(raw)).replace(/^[#]+\s*/gm,"").replace(/\*\*/g,"").replace(/^[-•]\s+/gm,"").trim();
     if(!cleaned)return;
     // Split at natural boundaries, preserving all response content and requesting one chunk at a time.
     const chunks=[];
@@ -577,7 +579,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           const matches=Array.isArray(e.matches)?e.matches:[];
           const checked=item.checked_at?new Date(item.checked_at).toLocaleString():"time unavailable";
           const latest=matches[0],subject=String(latest?.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
-          const preview=String(latest?.preview||"").trim();
+          const preview=cleanMailPreview(latest?.preview);
           lines.push(label+": "+(latest?(Number(e.new_matches)>0?"New correspondence. ":"Previously recorded correspondence. ")+(subject?subject+". ":"")+(preview?(preview.length<=220?'Message: “'+preview+'”':"Excerpt:\n"+preview+"\n"):""):"No matching message in the checked window.")+" "+(run?.processed?"Checked ":"Last checked ")+checked+". "+(e.coverage||"Limited inbox coverage."));
           if(Number(e.new_matches)>0)attention.push(label+": new correspondence recorded; no owner decision established automatically.");
         });
@@ -587,11 +589,22 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
             for(const [key,label] of [["dakeesha","Dakeesha Norman"],["upwork","Piper — Upwork"]]){
               const messages=highlights.groups?.[key]||[];
               if(messages.length){
-                lines.push(label+": "+messages.length+" matching inbox "+(messages.length===1?"message":"messages")+".\n"+messages.map(m=>{
-                  const subject=String(m.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
-                  const preview=String(m.preview||"").trim();
-                  return (m.sender||label)+(subject?" — "+subject:"")+(preview?(preview.length<=220?': “'+preview+'”':"\nExcerpt:\n"+preview):"")+(m.received_at?"\nReceived "+new Date(m.received_at).toLocaleString():"");
-                }).join("\n\n"));
+                if(key==="upwork"){
+                  const grouped=new Map();
+                  for(const m of messages){
+                    const subject=String(m.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
+                    const k=subject.toLowerCase();
+                    if(!grouped.has(k))grouped.set(k,{subject,count:0});
+                    grouped.get(k).count++;
+                  }
+                  lines.push("Piper — Upwork: "+messages.length+" recent email notifications. "+[...grouped.values()].map(v=>v.subject+(v.count>1?" ("+v.count+" notifications)":"")).join("; ")+". These are notifications, not verified unread messages or interview status. Open Upwork to review the actual conversations and invitations.");
+                }else{
+                  lines.push(label+": "+messages.length+" matching inbox "+(messages.length===1?"message":"messages")+".\n"+messages.map(m=>{
+                    const subject=String(m.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
+                    const preview=cleanMailPreview(m.preview);
+                    return (m.sender||label)+(subject?" — "+subject:"")+(preview?"\n"+preview:"")+(m.received_at?"\nReceived "+new Date(m.received_at).toLocaleString():"");
+                  }).join("\n\n"));
+                }
               }else lines.push(label+": no matching notification in the recent inbox window.");
             }
             lines.push(highlights.coverage||"Recent inbox coverage only.");
@@ -606,9 +619,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         }
         lines.push("Attention: "+(attention.length?attention.join(" "):"No new owner decision established by these checks. Open assignments remain open; routine monitoring does not require another approval."));
         const answer=lines.join("\n\n"),voiceKey="correspondence-review:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:!!(payload.results||[]).some(r=>r.processed),link:"/customer/tasks"}]}));
+        const voiceSummary=lines.filter(line=>!/^Newest 100 Inbox/.test(line)).map(line=>line.replace(/(?:Checked|Last checked) \d{1,2}\/\d{1,2}\/\d{4},? \d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)\.\s*/gi,"").replace(/Newest 100 Inbox messages only; not a complete mailbox search\./g,"").replace(/\bExcerpt:\s*/g,"")).join("\n\n")+" Mail coverage is limited to the recent inbox; full details are in the written update.";
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,voiceSummary,execution:!!(payload.results||[]).some(r=>r.processed),link:"/customer/tasks"}]}));
         void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        if(autoSpeak)void speakText(voiceSummary,voiceKey);
         return;
       }
       // Explicit follow-up intake: one request may contain several supported objectives.
