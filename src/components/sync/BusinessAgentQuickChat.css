@@ -71,3 +71,5 @@ body[data-sw-office-theme="classic"] .sw-agent-snapshot>div,
 body[data-sw-office-theme="classic"] .sw-agent-shortcuts button{
  background:rgba(67,51,35,.43);border-color:rgba(238,192,129,.34)
 }
+
+.sw-pm-specialist .sw-agent-header img{width:64px!important;height:64px!important}.sw-pm-specialist .sw-agent-header{padding:14px 18px}.sw-pm-specialist-tabs{display:flex;gap:8px;padding:12px 18px}.sw-pm-specialist-tabs button,.sw-pm-specialist-action{border:1px solid var(--sw-unified-border,#45524c);background:var(--sw-unified-panel,#151d19);padding:10px;border-radius:10px}.sw-pm-specialist-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#a8c5b5)}.sw-pm-specialist-action{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:8px;text-align:left;font-size:13px}.sw-pm-specialist .sw-agent-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}.sw-pm-specialist .sw-agent-scroll p{font-size:13px;line-height:1.5}
