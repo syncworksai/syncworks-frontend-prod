@@ -45,23 +45,17 @@ export function AIUsagePanel() {
   useEffect(() => { refresh(); }, [refresh]);
   const pct = data ? Number(data.usage_percent) : 0;
   const reset = data ? new Date(Date.UTC(Number(data.period.slice(0,4)), Number(data.period.slice(5,7)), 1)) : null;
-  const money = v => "$" + Number(v).toFixed(2);
-  return <Card title="AI Usage & Allowance" subtitle="Shared pilot allowance for registered paid AI tools. Tokens, voice credits and dollars are different measurements." right={<button type="button" disabled={loading} onClick={refresh} className="rounded-xl border border-white/20 px-3 py-2 text-sm">Refresh usage</button>}>
+  return <Card title="AI Usage & Allowance" subtitle="Track your monthly AI allowance and when it renews." right={<button type="button" disabled={loading} onClick={refresh} className="rounded-xl border border-white/20 px-3 py-2 text-sm">Refresh usage</button>}>
     {loading && <p role="status" className="text-sm text-slate-300">Checking allowance…</p>}
     {error && <p role="alert" className="text-sm text-amber-200">{error}</p>}
     {data && <div className="space-y-3">
       <p role="status" className={pct >= 75 ? "text-amber-200 font-semibold" : "text-slate-200 font-semibold"}>{pct >= 100 ? "Registered paid-tool allowance exhausted" : pct >= 90 ? "Critical: registered allowance nearly exhausted" : pct >= 75 ? "Registered allowance running low" : pct >= 50 ? "Half or more of registered allowance reserved" : "Registered allowance available"}</p>
       <div role="progressbar" aria-label="Registered allowance reserved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100,pct))} className="h-2 rounded-full bg-white/10 overflow-hidden"><div className={pct >= 75 ? "h-full bg-amber-400" : "h-full bg-cyan-400"} style={{width: Math.max(0,Math.min(100,pct))+"%"}} /></div>
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <div>Monthly limit <strong className="block text-lg">{money(data.limit_usd)}</strong></div>
-        <div>Reserved <strong className="block text-lg">{money(data.reserved_usd)}</strong></div>
-        <div>Remaining registered allowance <strong className="block text-lg">{money(data.remaining_usd)}</strong></div>
-        <div>Next reset <strong className="block">{reset.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</strong><span className="text-xs text-slate-400">Monthly boundary: UTC</span></div>
-        <div>Actual provider charges <strong className="block">{data.actual_provider_cost_usd == null ? "Not reconciled" : money(data.actual_provider_cost_usd)}</strong></div>
-        <div>Tokens / voice credits <strong className="block">Not yet reported here</strong></div>
-      </div>
-      <p className="text-xs text-amber-200">Reservations are not invoices. Some provider calls may not yet be covered by this guard; the remaining amount is not a verified total spending balance.</p>
-      <details className="rounded-xl border border-white/10 p-3"><summary className="cursor-pointer font-semibold">Employee allowance breakdown</summary><div className="mt-2 space-y-1 text-sm">{Object.entries(data.employee_budgets || {}).map(([role,v]) => <div key={role} className="flex justify-between gap-2"><span>{role.toLowerCase().replaceAll("_"," ")}</span><span>{money(v.reserved_usd)} reserved / {money(v.limit_usd)}</span></div>)}</div><p className="mt-2 text-xs text-slate-400">Role limits are shared sub-limits, not additional allowances.</p></details>
+      <div className="flex items-center justify-between text-sm"><strong className="text-2xl">{Math.max(0,Math.min(100,pct))}%</strong><span>{Math.max(0,100-pct)}% remaining of tracked allowance</span></div>
+      <div className="flex justify-between text-xs text-slate-400"><span>0%</span><span>100%</span></div>
+      <div className="rounded-xl border border-white/10 p-3 text-sm">Next reset <strong className="block">{reset.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</strong></div>
+      <p className="text-xs text-amber-200">Usage reporting is incomplete during the pilot. Some AI and voice operations are not yet included.</p>
+      <details className="rounded-xl border border-white/10 p-3"><summary className="cursor-pointer font-semibold">Employee allowance breakdown</summary><div className="mt-2 space-y-2 text-sm">{Object.entries(data.employee_budgets || {}).map(([role,v]) => {const limit=Number(v.limit_usd),used=Number(v.reserved_usd);return <div key={role} className="flex justify-between gap-2"><span>{role.toLowerCase().replaceAll("_"," ")}</span><span>{limit>0&&Number.isFinite(used)?Math.min(100,Math.round(used/limit*100))+"%":limit===0?"Disabled":"Unavailable"}</span></div>})}</div></details>
     </div>}
     <details className="mt-4 rounded-xl border border-white/10 p-3" open><summary className="font-semibold cursor-pointer">What happens when allowance runs low?</summary><p className="mt-2 text-sm text-slate-300">Registered paid tools may refuse new requests when their allowance is exhausted. Once full economy-mode integration is enabled, expect shorter responses, less premium audio and fewer optional AI summaries near the limit. Ordinary calendar, task, database and authorized rule-based monitoring can continue without model inference when their connections and workers are healthy. Saved records remain accessible. Premium voice and other paid routes are not yet universally guarded; automatic economy mode and proactive alerts are still pending.</p></details>
   </Card>;
