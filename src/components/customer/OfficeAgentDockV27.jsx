@@ -337,7 +337,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const quickNarrative=brief?(()=>{
     const ctx=brief.executive_context||{},clean=v=>String(v||"").replace(/\s+/g," ").trim().slice(0,160);
     const now=new Date(),hour=now.getHours();
-    const out=[hour<12?"Good morning. A fresh start and a chance to make some real progress today.":hour<18?"Good afternoon. Here's what deserves your attention.":"Good evening. Here's your executive overview."];
+    const quotes=["Small steps taken consistently create meaningful change.","Focus on progress, not perfection.","Make today count by doing the next right thing.","Discipline today creates freedom tomorrow.","Start with purpose, and let your actions build momentum."]; const quote=quotes[new Date().getDate()%quotes.length];
+    const out=[hour<12?"Good morning. "+quote:hour<18?"Good afternoon. Here's what deserves your attention.":"Good evening. Here's your executive overview."];
     if(severeAlerts.length)out.push("There are weather alerts to review before heading out.");
     if(weather.available&&forecast.temperature!=null)out.push("It's around "+Math.round(forecast.temperature)+" degrees"+(forecast.short_forecast?", "+clean(forecast.short_forecast):"")+". "+weatherAdvice()+(dailyWeather.high!=null&&dailyWeather.low!=null?" Today's high is "+Math.round(dailyWeather.high)+" and low is "+Math.round(dailyWeather.low)+".":"")+(dailyWeather.rain!=null?" Rain chance is "+Math.round(dailyWeather.rain)+" percent.":""));
     else out.push("I haven't confirmed your local weather yet.");
@@ -503,10 +504,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     if(!permitted||placement!=="home"||!visible||selected)return;
     const day=new Date().toLocaleDateString("en-CA");
     const key="sw_sydney_quick_brief_seen_v1";
-    try{if(sessionStorage.getItem(key)===day)return;}catch{return;}
+    try{if(localStorage.getItem(key)===day)return;}catch{return;}
     const chief=shown.find(p=>p.id==="executive-female");
     if(!chief)return;
-    try{sessionStorage.setItem(key,day);}catch{return;}
+    try{localStorage.setItem(key,day);}catch{return;}
     selectEmployee(chief,"brief");
   },[permitted,placement,visible,selected,shown]);
   const sendMessage = async (event) => {
@@ -938,7 +939,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
     <div className={"sw-ai-conversation-overlay"+(panel==="brief"&&quickBrief?" sw-ai-quick-overlay":"")} role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
       <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?(quickBrief?"sw-ai-conversation--quick":"sw-ai-conversation--command"):""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
-        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);}}>Refresh</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
+        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);}}>Refresh</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
         <header className="sw-ai-conversation-header">
           <div className="sw-ai-conversation-identity">
             <img className="sw-ai-conversation-photo" src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt={`${active.name}, ${active.role}`} />
