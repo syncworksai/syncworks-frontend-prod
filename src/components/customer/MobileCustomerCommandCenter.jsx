@@ -68,22 +68,13 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const condition = weather?.current?.description || weather?.current?.condition || "Tap for forecast";
   const attentionItems = notifications.filter(item => !archivedNotices.some(row => row.id === item.id));
   const visibleNotifications = attentionItems.slice(0, 2);
-  // A compact rolling hourly agenda: show the current hour and next three.
-  // Render only recorded calendar events; do not invent appointments.
-  const currentHour = new Date(now);
-  currentHour.setMinutes(0, 0, 0);
-  const hourlySlots = Array.from({ length: 4 }, (_, index) => {
-    const start = new Date(currentHour.getTime() + index * 60 * 60 * 1000);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const matches = calendarEvents.filter(item => !item?.all_day && eventIntervalOverlaps(item,start,end)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
-    return { start, events: matches, active: index === 0 };
-  });
+  const dailyRows=calendarEvents.filter(e=>e.start_at&&new Date(e.start_at).toDateString()===now.toDateString()&&String(e.status||"").toUpperCase()!=="CANCELLED"&&String(e.metadata?.task_status||"").toUpperCase()!=="DONE"&&String(e.metadata?.entity_type||"").toUpperCase()!=="PROJECT").sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
   const hourText = (date) => new Intl.DateTimeFormat("en-US", {hour:"numeric",hour12:true}).format(date);
   const eventText = (event) => String(event?.title || event?.name || "Calendar event");
   return (
     <section className="sw-mobile-command" data-mobile-theme={theme} aria-label="Mobile personal command center">
       <div className="sw-mobile-command-top">
-        <div><span className="sw-mobile-kicker">PERSONAL WORKSPACE</span><h1>Hey, {name}</h1></div>
+        <div><span className="sw-mobile-kicker">PERSONAL WORKSPACE</span><h1 style={{fontVariantNumeric:"tabular-nums",fontSize:"clamp(30px,9vw,46px)",lineHeight:1.1}}>{shortTime(now)}</h1><small>Hey, {name} · {now.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"})}</small></div>
         <button type="button" className="sw-mobile-icon-button" onClick={() => setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={19}/>{attentionItems.length > 0 && <span className="sw-mobile-notification">{attentionItems.length > 9 ? "9+" : attentionItems.length}</span>}</button>
       </div>
       <div className="sw-mobile-command-brief">
@@ -105,22 +96,14 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
           </button>
         </div>
       </div>
-      <section className="sw-mobile-hourly-agenda" aria-label="My Day hourly calendar">
+      <section className="sw-mobile-hourly-agenda" aria-label="My Day agenda">
         <div className="sw-mobile-hourly-heading">
-          <span><CalendarDays size={17}/> MY DAY <small>Hourly agenda</small></span>
+          <span><CalendarDays size={17}/> MY DAY <small>Today's agenda</small></span>
           <button type="button" onClick={() => open("/calendar")}>Calendar <ChevronRight size={16}/></button>
         </div>
         <div className="sw-mobile-hourly-rows">
-          {hourlySlots.map(({ start, events, active }) => (
-            <button type="button" className={`sw-mobile-hour-row ${active ? "is-current" : ""} ${events.length ? "has-event" : ""} ${events[0] ? "is-"+eventCategory(events[0]).toLowerCase() : ""}`} key={start.toISOString()} onClick={() => open("/calendar")} aria-label={`${hourText(start)}: ${events.length ? events.map(eventText).join(", ") : "Nothing scheduled"}`}>
-              <time dateTime={start.toISOString()}>{hourText(start)}</time>
-              <span className="sw-mobile-hour-line" aria-hidden="true"/>
-              <span className="sw-mobile-hour-events">
-                {events.length ? <><strong>{eventText(events[0])}</strong><small>{eventCategory(events[0]) === "BUSINESS" ? (events[0]?.metadata?.business_name || "Business") : "Personal"} · {shortTime(new Date(events[0].start_at))}{events[0].end_at ? "–"+shortTime(new Date(events[0].end_at)) : ""}</small>{events.length > 1 && <small>+{events.length - 1} more</small>}</> : <small>{active ? "No event this hour" : "Open"}</small>}
-              </span>
-              {active && <span className="sw-mobile-hour-now">NOW</span>}
-            </button>
-          ))}
+          {dailyRows.slice(0,4).map(event=><button type="button" className="sw-mobile-hour-row has-event" key={event.id} onClick={()=>open(String(event.metadata?.entity_type||"").toUpperCase()==="TASK"?"/customer/tasks":"/calendar")}><time>{event.metadata?.task_unscheduled?"To-do":event.all_day?"All day":shortTime(new Date(event.start_at))}</time><span className="sw-mobile-hour-line"/><span className="sw-mobile-hour-events"><strong>{eventText(event)}</strong></span></button>)}
+          {dailyRows.length>4&&<button type="button" onClick={()=>open("/calendar")}>View all {dailyRows.length} items</button>}
         </div>
       </section>
       <div className="sw-mobile-command-actions sw-mobile-actions-three">
