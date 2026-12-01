@@ -42,7 +42,7 @@ export default function CustomerScheduleWidget(){
   const refresh=useCallback(async()=>{setLoading(true);setLoadError("");try{setEvents(sortEvents(await fetchPersonalCalendarEvents()));}catch(e){setLoadError(e?.response?.data?.detail||"Schedule could not be loaded.");}finally{setLoading(false);}},[]);
   useEffect(()=>{refresh();const sync=()=>refresh();window.addEventListener("sw:calendar-updated",sync);window.addEventListener("focus",sync);return()=>{window.removeEventListener("sw:calendar-updated",sync);window.removeEventListener("focus",sync);};},[refresh]);
   useEffect(()=>{if(!open)return;const key=e=>{if(e.key==="Escape"){if(draft)setDraft(null);else setOpen(false);}};window.addEventListener("keydown",key);closeRef.current?.focus();return()=>window.removeEventListener("keydown",key);},[open,draft]);
-  const key=dateKey(selected),today=dateKey(new Date()),todayEvents=events.filter(e=>sameDay(e,today));
+  const key=dateKey(selected),today=dateKey(new Date()),todayEvents=events.filter(e=>sameDay(e,today)&&String(e.status||"").toUpperCase()!=="CANCELLED"&&String(e.metadata?.task_status||"").toUpperCase()!=="DONE"&&String(e.metadata?.entity_type||"").toUpperCase()!=="PROJECT");
   const selectedEvents=events.filter(e=>sameDay(e,key));
   const weekStart=startWeek(selected);
   const weekEvents=events.filter(e=>{const d=dateOf(e);return d>=weekStart&&d<plusDays(weekStart,7)});
@@ -118,7 +118,7 @@ export default function CustomerScheduleWidget(){
   return <div className="sw-customer-schedule-card" aria-label="Today at a glance">
     <div className="sw-schedule-card-title"><span><CalendarDays size={16}/> YOUR SCHEDULE</span><button type="button" onClick={()=>{setView("day");setSelected(new Date());setOpen(true);}}>Day / Week / Month <ChevronRight size={14}/></button></div>
     <div className="sw-schedule-card-date">{new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"})}<span>{loadError?"Unavailable":loading?"Loading":`${todayEvents.length} event${todayEvents.length===1?"":"s"}`}</span></div>
-    <div className="sw-schedule-card-events">{todayEvents.slice(0,2).map(e=><button type="button" key={e.id} onClick={()=>showEvent(e)}><span>{clock(e)}</span><strong>{e.title||"Untitled"}</strong></button>)}{!loading&&!todayEvents.length&&<p>{loadError?"Unable to load schedule":"Nothing scheduled for today"}</p>}</div>
+    <div className="sw-schedule-card-events">{!loadError&&todayEvents.slice(0,6).map(e=><button type="button" key={e.id} onClick={()=>String(e.metadata?.entity_type||"").toUpperCase()==="TASK"?nav("/customer/tasks"):showEvent(e)}><span>{e.metadata?.task_unscheduled?"To-do":clock(e)}</span><strong>{e.title||"Untitled"}</strong></button>)}{!loading&&loadError&&<p>Unable to load schedule. <button type="button" onClick={refresh}>Retry</button></p>}</div>
     <div className="sw-schedule-card-actions"><button type="button" onClick={()=>{setSelected(new Date());edit(null);setOpen(true);}}><Plus size={15}/> Add</button><button type="button" onClick={()=>{setView("month");setOpen(true);}}>30-day calendar</button><button type="button" onClick={()=>{setView("list");setOpen(true);}}><List size={15}/> List</button></div>
     {open&&createPortal(calendar,document.body)}
   </div>;
