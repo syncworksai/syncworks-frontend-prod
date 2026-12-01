@@ -26,7 +26,7 @@ import { useAuth } from "../auth/AuthContext";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { loadConnectedLifeRegistry } from "../api/connectedLife";
 
-function AIUsagePanel() {
+export function AIUsagePanel() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
