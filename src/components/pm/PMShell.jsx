@@ -87,6 +87,11 @@ export default function PMShell({ children }) {
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navGroup,setNavGroup]=useState("");
+  const navDialog=useRef(null);
+  useEffect(()=>{const d=navDialog.current;if(navGroup&&d&&!d.open)d.showModal();else if(!navGroup&&d?.open)d.close()},[navGroup]);
+  const groups=[["Portfolio","building",["/pm/properties","/pm/investors","/pm/handoff","/pm/projects"]],["Residents & leasing","users",["/pm/tenants","/pm/leads","/pm/onboarding","/pm/lease-builder","/pm/rent-increases"]],["Finance","money",["/pm/payments","/pm/payment-setup","/pm/rent-correction","/pm/add-ons"]],["Operations","wrench",["/pm/work-orders","/pm/calendar","/pm/document-requests","/pm/team"]],["Settings & inbox","settings",["/pm/settings?view=messages","/pm/settings"]]];
+  const groupLinks=groups.find(g=>g[0]===navGroup)?.[2]||[];
   const [workspaceName, setWorkspaceName] = useState("Property Management");
   const shellRef=useRef(null);
   const anchored=pathname==="/pm"||pathname==="/pm/tenants";
@@ -116,18 +121,13 @@ export default function PMShell({ children }) {
       <img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-11 w-11 rounded-2xl border border-cyan-400/20 object-cover shadow-[0_0_28px_rgba(34,211,238,0.16)]" />
       <div><div className="font-black tracking-wide text-white">SyncWorks</div><div className="mt-1 text-[9px] font-black uppercase tracking-[0.22em] text-cyan-300">Property Manager</div></div>
     </button>
-    <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-5">{navItems.map(([label, path, icon, kind]) => {
-      if (kind === "section") return <div key={label} className="px-3 pt-4 pb-1 text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">{label}</div>;
-      const active = activeFor(pathname, location.search, path);
-      return <button key={path} type="button" onClick={() => nav(path)} className={`flex min-h-10 w-full items-center gap-2.5 rounded-xl border px-2.5 text-left text-xs font-semibold transition ${active ? "pm-theme-nav-active border text-white" : "border-transparent text-slate-400 hover:border-cyan-500/15 hover:bg-cyan-500/5 hover:text-cyan-100"}`}>
-        <span className={`flex h-7 w-7 items-center justify-center rounded-lg border ${active ? "border-cyan-300/35 bg-cyan-500/10 text-cyan-200" : "border-slate-700 text-slate-400"}`}><Icon name={icon} /></span>{label}
-      </button>;
-    })}</nav>
+    <nav className="pm-category-nav" aria-label="Property management navigation"><button type="button" onClick={()=>{setMenuOpen(false);nav("/pm")}} className="pm-category-button"><Icon name="home"/>Owner Dashboard</button>{groups.map(([label,icon,links])=><button key={label} type="button" className="pm-category-button" aria-haspopup="dialog" aria-current={links.some(path=>activeFor(pathname,location.search,path))?"true":undefined} onClick={()=>{setMenuOpen(false);setNavGroup(label)}}><Icon name={icon}/><span>{label}</span><span aria-hidden="true">›</span></button>)}</nav>
     <div className="pm-theme-workspace-card m-3 rounded-2xl border p-4"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-2 truncate text-sm font-bold text-white">{workspaceName}</div></div>
   </div>;
 
   return <div ref={shellRef} data-pm-command-shell data-pm-anchored={anchored?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
     <style>{`.pm-command-content > div > header{display:none!important}.pm-command-content>div{min-height:auto!important;background:transparent!important}.pm-command-content main{max-width:none!important}`}</style>
+    <dialog ref={navDialog} className="pm-category-drawer" aria-label={navGroup||"Property navigation"} onClose={()=>setNavGroup("")} onCancel={()=>setNavGroup("")}><header><strong>{navGroup}</strong><button type="button" onClick={()=>setNavGroup("")} aria-label="Close navigation">×</button></header><div className="pm-category-links">{groupLinks.map(path=>{const item=navItems.find(row=>row[1]===path);return <button key={path} type="button" onClick={()=>{setNavGroup("");nav(path)}}><span>{item?.[0]||pageMeta[path]?.[0]||"Work Orders"}</span><span>›</span></button>})}</div></dialog>
     <aside className="pm-theme-sidebar fixed inset-y-0 left-0 z-50 hidden w-[220px] border-r xl:block"><Sidebar /></aside>
     <header className="pm-theme-topbar sticky top-0 z-40 hidden border-b backdrop-blur-xl xl:ml-[220px] xl:block"><div className="flex min-h-[76px] items-center gap-3 px-4 sm:px-6">
       <button type="button" onClick={() => setMenuOpen(true)} className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-500/25 bg-[#07111f] text-cyan-100 xl:hidden" aria-label="Open Property Management navigation"><svg viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
