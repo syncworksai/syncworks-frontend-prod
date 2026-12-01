@@ -96,7 +96,7 @@ function PMRootShell({ children }) {
   const groupLinks=groups.find(g=>g[0]===navGroup)?.[2]||[];
   const [workspaceName, setWorkspaceName] = useState("Property Management");
   const shellRef=useRef(null);
-  const anchored=["/pm","/pm/tenants","/pm/properties","/pm/investors"].includes(pathname);
+  const anchored=["/pm","/pm/tenants","/pm/properties","/pm/investors","/pm/work-orders","/pm/add-ons"].includes(pathname);
   useEffect(()=>{if(!anchored)return;const el=shellRef.current;if(!el)return;const measure=()=>el.style.setProperty("--pm-shell-top",`${Math.max(0,el.getBoundingClientRect().top)}px`);measure();window.addEventListener("resize",measure);const observer=new ResizeObserver(measure);observer.observe(el);return()=>{window.removeEventListener("resize",measure);observer.disconnect()}},[anchored]);
   const propertyProfile = /^\/pm\/properties\/\d+$/.test(pathname);
   const view = new URLSearchParams(location.search).get("view");
