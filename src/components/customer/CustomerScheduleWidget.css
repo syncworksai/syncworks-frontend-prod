@@ -72,3 +72,5 @@
 .sw-schedule-category-options button.locked small{color:var(--sw-workspace-accent,#9ec5d5);font-weight:700;font-size:9px}
 .sw-schedule-editor select{padding:9px;color:var(--sw-ui-text,#fff);background:var(--sw-lobby-head,#102030);border:1px solid var(--sw-lobby-border,rgba(130,180,220,.4));border-radius:8px}
 .sw-schedule-pm-notice{font-size:11px;line-height:1.5;color:var(--sw-ui-muted,#c4d2de);border:1px solid var(--sw-lobby-border,rgba(120,180,220,.25));padding:9px;border-radius:9px}
+
+.sw-customer-schedule-card .sw-schedule-card-events{min-height:0;max-height:clamp(100px,28vh,300px);overflow:auto;overscroll-behavior:contain}.sw-schedule-card-events>button{min-height:30px}.sw-schedule-card-events:empty{display:none}
