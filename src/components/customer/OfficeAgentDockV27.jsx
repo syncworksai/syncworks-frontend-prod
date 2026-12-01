@@ -552,6 +552,17 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
+      const inboxOrganizationRequest=/\b(inbox|mailbox|emails?)\b/i.test(normalized)&&/\b(organize|organisation|organization|cleanup|clean up|classify|triage|newsletter|junk|clutter)\b/i.test(normalized);
+      if(id==="executive-female"&&inboxOrganizationRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"executive_correspondence_review",keys:[]},{timeout:85000});
+        const report=data?.highlights?.christy;
+        const lines=report?.status==="PREVIEW"?["I asked our inbox classification handler to review the recent mail. Christy's preview covers "+report.scanned+" messages.",...Object.entries(report.categories||{}).map(([category,count])=>category+": "+count),...(report.archive_candidates?.length?["Possible newsletters to review before archiving:",...report.archive_candidates.map(m=>String(m.subject||"Untitled").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"")+" — "+String(m.sender||""))]:[]),"Nothing was moved, deleted or marked as read. Outlook currently has read-only access."]:["Christy's classification preview is not available yet. No mailbox changes were made."];
+        const answer=lines.join("\n\n"),voiceKey="inbox-preview:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:report?.status==="PREVIEW"}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(report?.status==="PREVIEW"?"I've reviewed "+report.scanned+" recent messages for Christy's organization preview. The categories and potential newsletters are listed below. Nothing has been moved or deleted.":answer,voiceKey);
+        return;
+      }
       // Executive reviews execute read-only tools; never fall through to advisory chat.
       const updateRequest=/\b(update|latest|check|review|responded|replied|response|reply|anything new|heard|respond|accomplished)\b/i.test(normalized);
       const reviewKeys=[];
@@ -651,7 +662,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(e.status==="CHECKED"){
           const count=Number(e.new_matches||0), when=friendlyTime(t.checked_at);
           let line=count?"I recorded "+count+" matching "+(count===1?"email":"emails")+" about "+topic+" "+when+".":"No newly recorded emails about "+topic+" as of my last check "+when+".";
-          if(details&&e.matches?.length){const excerpts=e.matches.slice(0,2).map(m=>m.preview?m.subject+": "+m.preview:m.subject).join(" ");line+=" "+excerpts;if(e.matches.some(m=>!m.preview))line+=" I have the subject lines, but haven't captured all the message contents yet.";}
+          if(details&&e.matches?.length){const excerpts=e.matches.slice(0,2).map(m=>String(m.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"")+(m.preview?": "+cleanMailPreview(m.preview):"")).join("\n");line+=" "+excerpts;if(e.matches.some(m=>!m.preview))line+=" I have the subject lines, but haven't captured all the message contents yet.";}
           return line;
         }
         if(e.status==="BLOCKED"){
@@ -791,7 +802,11 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(m){
           const known=new Set(items.map(t=>String(t.title||"").trim().toLowerCase()));
           const other=(Array.isArray(m.tasks)?m.tasks:[]).filter(t=>!known.has(String(t.title||"").trim().toLowerCase()));
-          if(other.length)lines.push("Other saved tasks:\n"+other.map(t=>String(t.title||"Untitled task")+(t.assigned_role?" — "+(roles[t.assigned_role]||t.assigned_role):" — responsible employee not recorded")+". Completion evidence not established by this list.").join("\n"));
+          if(other.length){
+            const grouped=new Map();
+            for(const t of other){const title=String(t.title||"Untitled task"),role=t.assigned_role||"",key=title.trim().toLowerCase()+"|"+role;if(!grouped.has(key))grouped.set(key,{title,role,count:0});grouped.get(key).count++;}
+            lines.push("Other saved tasks:\n"+[...grouped.values()].map(t=>t.title+(t.role?" — "+(roles[t.role]||t.role):" — responsible employee not recorded")+(t.count>1?" ("+t.count+" records with the same title; review for possible duplicates)":"")+". Completion not verified.").join("\n"));
+          }
           if(Number.isInteger(m.open_task_count))lines.push("Total open tasks on record: "+m.open_task_count+".");
         }else lines.push("The broader task list is unavailable.");
         lines.push("I haven't created or changed any assignments. I'll keep the open work separate from decisions that require your approval.");
