@@ -532,9 +532,12 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
-      const baselineRequest=question.trim().match(/^save roxana reconciliation baseline:\s*((?:\d{4}-\d{2},\d+(?:\.\d{1,2})?,\d+(?:\.\d{1,2})?,\d+(?:\.\d{1,2})?)(?:;\s*\d{4}-\d{2},\d+(?:\.\d{1,2})?,\d+(?:\.\d{1,2})?,\d+(?:\.\d{1,2})?)*)\.?$/i);
+      const baselineRequest=question.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().match(/^(?:sarah[,\s]+)?save\s+roxana\s+reconciliation\s+baseline\s*:\s*([\s\S]*)$/i);
       if(baselineRequest&&["executive-female","property-female","business-manager"].includes(id)){
-        const months=baselineRequest[1].split(";").map(s=>{const [month,tenant_due,recorded_paid,non_tenant_paid]=s.trim().split(",");return {month,tenant_due,recorded_paid,non_tenant_paid};});
+        const rows=baselineRequest[1].trim().replace(/\.$/,"").split(/;\s*/).filter(Boolean);
+        const valid=rows.length>0&&rows.length<=24&&rows.every(s=>/^\s*\d{4}-\d{2}\s*,\s*\d+(?:\.\d{1,2})?\s*,\s*\d+(?:\.\d{1,2})?\s*,\s*\d+(?:\.\d{1,2})?\s*$/.test(s));
+        if(!valid)throw new Error("I couldn't read the reconciliation rows. Use month, tenant obligation, recorded payment, non-tenant payment; separate months with semicolons. Nothing was saved.");
+        const months=rows.map(s=>{const [month,tenant_due,recorded_paid,non_tenant_paid]=s.split(",").map(v=>v.trim());return {month,tenant_due,recorded_paid,non_tenant_paid};});
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"save_reconciliation_baseline",months},{timeout:30000});
         const answer=data.saved?"I saved your reconciliation evidence separately from the live ledger. The provisional rent balance is "+Number(data.provisional_balance).toLocaleString("en-US",{style:"currency",currency:"USD"})+" before fees. Mixed payments and actual receipts still need verification. No charges or payments were posted.":data.reason||"I couldn't save the evidence.";
         const speakerId="property-female",voiceKey="recon-baseline:"+Date.now();
