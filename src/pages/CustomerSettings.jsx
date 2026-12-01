@@ -10,6 +10,34 @@ import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
 import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight, Users, CreditCard, Building2, LayoutDashboard } from "lucide-react";
 
+function AccountStatusDrawer({kind}) {
+  const nav=useNavigate();
+  const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+  const endpoint={employees:"/sync-ai/assist/pilot/team/",subscriptions:"/billing/subscription/status/",businesspayments:"/connect/express/status/"}[kind];
+  useEffect(()=>{let alive=true;setData(null);setError("");setLoading(true);api.get(endpoint,{timeout:20000}).then(r=>{if(alive)setData(r.data);}).catch(e=>{if(alive)setError(e?.response?.status===403?"This account does not have access to this status.":"Status could not be verified.");}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[endpoint]);
+  const status=(value)=>value===true?"Active":value===false?"Inactive":"Unavailable";
+  const card="rounded-xl border border-white/15 p-3 space-y-2";
+  const [selected,setSelected]=useState(null);
+  return <div className="space-y-3">
+    {loading&&<p role="status">Checking account status…</p>}
+    {error&&<p role="alert" className="text-amber-200">{error}</p>}
+    {kind==="employees"&&<>
+      <p className="text-sm text-slate-300">Your configured employees and available internal capabilities.</p>
+      {Array.isArray(data?.employees)&&data.employees.map(row=><div key={row.id} className={card}><button type="button" className="flex w-full items-center gap-3 text-left" onClick={()=>setSelected(v=>v===row.id?null:row.id)} aria-expanded={selected===row.id}>{row.photo&&<img src={row.photo} alt="" className="h-10 w-10 rounded-full object-cover" onError={e=>{e.currentTarget.style.display="none";}}/>}<span className="flex-1"><strong className="block">{row.name}</strong><small>{String(row.role||"").replaceAll("_"," ")}</small></span><span className={row.execution_status==="internal_pilot"?"text-emerald-200":"text-slate-400"}>{row.execution_status==="internal_pilot"?"Active":row.execution_status==="not_implemented"?"Inactive":"Unavailable"}</span></button>{selected===row.id&&<div className="text-xs text-slate-300">Status describes registered internal worker capability, not a paid subscription or every individual tool. {row.execution_status==="internal_pilot"?"Internal worker available.":"Full worker capability not yet available."}</div>}</div>)}
+      <Button tone="cyan" onClick={()=>nav("/sync/assist/employees")}>Manage names, portraits and explore employees</Button><p className="text-xs text-slate-400">Employee purchases and individual subscription activation are not enabled in this pilot.</p>
+    </>}
+    {kind==="subscriptions"&&<>
+      {data&&<div className={card}><div className="flex justify-between"><strong>Current subscription</strong><span>{status(data.subscription_active)}</span></div><p className="text-sm">Billing status: {data.subscription_status||"Unavailable"}</p>{data.current_period_end&&<p className="text-sm">Period ends: {new Date(data.current_period_end).toLocaleString()}</p>}{data.cancel_at_period_end===true&&<p>Scheduled to cancel at period end.</p>}</div>}
+      <Button tone="cyan" onClick={()=>nav("/upgrade?return=%2Fcustomer%2Fsettings")}>View plans and subscription options</Button><p className="text-xs text-slate-400">Individual module billing details are not yet returned by this status view.</p>
+    </>}
+    {kind==="businesspayments"&&<>
+      {data&&<div className={card}><div className="flex justify-between"><strong>Stripe Connect</strong><span>{data.onboarding_completed===true&&data.charges_enabled===true&&data.payouts_enabled===true?"Active":data.connected===false?"Not connected":data.connected===true?"Setup required":"Unavailable"}</span></div><p className="text-sm">Customer payments: {status(data.charges_enabled)}</p><p className="text-sm">Payouts: {status(data.payouts_enabled)}</p><p className="text-sm">Linked account: {typeof data.account_id==="string"&&data.account_id.startsWith("acct_")?"•••• "+data.account_id.slice(-4):"Account identifier not returned"}</p></div>}
+      <div className={card}><strong>Set up or manage Stripe</strong><p className="text-sm">Open Business Finance, select Plans & payouts, then Connect Stripe. Complete identity and bank verification on Stripe's secure hosted page. Return to review payment and payout readiness.</p><Button tone="cyan" onClick={()=>nav("/sbo/finance?section=payments")}>Open business payment setup</Button></div>
+      <p className="text-xs text-slate-400">Status applies to the current authorized business context. Alternative payment methods are not yet configurable here.</p>
+    </>}
+  </div>;
+}
+
 function Field({ label, children, hint }) {
   return (
     <div className="space-y-1">
@@ -171,7 +199,7 @@ export default function CustomerSettings() {
 
       setPhotoBroken(false);
       setProfilePhotoUrl(r.data?.profile_photo_url || null);
-      setOk("Photo updated.");
+      setOk(r.data?.profile_photo_url ? "Photo upload accepted. Checking image display." : "Upload accepted, but no saved photo URL was returned.");
     } catch (e) {
       const detail=e?.response?.data?.profile_photo || e?.response?.data?.detail;
       setPhotoErr(typeof detail==="string"?detail:Array.isArray(detail)?detail.join(" "):"Photo upload failed"+(e?.response?.status?" (HTTP "+e.response.status+")":". Check connection or image format."));
@@ -339,7 +367,7 @@ export default function CustomerSettings() {
                   <img src={profilePhotoUrl} onError={()=>setPhotoBroken(true)} alt="Profile" className="h-full w-full object-cover" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center text-slate-500 text-xs">
-                    No photo
+                    {photoBroken ? "Photo unavailable" : "No photo"}
                   </div>
                 )}
               </div>
@@ -463,9 +491,9 @@ export default function CustomerSettings() {
           </div>)}
             {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS&registry=1")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
             {panel==="navigation" && <MobileNavSettings />}
-            {panel==="employees" && <div className="space-y-3"><p>Manage available employees, activation and assignments in the AI workforce workspace.</p><Button tone="cyan" onClick={()=>nav("/sync/assist/employees")}>Manage AI employees</Button><Button tone="slate" onClick={()=>setPanel("usage")}>AI allowance</Button></div>}
-            {panel==="subscriptions" && <div className="space-y-3"><p>Review your account plans and available upgrades. Workspace access alone does not prove a paid subscription is active.</p><Button tone="cyan" onClick={()=>nav("/upgrade")}>Plans and billing</Button><Button tone="slate" onClick={()=>nav("/settings?tab=ACCOUNT&registry=1")}>Account overview</Button></div>}
-            {panel==="businesspayments" && <div className="space-y-3"><p>Stripe onboarding and payout status are managed per business, not through personal payment preferences.</p><Button tone="cyan" onClick={()=>nav("/sbo/settings")}>Business settings</Button><p className="text-xs text-slate-400">Live Stripe account status is not yet verified in this drawer.</p></div>}
+            {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
+            {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
+            {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}
           </div>
           {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}
         </div>}
