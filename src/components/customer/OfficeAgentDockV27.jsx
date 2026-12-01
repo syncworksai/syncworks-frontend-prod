@@ -12,7 +12,7 @@ import "./OfficeAgentDockV27.css";
 
 // One source of truth for the private-pilot employees. Membership is NOT live
 // activity or proof that an agent is currently executing a task.
-export default function OfficeAgentDock({ user, placement = "home", theme = "future", openSignal = 0, initialAgentId = "executive-female", visible = true, onDismiss }) {
+export default function OfficeAgentDock({ user, placement = "home", theme = "future", openSignal = 0, initialAgentId = "executive-female", initialPanel = "chat", visible = true, onDismiss }) {
   const nav = useNavigate();
   const permitted = String(user?.email || "").trim().toLowerCase() === "jacoblord7@outlook.com";
   const [employees, setEmployees] = useState([]);
@@ -22,8 +22,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const [selected, setSelected] = useState(()=>placement==="launcher"?initialAgentId:null);
   useEffect(()=>{if(placement==="launcher"&&openSignal)setSelected(initialAgentId);},[placement,openSignal,initialAgentId]);
   const [workRefresh, setWorkRefresh] = useState(0);
-  const [panel,setPanel]=useState("chat");
-  const [quickBrief,setQuickBrief]=useState(false);
+  const [panel,setPanel]=useState(initialPanel);
+  const [quickBrief,setQuickBrief]=useState(initialPanel==="brief");
   const briefAttempt=useRef(false);
   const [readBrief,setReadBrief]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
@@ -940,7 +940,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
     <div className={"sw-ai-conversation-overlay"+(panel==="brief"&&quickBrief?" sw-ai-quick-overlay":"")} role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
       <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?(quickBrief?"sw-ai-conversation--quick":"sw-ai-conversation--command"):""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
-        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);void loadWeather();}}>Refresh</button><button type="button" onClick={()=>{stopVoice();goAction("/customer/health");}}>{new Date().getHours()>=18?"Log meals / workout":"Workout & meals"}</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
+        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();if(placement==="launcher")onDismiss?.();else setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);void loadWeather();}}>Refresh</button><button type="button" onClick={()=>{stopVoice();goAction("/customer/health");}}>{new Date().getHours()>=18?"Log meals / workout":"Workout & meals"}</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
         <header className="sw-ai-conversation-header">
           <div className="sw-ai-conversation-identity">
             <img className="sw-ai-conversation-photo" src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt={`${active.name}, ${active.role}`} />
