@@ -223,7 +223,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   async function loadWeather(){
     setWeatherLoading(true);setWeatherError("");
     try{
-      const location=await getBrowserCurrentLocation({enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+      const location=await getBrowserCurrentLocation({enableHighAccuracy:false,timeout:10000,maximumAge:900000});
       const data=await getLiveWeather(location);const current=data?.current||{};
       if(current.temp_f==null&&!current.description&&!current.condition)throw Error("No current weather returned");
       const tz=data?.location?.timezone;
@@ -239,7 +239,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const rawRain=numeric(day.precip_probability);
       const pop=numeric(day.pop);
       setWeatherOverride({available:true,alerts:Array.isArray(data.alerts)?data.alerts:[],daily_summary:{high:numeric(day.high_f??day.temp_high_f??day.max_temp_f??day.temp?.max??day.temperature?.max),low:numeric(day.low_f??day.temp_low_f??day.min_temp_f??day.temp?.min??day.temperature?.min),rain:rawRain!=null&&rawRain>=0&&rawRain<=100?rawRain:pop!=null&&pop>=0&&pop<=1?pop*100:null},current_period:{temperature:numeric(current.temp_f),temperature_unit:"F",short_forecast:current.description||current.condition||"Current conditions"}});
-    }catch(e){setWeatherError("Local weather unavailable. Check location permission and try again.");}finally{setWeatherLoading(false);}
+    }catch(e){setWeatherError(e?.code===1?"Location access is off. Enable it to update local weather.":e?.code===3?"Location lookup timed out. Try refreshing weather.":e?.response?.status?"Weather service unavailable (HTTP "+e.response.status+").":"Weather could not be updated. Try again.");}finally{setWeatherLoading(false);}
   }
   useEffect(()=>{if(selected==="executive-female"&&panel==="brief"&&!weatherOverride)void loadWeather();},[selected,panel]);
   useEffect(()=>{if(feedRef.current)feedRef.current.scrollTop=0;},[panel]);
@@ -338,7 +338,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     const ctx=brief.executive_context||{},clean=v=>String(v||"").replace(/\s+/g," ").trim().slice(0,160);
     const now=new Date(),hour=now.getHours();
     const quotes=["Small steps taken consistently create meaningful change.","Focus on progress, not perfection.","Make today count by doing the next right thing.","Discipline today creates freedom tomorrow.","Start with purpose, and let your actions build momentum."]; const quote=quotes[new Date().getDate()%quotes.length];
-    const out=[hour<12?"Good morning. "+quote:hour<18?"Good afternoon. Here's what deserves your attention.":"Good evening. Here's your executive overview."];
+    const evening=hour>=18;
+    const out=[hour<12?"Good morning! Ready to make today count? "+quote:!evening?"Good afternoon! Let’s keep that momentum going.":"Good evening! Let’s wrap up the day and get you ready for tomorrow."];
     if(severeAlerts.length)out.push("There are weather alerts to review before heading out.");
     if(weather.available&&forecast.temperature!=null)out.push("It's around "+Math.round(forecast.temperature)+" degrees"+(forecast.short_forecast?", "+clean(forecast.short_forecast):"")+". "+weatherAdvice()+(dailyWeather.high!=null&&dailyWeather.low!=null?" Today's high is "+Math.round(dailyWeather.high)+" and low is "+Math.round(dailyWeather.low)+".":"")+(dailyWeather.rain!=null?" Rain chance is "+Math.round(dailyWeather.rain)+" percent.":""));
     else out.push("I haven't confirmed your local weather yet.");
@@ -346,16 +347,16 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     if(matches.length)out.push("There is saved correspondence to review for "+matches.map(t=>({inspection:"Roxana's inspection",marcus:"Roxana's housing assistance",tiffany:"debt consolidation",ymca:"your YMCA application"})[t.key]).filter(Boolean).join(", ")+".");
     else if(correspondence.state==="error")out.push("I couldn't verify your correspondence on this check.");
     const props=sections.find(s=>s.key==="sarah_correspondence")?.items||[];
-    if(props.length)out.push("Sarah has property work for review. "+clean(props[0].next_action||props[0].title)+".");
+    if(props.length)out.push("Sarah has property work for review. "+clean(props[0].next_action||props[0].title).replace(/[.!?]+$/,"")+".");
     const due=ctx.money?.due_next_7_days||[];
     if(due.length)out.push("Whitney has upcoming bills to review, including "+due.slice(0,2).map(v=>clean(v.name)).join(" and ")+".");
     const events=(ctx.calendar?.events||[]).filter(e=>!e.metadata?.task_unscheduled&&new Date(e.start_at).getTime()>=now.getTime()&&!/sports/i.test(e.metadata?.source||"")).slice(0,2);
     if(ctx.calendar?.available)out.push(events.length?"Your next calendar commitments are "+events.map(e=>clean(e.title)+" at "+new Date(e.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})).join(", then ")+".":"I don't see another upcoming commitment in the calendar records returned.");
     else out.push("I couldn't verify your schedule.");
     const health=sections.find(s=>s.key==="health")?.items||[];
-    out.push(health.length?"For training, "+clean(health[0].title)+(health[0].next_action?": "+clean(health[0].next_action):"")+".":"Your workout plan isn't confirmed in this briefing yet.");
+    if(evening){const completed=todoRows.filter(t=>t.metadata?.task_status==="DONE"&&t.metadata?.completed_at&&new Date(t.metadata.completed_at).toDateString()===now.toDateString());out.push(completed.length?"Nice work! Your records show "+completed.length+" task"+(completed.length===1?"":"s")+" completed today: "+completed.slice(0,3).map(t=>clean(t.title)).join(", ")+".":"I don’t have a verified list of today’s completed work yet. Let’s review what you got done.");out.push("How did training and meals go today? You can log anything you missed in SYNCFIT before calling it a night.");}else out.push(health.length?"For training, "+clean(health[0].title)+(health[0].next_action?": "+clean(health[0].next_action).replace(/[.!?]+$/,""):"")+".":"Let’s get your workout and meals planned in SYNCFIT.");
     if(brief.counts?.ai_assignments_pending)out.push("Your team has work waiting for your review.");
-    out.push("Focus on what moves you forward. I've kept the details in your full briefing.");
+    out.push(evening?"Every bit of progress counts. Get some rest and we’ll build on it tomorrow.":"You’ve got this. Let’s make it a productive day.");
     return out;
   })():[];
   async function listenBrief(){if(brief)await speakText((quickBrief?quickNarrative:narrative).join("\n\n"),"brief");}
@@ -939,7 +940,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
     <div className={"sw-ai-conversation-overlay"+(panel==="brief"&&quickBrief?" sw-ai-quick-overlay":"")} role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
       <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?(quickBrief?"sw-ai-conversation--quick":"sw-ai-conversation--command"):""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
-        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);}}>Refresh</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
+        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);void loadWeather();}}>Refresh</button><button type="button" onClick={()=>{stopVoice();goAction("/customer/health");}}>{new Date().getHours()>=18?"Log meals / workout":"Workout & meals"}</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
         <header className="sw-ai-conversation-header">
           <div className="sw-ai-conversation-identity">
             <img className="sw-ai-conversation-photo" src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt={`${active.name}, ${active.role}`} />
