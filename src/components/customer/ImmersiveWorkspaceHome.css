@@ -154,3 +154,5 @@
    min-height:124px;
  }
 }
+
+.sw-home-digital-clock{display:block;font-size:clamp(38px,5vw,76px);font-weight:700;line-height:1.08;font-variant-numeric:tabular-nums;letter-spacing:-.055em;color:inherit}.sw-home-clock-date{font-size:13px!important;margin:4px 0 12px!important}
