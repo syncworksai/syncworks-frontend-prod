@@ -281,3 +281,13 @@ body .sw-ai-conversation--sydney:not(.sw-ai-conversation--command){
 .sw-ai-history-list>button>svg{grid-column:2;grid-row:1/3;align-self:center}
 .sw-ai-history-list>p{font-size:13px;opacity:.8;padding:10px}
 @media(prefers-reduced-motion:reduce){.sw-ai-history-drawer{animation:none}}
+
+/* Sydney command dock: anchored compact controls, team opens above. */
+.sw-sydney-quick{display:flex;align-items:center;gap:8px;padding:8px;position:relative;color:inherit}
+.sw-sydney-quick>button,.sw-sydney-team-drawer button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;font-size:12px;font-weight:650}
+.sw-sydney-quick .sw-sydney-primary{background:var(--sw-workspace-accent,#abc2d0);color:#14232d}
+.sw-sydney-quick img{width:38px;height:38px;object-fit:cover;border-radius:50%}
+.sw-sydney-quick span{display:flex;flex-direction:column;text-align:left}.sw-sydney-quick small{font-size:10px;opacity:.7}
+.sw-sydney-team-drawer{position:absolute;bottom:calc(100% + 10px);right:0;width:min(360px,90vw);max-height:65dvh;overflow:auto;background:var(--sw-ui-surface,#20282f);color:var(--sw-ui-text,#eef3f7);border:1px solid #65717b;border-radius:14px;padding:12px;box-shadow:0 12px 40px #0006;z-index:5}
+.sw-sydney-team-drawer header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sw-sydney-team-drawer>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sw-sydney-team-drawer>div>button{justify-content:flex-start;min-width:0}.sw-sydney-team-drawer>button{margin-top:8px;width:100%}
+@media(max-width:700px){.sw-sydney-quick{gap:4px;padding:5px;max-width:calc(100vw - 24px)}.sw-sydney-quick>button{padding:6px;min-width:40px;font-size:10px;flex-direction:column;gap:3px}.sw-sydney-quick .sw-sydney-identity small{display:none}.sw-sydney-quick img{width:30px;height:30px}.sw-sydney-quick .sw-sydney-identity{border:0}.sw-sydney-team-drawer{right:0}}
