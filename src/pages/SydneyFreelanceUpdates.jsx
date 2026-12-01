@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import api from "../api/client";
 import { PIPER_PROFILE } from "./piperProfile";
 import { Bot, CheckCircle2, ExternalLink, MessageSquareText, ShieldAlert, X } from "lucide-react";
@@ -15,6 +15,42 @@ export default function SydneyFreelanceUpdates() {
   const [triage, setTriage] = useState(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [handoffs, setHandoffs] = useState([]);
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffStatus, setHandoffStatus] = useState("");
+  const refreshHandoffs = async () => {
+    try {
+      const { data } = await api.get("/sync-ai/freelance/pilot/piper-handoffs/");
+      setHandoffs(data.handoffs || []);
+      setHandoffStatus("");
+    } catch {
+      setHandoffStatus("Piper's internal handoff queue is not available on this deployment.");
+    }
+  };
+  useEffect(() => { refreshHandoffs(); }, []);
+  const handoffToSydney = async () => {
+    if (!clientName.trim() || !clientMessage.trim()) return;
+    setHandoffBusy(true);
+    try {
+      // Only metadata is persisted. The message and draft stay in browser memory.
+      const { data } = await api.post("/sync-ai/freelance/pilot/piper-handoffs/", {
+        client_label: clientName.trim(), kind: "CLIENT_REPLY",
+      });
+      setHandoffs(old => [data.handoff, ...old]);
+      setHandoffStatus("Saved to Sydney's internal review queue. No client reply was sent.");
+    } catch (error) {
+      setHandoffStatus(error?.response?.data?.detail || "Could not save Sydney handoff.");
+    } finally { setHandoffBusy(false); }
+  };
+  const decideHandoff = async (handoff, decision) => {
+    setHandoffBusy(true);
+    try {
+      const { data } = await api.post(`/sync-ai/freelance/pilot/piper-handoffs/${handoff.id}/`, { decision });
+      setHandoffs(data.handoffs || []);
+      setHandoffStatus("Internal review status updated; no external action taken.");
+    } catch { setHandoffStatus("Could not update the handoff."); }
+    finally { setHandoffBusy(false); }
+  };
 
   const reset = () => {
     setClientName(""); setClientMessage(""); setStage("idle");
@@ -79,6 +115,26 @@ export default function SydneyFreelanceUpdates() {
         </div>
       </form>
       {error && <p className="text-xs sw-pipe-warning" role="status">{error}</p>}
+      <section className="sw-pipe-control rounded-xl border p-3" aria-label="Sydney internal handoff queue">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold">Sydney's internal review queue</h3>
+          <button type="button" onClick={refreshHandoffs} className="sw-pipe-control rounded-lg border px-2 py-1 text-xs">Refresh</button>
+        </div>
+        <p className="mt-1 text-[11px] sw-pipe-muted">Piper's manual handoffs only, not automatically collected Upwork messages. Private message bodies are not stored.</p>
+        {handoffStatus && <p className="mt-2 text-xs sw-pipe-accent" role="status">{handoffStatus}</p>}
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {handoffs.length === 0 && <p className="text-xs sw-pipe-muted">No handoffs saved yet.</p>}
+          {handoffs.slice(0,4).map(item => <div key={item.id} className="sw-pipe-card rounded-lg border sw-pipe-line p-2">
+            <p className="text-xs font-semibold">Piper → Sydney · {item.client_label}</p>
+            <p className="text-[11px] sw-pipe-muted">{item.kind.replaceAll("_"," ")} · {item.status.replaceAll("_"," ")}</p>
+            <p className="mt-1 text-[11px] sw-pipe-muted">{item.next_action}</p>
+            {item.status === "NEEDS_REVIEW" && <div className="mt-2 flex gap-2">
+              <button type="button" disabled={handoffBusy} className="sw-pipe-control rounded-md border px-2 py-1 text-xs" onClick={()=>decideHandoff(item,"REVIEWED")}>Mark reviewed</button>
+              <button type="button" disabled={handoffBusy} className="sw-pipe-control rounded-md border px-2 py-1 text-xs" onClick={()=>decideHandoff(item,"ARCHIVED")}>Archive</button>
+            </div>}
+          </div>)}
+        </div>
+      </section>
       {stage === "review" && (
         <div className="fixed inset-0 z-[1100] flex items-center justify-center sw-pipe-overlay p-3" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setStage("idle");}}>
           <aside role="dialog" aria-modal="true" aria-label="Piper client response review" className="sw-pipe-modal sw-pipe-line w-full max-w-lg rounded-2xl border p-4 shadow-2xl" style={{maxHeight:"85dvh",overflow:"auto"}}>
@@ -95,11 +151,12 @@ export default function SydneyFreelanceUpdates() {
             <textarea id="sydney-reply-draft" rows={5} maxLength={6000} value={reply} onChange={event=>{setReply(event.target.value);setCopied(false);}}
               className="sw-pipe-control mt-2 w-full resize-y rounded-xl border px-3 py-2 text-xs"/>
             <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={handoffBusy} onClick={handoffToSydney} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs disabled:opacity-50">Send update to Sydney's queue</button>
               <button type="button" onClick={copyDraft} disabled={!reply.trim()} className="sw-pipe-primary rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50">{copied?"Copied":"Approve text & copy"}</button>
               <a href="https://www.upwork.com/ab/messages/" target="_blank" rel="noopener noreferrer" className="sw-pipe-control rounded-lg border px-3 py-2 text-xs">Paste in Upwork <ExternalLink size={12} className="inline"/></a>
               <button type="button" onClick={()=>setStage("idle")} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs">Later</button>
             </div>
-            <p className="mt-3 flex items-start gap-2 text-[11px] sw-pipe-muted"><CheckCircle2 size={15} className="shrink-0"/> No Connects spent, message sent, contract accepted, or external action performed. Copying is not a send approval.</p>
+            <p className="mt-3 flex items-start gap-2 text-[11px] sw-pipe-muted"><CheckCircle2 size={15} className="shrink-0"/> The Sydney handoff saves an internal metadata-only record. No Connects spent, Upwork message sent, or contract accepted. Copying is not a send approval.</p>
           </aside>
         </div>
       )}
