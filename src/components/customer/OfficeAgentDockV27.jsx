@@ -697,6 +697,40 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText(answer,voiceKey,speakerId);
         return;
       }
+      // Read-only executive review: independent requests preserve partial evidence.
+      // Do not send this report through the paid model or auto-generate voice.
+      const executiveReview=/^(?:sydney[,\s]+)?(?:please\s+)?(?:conduct|run|perform|give me|show me) (?:an? |my |the )?(?:full |daily )?executive review\b/i.test(question.trim());
+      if(id==="executive-female"&&executiveReview){
+        const endpoint="/sync-ai/assist/pilot/chief/execute/";
+        const jobs=[
+          ["Tasks and calendar",()=>api.get(memoryEndpoint,{timeout:15000})],
+          ["Employee reports",()=>api.post(endpoint,{command:"employee_status"},{timeout:20000})],
+          ["Saved follow-ups",()=>api.post(endpoint,{command:"followup_evidence"},{timeout:20000})],
+          ["Standing responsibilities",()=>api.post(endpoint,{command:"list_responsibilities"},{timeout:20000})],
+          ["Registered AI allowance",()=>api.get("/sync-ai/assist/pilot/budget/",{timeout:15000})]
+        ];
+        const results=await Promise.allSettled(jobs.map(([,run])=>Promise.resolve().then(run)));
+        const lines=["Executive review — saved records, not a fresh mailbox scan."];
+        const duties=roster.map(p=>p.name+" — "+p.role);
+        if(duties.length)lines.push("Employee responsibilities: "+duties.join("; ")+".");
+        const formatters=[
+          d=>[Number.isInteger(d.open_task_count)?d.open_task_count+" open tasks recorded.": "Task count unavailable.",...(Array.isArray(d.tasks)?d.tasks.map(t=>"• "+String(t.title||"Untitled task")):[]),...(Array.isArray(d.upcoming)?d.upcoming.slice(0,5).map(t=>"Upcoming: "+String(t.title||"Event")):[])].join("\n"),
+          d=>["Saved QA reports: "+(d.qa_reports??"unknown")+". Awaiting execution or review: "+(d.pending??"unknown")+". Reports awaiting review: "+(d.reports_awaiting_review??"unknown")+".",d.property_review_available?"Sarah has a saved property review; "+(d.property_flags||[]).length+" flagged property records.":"No saved property review returned.","These aggregate counts do not establish what each employee completed today."].join(" "),
+          d=>Array.isArray(d.items)?(d.items.length?d.items.map(t=>"• "+String(t.title||t.key||"Follow-up")+" — "+summarizeFollowup(t,true)).join("\n"):"No open follow-up records returned."):"Follow-up records unavailable.",
+          d=>Array.isArray(d.responsibilities)?d.responsibilities.map(t=>"• "+String(t.objective||"Responsibility")+" — "+(t.enabled?"enabled":"paused")+(t.last_success_at?"; last recorded success "+friendlyTime(t.last_success_at):"; no recorded success returned")).join("\n"):"Standing responsibilities unavailable.",
+          d=>"Registered allowance: $"+String(d.reserved_usd??"unknown")+" reserved of $"+String(d.limit_usd??"unknown")+". Actual provider charges are not reconciled."
+        ];
+        results.forEach((result,i)=>{
+          const label=jobs[i][0];
+          if(result.status==="rejected"){const status=result.reason?.response?.status;lines.push(label+": unavailable"+(status?" (HTTP "+status+")":" (connection or timeout)")+". Other checks were not stopped.");return;}
+          try{lines.push(label+":\n"+formatters[i](result.value.data||{}));}catch{lines.push(label+": response could not be interpreted.");}
+        });
+        lines.push("Independent execution: enabled rule-based scheduled handlers can check their supported records. Fresh email checks, Upwork status, external sends, deletions and per-employee completion today are not verified by this review. No new assignment or provider call was made.");
+        const answer=lines.join("\n\n"),voiceKey="executive-review:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:false,link:"/sync/assist/daily"}]}));
+        void saveConversationTurn(question,answer);
+        return;
+      }
       const priorityRequest=/^(?:sydney[,\s]+)?(?:what are (?:my|our) (?:top )?priorities(?: today| this week)?|what should i (?:focus on|do) today|(?:show|review) (?:my )?(?:top |today's )?priorities)$/i.test(normalized);
       if(id==="executive-female"&&priorityRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"followup_evidence"},{timeout:30000});
@@ -887,7 +921,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       setChatHistory(previous => ({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
       if(id==="executive-female"&&data?.message){void saveConversationTurn(question,answer);if(autoSpeak)void speakText(answer,voiceKey);}
     } catch(err) {
-      setChatError(typeof err?.response?.data?.detail==="string"?err.response.data.detail:err?.response?.status?`Sydney could not verify this request (HTTP ${err.response.status}). Check the saved status before retrying.`:"Sydney could not verify this request. Check your connection and saved status before retrying.");
+      setChatDraft(previous=>previous||question);
+      setChatError(typeof err?.response?.data?.detail==="string"?err.response.data.detail:err?.response?.status?`Request failed (HTTP ${err.response.status}). Your instruction is restored. Check saved status before retrying.`:err?.code==="ECONNABORTED"?"Request timed out. Your instruction is restored; check saved status before retrying.":"Request could not be verified. Your instruction is restored; check connection and saved status before retrying.");
     } finally { setChatBusy(false); }
   };
   const openEmployee = (person) => nav(person.id==="executive-female"?"/sync/assist/chief":person.configured
