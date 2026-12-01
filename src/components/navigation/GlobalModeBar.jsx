@@ -114,6 +114,7 @@ export default function GlobalModeBar() {
 
   useEffect(() => setOpen(false), [location.pathname, location.search]);
   useEffect(() => { if (open) { setMenuSection("dashboards"); setBusinessExpanded(mode === "SBO"); } }, [open, mode]);
+  useEffect(()=>{const show=()=>{setMenuSection("dashboards");setOpen(true);};window.addEventListener("sw:dashboards-open",show);return()=>window.removeEventListener("sw:dashboards-open",show);},[]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = event => { if (event.key === "Escape") setOpen(false); };
@@ -150,7 +151,7 @@ export default function GlobalModeBar() {
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
           <Link to="/customer" className="flex min-w-0 items-center gap-3" aria-label="Open SyncWorks home"><img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-10 w-10 rounded-xl border border-cyan-400/20 object-cover shadow-[0_0_22px_rgba(34,211,238,0.16)]" /><span className="truncate text-sm font-black tracking-[0.18em] text-white">SYNCWORKS</span></Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications ? <NotificationsBell inline /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /><span>Menu</span></button></div>
+        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications ? <NotificationsBell inline /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
       </div>
     </div>
     {open ? <div ref={menuRef} className="sw-global-menu-layer" data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} data-menu-theme={menuTheme} data-header-motion={menuMotion ? "on" : "off"}>
@@ -183,6 +184,7 @@ export default function GlobalModeBar() {
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
+          <div className="sw-global-menu-settings" style={{display:"flex",gap:8,padding:"8px 12px",flexWrap:"wrap"}}><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);if(location.pathname==="/customer")window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"appearance"}));else navigate("/customer?workspace=appearance");}}>Appearance</button></div>
           <footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>
         </section>
     </div> : null}
