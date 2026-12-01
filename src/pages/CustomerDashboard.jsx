@@ -159,6 +159,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   const inOffice = workspaceTheme !== "legacy" && searchParams.get("view") === "office";
   const { user, profiles, myBusinesses, moduleAccess } = useAuth();
   const [tickets, setTickets] = useState([]);
+  const [snapshotReady,setSnapshotReady]=useState({tickets:false,invoices:false,calendar:false});
   const [invoices, setInvoices] = useState([]);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [finance, setFinance] = useState(null);
@@ -177,6 +178,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
       api.get("/personal-finance/dashboard/"),
     ]).then(([ticketResult, invoiceResult, calendarResult, financeResult]) => {
       if (!mounted) return;
+      setSnapshotReady({tickets:ticketResult.status==="fulfilled",invoices:invoiceResult.status==="fulfilled",calendar:calendarResult.status==="fulfilled"});
       setTickets(ticketResult.status === "fulfilled" ? safeList(ticketResult.value?.data) : []);
       setInvoices(invoiceResult.status === "fulfilled" ? safeList(invoiceResult.value?.data) : []);
       setCalendarEvents(calendarResult.status === "fulfilled" ? calendarResult.value : []);
@@ -196,7 +198,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   useEffect(() => {
     let alive = true;
     const refreshCalendar = () => {
-      fetchPersonalCalendarEvents().then(rows => { if (alive) setCalendarEvents(rows); }).catch(() => {});
+      fetchPersonalCalendarEvents().then(rows => { if (alive) {setCalendarEvents(rows);setSnapshotReady(old=>({...old,calendar:true}));} }).catch(() => {});
     };
     const onVisibility = () => { if (document.visibilityState === "visible") refreshCalendar(); };
     window.addEventListener("focus", refreshCalendar);
@@ -287,7 +289,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   return (
     <DashboardShell title="Dashboard" modeBarTitle="Dashboard" maxWidth="max-w-none" className="sw-personal-panels sw-customer-v3 px-4 sm:px-6 lg:px-6 xl:px-8">
       
-      <MobileCustomerCommandCenter name={firstName(user)} brief={brief} attentionCount={attentionCount} todayEvents={todayEvents.length} calendarEvents={calendarEvents} openTickets={openTickets.length} weatherValue={weatherValue} workout={workout} minimums={money(minimums)} businessConnected={businessConnected} pmConnected={pmConnected} tenantConnected={tenantConnected} theme={workspaceTheme} onNavigate={nav} onOpenWorkspace={(area) => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: area }))} />
+      <MobileCustomerCommandCenter name={firstName(user)} brief={brief} attentionCount={attentionCount} todayEvents={todayEvents.length} calendarEvents={calendarEvents} openTickets={openTickets.length} weatherValue={weatherValue} weather={weather} weatherState={weatherLoading?"loading":weather?"ready":"unavailable"} workout={workout} minimums={money(minimums)} businessConnected={businessConnected} pmConnected={pmConnected} tenantConnected={tenantConnected} theme={workspaceTheme} onNavigate={nav} onOpenWorkspace={(area) => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: area }))} />
       <div className="sw-customer-three-rail grid w-full grid-cols-1 items-start gap-5 pb-10 lg:grid-cols-[210px_minmax(0,1fr)] 2xl:grid-cols-[230px_minmax(0,1fr)_310px]">
         <aside className="hidden lg:block sticky top-4 rounded-[1.6rem] border border-sky-400/15 bg-[#090F1C]/90 p-3 shadow-[0_20px_60px_rgba(0,0,0,.25)] backdrop-blur-xl">
           <div className="px-3 pb-2 text-[9px] font-black uppercase tracking-[.18em] text-cyan-300/70">Personal workspace</div>
@@ -320,7 +322,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
         </aside>
 
         <main className="min-w-0 space-y-5">
-          {workspaceTheme !== "legacy" && !inOffice ? <ImmersiveWorkspaceHome displayName={firstName(user)} theme={workspaceTheme} onOpenLauncher={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "apps" }))} onOpenAppearance={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "appearance" }))} /> : null}
+          {workspaceTheme !== "legacy" && !inOffice ? <ImmersiveWorkspaceHome snapshot={{requests:snapshotReady.tickets?openTickets.length:null,payments:snapshotReady.invoices?dueInvoices.length:null,agenda:snapshotReady.calendar?todayEvents.filter(e=>String(e.status||"").toUpperCase()!=="CANCELLED"&&String(e.metadata?.task_status||"").toUpperCase()!=="DONE"&&String(e.metadata?.entity_type||"").toUpperCase()!=="PROJECT").length:null}} displayName={firstName(user)} theme={workspaceTheme} onOpenLauncher={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "apps" }))} onOpenAppearance={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "appearance" }))} /> : null}
           
           {inOffice && <section id="sw-office-workdesk" className="sw-office-workdesk" aria-label="Today's office">
             <div className="sw-office-workdesk-top">
