@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import "./PMMobileWorkspace.css";
@@ -82,7 +82,9 @@ function activeFor(pathname, search, path) {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-export default function PMShell({ children }) {
+const PMInsideShell=createContext(false);
+export default function PMShell({children}){const nested=useContext(PMInsideShell);return nested?<>{children}</>:<PMInsideShell.Provider value={true}><PMRootShell>{children}</PMRootShell></PMInsideShell.Provider>}
+function PMRootShell({ children }) {
   const nav = useNavigate();
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
@@ -90,11 +92,11 @@ export default function PMShell({ children }) {
   const [navGroup,setNavGroup]=useState("");
   const navDialog=useRef(null);
   useEffect(()=>{const d=navDialog.current;if(navGroup&&d&&!d.open)d.showModal();else if(!navGroup&&d?.open)d.close()},[navGroup]);
-  const groups=[["Portfolio","building",["/pm/properties","/pm/investors","/pm/handoff","/pm/projects"]],["Residents & leasing","users",["/pm/tenants","/pm/leads","/pm/onboarding","/pm/lease-builder","/pm/rent-increases"]],["Finance","money",["/pm/payments","/pm/payment-setup","/pm/rent-correction","/pm/add-ons"]],["Operations","wrench",["/pm/work-orders","/pm/calendar","/pm/document-requests","/pm/team"]],["Settings & inbox","settings",["/pm/settings?view=messages","/pm/settings"]]];
+  const groups=[["Portfolio","building",["/pm/properties","/pm/investors","/pm/handoff","/pm/projects"]],["Residents & leasing","users",["/pm/tenants","/pm/leads","/pm/onboarding","/pm/lease-builder","/pm/rent-increases"]],["Finance","money",["/pm/payments","/pm/rent-correction"]],["Operations","wrench",["/pm/work-orders","/pm/calendar","/pm/document-requests","/pm/team"]],["Settings & inbox","settings",["/pm/settings?view=messages","/pm/settings","/pm/payment-setup","/pm/add-ons"]]];
   const groupLinks=groups.find(g=>g[0]===navGroup)?.[2]||[];
   const [workspaceName, setWorkspaceName] = useState("Property Management");
   const shellRef=useRef(null);
-  const anchored=pathname==="/pm"||pathname==="/pm/tenants";
+  const anchored=["/pm","/pm/tenants","/pm/properties","/pm/investors"].includes(pathname);
   useEffect(()=>{if(!anchored)return;const el=shellRef.current;if(!el)return;const measure=()=>el.style.setProperty("--pm-shell-top",`${Math.max(0,el.getBoundingClientRect().top)}px`);measure();window.addEventListener("resize",measure);const observer=new ResizeObserver(measure);observer.observe(el);return()=>{window.removeEventListener("resize",measure);observer.disconnect()}},[anchored]);
   const propertyProfile = /^\/pm\/properties\/\d+$/.test(pathname);
   const view = new URLSearchParams(location.search).get("view");
@@ -125,7 +127,7 @@ export default function PMShell({ children }) {
     <div className="pm-theme-workspace-card m-3 rounded-2xl border p-4"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-2 truncate text-sm font-bold text-white">{workspaceName}</div></div>
   </div>;
 
-  return <div ref={shellRef} data-pm-command-shell data-pm-anchored={anchored?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
+  return <div ref={shellRef} data-pm-command-shell data-pm-route={pathname} data-pm-anchored={anchored?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
     <style>{`.pm-command-content > div > header{display:none!important}.pm-command-content>div{min-height:auto!important;background:transparent!important}.pm-command-content main{max-width:none!important}`}</style>
     <dialog ref={navDialog} className="pm-category-drawer" aria-label={navGroup||"Property navigation"} onClose={()=>setNavGroup("")} onCancel={()=>setNavGroup("")}><header><strong>{navGroup}</strong><button type="button" onClick={()=>setNavGroup("")} aria-label="Close navigation">×</button></header><div className="pm-category-links">{groupLinks.map(path=>{const item=navItems.find(row=>row[1]===path);return <button key={path} type="button" onClick={()=>{setNavGroup("");nav(path)}}><span>{item?.[0]||pageMeta[path]?.[0]||"Work Orders"}</span><span>›</span></button>})}</div></dialog>
     <aside className="pm-theme-sidebar fixed inset-y-0 left-0 z-50 hidden w-[220px] border-r xl:block"><Sidebar /></aside>

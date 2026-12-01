@@ -11,6 +11,7 @@ export default function PMPropertiesIndex(){
  const [items,setItems]=useState([]),[workspace,setWorkspace]=useState(null);
  const [loading,setLoading]=useState(true),[uploading,setUploading]=useState(null);
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[query,setQuery]=useState("");
+ const [page,setPage]=useState(0);const [pageSize,setPageSize]=useState(()=>window.innerWidth>=1100?3:window.innerWidth>=700?2:1);useEffect(()=>{const resize=()=>setPageSize(window.innerWidth>=1100?3:window.innerWidth>=700?2:1);window.addEventListener("resize",resize);return()=>window.removeEventListener("resize",resize)},[]);
  const fileRef=useRef(null),selectedId=useRef(null);
  async function load(){
   setLoading(true);setError("");
@@ -39,11 +40,12 @@ export default function PMPropertiesIndex(){
   finally{setUploading(null);}
  }
  const filtered=items.filter(p=>(p.name+" "+p.address+" "+p.city).toLowerCase().includes(query.toLowerCase()));
+ const pages=Math.max(1,Math.ceil(filtered.length/pageSize)),currentPage=Math.min(page,pages-1);
  return <PMShell><main data-pm-property-inventory className="pm-property-inventory">
   <header className="pm-property-inventory-toolbar">
-   <div><div className="pm-property-eyebrow">PROPERTY PORTFOLIO</div><h1>Properties</h1><p>{items.length} saved properties · Open, review or update your photos</p></div>
+   <div><div className="pm-property-eyebrow">PROPERTY PORTFOLIO</div><h1>Properties</h1><p>{loading?"Loading":error&&!workspace?"Unavailable":items.length} saved properties · Open, review or update your photos</p></div>
    <div className="pm-property-toolbar-actions">
-    <label className="pm-property-search"><Search size={16}/><input aria-label="Search properties" placeholder="Search properties..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    <label className="pm-property-search"><Search size={16}/><input aria-label="Search properties" placeholder="Search properties..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></label>
     <button type="button" onClick={load} disabled={loading} aria-label="Refresh properties" title="Refresh"><RefreshCw size={17}/></button>
     <button type="button" onClick={()=>nav("/pm/properties/new")}>+ Add property</button>
    </div>
@@ -53,8 +55,8 @@ export default function PMPropertiesIndex(){
   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={uploadPhoto} aria-label="Upload a property photo"/>
   <section className="pm-property-inventory-list" aria-label="Saved properties">
    {loading&&<p>Loading your properties…</p>}
-   {!loading&&!filtered.length&&<p>No matching properties. Use Add property to create your first record.</p>}
-   {filtered.map(p=><article key={p.id} className="pm-property-thumbnail">
+   {!loading&&!error&&!filtered.length&&<p>No matching properties. Use Add property to create your first record.</p>}
+   {!loading&&filtered.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(p=><article key={p.id} className="pm-property-thumbnail">
     <div className="pm-property-cover" style={p.photo_url?{backgroundImage:`linear-gradient(0deg,rgba(0,0,0,.84),rgba(0,0,0,.06) 78%),url("${String(p.photo_url).replace(/"/g,"%22")}")`}:undefined}>
      {!p.photo_url&&<Building2 className="pm-property-empty-image" size={34}/>}
      <button type="button" className="pm-property-photo-action" onClick={()=>choosePhoto(p.id)} disabled={uploading===p.id} title="Upload property photo" aria-label={`Upload a photo for ${p.name}`}>
@@ -65,6 +67,7 @@ export default function PMPropertiesIndex(){
     <div className="pm-property-thumbnail-bottom"><span>{String(p.status||"HEALTHY").replaceAll("_"," ")}</span><button type="button" onClick={()=>nav(`/pm/properties/${p.id}`)}>Open property <ChevronRight size={14}/></button></div>
    </article>)}
   </section>
+  {pages>1?<div className="pm-property-pagination"><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage+1} of {pages}</span><button disabled={currentPage+1>=pages} onClick={()=>setPage(currentPage+1)}>Next</button></div>:null}
   <p className="pm-property-inventory-help">Photos are associated with each saved property, not your GitHub repository. Use JPEG, PNG or WebP up to 5 MB.</p>
  </main></PMShell>;
 }
