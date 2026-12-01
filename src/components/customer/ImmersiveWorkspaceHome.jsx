@@ -26,7 +26,8 @@ const actionItems = [
 ];
 export default function ImmersiveWorkspaceHome({ displayName = "there", theme, onOpenLauncher, onOpenAppearance }) {
   const nav = useNavigate();
-  const [showAll, setShowAll] = useState(false);
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer);},[]);
   const [todayAgenda, setTodayAgenda] = useState([]);
   useEffect(() => {
     let active = true;
@@ -51,7 +52,7 @@ export default function ImmersiveWorkspaceHome({ displayName = "there", theme, o
       <div className="sw-immersive-hero">
         <div className="sw-immersive-welcome">
           <div className="sw-immersive-kicker"><span className="sw-immersive-live-dot"/> YOUR HOME BASE <span className="sw-immersive-kicker-line"/></div>
-          <h1>Welcome to your workspace, <em>{displayName}.</em></h1>
+          <time className="sw-home-digital-clock" dateTime={now.toISOString()}>{now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time><p className="sw-home-clock-date">{now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}</p><h1>Welcome, <em>{displayName}.</em></h1>
           <p>Everything you manage, one beautiful place to begin.</p>
           <div className="sw-immersive-top-actions">
             <button type="button" onClick={()=>nav("/sync")} className="sw-immersive-ask"><Sparkles size={17}/> Talk to SYNC <ArrowUpRight size={16}/></button>
