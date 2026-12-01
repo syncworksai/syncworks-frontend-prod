@@ -74,3 +74,11 @@
 .sw-schedule-pm-notice{font-size:11px;line-height:1.5;color:var(--sw-ui-muted,#c4d2de);border:1px solid var(--sw-lobby-border,rgba(120,180,220,.25));padding:9px;border-radius:9px}
 
 .sw-customer-schedule-card .sw-schedule-card-events{min-height:0;max-height:clamp(100px,28vh,300px);overflow:auto;overscroll-behavior:contain}.sw-schedule-card-events>button{min-height:30px}.sw-schedule-card-events:empty{display:none}
+
+/* At-a-glance agenda: allocate space to rows rather than a nested scrollbar. */
+@media(min-width:1050px){
+.sw-workspace-root:not([data-workspace-theme="legacy"]) .sw-customer-three-rail .sw-immersive-hero .sw-customer-schedule-card{flex:1 1 42%;width:auto;min-width:280px;max-width:540px;max-height:none;align-self:center;padding:14px}
+.sw-customer-schedule-card .sw-schedule-card-events{height:auto;max-height:none;overflow:visible}
+.sw-customer-schedule-card .sw-schedule-card-events>button{min-height:30px;padding:5px 0}
+.sw-customer-schedule-card .sw-schedule-card-events strong{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+}
