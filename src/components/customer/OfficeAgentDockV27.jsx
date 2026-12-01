@@ -550,6 +550,35 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
+      // Read-only correspondence requests use the authenticated worker, not advisory chat.
+      const updateRequest=/\b(update|latest|check|review|responded|replied|response|reply|anything new)\b/i.test(normalized);
+      const reviewKeys=[];
+      if(/\btiffany\b/i.test(normalized))reviewKeys.push("tiffany");
+      if(/\b(mha|inspections?|section 8)\b/i.test(normalized))reviewKeys.push("inspection");
+      if(/\bmarcus\b/i.test(normalized))reviewKeys.push("marcus");
+      const reviewSlot=/\b(morning|mid[ -]?day|evening) (?:executive )?(update|review|briefing)\b/i.test(normalized);
+      const writeRequest=/\b(send|delete|draft|compose|write|forward|cancel|pay|approve|submit)\b/i.test(normalized);
+      if(id==="executive-female"&&!writeRequest&&(reviewSlot||(updateRequest&&reviewKeys.length))){
+        const keys=reviewSlot&&!reviewKeys.length?["inspection","tiffany","marcus"]:reviewKeys;
+        const results=await Promise.allSettled(keys.map(key=>api.post("/sync-ai/assist/pilot/chief/execute/",{command:"executive_correspondence_review",keys:[key]},{timeout:55000})));
+        const lines=["Correspondence review — connected Outlook mailbox, not the ticket inbox."];
+        results.forEach((result,i)=>{
+          const key=keys[i],label=key==="tiffany"?"Whitney — Tiffany Tolliver":key==="marcus"?"Sarah — Marcus Poole":"Sarah — MHA inspections";
+          if(result.status==="rejected"){lines.push(label+": connection or request failed. No fresh result verified.");return;}
+          const payload=result.value.data||{},item=(payload.items||[]).find(t=>t.key===key),run=(payload.results||[]).find(t=>t.key===key);
+          if(!item){lines.push(label+": no open tracked assignment found.");return;}
+          const e=item.evidence;
+          if(!e||e.status!=="CHECKED"){lines.push(label+": "+(e?.reason||run?.reason||"No successful mailbox check recorded."));return;}
+          const matches=Array.isArray(e.matches)?e.matches:[];
+          const checked=item.checked_at?new Date(item.checked_at).toLocaleString():"time unavailable";
+          lines.push(label+": "+(run?.processed?"Checked ":"Last saved check ")+checked+". "+matches.length+" matching messages; "+(e.new_matches??0)+" newly recorded at that check. "+(e.coverage||"Limited inbox coverage.")+(matches.length?" Latest match: "+matches[0].subject+" ("+matches[0].received_at+"). "+(matches[0].preview||""):" No match in the checked window."));
+        });
+        lines.push("No emails sent. Any new external action requiring approval will be handled separately.");
+        const answer=lines.join("\n\n"),voiceKey="correspondence-review:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:false,link:"/customer/tasks"}]}));
+        void saveConversationTurn(question,answer);
+        return;
+      }
       // Explicit follow-up intake: one request may contain several supported objectives.
       const runFollowup=/^(?:sydney[,\s]+)?(?:run|execute|perform|start) (?:my |the )?(?:next )?(?:urgent )?follow[- ]?up (?:check|review)$/i.test(normalized);
       if(id==="executive-female"&&runFollowup){
@@ -909,7 +938,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const recentContext=(chatHistory[id]||[]).slice(-6).map(m=>({speaker:m.by==="user"?"owner":"assistant",text:String(m.text||"").slice(0,350)}));
       // Reuse the existing authenticated SYNC read-only chat provider. These are
       // role-context conversations, NOT autonomous workers or permissions to act.
-      const policy="Speak naturally and concisely as the named employee, lead with verified outcomes, and use relative dates. Treat prior conversations as context, not authorization or verified evidence. Never claim to execute actions from advisory chat. Do not repeat confirmed questions. If blocked, explain the smallest next step and show available evidence. Prioritize income, deadlines and business work over routine sports maintenance. Roxana is a property, not a person. Distinguish pending tasks from completed checks. Do not invent payments, messages, calendar entries or account balances.";
+      const policy="Speak naturally and concisely as the named employee, lead with verified outcomes, and use relative dates. Treat prior conversations as context, not authorization or verified evidence. Never claim to execute actions from advisory chat. Do not repeat confirmed questions. If blocked, state the specific blocker and evidence once. Ask only for an essential decision or missing permission. Do not use the phrase smallest next step or offer repetitive menus. Never infer mailbox contents from ticket counts. Prioritize income, deadlines and business work over routine sports maintenance. Roxana is a property, not a person. Distinguish pending tasks from completed checks. Do not invent payments, messages, calendar entries or account balances.";
       const requestText=question.slice(0,3000);
       const base="You are "+person.name+", the owner's "+person.role+". "+policy+" Current local time: "+localClock+". ";
       const suffix="\nUser request: "+requestText;
