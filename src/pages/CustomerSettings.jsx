@@ -10,6 +10,30 @@ import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
 import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight, Users, CreditCard, Building2, LayoutDashboard } from "lucide-react";
 
+const EMPLOYEE_DETAILS = {
+  CHIEF_OF_STAFF:["Coordinate your team, organize priorities and deliver executive updates.","Saved tasks, calendar and employee reports; broader delegation and evening briefing still developing."],
+  SALES_MANAGER:["Organize leads, prepare outreach and track sales follow-ups.","Internal sales assignments; external sending requires connected tools and authorization."],
+  MARKETING_MANAGER:["Plan campaigns, draft content and help grow your business.","Internal campaign work; automatic publishing is not yet verified."],
+  RESEARCH_ANALYST:["Research opportunities and organize evidence for decisions.","Internal research reports; live external research depends on connected sources."],
+  EXECUTIVE_ASSISTANT:["Organize administrative work, schedules and briefing material.","Internal assignments and summaries."],
+  FINANCE_MANAGER:["Review finances, consolidation correspondence and property accounting alongside Sarah.","Finance follow-up evidence and read-only Roxana accounting review are supported; no automatic money movement."],
+  BUSINESS_MANAGER:["Help organize service requests, operational priorities and business workflows.","Full autonomous operations worker is still developing."],
+  PROPERTY_MANAGER:["Track inspections, rent, maintenance and property correspondence.","Property review and saved follow-up tools are supported; fresh email depends on mailbox access."],
+  CUSTOMER_SERVICE:["Help review customer issues and prepare responses.","Full autonomous customer support is still developing."],
+  PERSONAL_TRAINER:["Help track workouts, nutrition and fitness goals in SYNCFIT.","Fitness module available separately; autonomous worker status not yet verified."],
+  TECHNOLOGY_RESEARCH:["Research integrations, technology options and ways to reduce operating costs.","Full autonomous research worker is still developing."],
+  QUALITY_ASSURANCE:["Audit calendar and task records, flag problems and save findings.","Existing Kylee audit and findings commands; broader automated testing is still developing."]
+};
+function employeePresentation(row) {
+  const fitness=row.role==="PERSONAL_TRAINER";
+  const limited=["FINANCE_MANAGER","PROPERTY_MANAGER","QUALITY_ASSURANCE"].includes(row.role);
+  const active=row.execution_status==="internal_pilot";
+  return {name:fitness?"SYNCFIT":row.name,photo:fitness?"/jarvis-avatars/sarahgym1.png":row.photo,
+    label:active||limited?"Active":row.execution_status==="not_implemented"?"Inactive":"Unavailable",
+    scope:limited?"Specialized tools available":active?"Internal worker available":"Full worker not yet available",
+    details:EMPLOYEE_DETAILS[row.role]||["Specialized employee.","Capabilities not yet documented."]};
+}
+
 function AccountStatusDrawer({kind}) {
   const nav=useNavigate();
   const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
@@ -23,7 +47,8 @@ function AccountStatusDrawer({kind}) {
     {error&&<p role="alert" className="text-amber-200">{error}</p>}
     {kind==="employees"&&<>
       <p className="text-sm text-slate-300">Your configured employees and available internal capabilities.</p>
-      {Array.isArray(data?.employees)&&data.employees.map(row=><div key={row.id} className={card}><button type="button" className="flex w-full items-center gap-3 text-left" onClick={()=>setSelected(v=>v===row.id?null:row.id)} aria-expanded={selected===row.id}>{row.photo&&<img src={row.photo} alt="" className="h-10 w-10 rounded-full object-cover" onError={e=>{e.currentTarget.style.display="none";}}/>}<span className="flex-1"><strong className="block">{row.name}</strong><small>{String(row.role||"").replaceAll("_"," ")}</small></span><span className={row.execution_status==="internal_pilot"?"text-emerald-200":"text-slate-400"}>{row.execution_status==="internal_pilot"?"Active":row.execution_status==="not_implemented"?"Inactive":"Unavailable"}</span></button>{selected===row.id&&<div className="text-xs text-slate-300">Status describes registered internal worker capability, not a paid subscription or every individual tool. {row.execution_status==="internal_pilot"?"Internal worker available.":"Full worker capability not yet available."}</div>}</div>)}
+      {Array.isArray(data?.employees)&&data.employees.map(row=>{const employee=employeePresentation(row);return <div key={row.id} className={card}><button type="button" className="flex w-full items-center gap-3 text-left" onClick={()=>setSelected(v=>v===row.id?null:row.id)} aria-expanded={selected===row.id}>{employee.photo&&<img src={employee.photo} alt="" className="h-10 w-10 rounded-full object-cover object-top" onError={e=>{e.currentTarget.style.display="none";}}/>}<span className="flex-1"><strong className="block">{employee.name}</strong><small>{String(row.role||"").replaceAll("_"," ")}</small></span><span className={employee.label==="Active"?"text-emerald-200":"text-slate-400"}>{employee.label}</span><ChevronRight size={15} className={selected===row.id?"rotate-90":""}/></button>{selected===row.id&&<div className="space-y-2 border-t border-white/10 pt-3 text-sm text-slate-300"><strong className="block text-white">How I help</strong><p>{employee.details[0]}</p><strong className="block text-white">{employee.scope}</strong><p>{employee.details[1]}</p></div>}</div>})}
+      <p className="text-xs text-slate-400">Active means a supported internal worker or specialized tool is available, not a paid subscription or unrestricted autonomy.</p>
       <Button tone="cyan" onClick={()=>nav("/sync/assist/employees")}>Manage names, portraits and explore employees</Button><p className="text-xs text-slate-400">Employee purchases and individual subscription activation are not enabled in this pilot.</p>
     </>}
     {kind==="subscriptions"&&<>
@@ -31,11 +56,20 @@ function AccountStatusDrawer({kind}) {
       <Button tone="cyan" onClick={()=>nav("/upgrade?return=%2Fcustomer%2Fsettings")}>View plans and subscription options</Button><p className="text-xs text-slate-400">Individual module billing details are not yet returned by this status view.</p>
     </>}
     {kind==="businesspayments"&&<>
-      {data&&<div className={card}><div className="flex justify-between"><strong>Stripe Connect</strong><span>{data.onboarding_completed===true&&data.charges_enabled===true&&data.payouts_enabled===true?"Active":data.connected===false?"Not connected":data.connected===true?"Setup required":"Unavailable"}</span></div><p className="text-sm">Customer payments: {status(data.charges_enabled)}</p><p className="text-sm">Payouts: {status(data.payouts_enabled)}</p><p className="text-sm">Linked account: {typeof data.account_id==="string"&&data.account_id.startsWith("acct_")?"•••• "+data.account_id.slice(-4):"Account identifier not returned"}</p></div>}
+      {data&&<div className={card}><div className="flex justify-between"><strong>Stripe Connect</strong><span>{data.onboarding_completed===true&&data.charges_enabled===true&&data.payouts_enabled===true?"Active":data.connected===false?"Not connected":data.connected===true?"Setup required":"Unavailable"}</span></div><p className="text-sm">Customer payments: {status(data.charges_enabled)}</p><p className="text-sm">Payouts: {status(data.payouts_enabled)}</p><p className="text-sm">Linked account: {typeof data.stripe_connect_account_id==="string"&&data.stripe_connect_account_id.startsWith("acct_")?"•••• "+data.stripe_connect_account_id.slice(-4):"Account identifier not returned"}</p></div>}
       <div className={card}><strong>Set up or manage Stripe</strong><p className="text-sm">Open Business Finance, select Plans & payouts, then Connect Stripe. Complete identity and bank verification on Stripe's secure hosted page. Return to review payment and payout readiness.</p><Button tone="cyan" onClick={()=>nav("/sbo/finance?section=payments")}>Open business payment setup</Button></div>
       <p className="text-xs text-slate-400">Status applies to the current authorized business context. Alternative payment methods are not yet configurable here.</p>
     </>}
   </div>;
+}
+
+function resolveProfilePhoto(value) {
+  if(typeof value!=="string"||!value.trim())return null;
+  try {
+    const base=new URL(api.defaults.baseURL,window.location.origin);
+    const url=new URL(value,base.origin);
+    return ["https:","http:"].includes(url.protocol)&&url.origin===base.origin?url.href:null;
+  }catch{return null;}
 }
 
 function Field({ label, children, hint }) {
@@ -154,7 +188,7 @@ export default function CustomerSettings() {
       }));
 
       setPhotoBroken(false);
-      setProfilePhotoUrl(data.profile_photo_url || null);
+      setProfilePhotoUrl(resolveProfilePhoto(data.profile_photo_url));
     } catch (e) {
       setErr(e?.response?.data?.detail || e?.message || "Failed to load settings");
     } finally {
@@ -198,7 +232,7 @@ export default function CustomerSettings() {
       });
 
       setPhotoBroken(false);
-      setProfilePhotoUrl(r.data?.profile_photo_url || null);
+      setProfilePhotoUrl(resolveProfilePhoto(r.data?.profile_photo_url));
       setOk(r.data?.profile_photo_url ? "Photo upload accepted. Checking image display." : "Upload accepted, but no saved photo URL was returned.");
     } catch (e) {
       const detail=e?.response?.data?.profile_photo || e?.response?.data?.detail;
@@ -221,7 +255,7 @@ export default function CustomerSettings() {
       const r = await api.patch("/customer-settings/me/", fd, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      setProfilePhotoUrl(r.data?.profile_photo_url || null);
+      setProfilePhotoUrl(resolveProfilePhoto(r.data?.profile_photo_url));
       setOk("Photo removed.");
     } catch (e) {
       setPhotoErr(e?.response?.data?.detail || "Remove failed");
