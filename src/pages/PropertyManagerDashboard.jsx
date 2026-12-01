@@ -239,7 +239,7 @@ export default function PropertyManagerDashboard() {
         {[[ "overview", "Overview" ], [ "properties", "Properties" ], [ "more", "Operations" ]].map(([id,label]) => <button key={id} type="button" aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>)}
       </div>
       {error ? <div className="pm-v3-error" role="alert">{error}<button type="button" onClick={load}>Retry</button></div> : null}
-      <div className="pm-v3-pane" key={mobileView}>
+      <div className="pm-v3-pane" data-view={mobileView} key={mobileView}>
         {mobileView === "overview" ? <>
           <div className="pm-v3-kpis">
             {[

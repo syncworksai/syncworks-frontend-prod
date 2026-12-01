@@ -14,7 +14,9 @@ import "./BusinessAssistantDock.css";
 export default function BusinessAssistantDock({user,onVictoria}) {
   const {pathname}=useLocation();
   const isPM=/^\/pm(?:\/|$)/.test(pathname);
-  const agents=getPilotAgentsForUser(user, AVATARS).filter(agent=>!isPM||["chief_of_staff","property_manager"].includes(agent.workerRole));
+  const pmOrder=["chief_of_staff","property_manager","accounting_finance"];
+  const agents=getPilotAgentsForUser(user, AVATARS).filter(agent=>!isPM||pmOrder.includes(agent.workerRole));
+  if(isPM)agents.sort((a,b)=>pmOrder.indexOf(a.workerRole)-pmOrder.indexOf(b.workerRole));
   return <nav className={`sw-business-assist-dock${isPM?" sw-pm-assist-dock":""}`} aria-label={isPM?"Property management AI team":"Business AI team"}>
     <span className="sw-business-assist-caption">AI TEAM</span>
     {agents.map(agent=><button
