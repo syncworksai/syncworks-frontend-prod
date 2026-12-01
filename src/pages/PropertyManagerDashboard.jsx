@@ -27,6 +27,7 @@ async function loadLegacyCommandCenter() {
     api.get("/pm-hub/document-packets/", { headers }), api.get("/pm-hub/property-documents/", { headers }), api.get("/pm-hub/leads/", { headers }),
     api.get("/personal-calendar/connections/"),
   ]);
+  if(requests.slice(0,9).some(request=>request.status!=="fulfilled"))throw new Error("Portfolio records incomplete");
   const result = (index) => requests[index].status === "fulfilled" ? requests[index].value.data : [];
   const properties = list(result(0));
   const units = list(result(1));
@@ -243,15 +244,15 @@ export default function PropertyManagerDashboard() {
         {mobileView === "overview" ? <>
           <div className="pm-v3-kpis">
             {[
-              ["Properties", kpis.properties || 0, Building2, "/pm/properties"],
-              ["Occupancy", `${kpis.occupancy_rate || 0}%`, Gauge, "/pm/properties"],
-              ["Outstanding", compactMoney(financials.outstanding_balance), WalletCards, "/pm/payments"],
-              ["Work Orders", kpis.open_work_orders || 0, Wrench, "/pm/work-orders"],
-            ].map(([label,value,Icon,href]) => <button type="button" key={label} onClick={() => nav(href)}><Icon size={19}/><strong>{loading ? "—" : value}</strong><span>{label}</span></button>)}
+              ["Properties", kpis.properties ?? "—", Building2, "/pm/properties"],
+              ["Occupancy", kpis.occupancy_rate==null?"—":`${kpis.occupancy_rate}%`, Gauge, "/pm/properties"],
+              ["Outstanding", financials.outstanding_balance==null?"—":compactMoney(financials.outstanding_balance), WalletCards, "/pm/payments"],
+              ["Work Orders", kpis.open_work_orders ?? "—", Wrench, "/pm/work-orders"],
+            ].map(([label,value,Icon,href]) => <button type="button" key={label} onClick={() => nav(href)}><Icon size={19}/><strong>{loading||error ? "—" : value}</strong><span>{label}</span></button>)}
           </div>
           <div className="pm-v3-section">
             <div className="pm-v3-section-head"><div><span>TODAY'S PRIORITIES</span><h2>Needs attention</h2></div><button type="button" onClick={()=>nav("/pm/team")}>View queue <ChevronRight size={16}/></button></div>
-            {priorityItems.length ? priorityItems.slice(0,2).map(item => <button key={item.id} type="button" className="pm-v3-priority" onClick={() => nav(item.href)}><span>{item.title}</span><ChevronRight size={16}/></button>) : <p className="pm-v3-empty">{loading ? "Checking priorities…" : "No urgent assigned work right now."}</p>}
+            {priorityItems.length ? priorityItems.slice(0,2).map(item => <button key={item.id} type="button" className="pm-v3-priority" onClick={() => nav(item.href)}><span>{item.title}</span><ChevronRight size={16}/></button>) : <p className="pm-v3-empty">{loading ? "Checking priorities…" : error||!data||!Array.isArray(data.priority_queue) ? "Priorities unavailable. Open the work queue to verify." : "No urgent assigned work right now."}</p>}
           </div>
           <div className="pm-v3-quick">
             <button type="button" onClick={()=>setOperationsOpen(true)}><Plus size={20}/> Quick Operations</button>
@@ -263,7 +264,7 @@ export default function PropertyManagerDashboard() {
             <input type="search" aria-label="Search portfolio properties" value={propertySearch} onChange={event=>setPropertySearch(event.target.value)} placeholder="Property name, street, or city"/>
             <div className="pm-v3-property-list">
               {matchingProperties.slice(0,propertySearch?7:5).map(p=><button type="button" key={p.id} onClick={()=>nav(`/pm/properties/${p.id}`)}><div><strong>{p.name}</strong><small>{p.address}</small></div><ChevronRight size={19}/></button>)}
-              {!matchingProperties.length ? <p className="pm-v3-empty">{propertySearch?"No matching properties.":"No properties found."}</p> : null}
+              {!matchingProperties.length ? <p className="pm-v3-empty">{error||!data?"Property records unavailable.":propertySearch?"No matching properties.":"No properties found."}</p> : null}
             </div>
           </div>
           <button type="button" className="pm-v3-primary" onClick={()=>nav("/pm/properties/new")}><Plus size={18}/> Add Property</button>
