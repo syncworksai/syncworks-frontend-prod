@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BriefcaseBusiness, ChevronRight, Grip, MessageCircle, RefreshCw, RotateCcw, Users, Send, X, Sparkles, Maximize2, LoaderCircle, Settings, SquarePen } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, Grip, MessageCircle, RefreshCw, RotateCcw, Users, Send, X, Sparkles, Maximize2, LoaderCircle, Settings, SquarePen, Headphones } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import {getWorkspaceRecords,addVictoriaTask,markWorkspaceTask,itemType} from "../../api/syncWorkspaceRecords";
@@ -18,6 +18,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const [employees, setEmployees] = useState([]);
   const [fetchState, setFetchState] = useState("loading");
   const [version, setVersion] = useState(0);
+  const [teamOpen,setTeamOpen]=useState(false);
   const [selected, setSelected] = useState(()=>placement==="launcher"?initialAgentId:null);
   useEffect(()=>{if(placement==="launcher"&&openSignal)setSelected(initialAgentId);},[placement,openSignal,initialAgentId]);
   const [workRefresh, setWorkRefresh] = useState(0);
@@ -326,7 +327,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         player.onended=()=>{if(run===speechRun.current)void playChunk(index+1);};
         player.onerror=()=>{if(run===speechRun.current){stopVoice();setVoiceNotice("Audio could not be played.");}};
         try{await player.play();if(run===speechRun.current){setSpeaking(true);setAudioReady(false);}}catch{if(run===speechRun.current){setAudioReady(true);setVoiceNotice("Audio ready. Tap Play audio to begin.");}}
-      }catch(e){if(run===speechRun.current){stopVoice();setVoiceNotice("Voice unavailable. Your written response remains available.");}}
+      }catch(e){if(run===speechRun.current){stopVoice();setVoiceNotice(e?.response?.status?"Voice request failed (HTTP "+e.response.status+"). The written briefing is available.":"Voice connection or playback failed. The written briefing is available.");}}
       finally{if(run===speechRun.current)setVoiceLoading(false);}
     }
     await playChunk(0);
@@ -450,17 +451,19 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     return () => { window.removeEventListener("keydown", onEscape); document.body.style.overflow = previous; window.cancelAnimationFrame(id); };
   }, [selected,visible]);
   useEffect(() => { chatEndRef.current?.scrollIntoView({block:"end",behavior:"instant"}); }, [messages.length,selected,chatBusy]);
-  const selectEmployee = (person) => {
-    if(person.id==="executive-female"&&placement!=="launcher"){const request=new CustomEvent("syncworks:victoria-open",{cancelable:true});if(!window.dispatchEvent(request))return;}
+  const selectEmployee = (person,mode="chat") => {
+    setTeamOpen(false);
+    if(person.id==="executive-female"&&placement!=="launcher"){const request=new CustomEvent("syncworks:victoria-open",{cancelable:true,detail:{mode}});if(!window.dispatchEvent(request))return;}
     const computed = dockRef.current ? window.getComputedStyle(dockRef.current) : null;
     if (computed) {
       const vars = ["--sw-workspace-accent","--sw-lobby-glass","--sw-ui-surface","--sw-ui-text","--sw-lobby-border"];
       setDialogTheme(Object.fromEntries(vars.map(key=>[key,computed.getPropertyValue(key).trim()]).filter(([,value])=>value)));
     }
     setChatError("");
-    setReadBrief(false);
-    setPanel("chat");
-    setSelected(current=>current===person.id?null:person.id);
+    setReadBrief(mode==="brief");
+    setPanel(mode==="brief"?"brief":"chat");
+    setShowChatSettings(mode==="settings");
+    setSelected(person.id);
   };
   const sendMessage = async (event) => {
     event.preventDefault();
@@ -857,7 +860,11 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
            `${shown.filter(person=>person.configured).length} profiles · review-only pilot`}
         </span>
       </div>}
-      {moveable && <div className="sw-office-bubbles-controls">
+      {placement==="home"?<div className="sw-sydney-quick">
+        {shown.filter(p=>p.id==="executive-female").map(p=><React.Fragment key={p.id}><button className="sw-sydney-identity" type="button" onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>Chief of Staff</small></span></button><button type="button" className="sw-sydney-primary" onClick={()=>selectEmployee(p,"brief")}><Headphones size={19}/><span>Daily briefing</span></button><button type="button" onClick={()=>selectEmployee(p)}><MessageCircle size={19}/><span>Chat</span></button><button type="button" aria-label="Sydney settings" onClick={()=>selectEmployee(p,"settings")}><Settings size={19}/></button></React.Fragment>)}
+        <button type="button" aria-expanded={teamOpen} onClick={()=>setTeamOpen(v=>!v)}><Users size={19}/><span>Team</span></button>
+        {teamOpen&&<div className="sw-sydney-team-drawer"><header><strong>Your AI team</strong><button type="button" aria-label="Close team" onClick={()=>setTeamOpen(false)}><X size={18}/></button></header><div>{shown.filter(p=>p.id!=="executive-female").map(p=><button type="button" key={p.id} onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>{p.role}</small></span></button>)}</div><button type="button" onClick={()=>{setTeamOpen(false);nav("/sync/assist/employees");}}>Manage AI team</button></div>}
+      </div>:<>      {moveable && <div className="sw-office-bubbles-controls">
         <button type="button" className="sw-office-bubbles-grip" aria-label="Drag to move AI team dock" title="Drag to reposition AI team"
           onPointerDown={dragBegin} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}><Grip size={19}/></button>
         {(offset.x !== 0 || offset.y !== 0) && <button type="button" title="Reset dock position" aria-label="Reset dock position"
@@ -881,7 +888,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           <button type="button" aria-label="Manage AI team" title="Manage AI team" onClick={() => nav("/sync/assist/employees")}><BriefcaseBusiness size={16}/></button>
           <button type="button" aria-label="Refresh AI employee configuration" title="Refresh team" onClick={() => setVersion((v) => v + 1)}><RefreshCw size={15}/></button>
         </div>}
-      </div>
+      </div></>}
     </section>
   );
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
