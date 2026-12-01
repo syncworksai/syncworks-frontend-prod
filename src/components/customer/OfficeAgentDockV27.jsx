@@ -566,7 +566,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           api.post(endpoint,{command:"executive_correspondence_review",keys},{timeout:55000}),
           wantsSarah?api.post(endpoint,{command:"followup_evidence"},{timeout:30000}):Promise.resolve(null)
         ]);
-        const lines=[reviewSlot?"Executive update — verified records":"Correspondence update — connected Outlook"];
+        const lines=[reviewSlot?"Here’s your executive update.":"Here’s what I found in Outlook."];
         const attention=[];
         const payload=mail.status==="fulfilled"?(mail.value.data||{}):{};
         keys.forEach(key=>{
@@ -576,9 +576,27 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           if(e?.status!=="CHECKED"){lines.push(label+": "+(e?.reason||run?.reason||(mail.status==="rejected"?"Outlook check failed; response status unknown.":"No successful mailbox check recorded; response status unknown.")));return;}
           const matches=Array.isArray(e.matches)?e.matches:[];
           const checked=item.checked_at?new Date(item.checked_at).toLocaleString():"time unavailable";
-          lines.push(label+": "+(run?.processed?"Checked ":"Last saved check ")+checked+". "+matches.length+" saved matching messages; "+(e.new_matches??0)+" newly recorded at that check. "+(e.coverage||"Limited inbox coverage.")+(matches.length?" Latest match: "+matches[0].subject+" ("+matches[0].received_at+"). "+(matches[0].preview||""):" No match in the checked window; this does not establish that no reply exists."));
-          if(matches.length)attention.push(label+": review the recorded message if a decision is needed.");
+          const latest=matches[0],subject=String(latest?.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
+          const preview=String(latest?.preview||"").trim();
+          lines.push(label+": "+(latest?(Number(e.new_matches)>0?"New correspondence. ":"Previously recorded correspondence. ")+(subject?subject+". ":"")+(preview?(preview.length<=220?'Message: “'+preview+'”':"Excerpt:\n"+preview+"\n"):""):"No matching message in the checked window.")+" "+(run?.processed?"Checked ":"Last checked ")+checked+". "+(e.coverage||"Limited inbox coverage."));
+          if(Number(e.new_matches)>0)attention.push(label+": new correspondence recorded; no owner decision established automatically.");
         });
+        if(reviewSlot){
+          const highlights=payload.highlights;
+          if(highlights?.status==="CHECKED"){
+            for(const [key,label] of [["dakeesha","Dakeesha Norman"],["upwork","Piper — Upwork"]]){
+              const messages=highlights.groups?.[key]||[];
+              if(messages.length){
+                lines.push(label+": "+messages.length+" matching inbox "+(messages.length===1?"message":"messages")+".\n"+messages.map(m=>{
+                  const subject=String(m.subject||"").replace(/^(?:(?:re|fw|fwd):\s*)+/i,"");
+                  const preview=String(m.preview||"").trim();
+                  return (m.sender||label)+(subject?" — "+subject:"")+(preview?(preview.length<=220?': “'+preview+'”':"\nExcerpt:\n"+preview):"")+(m.received_at?"\nReceived "+new Date(m.received_at).toLocaleString():"");
+                }).join("\n\n"));
+              }else lines.push(label+": no matching notification in the recent inbox window.");
+            }
+            lines.push(highlights.coverage||"Recent inbox coverage only.");
+          }else lines.push("Dakeesha and Upwork: "+(highlights?.reason||"Inbox highlights not available from the deployed backend yet."));
+        }
         if(wantsSarah){
           const saved=ledger.status==="fulfilled"?ledger.value?.data:null;
           const rent=(saved?.items||[]).find(t=>t.key==="rent"),e=rent?.evidence;
@@ -738,6 +756,35 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId,voiceKey,execution:true,link:"/customer/finance"}]}));
         if(id==="executive-female")void saveConversationTurn(question,answer,speakerId);
         if(autoSpeak)void speakText(answer,voiceKey,speakerId);
+        return;
+      }
+      // Assignment recall is a read-only record query, not a conversational guess.
+      const assignmentRecall=/\b(outstanding|open|pending|previous|existing)\b/i.test(normalized)&&/\b(assignments?|tasks?|responsibilities)\b/i.test(normalized)&&/\b(what|show|list|tell|review|who)\b/i.test(normalized)&&!/\b(create|delete|complete|cancel|assign)\s+(?:a|an|the|new)\b/i.test(normalized);
+      if(id==="executive-female"&&assignmentRecall){
+        const endpoint="/sync-ai/assist/pilot/chief/execute/";
+        const [memory,followups]=await Promise.allSettled([api.get(memoryEndpoint,{timeout:20000}),api.post(endpoint,{command:"followup_evidence"},{timeout:30000})]);
+        const lines=["Here's the work I have on record."];
+        const records=followups.status==="fulfilled"?followups.value.data:null;
+        const items=Array.isArray(records?.items)?records.items:[];
+        const roles={PROPERTY_MANAGER:"Sarah",FINANCE:"Whitney",FINANCIAL_MANAGER:"Whitney",CHIEF_OF_STAFF:"Sydney"};
+        for(const t of items){
+          const owner=roles[t.role]||({inspection:"Sarah",marcus:"Sarah",rent:"Sarah",abatement:"Sarah",tiffany:"Whitney",loan:"Whitney",ymca:"Sydney"})[t.key]||t.role||"Owner not recorded";
+          lines.push(owner+" — "+String(t.title||t.key)+". "+summarizeFollowup(t,true));
+        }
+        if(!records)lines.push("I couldn't retrieve the tracked follow-up records. Their status is unknown.");
+        else if(!items.length)lines.push("No open tracked follow-ups were returned.");
+        const m=memory.status==="fulfilled"?memory.value.data:null;
+        if(m){
+          const known=new Set(items.map(t=>String(t.title||"").trim().toLowerCase()));
+          const other=(Array.isArray(m.tasks)?m.tasks:[]).filter(t=>!known.has(String(t.title||"").trim().toLowerCase()));
+          if(other.length)lines.push("Other saved tasks:\n"+other.map(t=>String(t.title||"Untitled task")+(t.assigned_role?" — "+(roles[t.assigned_role]||t.assigned_role):" — responsible employee not recorded")+". Completion evidence not established by this list.").join("\n"));
+          if(Number.isInteger(m.open_task_count))lines.push("Total open tasks on record: "+m.open_task_count+".");
+        }else lines.push("The broader task list is unavailable.");
+        lines.push("I haven't created or changed any assignments. I'll keep the open work separate from decisions that require your approval.");
+        const answer=lines.join("\n\n"),voiceKey="assignment-recall:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:false,link:"/customer/tasks"}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
         return;
       }
       // Read-only executive review: independent requests preserve partial evidence.
