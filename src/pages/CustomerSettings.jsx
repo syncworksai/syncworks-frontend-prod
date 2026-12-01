@@ -38,13 +38,15 @@ function AccountStatusDrawer({kind}) {
   const nav=useNavigate();
   const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
   const endpoint={employees:"/sync-ai/assist/pilot/team/",subscriptions:"/billing/subscription/status/",businesspayments:"/connect/express/status/"}[kind];
-  useEffect(()=>{let alive=true;setData(null);setError("");setLoading(true);api.get(endpoint,{timeout:20000}).then(r=>{if(alive)setData(r.data);}).catch(e=>{if(alive)setError(e?.response?.status===403?"This account does not have access to this status.":"Status could not be verified.");}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[endpoint]);
+  const [attempt,setAttempt]=useState(0),[verifiedAt,setVerifiedAt]=useState(null);
+  useEffect(()=>{let alive=true;const controller=new AbortController();setError("");setLoading(true);api.get(endpoint,{timeout:25000,signal:controller.signal}).then(r=>{if(alive){setData(r.data);setVerifiedAt(new Date());}}).catch(e=>{if(alive){if([401,403].includes(e?.response?.status)){setData(null);setVerifiedAt(null);setError("This account does not have access to this status.");}else setError("The connection is temporarily unavailable. Try again.");}}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;controller.abort();};},[endpoint,attempt]);
   const status=(value)=>value===true?"Active":value===false?"Inactive":"Unavailable";
   const card="rounded-xl border border-white/15 p-3 space-y-2";
   const [selected,setSelected]=useState(null);
   return <div className="space-y-3">
     {loading&&<p role="status">Checking account status…</p>}
-    {error&&<p role="alert" className="text-amber-200">{error}</p>}
+    {error&&<div role="alert" className="rounded-xl border border-white/15 p-3 space-y-2"><p className="text-amber-200">{error}</p>{data&&verifiedAt&&<p className="text-xs">Showing earlier results from {verifiedAt.toLocaleString()}. Current status is not verified.</p>}<Button tone="slate" onClick={()=>setAttempt(v=>v+1)} disabled={loading}>Retry connection</Button></div>}
+    {!error&&verifiedAt&&<div className="flex items-center justify-between gap-2 text-xs text-slate-400"><span>Last checked {verifiedAt.toLocaleTimeString()}</span><Button tone="slate" disabled={loading} onClick={()=>setAttempt(v=>v+1)}>Refresh</Button></div>}
     {kind==="employees"&&<>
       <p className="text-sm text-slate-300">Your configured employees and available internal capabilities.</p>
       {Array.isArray(data?.employees)&&data.employees.map(row=>{const employee=employeePresentation(row);return <div key={row.id} className={card}><button type="button" className="flex w-full items-center gap-3 text-left" onClick={()=>setSelected(v=>v===row.id?null:row.id)} aria-expanded={selected===row.id}>{employee.photo&&<img src={employee.photo} alt="" className="h-10 w-10 rounded-full object-cover object-top" onError={e=>{e.currentTarget.style.display="none";}}/>}<span className="flex-1"><strong className="block">{employee.name}</strong><small>{String(row.role||"").replaceAll("_"," ")}</small></span><span className={employee.label==="Active"?"text-emerald-200":"text-slate-400"}>{employee.label}</span><ChevronRight size={15} className={selected===row.id?"rotate-90":""}/></button>{selected===row.id&&<div className="space-y-2 border-t border-white/10 pt-3 text-sm text-slate-300"><strong className="block text-white">How I help</strong><p>{employee.details[0]}</p><strong className="block text-white">{employee.scope}</strong><p>{employee.details[1]}</p></div>}</div>})}
@@ -105,6 +107,7 @@ export default function CustomerSettings() {
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
 
   const [loading, setLoading] = useState(true);
+  const [preferencesVerified,setPreferencesVerified]=useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -161,12 +164,14 @@ export default function CustomerSettings() {
     setErr("");
     setOk("");
     setLoading(true);
+    setPreferencesVerified(false);
 
     try {
       const r = await api.get("/customer-settings/me/");
       const data = r.data || {};
 
-      const cp = data.customer_profile || {};
+      if(!data.customer_profile || typeof data.customer_profile!=="object")throw Error("Unexpected preferences response");
+      const cp = data.customer_profile;
       setEmail(cp.email || "");
 
       setForm((prev) => ({
@@ -189,14 +194,16 @@ export default function CustomerSettings() {
 
       setPhotoBroken(false);
       setProfilePhotoUrl(resolveProfilePhoto(data.profile_photo_url));
+      setPreferencesVerified(true);
     } catch (e) {
-      setErr(e?.response?.data?.detail || e?.message || "Failed to load settings");
+      setErr("Account preferences could not be loaded. Retry before editing or saving.");
     } finally {
       setLoading(false);
     }
   }
 
   async function save() {
+    if(!preferencesVerified||loading||saving)return;
     clearRedirectTimer();
     setSaving(true);
     setErr("");
@@ -204,11 +211,7 @@ export default function CustomerSettings() {
 
     try {
       await api.patch("/customer-settings/me/", form);
-      setOk("Settings saved. Returning to dashboard…");
-
-      redirectTimerRef.current = setTimeout(() => {
-        nav(returnTo, { replace: true });
-      }, 900);
+      setOk("Settings saved.");
     } catch (e) {
       setErr(e?.response?.data?.detail || e?.message || "Save failed");
     } finally {
@@ -217,7 +220,7 @@ export default function CustomerSettings() {
   }
 
   async function uploadPhoto(file) {
-    if (!file) return;
+    if (!file || !preferencesVerified || loading) return;
     clearRedirectTimer();
     setPhotoErr("");
     setOk("");
@@ -243,6 +246,7 @@ export default function CustomerSettings() {
   }
 
   async function removePhoto() {
+    if(!preferencesVerified||loading)return;
     clearRedirectTimer();
     setPhotoErr("");
     setOk("");
@@ -298,6 +302,7 @@ export default function CustomerSettings() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 min-h-0">
             {categories.map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
           </div>
+          {!loading&&!preferencesVerified&&<div className="mt-2"><Button tone="slate" onClick={load}>Retry account preferences</Button></div>}
           <p className="mt-3 text-xs text-slate-300" role="status">{loading?"Loading account preferences…":err||ok||"Your preferences stay available in each category."}</p>
         </div>
       </main>
@@ -305,7 +310,7 @@ export default function CustomerSettings() {
         {panel && <div className="flex h-full min-h-0 flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{categories.find(item=>item[0]===panel)?.[1]}</h2><button autoFocus type="button" aria-label="Close settings drawer" className="rounded-xl border border-white/20 px-4 py-2" onClick={()=>setPanel(null)}>✕</button></header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-            {err && <p role="alert" className="mb-3 text-red-300">{err}</p>}
+            {editable && err && <div role="alert" className="mb-3 space-y-2 text-red-300"><p>{err}</p><Button tone="slate" onClick={load} disabled={loading||saving}>Retry preferences</Button></div>}
             {ok && <p role="status" className="mb-3 text-emerald-200">{ok}</p>}
             {panel==="appearance" && (<section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label="Workspace appearance">
           <h2 className="text-lg font-bold">Workspace Appearance</h2>
@@ -414,11 +419,11 @@ export default function CustomerSettings() {
                     accept="image/*"
                     className="hidden"
                     onChange={(e) => uploadPhoto(e.target.files?.[0])}
-                    disabled={photoUploading}
+                    disabled={photoUploading || !preferencesVerified || loading}
                   />
                 </label>
 
-                <Button tone="slate" onClick={removePhoto} disabled={photoUploading || !profilePhotoUrl}>
+                <Button tone="slate" onClick={removePhoto} disabled={photoUploading || !profilePhotoUrl || !preferencesVerified || loading}>
                   Remove
                 </Button>
               </div>
@@ -529,7 +534,7 @@ export default function CustomerSettings() {
             {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
             {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}
           </div>
-          {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}
+          {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading||!preferencesVerified}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}
         </div>}
       </dialog>
     </div>
