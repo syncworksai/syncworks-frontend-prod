@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import api from "../api/client";
+import { PIPER_PROFILE } from "./piperProfile";
 import { Bot, CheckCircle2, ExternalLink, MessageSquareText, ShieldAlert, X } from "lucide-react";
 
 // An internal UI preview. SyncWorks does not yet have Upwork OAuth access.
@@ -34,7 +35,7 @@ export default function SydneyFreelanceUpdates() {
       });
       setTriage(data?.ranked?.[0] || null);
     } catch {
-      setError("Sydney's backend review is not deployed yet. You can still edit a private draft, but nothing is connected or sent.");
+      setError("Piper's backend review is not deployed yet. You can still edit a private draft, but nothing is connected or sent.");
     }
     setReply(INITIAL_DRAFT);
     setStage("review");
@@ -52,18 +53,18 @@ export default function SydneyFreelanceUpdates() {
   };
 
   return (
-    <section className="sw-pipe-card rounded-2xl flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4" aria-label="Sydney client update approval preview">
+    <section className="sw-pipe-card rounded-2xl flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4" aria-label="Piper freelance client update approval preview">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="sw-pipe-control rounded-full border p-2"><Bot size={19} /></span>
+          <img src={PIPER_PROFILE.imageUrl} alt="Piper · Freelance Operations Specialist" className="h-12 w-12 shrink-0 rounded-full border sw-pipe-line object-cover object-top" />
           <div>
-            <h2 className="text-sm font-semibold">Sydney · Client updates</h2>
-            <p className="text-[11px] sw-pipe-muted">A message, a recommendation, then your approval</p>
+            <h2 className="text-sm font-semibold">Piper · Freelance Operations</h2>
+            <p className="text-[11px] sw-pipe-muted">Reports to Sydney · Chief of Staff</p>
           </div>
         </div>
         <span className="sw-pipe-connection rounded-lg border sw-pipe-line px-2 py-1 text-[11px]">Manual preview · Upwork not connected</span>
       </header>
-      <p className="text-xs sw-pipe-muted">Paste a client message to preview the workflow. This is not a live inbox. Sydney does not fetch Upwork messages or send replies from this screen.</p>
+      <p className="text-xs sw-pipe-muted">Paste a client message to preview Piper’s workflow. Piper reports important updates to Sydney, but live Upwork synchronization and voice playback are not connected yet.</p>
       <form className="flex min-h-0 flex-1 flex-col gap-2" onSubmit={event => { event.preventDefault(); prepare(); }}>
         <label className="text-xs font-semibold" htmlFor="sydney-client-name">Client name</label>
         <input id="sydney-client-name" autoComplete="off" maxLength={80} value={clientName} onChange={event => {setClientName(event.target.value);setStage("idle");}}
@@ -80,9 +81,9 @@ export default function SydneyFreelanceUpdates() {
       {error && <p className="text-xs sw-pipe-warning" role="status">{error}</p>}
       {stage === "review" && (
         <div className="fixed inset-0 z-[1100] flex items-center justify-center sw-pipe-overlay p-3" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setStage("idle");}}>
-          <aside role="dialog" aria-modal="true" aria-label="Sydney client response review" className="sw-pipe-modal sw-pipe-line w-full max-w-lg rounded-2xl border p-4 shadow-2xl" style={{maxHeight:"85dvh",overflow:"auto"}}>
+          <aside role="dialog" aria-modal="true" aria-label="Piper client response review" className="sw-pipe-modal sw-pipe-line w-full max-w-lg rounded-2xl border p-4 shadow-2xl" style={{maxHeight:"85dvh",overflow:"auto"}}>
             <header className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2"><MessageSquareText size={18}/><strong className="text-sm">Sydney's update from {clientName.trim()}</strong></div>
+              <div className="flex items-center gap-2"><MessageSquareText size={18}/><strong className="text-sm">Piper's review for Sydney · {clientName.trim()}</strong></div>
               <button type="button" className="sw-pipe-control rounded-lg border p-1" onClick={()=>setStage("idle")} aria-label="Close reply review"><X size={18}/></button>
             </header>
             <p className="mt-2 text-[11px] sw-pipe-muted">User-pasted message · not authenticated Upwork data</p>
