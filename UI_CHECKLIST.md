@@ -49,3 +49,8 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Ride-share-style flow: confirm destination/service location (saved Home, other saved place, authorized device location or manual address), urgency, saved provider vs marketplace, contact preference and verified consent.
 - [ ] Use short accessible typing/processing indicators and natural conversational acknowledgments, respect reduced motion, avoid artificial prolonged delays; no paid LLM for core flow.
 - [ ] Test branching, skipped answers, edits, notes persistence, safe review/submission and mobile keyboard/viewport behavior.
+
+## Guided intake implementation
+- [x] Service-specific local questions, HVAC conditional second question, typed answers, Not sure, brief processing indicator, optional notes and existing editable ticket details handoff: cbf9c8351162aafaa448ee2ee3d813e12e7cd90e / b2192ee06e0bf43f1f185c1d812514fad88871f4. Source committed; build and runtime verification outstanding.
+- [ ] Verify notes and answers survive review and submission, including existing details length limit and repeated intake; improve question navigation, safety branching and mobile presentation.
+- [ ] Customer Dashboard Need Someone? entry and fully conversational address/urgency/provider/contact/consent flow remain outstanding.
