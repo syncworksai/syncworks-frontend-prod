@@ -906,6 +906,7 @@ export default function UniversalTicketCreator({
               <MarketplaceSearchPanel
                 initialSearchQuery={initialSearchQuery}
                 onListBusiness={onListBusiness}
+                onFindBusinesses={typeof onOpenAvailability==="function"?service=>onOpenAvailability({selectedService:service,serviceZip,fullServiceAddress}):null}
                 routeChooser={!isBusinessInternal ? (<RequestRouteChooser
                   routeMode={routeMode}
                   setRouteMode={setRouteMode}
