@@ -103,6 +103,7 @@ export default function MarketplaceSearchPanel({
   initialSearchQuery = "",
   compact = false,
   routeChooser = null,
+  onFindBusinesses = null,
   onListBusiness = null,
 }) {
   const [query, setQuery] = useState(() => String(initialSearchQuery || ""));
@@ -225,7 +226,7 @@ export default function MarketplaceSearchPanel({
                     ? "Search your services..."
                     : restrictToAllowedServices
                     ? `Search ${providerName || "this business"} services...`
-                    : "Search plumbing, tutoring, dog grooming, restaurants, real estate..."
+                    : "Tell us what you need — e.g. I need my car detailed"
                 }
                 className="h-12 min-w-0 flex-1 bg-transparent px-1 text-sm font-semibold text-slate-100 placeholder:text-slate-600 outline-none"
               />
@@ -243,6 +244,7 @@ export default function MarketplaceSearchPanel({
           </div>
 
           {routeChooser ? <div className="sw-marketplace-inline-route">{routeChooser}</div> : null}
+          {compact && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span className="text-slate-300">Describe your need or select a service below.</span>{typeof onFindBusinesses==="function"&&selectedService?.categoryId&&<button type="button" className="rounded-lg border border-white/20 px-3 py-2 font-semibold" onClick={()=>onFindBusinesses(selectedService)}>Find available businesses</button>}</div>}
 
           {selectedService ? (
             <div className="mt-4 flex flex-col gap-3 rounded-3xl border border-emerald-500/25 bg-emerald-500/10 p-4 md:flex-row md:items-center md:justify-between">
