@@ -552,6 +552,17 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
+      const christyBatchRequest=/\bchristy\b/i.test(normalized)&&/\bbatch\b/i.test(normalized)&&/\b(process|review|scan|next|continue|run)\b/i.test(normalized);
+      if(id==="executive-female"&&christyBatchRequest){
+        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"executive_correspondence_review",keys:["christy_batch"]},{timeout:45000});
+        const report=data?.christy_batch;
+        const lines=report?.status==="PREVIEW"?["Christy reviewed "+report.scanned+" additional emails. "+report.total_scanned+" unique emails have been recorded in the backfill so far.",...Object.entries(report.categories||{}).map(([category,count])=>category+": "+count),report.has_more?"The next batch is available.":"The current historical scan reached the final page.",report.note]:report?.status==="COMPLETE"?["Christy has reached the end of the saved historical scan. Total reviewed: "+report.total_scanned+".",report.note]:[report?.reason||"The batch processor is not available from the deployed backend yet. No mailbox changes were confirmed."];
+        const answer=lines.filter(Boolean).join("\n\n"),voiceKey="christy-batch:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:report?.status==="PREVIEW"}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
       const inboxOrganizationRequest=/\b(inbox|mailbox|emails?)\b/i.test(normalized)&&/\b(organize|organisation|organization|cleanup|clean up|classify|triage|newsletter|junk|clutter)\b/i.test(normalized);
       if(id==="executive-female"&&inboxOrganizationRequest){
         const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:"executive_correspondence_review",keys:[]},{timeout:85000});
