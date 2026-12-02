@@ -12,7 +12,7 @@ const title=l=>l?.title||l?.name||l?.full_name||l?.contact_name||"Customer oppor
 export default function LeadsOnlyPreview(){
  const {user,myBusinesses,activeBusinessId,setActiveBusinessId}=useAuth();
  const navigate=useNavigate();
- const pilot=String(user?.email||"").trim().toLowerCase()==="jacoblord7@outlook.com";
+ const pilot=Boolean(user?.id);
  const [selected,setSelected]=useState("");
  const [data,setData]=useState({key:"",state:"idle",rows:[]});
  const [refresh,setRefresh]=useState(0);
@@ -44,9 +44,9 @@ export default function LeadsOnlyPreview(){
  const won=rows.filter(l=>/WON|CONVERT/.test(stage(l))).length;
  const fresh=rows.filter(l=>stage(l)==="NEW").length;
  const select=e=>{const id=e.target.value;setOpened(null);setData({key:id,state:"idle",rows:[]});setSelected(id);if(id)setActiveBusinessId?.(id);};
- return <main className="sw-leads-preview" aria-label="Leads Only founder preview">
- <header className="lp-head"><div><small>LEADS ONLY · PRIVATE PILOT</small><h1>Lead Command Center</h1></div><button type="button" onClick={()=>setRefresh(v=>v+1)} aria-label="Refresh leads"><RefreshCw size={19}/></button></header>
- <div className="lp-business"><label>Business <select value={valid?businessId:""} onChange={select}><option value="">Select business</option>{businesses.map(m=><option key={m.id} value={String(m.id)}>{m.name||m.business_name||"Business "+m.id}</option>)}</select></label><small>Read-only preview · No plan changes</small></div>
+ return <main className="sw-leads-preview" aria-label="Leads Only workspace">
+ <header className="lp-head"><div><small>LEADS ONLY · BUSINESS WORKSPACE</small><h1>Lead Command Center</h1></div><button type="button" onClick={()=>setRefresh(v=>v+1)} aria-label="Refresh leads"><RefreshCw size={19}/></button></header>
+ <div className="lp-business"><label>Business <select value={valid?businessId:""} onChange={select}><option value="">Select business</option>{businesses.map(m=><option key={m.id} value={String(m.id)}>{m.name||m.business_name||"Business "+m.id}</option>)}</select></label><small>Read-only workspace · No plan changes</small></div>
  <section className="lp-stats" aria-label="Lead totals">{[["New",fresh],["Other",rows.length-fresh-won],["Won",won]].map(([label,value])=><div key={label}><small>{label}</small><strong>{data.state==="ready"&&valid?value:"—"}</strong></div>)}</section>
  <section className="lp-inbox"><header><h2>Incoming opportunities</h2><span>{data.state==="ready"?rows.length:"—"}</span></header><div className="lp-list">
  {!valid?<p>Select a business you own to review its existing leads.</p>:data.state==="error"?<p role="alert">{String(data.error)}</p>:data.state!=="ready"?<p role="status">Loading business leads…</p>:rows.length===0?<div className="lp-empty"><Inbox size={28}/><p>No existing leads.</p><small>Marketplace delivery is not connected yet.</small></div>:rows.map((l,i)=><button type="button" className="lp-lead" key={l.id??i} onClick={()=>setOpened(l)}><span>{title(l)}</span><small>{stage(l).replaceAll("_"," ")}</small></button>)}
