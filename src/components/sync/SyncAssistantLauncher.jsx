@@ -187,14 +187,16 @@ export default function SyncAssistantLauncher() {
   const isCustomerHome = location.pathname === "/customer";
   const mobileVisible = isCustomerHome || showChief;
   const settingsRoute = location.pathname === "/customer/settings" || location.pathname === "/settings";
+  const protectedFooter = /^\/(?:calendar|customer\/(?:new-request|finance))(?:\/|$)/.test(location.pathname);
+  const compactLauncher = compactWorkroom || settingsRoute || protectedFooter;
 
   return (
     <>
-      <div className={`fixed bottom-24 right-4 z-[260] flex flex-row items-center gap-2 lg:bottom-6 lg:right-6 ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
+      <div className={`fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
         {showChief && !commandOpen && !(showBusinessDock && /^\/pm(?:\/|$)/.test(location.pathname)) && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief}
-              className={`group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactWorkroom || settingsRoute ? "pr-1" : "pr-2"}`}>
+              className={`group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactLauncher ? "pr-1" : "pr-2"}`}>
               <span className="relative block h-11 w-11 shrink-0"><img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" className="h-11 w-11 rounded-full border border-cyan-300/55 object-cover object-top" onError={(event)=>{const fallback=getAvatarFallbackPhotoForUser(chiefAvatar,user);if(fallback && event.currentTarget.src !== new URL(fallback,window.location.href).href)event.currentTarget.src=fallback;}} />
                 {workdayStatus.available && workdayStatus.unread > 0 && <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-slate-950" aria-label={`${workdayStatus.unread} new workday results`}>{workdayStatus.unread > 99 ? "99+" : workdayStatus.unread}</span>}
                 {workdayStatus.available && workdayStatus.completed > 0 && <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-950" title="Owner-attested completion"><Check size={13} strokeWidth={3} /></span>}
