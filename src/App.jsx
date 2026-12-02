@@ -75,6 +75,7 @@ import BusinessCustomerImport from "./pages/sbo/BusinessCustomerImport";
 import BusinessPilotTest from "./pages/sbo/BusinessPilotTest";
 import BusinessTechBoard from "./pages/sbo/BusinessTechBoard";
 import SboLeads from "./pages/sbo/SboLeads";
+import LeadsOnlyPreview from "./pages/LeadsOnlyPreview";
 import SboReports from "./pages/sbo/SboReports";
 import SboFinance from "./pages/sbo/SboFinance";
 import BusinessFinanceIntelligence from "./pages/sbo/BusinessFinanceIntelligence";
@@ -244,6 +245,7 @@ export default function App() {
         <Route path="/employee/technicians" element={<ProtectedRoute><BusinessTechBoard employeeMode /></ProtectedRoute>} />
         <Route path="/platform/business-assist" element={<PlatformRoute><BusinessQuickIntake /></PlatformRoute>} />
         <Route path="/platform/business-tech-board" element={<PlatformRoute><BusinessTechBoard /></PlatformRoute>} />
+        <Route path="/leads" element={<ProtectedRoute><LeadsOnlyPreview /></ProtectedRoute>} />
         <Route path="/sbo/leads" element={<ProtectedRoute><SboLeads /></ProtectedRoute>} />
         <Route path="/sbo/reports" element={<ProtectedRoute><SboReports /></ProtectedRoute>} />
         <Route path="/sbo/finance" element={<ProtectedRoute><SboFinance /></ProtectedRoute>} />
