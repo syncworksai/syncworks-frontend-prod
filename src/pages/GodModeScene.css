@@ -320,3 +320,6 @@
 .sw-god-opsdesk-chat-compose button{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:11px;background:rgba(14,116,144,.52);border:1px solid rgba(103,232,249,.5);color:#fff;font-size:12px;font-weight:800}
 .sw-god-opsdesk-chat-compose button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:700px){.sw-god-opsdesk-chat-log{max-height:190px}.sw-god-opsdesk-chat-compose button{padding:9px}}
+
+/* Keep department links inside their own panels, including when metrics warn. */
+@media(min-width:1024px){.sw-god-scene .sw-god-department{overflow:hidden;min-height:0}.sw-god-scene .sw-god-department-links{min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin}.sw-god-scene .sw-god-department-links button{min-height:30px;flex-shrink:0}.sw-god-scene .sw-god-data-alert{flex:none;padding:5px 10px;font-size:11px}.sw-god-scene .sw-god-workarea{min-height:0;overflow:hidden}.sw-god-scene .sw-god-action-panel{overflow-y:auto;overscroll-behavior:contain}}

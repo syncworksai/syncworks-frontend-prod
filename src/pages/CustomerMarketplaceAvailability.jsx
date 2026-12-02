@@ -1,3 +1,4 @@
+import "./CustomerMarketplaceAvailability.css";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, LoaderCircle, MapPin, Search, ShieldCheck, UsersRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -146,15 +147,15 @@ export default function CustomerMarketplaceAvailability() {
 
   return (
     <DashboardShell modeBarTitle="Personal" modeBarSubtitle="Marketplace availability">
-      <div className="mx-auto max-w-6xl space-y-4 pb-28">
+      <div className="sw-marketplace-anchored mx-auto max-w-6xl">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_8%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <button type="button" onClick={() => nav("/customer/new-request")} className="inline-flex items-center gap-2 text-xs font-black text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" />Back to requests</button>
           <div className="mt-4 flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><CalendarClock className="h-6 w-6" /></div>
             <div>
               <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SyncWorks Marketplace</div>
-              <h1 className="mt-1 text-3xl font-black text-white">Find businesses that can actually take the work.</h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">SyncWorks checks the business service setup, schedulable staff and already-booked SyncWorks work before showing an opening. The business stays in control of its workforce and schedule.</p>
+              <h1 className="mt-1 text-3xl font-black text-white">Find local service businesses.</h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Check real appointment availability or submit a request for providers to respond.</p>
             </div>
           </div>
         </section>
@@ -196,7 +197,7 @@ export default function CustomerMarketplaceAvailability() {
 
         {notice ? <div className={`rounded-2xl border p-4 text-sm ${created ? "border-emerald-400/20 bg-emerald-500/[.07] text-emerald-100" : "border-amber-400/20 bg-amber-500/[.07] text-amber-100"}`}>{notice}{created?.ticket_id ? <button type="button" onClick={() => nav(`/tickets/${created.ticket_id}`)} className="ml-3 font-black underline">Open ticket</button> : null}</div> : null}
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="sw-marketplace-results grid gap-3 lg:grid-cols-2">
           {results.map((business) => (
             <article key={business.business_id} className="rounded-[1.75rem] border border-white/10 bg-slate-950/60 p-5">
               <div className="flex items-start justify-between gap-3">
