@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Bot, BriefcaseBusiness, CheckCircle2, Clock3, ExternalLink, FileText, ShieldAlert, Sparkles, Wallet, FolderOpen, X } from "lucide-react";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import SydneyFreelanceUpdates from "./SydneyFreelanceUpdates";
-import PiperTaskWorkroom from "./PiperTaskWorkroom";
+
 import "./FreelanceUpworkDesk.css";
 import "./FreelanceUpworkPipeline.css";
 
@@ -114,19 +114,19 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
  const select=(record)=>{setSelected(record);setMessage("");};
  const current=selected?.id?selected:null;
  return <main className="sw-upwork-stage sw-upwork-pipeline relative flex flex-col gap-3 overflow-hidden rounded-3xl p-3 sm:p-5" data-upwork-theme={appearance.theme||"legacy"} aria-label="Upwork AI pipeline">
-  <header className="flex flex-wrap items-center justify-between gap-3">
-   <div><div className="text-[10px] font-bold uppercase tracking-[.19em] sw-pipe-accent">SyncWorks / AI Workforce / Founder pilot</div><h1 className="text-2xl font-semibold">Upwork <span className="sw-pipe-accent">Income Pipeline</span></h1><p className="text-xs sw-pipe-muted">Verified Nov 30 application snapshot · No automatic Upwork synchronization</p></div>
+  <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+   <div><div className="text-[10px] font-bold uppercase tracking-[.16em] sw-pipe-accent">SyncWorks / Freelance OS</div><h1 className="text-xl font-semibold">Upwork <span className="sw-pipe-accent">Income Pipeline</span></h1><p className="text-[11px] sw-pipe-muted">Dated Nov 30 snapshot · Upwork not connected</p></div>
    <div className="flex flex-wrap gap-2"><button className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={openSydney}> <Bot size={14} className="inline"/> Sydney / Sync Assist</button><span className="sw-pipe-connection rounded-xl border sw-pipe-line px-3 py-2 text-xs" role="status">Automation not connected</span></div>
   </header>
-  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-   {[["Verified applications",String(CONFIRMED.length),"2 submitted · 2 invitations accepted"],["Saved jobs","3","Nov 28 bookmark snapshot"],["Connects snapshot",String(CONNECTS_SNAPSHOT),"Verified Nov 30 · not live"],["Verified active contracts","0","No funded contract confirmed"]].map(([label,value,description])=><section key={label} className={cls+" p-3"}><p className="text-[11px] sw-pipe-muted">{label}</p><strong className="block text-2xl">{value}</strong><small className="text-[10px] sw-pipe-muted">{description}</small></section>)}
+  <div className="grid shrink-0 grid-cols-4 gap-2">
+   {[["Verified applications",String(CONFIRMED.length),"2 submitted · 2 invitations accepted"],["Saved jobs","3","Nov 28 bookmark snapshot"],["Connects snapshot",String(CONNECTS_SNAPSHOT),"Verified Nov 30 · not live"],["Verified active contracts","0","No funded contract confirmed"]].map(([label,value,description])=><section key={label} className={cls+" min-w-0 p-2"}><p className="truncate text-[10px] sw-pipe-muted">{label}</p><strong className="block text-lg">{value}</strong><small className="hidden lg:block text-[10px] sw-pipe-muted">{description}</small></section>)}
   </div>
-  <div className="flex flex-wrap items-center gap-2"><button type="button" className="sw-pipe-control rounded-xl border px-3 py-2 text-xs" onClick={()=>nav("/customer/freelance/workroom")}><FolderOpen size={14} className="inline"/> Open Contract Workroom demo</button><span className="sw-pipe-muted text-[11px]">Synthetic files only · no cloud storage yet</span></div>
+
   <nav aria-label="Pipeline sections" className="flex shrink-0 gap-2 overflow-x-auto pb-1">
-   {[["pipeline","Pipeline"],["updates","Sydney updates"],["piper","Talk to Piper"],["discover","Shortlist"],["fit","AI fit review"],["operations","Freelance agent"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
+   {[["pipeline","Pipeline"],["updates","Sydney updates"],["piper","Talk to Piper"],["discover","Shortlist"],["fit","AI fit review"],["operations","Freelance agent"],["agents","AI tasks"],["approvals","Approvals"]].map(([id,name])=><button type="button" key={id} onClick={()=>id==="piper"?window.dispatchEvent(new Event("syncworks:piper-open")):setTab(id)} aria-pressed={tab===id} className={"shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold "+(tab===id?"sw-pipe-active-border sw-pipe-active-bg sw-pipe-ink":"sw-pipe-line sw-pipe-muted")}>{name}</button>)}
   </nav>
   {tab==="updates"&&<SydneyFreelanceUpdates/>}
-   {tab==="piper"&&<PiperTaskWorkroom/>}
+
    {tab==="pipeline"&&<div className="sw-pipe-applications flex min-h-0 flex-1 flex-col gap-3">
     <div className="flex shrink-0 items-center justify-between gap-3" aria-label="Application pages"><p className="text-xs sw-pipe-muted">Applications {applicationPage*2+1}–{Math.min(applicationPage*2+2,stored.length)} of {stored.length} · Verified snapshot</p><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Previous applications" disabled={applicationPage===0} onClick={()=>setApplicationPage(p=>Math.max(0,p-1))} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Previous</button><button type="button" aria-label="Next applications" disabled={(applicationPage+1)*2>=stored.length} onClick={()=>setApplicationPage(p=>p+1)} className="sw-pipe-control rounded-lg border px-3 py-1.5 text-xs disabled:opacity-40">Next</button></div></div>
     <section className="sw-pipe-application-grid grid gap-3 lg:grid-cols-2">{stored.slice(applicationPage*2,applicationPage*2+2).map(p=><article key={p.id} className={cls+" p-4"}>
@@ -197,7 +197,7 @@ export default function FreelanceUpworkDesk({items=[],addJob,updateJob}){
   </div>
  </section>}
   {message&&<p role="status" className="rounded-lg border sw-pipe-line sw-pipe-inset px-3 py-2 text-xs">{message}</p>}
-  <footer className="mt-auto flex flex-wrap justify-between gap-2 border-t sw-pipe-line pt-3 text-[10px] sw-pipe-muted"><span>Snapshot at {new Date(SNAPSHOT_AT).toLocaleString()} · Upwork not authenticated to SyncWorks · Snapshot does not update automatically</span><button className="underline" onClick={()=>nav("/customer/freelance/earnings")}>Open earnings ledger</button></footer>
+  <footer className="mt-auto flex shrink-0 flex-wrap justify-between gap-2 border-t sw-pipe-line pt-2 text-[10px] sw-pipe-muted"><span>Snapshot at {new Date(SNAPSHOT_AT).toLocaleString()} · Upwork not authenticated to SyncWorks · Snapshot does not update automatically</span><button className="underline" onClick={()=>nav("/customer/freelance/earnings")}>Open earnings ledger</button></footer>
   {agentDetail&&<div className="fixed inset-0 z-[1000] flex items-center justify-center sw-pipe-overlay p-3" onMouseDown={()=>setAgentDetail(null)}><aside role="dialog" aria-modal="true" aria-label="Opportunity assessment details" onMouseDown={e=>e.stopPropagation()} className="max-h-[82dvh] w-full max-w-lg overflow-auto rounded-2xl border sw-pipe-line sw-pipe-modal p-5 shadow-2xl">
     <div className="flex items-center justify-between gap-2"><span className="text-xs sw-pipe-accent font-bold">Freelance Operations · {agentDetail.verdict.replaceAll("_"," ")}</span><button type="button" aria-label="Close assessment" onClick={()=>setAgentDetail(null)}><X size={20}/></button></div>
     <h2 className="mt-2 text-lg font-semibold">{agentDetail.title}</h2>
