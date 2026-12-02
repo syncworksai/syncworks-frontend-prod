@@ -512,3 +512,8 @@ dialog.sw-concierge-chat::backdrop{background:rgba(0,0,0,.18)!important;}
 .sw-concierge-chat > div > header{padding:14px!important;}
 .sw-concierge-chat > div > div{padding:14px!important;}
 @media(max-width:600px){dialog.sw-concierge-chat[open]{inset:auto 8px 12px 8px!important;width:calc(100vw - 16px)!important;max-width:none!important;height:min(640px,calc(100dvh - 90px))!important;}.sw-concierge-dashboard-overlay{padding:8px;}.sw-concierge-embedded-request{height:calc(100dvh - 20px)!important;}}
+
+/* Compact Concierge conversation shell, desktop; keep mobile keyboard space. */
+@media(min-width:601px){dialog.sw-concierge-chat[open]{width:min(370px,calc(100vw - 40px))!important;max-width:370px!important;height:min(570px,calc(100dvh - 100px))!important;}}
+.sw-concierge-chat textarea{min-height:0!important;resize:none;}
+.sw-concierge-chat button{min-height:32px;}
