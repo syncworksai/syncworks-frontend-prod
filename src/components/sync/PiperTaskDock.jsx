@@ -19,7 +19,7 @@ export default function PiperTaskDock({ open, onClose, theme = "modern" }) {
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/80 p-2 sm:p-5" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label="Piper — Freelance Operations" className="sw-upwork-stage sw-upwork-pipeline flex min-h-0 w-full max-w-5xl flex-col gap-2 overflow-hidden rounded-2xl border shadow-2xl" data-upwork-theme={theme} style={{height:"min(86dvh,850px)",maxHeight:"86dvh",padding:"12px"}}>
+      <section role="dialog" aria-modal="true" aria-label="Piper — Freelance Operations" className="sw-piper-dock sw-upwork-stage sw-upwork-pipeline flex min-h-0 w-full max-w-5xl flex-col gap-2 overflow-hidden rounded-2xl border shadow-2xl" data-upwork-theme={theme} style={{height:"min(86dvh,850px)",maxHeight:"86dvh",padding:"12px"}}>
         <div className="flex shrink-0 items-center justify-between gap-3 border-b sw-pipe-line pb-2">
           <div className="flex items-center gap-2">
             <img src={PIPER_PROFILE.imageUrl} alt="" className="h-10 w-10 rounded-full border object-cover object-top"/>
