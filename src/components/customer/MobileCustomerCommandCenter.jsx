@@ -108,7 +108,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       </section>
       <div className="sw-mobile-command-actions sw-mobile-actions-three">
         <button type="button" onClick={() => onOpenWorkspace("office")}><BriefcaseBusiness size={17}/> Office</button>
-        <button type="button" onClick={() => open("/customer/new-request?concierge=1")}><Plus size={17}/> Need Someone?</button>
+        <button type="button" onClick={() => open("/customer?concierge=1")}><Plus size={17}/> Need Someone?</button>
         <button type="button" onClick={() => onOpenWorkspace("apps")}><Grid2X2 size={17}/> Apps</button>
       </div>
       {!founderPilot && <div className="mt-2"><AutomationDiscoverCTA compact /></div>}
