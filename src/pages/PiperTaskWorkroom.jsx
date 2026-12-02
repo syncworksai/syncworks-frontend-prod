@@ -1,0 +1,124 @@
+import React, { useEffect, useState } from "react";
+import api from "../api/client";
+import { Bot, CheckCircle2, ClipboardList, ExternalLink, MessageCircle, Send, ShieldAlert } from "lucide-react";
+import { PIPER_PROFILE } from "./piperProfile";
+
+const TYPES = [
+  ["CLIENT_REPLY", "Draft a client reply"], ["PROPOSAL_DRAFT", "Prepare a proposal"],
+  ["JOB_RESEARCH", "Research a job"], ["CONTRACT_REVIEW", "Review contract terms"],
+  ["DELIVERY_QA", "Check deliverable quality"],
+];
+const ROOT = "/sync-ai/freelance/pilot/";
+
+export default function PiperTaskWorkroom() {
+  const [tasks, setTasks] = useState([]);
+  const [selected, setSelected] = useState("");
+  const [title, setTitle] = useState("");
+  const [client, setClient] = useState("");
+  const [kind, setKind] = useState("CLIENT_REPLY");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const active = tasks.find(t => t.id === selected) || null;
+
+  const load = async () => {
+    try {
+      const { data } = await api.get(ROOT + "piper-tasks/");
+      setTasks(data.tasks || []);
+      setSelected(current => current || data.tasks?.[0]?.id || "");
+    } catch { setError("Piper's task workroom is not deployed or access is unavailable."); }
+  };
+  useEffect(() => { load(); }, []);
+  const create = async (e) => {
+    e.preventDefault(); if (!title.trim() || !client.trim()) return;
+    setBusy(true); setError("");
+    try {
+      const { data } = await api.post(ROOT + "piper-tasks/", {
+        title: title.trim(), client_label: client.trim(), kind,
+      });
+      setTasks(old => [data.task, ...old]); setSelected(data.task.id);
+      setTitle(""); setClient(""); setAnswer(""); setStatus("Internal task created. No external work has been executed.");
+    } catch (e) {setError(e.response?.data?.detail || "Could not create task.");}
+    finally {setBusy(false);}
+  };
+  const changeStatus = async (next) => {
+    if (!active) return;
+    setBusy(true); setError("");
+    try {
+      const { data } = await api.post(ROOT + "piper-tasks/" + active.id + "/", {
+        status: next, ...(next === "COMPLETED" ? { note: note.trim() } : {}),
+      });
+      setTasks(data.tasks || []);
+      setStatus(next === "COMPLETED"
+        ? "Owner-confirmed completion recorded and reported to Sydney's internal review queue."
+        : "Internal task updated; no external action taken.");
+      setNote("");
+    } catch (e) {setError(e.response?.data?.detail || "Could not update task.");}
+    finally {setBusy(false);}
+  };
+  const ask = async (e) => {
+    e.preventDefault(); if (!active || !question.trim()) return;
+    setBusy(true); setError(""); setAnswer("");
+    try {
+      const { data } = await api.post(ROOT + "piper-task-ask/", { task_id: active.id, message: question.trim() });
+      setAnswer(data.message || "No answer returned.");
+      setStatus("Piper prepared internal guidance only. No action was performed.");
+    } catch (e) {setError(e.response?.data?.detail || "Piper's AI assistance is unavailable or disabled.");}
+    finally {setBusy(false);}
+  };
+
+  return <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden" aria-label="Piper task workroom">
+    <header className="sw-pipe-card rounded-2xl p-3 flex items-center gap-3">
+      <img src={PIPER_PROFILE.imageUrl} alt="Piper" className="h-14 w-14 shrink-0 rounded-full border sw-pipe-line object-cover object-top"/>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-semibold">Talk to Piper · Freelance Operations</h2>
+        <p className="text-[11px] sw-pipe-muted">Works on internal tasks · Reports completion to Sydney for review</p>
+        <p className="text-[11px] sw-pipe-warning">Founder pilot · Not connected to Upwork · AI chat may be disabled</p>
+      </div>
+      <button type="button" className="sw-pipe-control rounded-lg border px-3 py-2 text-xs" onClick={load}>Refresh</button>
+    </header>
+    <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
+      <form onSubmit={create} className="sw-pipe-card rounded-xl p-3 flex flex-col gap-2 min-h-0">
+        <h3 className="text-xs font-semibold"><ClipboardList size={14} className="inline"/> Assign Piper a task</h3>
+        <label htmlFor="piper-task-kind" className="text-xs">Task type</label>
+        <select id="piper-task-kind" value={kind} onChange={e=>setKind(e.target.value)} className="sw-pipe-control rounded-lg border px-2 py-2 text-xs">
+          {TYPES.map(([id,label])=><option value={id} key={id}>{label}</option>)}
+        </select>
+        <input aria-label="Client name" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" maxLength={80} placeholder="Client name" value={client} onChange={e=>setClient(e.target.value)}/>
+        <input aria-label="Task title" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" maxLength={160} placeholder="What should Piper work on?" value={title} onChange={e=>setTitle(e.target.value)}/>
+        <button disabled={busy || !client.trim() || !title.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50">Create internal task</button>
+        <label className="mt-2 text-xs font-semibold" htmlFor="piper-task-selector">Your tasks</label>
+        <select id="piper-task-selector" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" value={selected} onChange={e=>{setSelected(e.target.value);setAnswer("");setNote("");}}>
+          <option value="">Select a task</option>
+          {tasks.slice(0,50).map(t=><option key={t.id} value={t.id}>{t.title} — {t.status}</option>)}
+        </select>
+        {active && <div className="sw-pipe-control rounded-lg border p-2">
+          <p className="text-xs font-semibold">{active.title}</p>
+          <p className="text-[11px] sw-pipe-muted">{active.client_label} · {active.status.replaceAll("_"," ")} · {active.assigned_to}</p>
+          {active.status !== "COMPLETED" && active.status !== "CANCELLED" && <>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" disabled={busy} onClick={()=>changeStatus("IN_PROGRESS")} className="sw-pipe-control rounded-lg border px-2 py-1 text-xs">Working</button>
+              <button type="button" disabled={busy} onClick={()=>changeStatus("AWAITING_APPROVAL")} className="sw-pipe-control rounded-lg border px-2 py-1 text-xs">Needs approval</button>
+            </div>
+            <label className="mt-2 block text-xs" htmlFor="piper-complete-note">Completion evidence (owner-confirmed)</label>
+            <textarea id="piper-complete-note" rows={2} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} className="sw-pipe-control mt-1 w-full resize-none rounded-lg border px-2 py-2 text-xs" placeholder="What was actually finished?"/>
+            <button type="button" disabled={busy || note.trim().length<12} onClick={()=>changeStatus("COMPLETED")} className="sw-pipe-primary mt-1 rounded-lg px-3 py-2 text-xs disabled:opacity-50"><CheckCircle2 size={13} className="inline"/> Confirm completed and report to Sydney</button>
+          </>}
+        </div>}
+      </form>
+      <form onSubmit={ask} className="sw-pipe-card rounded-xl p-3 flex min-h-0 flex-col gap-2">
+        <h3 className="text-xs font-semibold"><MessageCircle size={14} className="inline"/> Speak with Piper about this task</h3>
+        <p className="text-[11px] sw-pipe-muted">Ask for a proposal draft, research plan, client reply, or QA checklist. This is on-demand text intelligence, not live voice or autonomous Upwork execution.</p>
+        <textarea rows={4} maxLength={1600} aria-label="Message Piper" value={question} onChange={e=>setQuestion(e.target.value)} placeholder={active?"What can you prepare for this task?":"Create and select a task to get started."} disabled={!active} className="sw-pipe-control w-full resize-none rounded-lg border px-3 py-2 text-xs"/>
+        <button disabled={busy || !active || !question.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs disabled:opacity-50"><Send size={13} className="inline"/> Ask Piper</button>
+        {answer && <div className="sw-pipe-control rounded-lg border p-3 text-xs whitespace-pre-wrap" aria-live="polite">{answer}</div>}
+        <a href="https://www.upwork.com/ab/messages/" target="_blank" rel="noopener noreferrer" className="sw-pipe-control self-start rounded-lg border px-3 py-2 text-xs">Open Upwork <ExternalLink size={13} className="inline"/></a>
+        <p className="mt-auto text-[11px] sw-pipe-muted"><ShieldAlert size={13} className="inline"/> Piper cannot send proposals or messages or verify delivery until authorized integration exists. Complete status is always owner-confirmed.</p>
+      </form>
+    </div>
+    {(error || status) && <p role="status" className={"rounded-xl px-3 py-2 text-xs border sw-pipe-line " + (error?"sw-pipe-warning":"sw-pipe-accent")}>{error || status}</p>}
+  </section>;
+}
