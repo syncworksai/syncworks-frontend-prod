@@ -63,6 +63,7 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
   const [appearance,setAppearance]=useState(readWorkspaceAppearance);
   const [focusDate,setFocusDate]=useState(()=>new Date());
   const [view,setView]=useState("day");
+  const [showHours,setShowHours]=useState(false);
   const [filter,setFilter]=useState("ALL");
   const [businessFilter,setBusinessFilter]=useState("");
   const [drawer,setDrawer]=useState("");
@@ -104,7 +105,7 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
         <div className="sw-cal-title">
           <span className="sw-cal-overline"><CalendarDays size={14}/> MASTER CALENDAR</span>
           <h1>My Schedule</h1>
-          <span className="sw-cal-subtitle">{eventsThisWeek} items this week · {new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</span>
+          <span className="sw-cal-subtitle">{loading?"Loading schedule":error?"Schedule not verified":`${eventsThisWeek} items this week`} · {new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</span>
         </div>
         <div className="sw-cal-title-actions">
           <button type="button" className="sw-cal-primary" onClick={()=>onCreate("EVENT",focusDate)}><Plus size={17}/> <span>Add Event</span></button>
@@ -134,13 +135,14 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
       </div>
       <div className="sw-cal-agenda" aria-label="Schedule list">
         {view==="day" ? <>
-          <div className="sw-cal-agenda-heading"><strong>{focusDate.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</strong><span>{chosenDay.length} scheduled</span></div>
+          <div className="sw-cal-agenda-heading"><strong>{focusDate.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</strong><span>{loading?"Loading…":error?"Not verified":`${chosenDay.length} scheduled`}</span><button type="button" aria-pressed={showHours} className="rounded-lg border border-white/20 px-3 py-1 text-xs" onClick={()=>setShowHours(v=>!v)}>{showHours?"Agenda":"Show hours"}</button></div>
           {chosenDay.some(event=>event.all_day) && <div className="sw-cal-all-day-events">
             {chosenDay.filter(event=>event.all_day).map(e=><button key={e.id} type="button" className={`sw-cal-event sw-cal-all-day sw-cal-event--${eventCategory(e).toLowerCase()}`} onClick={()=>openDetails(e)}>
               <span className="sw-cal-event-time">All day</span><span className="sw-cal-event-body"><strong>{e.title}</strong></span><ChevronRight size={17}/>
             </button>)}
           </div>}
-          <div className="sw-cal-time-grid">
+          {!showHours && <div className="space-y-2 p-3">{chosenDay.filter(e=>!e.all_day).map(e=><button key={e.id} type="button" className={`sw-cal-event sw-cal-event--${eventCategory(e).toLowerCase()}`} onClick={()=>openDetails(e)}><span className="sw-cal-event-time">{timeLabel(e)}</span><span className="sw-cal-event-body"><strong>{e.title}</strong>{e.end_at&&<small>Until {new Date(e.end_at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}</small>}</span><ChevronRight size={17}/></button>)}{!chosenDay.length&&<p role="status" className="p-3 text-sm">{loading?"Loading calendar…":error?"Calendar unavailable. Refresh to verify your schedule.":"No appointments in this view."}</p>}</div>}
+          {showHours && <div className="sw-cal-time-grid">
             {Array.from({length:18},(_,index)=>index+5).map(hour=>{
               const isNow=dateKey(focusDate)===dateKey(new Date())&&hour===new Date().getHours();
               const hourLabel=new Date(2020,0,1,hour).toLocaleTimeString("en-US",{hour:"numeric"});
@@ -162,7 +164,7 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
                 <small>{eventCategory(event)==="BUSINESS"?(event.metadata?.business_name||"Business"):"Personal"}</small>
               </button>)}
             </div>
-          </div>
+          </div>}
         </> : <div className={view==="month"?"sw-cal-month-list":"sw-cal-week-list"}>
           {matchingDays.map(({day,items})=><button type="button" key={dateKey(day)} className={`sw-cal-day-row ${dateKey(day)===dateKey(focusDate)?"is-current":""}`} onClick={()=>{setFocusDate(day);setView("day");}}>
             <span className="sw-cal-day-label">{day.toLocaleDateString("en-US",{weekday:"short"})}<strong>{day.getDate()}</strong></span>
