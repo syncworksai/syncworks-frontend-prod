@@ -1501,7 +1501,7 @@ export default function PlatformDashboard() {
             {tab === "operations_desk" ? <FounderOperationsDesk onOpen={setTab} /> : null}
             {tab === "__build_backlog" ? <GodModeBuildBacklog /> : null}
             {tab === "growth_os" ? <PlatformGrowthEngineTab /> : null}
-            {tab === "marketplace_acquisition" ? <MarketplaceAcquisition /> : null}
+            {tab === "marketplace_acquisition" ? <MarketplaceAcquisition onOpen={setTab} /> : null}
             {tab === "users" ? <GodModeLiveUsers /> : null}
             {tab === "user_directory" ? <UsersManager /> : null}
             {tab === "businesses" ? <BusinessesManager /> : null}
