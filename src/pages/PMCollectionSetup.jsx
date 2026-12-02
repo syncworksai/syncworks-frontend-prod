@@ -31,10 +31,12 @@ export default function PMCollectionSetup() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [step,setStep]=useState("method");
+  const [payer,setPayer]=useState("BUSINESS");
+  const [policyAvailable,setPolicyAvailable]=useState(false);
 
   const refresh = useCallback(async () => {
     if (!businessId) return;
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setPolicyAvailable(false);
     try {
       const [status, connect] = await Promise.all([
         api.get("/pm-collection/setup/", { headers }),
@@ -42,6 +44,8 @@ export default function PMCollectionSetup() {
       ]);
       const data = status.data || {};
       setSetup(data);
+      setPolicyAvailable(["BUSINESS","TENANT"].includes(data.processing_fee_payer));
+      setPayer(data.processing_fee_payer==="TENANT"?"TENANT":"BUSINESS");
       setMethod(data.method || "UNCONFIGURED");
       setExternalName(data.external_provider_name || "");
       setExternalUrl(data.external_provider_url || "");
@@ -62,6 +66,7 @@ export default function PMCollectionSetup() {
         external_provider_name: method === "EXTERNAL" ? externalName.trim() : "",
         external_provider_url: method === "EXTERNAL" ? externalUrl.trim() : "",
         trust_account_reviewed: trustReviewed,
+        ...(policyAvailable?{processing_fee_payer:payer}:{}),
       }, { headers });
       setSetup(r.data);
       setTrustReviewed(Boolean(r.data.trust_account_reviewed));
@@ -86,11 +91,11 @@ export default function PMCollectionSetup() {
 
   const connectedReady = Boolean(stripe?.charges_enabled && stripe?.payouts_enabled);
   return <PMShell>
-    <div className="pm-payment-steps"><style>{`.pm-payment-steps{display:flex;flex-direction:column;gap:8px;padding:12px;min-height:0;color:var(--pm-ui-ink,inherit)}.pm-payment-steps [hidden]{display:none!important}.pm-payment-steps>div{padding:10px 14px!important}.pm-payment-steps h1{font-size:20px!important}.pm-payment-steps h2{font-size:16px!important}.pm-payment-steps p{line-height:1.4!important}.pm-payment-steps .pm-setup-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0!important}.pm-setup-tabs button{border:1px solid var(--sw-unified-border,#45524c);border-radius:10px;padding:8px 14px;background:var(--sw-unified-panel,#151d19);font-size:13px}.pm-setup-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#a8c5b5)}.pm-payment-steps .pm-method-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pm-method-options label{padding:10px!important}.pm-payment-steps .pm-setup-summary{display:flex;justify-content:space-between;gap:8px;align-items:center}.pm-payment-steps .pm-setup-summary p{font-size:12px}.pm-payment-steps .pm-setup-summary button{flex:none;margin:0!important}@media(max-width:700px){.pm-payment-steps .pm-method-options{grid-template-columns:1fr}.pm-payment-steps .pm-setup-summary{display:block}}`}</style>
+    <div className="pm-payment-steps"><style>{`.pm-payment-steps{display:flex;flex-direction:column;gap:8px;padding:12px;min-height:0;color:var(--pm-ui-ink,inherit)}.pm-payment-steps [hidden]{display:none!important}.pm-payment-steps>div{padding:10px 14px!important}.pm-payment-steps h1{font-size:20px!important}.pm-payment-steps h2{font-size:16px!important}.pm-payment-steps p{line-height:1.4!important}.pm-payment-steps .pm-setup-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0!important}.pm-setup-tabs button{border:1px solid var(--sw-unified-border,#45524c);border-radius:10px;padding:8px 14px;background:var(--sw-unified-panel,#151d19);font-size:13px}.pm-setup-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#a8c5b5)}.pm-payment-steps .pm-method-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pm-method-options label{padding:10px!important}.pm-payment-steps .pm-setup-summary{display:flex;justify-content:space-between;gap:8px;align-items:center}.pm-payment-steps .pm-setup-summary p{font-size:12px}.pm-payment-steps .pm-setup-summary button{flex:none;margin:0!important}@media(max-width:700px){.pm-payment-steps .pm-method-options{grid-template-columns:1fr}.pm-payment-steps .pm-setup-summary{display:block}}`}</style><style>{`.pm-payment-steps{gap:6px!important;padding:8px 12px!important}.pm-payment-steps .pm-setup-summary{border-radius:12px!important}.pm-payment-steps .pm-setup-summary h1{margin:0!important}.pm-payment-steps .pm-method-options label,.pm-fee-choice{background:var(--sw-unified-panel,var(--pm-ui-surface))!important;border:1px solid var(--sw-unified-border,var(--pm-ui-border))!important;color:var(--pm-ui-ink,inherit)!important}.pm-payment-steps .pm-method-options label:has(input:checked),.pm-fee-choice[data-selected=true]{border-color:var(--sw-unified-accent,var(--pm-ui-accent))!important}.pm-payment-steps input[type=radio]{accent-color:var(--pm-ui-accent)}.pm-payment-steps .pm-method-options svg,.pm-payment-steps .pm-method-options label span{color:inherit!important}.pm-fee-panel{border:1px solid var(--sw-unified-border,var(--pm-ui-border));border-radius:12px;padding:12px;background:var(--sw-unified-panel,var(--pm-ui-surface));display:grid;gap:8px}.pm-fee-panel p{font-size:12px}.pm-fee-panel legend{font-size:13px;font-weight:700;margin-bottom:6px}.pm-fee-choice{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;margin-bottom:4px}.pm-fee-panel button{border:1px solid var(--pm-ui-accent);border-radius:8px;padding:8px}.pm-fee-panel button:disabled{opacity:.5}[data-pm-command-shell][data-pm-route="/pm/payment-setup"] .pm-theme-portfolio-header{display:none!important}`}</style>
       <div className="pm-setup-summary rounded-3xl border border-cyan-400/25 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-indigo-500/10 p-5">
         <div><div className="text-xs font-black uppercase tracking-[.15em] text-cyan-200">Property Management / Payments</div>
         <h1 className="mt-2 text-2xl font-black">How should rent payments reach you?</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-300">Choose how your property-management company collects rent. Rent must ultimately settle to the legally authorized landlord or PM collection/trust account—not the tenant or SyncWorks operating account. We never ask you to enter banking credentials into this page.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-300">Configure collection for the authorized receiving business. Bank details stay with the payment provider.</p>
         </div><button type="button" onClick={()=>nav("/pm/payments")} className="mt-3 min-h-10 rounded-xl border border-slate-700 px-3 text-xs font-black text-cyan-200">Back to rent ledger</button>
       </div>
       {!businessId ? <div role="alert" className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm text-amber-100">
@@ -98,11 +103,11 @@ export default function PMCollectionSetup() {
       </div> : null}
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
         <ShieldAlert className="mr-2 inline h-4 w-4"/>
-        Online tenant rent collection is currently <strong>disabled</strong>. This screen configures the receiving business, but doesn't authorize $1 fees, send payment links, guarantee trust-account compliance, or prove payouts. Those require separate processor, ledger, tax and legal verification.
+        Online collection is <strong>disabled</strong> pending processor, ledger and legal verification. No fees or payments are collected here.
       </div>
       {error ? <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
       {notice ? <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p> : null}
-      <div className="pm-setup-tabs" role="group" aria-label="Payment setup sections">{[["method","Payment method"],["verify","Bank verification"],["migration","Migration"],["review","Requirements"]].map(([id,label])=><button key={id} type="button" aria-pressed={step===id} onClick={()=>setStep(id)}>{label}</button>)}</div>
+      <div className="pm-setup-tabs" role="group" aria-label="Payment setup sections">{[["method","Payment method"],["verify","Bank verification"],["fees","Fee rules"],["migration","Migration"],["review","Requirements"]].map(([id,label])=><button key={id} type="button" aria-pressed={step===id} onClick={()=>setStep(id)}>{label}</button>)}</div>
       <div hidden={step!=="method"} className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black">1. Choose your payment method</h2><button type="button" onClick={refresh} disabled={!businessId||loading} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-700 px-3 text-xs font-bold"><RefreshCw size={15}/> Refresh</button></div>
         <div className="pm-method-options mt-3 grid gap-3">
@@ -136,7 +141,7 @@ export default function PMCollectionSetup() {
         <p className="mt-2 text-xs text-slate-400">Save again to record the acknowledgement. Bank-connection completion alone does not unlock tenant checkout.</p>
       </div> : null}
       {step==="verify"&&method!=="STRIPE_CONNECT"?<p>Choose Stripe Connect in Payment method to configure bank verification.</p>:null}
-      <div hidden={step!=="migration"}><PaymentMigrationChecklist businessId={businessId} isPM /></div>
+      <section hidden={step!=="fees"} className="pm-fee-panel"><h2>Transaction fee policy</h2><p>Fixed $1 SyncWorks fee per eligible successful online PM transaction, including rent, applications and deposits. Manual recording remains free. Live collection is disabled.</p><fieldset disabled={!policyAvailable||loading||saving}><legend>Processing fee responsibility</legend>{[["BUSINESS","Business pays processing costs"],["TENANT","Tenant pays eligible processing costs"]].map(([value,label])=><label key={value} className="pm-fee-choice" data-selected={payer===value}><input type="radio" name="pm-fee-payer" checked={payer===value} onChange={()=>setPayer(value)}/>{label}</label>)}</fieldset><p>Tenant-paid fees require method-specific and housing-assistance eligibility verification.</p>{!policyAvailable?<p role="status">Fee preferences are not yet available from the server.</p>:null}<button type="button" onClick={save} disabled={!businessId||!policyAvailable||saving||loading}>Save preferences</button></section><div hidden={step!=="migration"}><PaymentMigrationChecklist businessId={businessId} isPM /></div>
       <div hidden={step!=="review"} className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 sm:p-5">
         <h2 className="text-lg font-black">What happens next?</h2>
         <div className="mt-3 space-y-2 text-sm text-slate-300">
