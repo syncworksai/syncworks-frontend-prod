@@ -3,7 +3,8 @@ import "../components/customer/DesktopTeamDockV29.css";
 import React, { useEffect, useMemo, useState } from "react";
 import "../styles/personalMidnight.css";
 import { Activity, Home, Inbox, LayoutGrid, MoreHorizontal } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import CustomerNewRequest from "./CustomerNewRequest";
 import api from "../api/client";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { getIdentityProfile } from "../api/identity";
@@ -67,6 +68,9 @@ function useViewportMode() {
 
 export default function CustomerDashboardResponsive() {
   const nav = useNavigate();
+  const location = useLocation();
+  const conciergeOpen = new URLSearchParams(location.search).get("concierge") === "1";
+  const conciergeOverlay = conciergeOpen ? <div className="sw-concierge-dashboard-overlay" role="region" aria-label="Service request pop-out"><CustomerNewRequest embedded /></div> : null;
   const { user } = useAuth();
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
   const [tickets, setTickets] = useState([]);
@@ -198,6 +202,7 @@ export default function CustomerDashboardResponsive() {
         <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} dayTradingEnabled={dayTradingEnabled} />
         <CustomerDashboard workspaceTheme={workspaceAppearance.theme} />
         {workspaceAppearance.theme === "legacy" ? <SyncAssistantStickyDock displayName={firstName(user)} defaultMinimized /> : null}
+        {conciergeOverlay}
       </div>
     );
   }
@@ -229,6 +234,7 @@ export default function CustomerDashboardResponsive() {
         onOpenWorkspace={area => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: area }))}
       />
 
+      {conciergeOverlay}
       {/* App-level RoleAwareMobileNav owns the single bottom bar and its SYNC action.
            Do not render a second sticky nav here. */}
     </div>
