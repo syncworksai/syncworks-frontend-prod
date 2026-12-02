@@ -17,6 +17,7 @@ function ServiceChip({ service, active, onClick }) {
       type="button"
       onClick={() => exact && onClick(service)}
       disabled={!exact}
+      aria-pressed={active}
       className={cx(
         "group rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
         active
@@ -109,7 +110,6 @@ export default function MarketplaceSearchPanel({
   const [showCategories, setShowCategories] = useState(false);
   const categoryDialog = useRef(null);
   useEffect(()=>{const dialog=categoryDialog.current;if(!dialog)return;if(showCategories&&!dialog.open)dialog.showModal();else if(!showCategories&&dialog.open)dialog.close();},[showCategories]);
-  const [showAllResults, setShowAllResults] = useState(false);
 
   const isBusinessInternal = mode === "BUSINESS_INTERNAL";
 
@@ -214,6 +214,7 @@ export default function MarketplaceSearchPanel({
               </div>
 
               <input
+                aria-label="Search marketplace services"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
