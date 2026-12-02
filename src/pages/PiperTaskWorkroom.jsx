@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import api from "../api/client";
-import { Bot, CheckCircle2, ClipboardList, ExternalLink, MessageCircle, Send, ShieldAlert, Volume2, VolumeX } from "lucide-react";
+import { Bot, CheckCircle2, ClipboardList, ExternalLink, MessageCircle, Send, ShieldAlert, Volume2, VolumeX, Mic, MicOff } from "lucide-react";
 import { PIPER_PROFILE } from "./piperProfile";
 
 const TYPES = [
@@ -29,6 +29,9 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const audioRef = useRef(null);
   const audioUrlRef = useRef("");
   const playbackRun = useRef(0);
+  const recognizerRef = useRef(null);
+  const [listening, setListening] = useState(false);
+  const [micNotice, setMicNotice] = useState("");
   const [voiceNotice, setVoiceNotice] = useState("");
   const browserSpeechAvailable = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const stopVoice = () => {
@@ -87,6 +90,26 @@ export default function PiperTaskWorkroom({ compact = false }) {
     } finally {
       if(myRun===playbackRun.current) setAudioLoading(false);
     }
+  };
+  useEffect(() => () => { if(recognizerRef.current) recognizerRef.current.stop(); }, []);
+  const toggleMicrophone = () => {
+    if(listening){recognizerRef.current?.stop();setListening(false);return;}
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!Recognition){setMicNotice("Speech input is unavailable in this browser. Type your request instead.");return;}
+    const recognizer = new Recognition();
+    recognizerRef.current = recognizer;
+    recognizer.lang = "en-US";
+    recognizer.interimResults = false;
+    recognizer.continuous = false;
+    recognizer.onresult = event => {
+      const spoken = Array.from(event.results).map(x=>x[0]?.transcript || "").join(" ").trim();
+      if(spoken) setQuestion(previous => [previous, spoken].filter(Boolean).join(" ").slice(0,1600));
+      setMicNotice("Dictation added to the message box. Review it before sending.");
+    };
+    recognizer.onerror = event => {setMicNotice("Microphone error ("+event.error+"). Try typing instead.");setListening(false);};
+    recognizer.onend = () => setListening(false);
+    try{recognizer.start();setListening(true);setMicNotice("Listening now. Your words will not be sent automatically.");}
+    catch{setListening(false);setMicNotice("Could not start microphone. Check browser permissions.");}
   };
   const active = tasks.find(t => t.id === selected) || null;
 
@@ -192,6 +215,10 @@ export default function PiperTaskWorkroom({ compact = false }) {
           {answer && <button type="button" onClick={()=>speakPreview(answer)} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs"><Volume2 size={14} className="inline"/> Read answer aloud</button>}
         </div>
         {voiceNotice && <p role="status" className="text-[11px] sw-pipe-muted">{voiceNotice}</p>}
+        <button type="button" onClick={toggleMicrophone} className="sw-pipe-control self-start rounded-lg border px-3 py-2 text-xs">
+          {listening?<MicOff size={14} className="inline"/>:<Mic size={14} className="inline"/>} {listening?"Stop listening":"Push to talk"}
+        </button>
+        {micNotice && <p role="status" className="text-[11px] sw-pipe-muted">{micNotice}</p>}
         <textarea rows={4} maxLength={1600} aria-label="Message Piper" value={question} onChange={e=>setQuestion(e.target.value)} placeholder={active?"What can you prepare for this task?":"Create and select a task to get started."} disabled={!active} className="sw-pipe-control w-full resize-none rounded-lg border px-3 py-2 text-xs"/>
         <button disabled={busy || !active || !question.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs disabled:opacity-50"><Send size={13} className="inline"/> Ask Piper</button>
         <p className="text-[11px] sw-pipe-muted">AI assistance may be unavailable until the founder pilot feature flag is enabled. Messages are not sent to Upwork.</p>
