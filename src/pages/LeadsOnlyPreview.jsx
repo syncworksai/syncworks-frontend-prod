@@ -32,9 +32,12 @@ export default function LeadsOnlyPreview(){
     if(String(getActiveBusinessId()||"")!==businessId)throw Error("Select this business in the main menu first.");
     const owned=await api.get("/businesses/"+encodeURIComponent(businessId)+"/");
     if(!user?.id||String(owned.data?.owner)!==String(user.id))throw Error("Business ownership could not be verified.");
-    if(!alive||String(getActiveBusinessId()||"")!==businessId)return;
+    if(!alive)return;
+    if(String(getActiveBusinessId()||"")!==businessId)throw Error("Business selection changed. Refresh to retry.");
     const response=await api.get("/sales/leads/");
-    if(alive&&String(getActiveBusinessId()||"")===businessId)setData({key:businessId,state:"ready",rows:rowsOf(response.data)});
+    if(!alive)return;
+    if(String(getActiveBusinessId()||"")!==businessId)throw Error("Business selection changed. Refresh to retry.");
+    setData({key:businessId,state:"ready",rows:rowsOf(response.data)});
    }catch(e){if(alive)setData({key:businessId,state:"error",rows:[],error:e?.response?.data?.detail||e.message||"Unable to load leads."});}
   };
   load();return()=>{alive=false;};
@@ -49,7 +52,7 @@ export default function LeadsOnlyPreview(){
  <div className="lp-business"><label>Business <select value={valid?businessId:""} onChange={select}><option value="">Select business</option>{businesses.map(m=><option key={m.id} value={String(m.id)}>{m.name||m.business_name||"Business "+m.id}</option>)}</select></label><small>Read-only workspace · No plan changes</small></div>
  <section className="lp-stats" aria-label="Lead totals">{[["New",fresh],["Other",rows.length-fresh-won],["Won",won]].map(([label,value])=><div key={label}><small>{label}</small><strong>{data.state==="ready"&&valid?value:"—"}</strong></div>)}</section>
  <section className="lp-inbox"><header><h2>Incoming opportunities</h2><span>{data.state==="ready"?rows.length:"—"}</span></header><div className="lp-list">
- {!valid?<p>Select a business you own to review its existing leads.</p>:data.state==="error"?<p role="alert">{String(data.error)}</p>:data.state!=="ready"?<p role="status">Loading business leads…</p>:rows.length===0?<div className="lp-empty"><Inbox size={28}/><p>No existing leads.</p><small>Marketplace delivery is not connected yet.</small></div>:rows.map((l,i)=><button type="button" className="lp-lead" key={l.id??i} onClick={()=>setOpened(l)}><span>{title(l)}</span><small>{stage(l).replaceAll("_"," ")}</small></button>)}
+ {!valid?<p>Select a business you own to review its existing leads.</p>:data.state==="error"?<div role="alert"><p>{String(data.error)}</p><button onClick={()=>setRefresh(v=>v+1)}>Retry loading leads</button></div>:data.state!=="ready"?<p role="status">Loading business leads…</p>:rows.length===0?<div className="lp-empty"><Inbox size={28}/><p>No existing leads.</p><small>Marketplace delivery is not connected yet.</small></div>:rows.map((l,i)=><button type="button" className="lp-lead" key={l.id??i} onClick={()=>setOpened(l)}><span>{title(l)}</span><small>{stage(l).replaceAll("_"," ")}</small></button>)}
  </div></section>
  {!dismissed&&<section className="lp-promo"><div><small>GROW WITH SYNCWORKS</small><strong>Ready to do more with your leads?</strong><button type="button" onClick={()=>setUpgrade(true)}>Explore Full Business <ArrowUpRight size={15}/></button></div><button type="button" aria-label="Dismiss upgrade promotion" onClick={()=>setDismissed(true)}><X size={18}/></button></section>}
  <nav className="lp-nav" aria-label="Leads preview navigation"><button onClick={()=>{setOpened(null);setUpgrade(false);}}>Leads</button><button onClick={()=>setUpgrade(true)}>Upgrade</button><button onClick={()=>navigate("/customer")}>Personal</button></nav>
