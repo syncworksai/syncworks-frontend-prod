@@ -19,6 +19,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const [kind, setKind] = useState("CLIENT_REPLY");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [dialogue, setDialogue] = useState([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -57,7 +58,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
     if (speaking || audioLoading) {stopVoice();return;}
     stopVoice();
     const myRun = playbackRun.current;
-    const spokenText = text.trim().slice(0,360);
+    const spokenText = text.trim().slice(0,300);
     setVoiceNotice("Preparing Piper's ElevenLabs voice…");
     setAudioLoading(true);
     try {
@@ -105,7 +106,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
         title: title.trim(), client_label: client.trim(), kind,
       });
       setTasks(old => [data.task, ...old]); setSelected(data.task.id); setPanel("talk");
-      setTitle(""); setClient(""); setAnswer(""); setStatus("Internal task created. No external work has been executed.");
+      setTitle(""); setClient(""); setAnswer(""); setDialogue([]); setStatus("Internal task created. No external work has been executed.");
     } catch (e) {setError(e.response?.data?.detail || "Could not create task.");}
     finally {setBusy(false);}
   };
@@ -126,10 +127,13 @@ export default function PiperTaskWorkroom({ compact = false }) {
   };
   const ask = async (e) => {
     e.preventDefault(); if (!active || !question.trim()) return;
-    setBusy(true); setError(""); setAnswer("");
+    setBusy(true); setError("");
+    const asked = question.trim();
     try {
-      const { data } = await api.post(ROOT + "piper-task-ask/", { task_id: active.id, message: question.trim() });
+      const { data } = await api.post(ROOT + "piper-task-ask/", { task_id: active.id, message: asked, history: dialogue.slice(-6).map(turn=>({role:turn.role,text:turn.text.slice(0,350)})) });
       setAnswer(data.message || "No answer returned.");
+      setDialogue(old=>[...old.slice(-6),{role:"user",text:asked},{role:"assistant",text:data.message || "No answer returned."}]);
+      setQuestion("");
       setStatus("Piper prepared internal guidance only. No action was performed.");
     } catch (e) {setError(e.response?.data?.detail || "Piper's AI assistance is unavailable or disabled.");}
     finally {setBusy(false);}
@@ -160,7 +164,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
         <input aria-label="Task title" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" maxLength={160} placeholder="What should Piper work on?" value={title} onChange={e=>setTitle(e.target.value)}/>
         <button disabled={busy || !client.trim() || !title.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50">Create internal task</button>
         <label className="mt-2 text-xs font-semibold" htmlFor="piper-task-selector">Your tasks</label>
-        <select id="piper-task-selector" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" value={selected} onChange={e=>{setSelected(e.target.value);setAnswer("");setNote("");}}>
+        <select id="piper-task-selector" className="sw-pipe-control rounded-lg border px-2 py-2 text-xs" value={selected} onChange={e=>{setSelected(e.target.value);setAnswer("");setDialogue([]);setNote("");}}>
           <option value="">Select a task</option>
           {tasks.slice(0,50).map(t=><option key={t.id} value={t.id}>{t.title} — {t.status}</option>)}
         </select>
@@ -190,8 +194,14 @@ export default function PiperTaskWorkroom({ compact = false }) {
         {voiceNotice && <p role="status" className="text-[11px] sw-pipe-muted">{voiceNotice}</p>}
         <textarea rows={4} maxLength={1600} aria-label="Message Piper" value={question} onChange={e=>setQuestion(e.target.value)} placeholder={active?"What can you prepare for this task?":"Create and select a task to get started."} disabled={!active} className="sw-pipe-control w-full resize-none rounded-lg border px-3 py-2 text-xs"/>
         <button disabled={busy || !active || !question.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs disabled:opacity-50"><Send size={13} className="inline"/> Ask Piper</button>
-        <p className="text-[11px] sw-pipe-muted">If AI is disabled in this deployment, this button will return a configuration notice rather than an answer.</p>
-        {answer && <div className="sw-pipe-control min-h-0 overflow-y-auto rounded-lg border p-3 text-xs whitespace-pre-wrap" aria-live="polite">{answer}</div>}
+        <p className="text-[11px] sw-pipe-muted">AI assistance may be unavailable until the founder pilot feature flag is enabled. Messages are not sent to Upwork.</p>
+        {dialogue.length>0 && <div className="sw-pipe-control min-h-0 flex-1 overflow-y-auto rounded-lg border p-3 text-xs" aria-label="Piper conversation history" aria-live="polite">
+          {dialogue.map((turn,index)=><div key={index} className={"mb-2 rounded-lg border px-3 py-2 whitespace-pre-wrap "+(turn.role==="assistant"?"sw-pipe-line":"border-transparent")}>
+            <strong>{turn.role==="assistant"?"Piper":"You"}</strong>
+            <p className="mt-1">{turn.text}</p>
+            {turn.role==="assistant" && <button type="button" onClick={()=>speakPreview(turn.text)} className="sw-pipe-control mt-2 rounded-lg border px-2 py-1 text-xs"><Volume2 size={13} className="inline"/> Listen</button>}
+          </div>)}
+        </div>}
         <a href="https://www.upwork.com/ab/messages/" target="_blank" rel="noopener noreferrer" className="sw-pipe-control self-start rounded-lg border px-3 py-2 text-xs">Open Upwork <ExternalLink size={13} className="inline"/></a>
         <p className="mt-auto text-[11px] sw-pipe-muted"><ShieldAlert size={13} className="inline"/> Piper cannot send proposals or messages or verify delivery until authorized integration exists. Complete status is always owner-confirmed.</p>
       </form>}
