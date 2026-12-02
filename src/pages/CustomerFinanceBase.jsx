@@ -30,6 +30,7 @@ import api from "../api/client";
 import { getSyncAiErrorMessage, sendSyncAiMessage } from "../api/syncAi";
 import { useAuth } from "../auth/AuthContext";
 import ModeBar from "../components/ModeBar";
+import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FinanceOneScreenV36.css";
 
 const STRIPE_FINANCE_CHECKOUT_URL = "https://buy.stripe.com/6oU00jgX07eT3qFgJl2Nq0c";
@@ -188,6 +189,7 @@ function Field({ label, wide = false, children }) {
 
 export default function CustomerFinance() {
   const nav = useNavigate();
+  const [appearance] = useWorkspaceAppearance();
   const { moduleAccess, isGod } = useAuth();
   const hasFinanceAccess = Boolean(isGod || moduleAccess?.finance || moduleAccess?.money || moduleAccess?.customer_finance || moduleAccess?.customerFinance);
 
@@ -547,7 +549,7 @@ export default function CustomerFinance() {
   const currentTarget = personalPlan?.first_target;
 
   return (
-    <div className="sw-finance-page min-h-screen bg-[#030712] text-white">
+    <div data-finance-theme={appearance.theme} className="sw-finance-page min-h-screen bg-[#030712] text-white">
       <ModeBar />
       <main className="sw-finance-main mx-auto w-full max-w-6xl space-y-3 px-2.5 pb-28 pt-3 sm:px-4">
         <section className="sw-finance-header rounded-2xl border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(34,211,238,.10),transparent_30%),linear-gradient(145deg,#07111f,#020617)] p-3 sm:p-4">
@@ -562,7 +564,8 @@ export default function CustomerFinance() {
         <div className="sw-finance-viewport-body">
         {error ? <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-500/[.07] p-3 text-xs leading-5 text-amber-100"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span></div> : null}
 
-        {tab === "overview" ? <>
+        {!dashboard && <div role="status" className="rounded-xl border border-white/15 p-4 text-sm">{loading?"Loading your financial records…":"Financial records are unavailable. No balances have been verified."}{!loading&&<button type="button" className="ml-3 rounded-lg border border-white/20 px-3 py-2" onClick={()=>loadFinance()}>Retry</button>}</div>}
+        {dashboard && tab === "overview" ? <>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <MiniStat label="Available cash" value={money(net.cash)} detail={`${accounts.filter((a) => ["CHECKING", "SAVINGS"].includes(a.kind)).length} cash account(s)`} />
             <MiniStat label="Planned inflow" value={money(planned.expected_income)} detail={incomeSources.length ? `${incomeSources.length} income source(s)` : "Add paychecks / rental income"} tone="emerald" />
@@ -602,7 +605,7 @@ export default function CustomerFinance() {
           </div>
         </> : null}
 
-        {tab === "plan" ? <>
+        {dashboard && tab === "plan" ? <>
           <Section title="Debt Plan 1" subtitle="One payoff strategy. Keep minimums current, then direct extra money to the current target." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><MiniStat label="Debt" value={money(personalPlan.total_debt)} tone="rose" /><MiniStat label="Minimums" value={money(personalPlan.known_minimum_payments)} tone="amber" /><MiniStat label="Complete" value={`${Number(personalPlan.data_completeness_percent || 0)}%`} /><MiniStat label="Extra" value={money(personalPlan.extra_monthly)} tone="violet" /></div>
             {currentTarget ? <div className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/[.05] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-[9px] font-black uppercase tracking-[.14em] text-cyan-200">Pay extra here</div><div className="mt-1 flex items-center gap-2"><div className="text-base font-black">{currentTarget.name}</div><button type="button" onClick={() => openDebtEdit(liabilities.find((row) => Number(row.id) === Number(currentTarget.id)) || currentTarget)} className="grid h-7 w-7 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div><div className="text-[10px] text-slate-500">{currentTarget.priority_reason}</div></div><div className="text-right"><div className="text-xl font-black text-rose-100">{money(currentTarget.balance)}</div><div className="text-[10px] text-slate-500">target {money(personalPlan.target_monthly_payment)}</div></div></div></div> : <EmptyState>Add debts to activate the payoff plan.</EmptyState>}
@@ -617,7 +620,7 @@ export default function CustomerFinance() {
           </div>
         </> : null}
 
-        {tab === "accounts" ? <>
+        {dashboard && tab === "accounts" ? <>
           <div className="grid grid-cols-4 gap-1.5">
             <button type="button" onClick={() => openManual("INCOME")} className="min-h-11 rounded-xl border border-emerald-400/20 bg-emerald-500/[.06] px-1 text-[10px] font-black text-emerald-100"><DollarSign className="mx-auto mb-1 h-3.5 w-3.5"/>Income</button>
             <button type="button" onClick={() => openManual("BILL")} className="min-h-11 rounded-xl border border-amber-400/20 bg-amber-500/[.06] px-1 text-[10px] font-black text-amber-100"><CalendarClock className="mx-auto mb-1 h-3.5 w-3.5"/>Bill</button>
@@ -647,7 +650,7 @@ export default function CustomerFinance() {
           </Section>
         </> : null}
 
-        {tab === "household" ? <>
+        {dashboard && tab === "household" ? <>
           <Section title={householdFinance?.household?.name || "Family finances"} subtitle="Each person owns their own financial profile. Household totals use only information that person explicitly shares." right={<Users className="h-4 w-4 text-emerald-300" />}>
             {householdFinance ? <>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><MiniStat label="Visible debt" value={money(householdSummary.visible_total_debt)} tone="rose" /><MiniStat label="Visible cash" value={money(householdSummary.visible_available_cash)} /><MiniStat label="Minimums" value={money(householdSummary.visible_known_minimum_payments)} tone="amber" /><MiniStat label="AI plan members" value={`${householdSummary.ai_plan_members || 0}`} tone="violet" /></div>
