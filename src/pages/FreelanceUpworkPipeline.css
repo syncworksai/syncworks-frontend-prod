@@ -64,3 +64,24 @@
  .sw-piper-dock > section[aria-label="Piper task workroom"]{overflow:hidden;}
  .sw-piper-dock .sw-pipe-card{min-height:0;}
 }
+
+/* Piper uses a neutral charcoal office surface rather than inheriting
+   the green/blue-tinted scene and translucent panels of the pipeline. */
+.sw-piper-dock.sw-upwork-stage{
+ --uw-glass:rgba(19,25,32,.97);
+ --uw-inset:rgba(12,17,24,.98);
+ --uw-border:rgba(184,198,213,.25);
+ --uw-ink:#f0f4f8;
+ --uw-muted:#bcc6d1;
+ --uw-accent:#93c5fd;
+ --uw-art:none;
+ --uw-scrim:linear-gradient(145deg,#171f29,#111820 70%,#10151c);
+ background:var(--uw-scrim)!important;
+ backdrop-filter:none;
+}
+.sw-piper-dock .sw-pipe-card{background:rgba(21,28,37,.99)!important;box-shadow:none;}
+.sw-piper-dock .sw-pipe-control{background:#121a25;color:#f0f4f8;}
+.sw-piper-dock button.sw-pipe-primary:disabled{background:#344454;color:#c8d4df;opacity:1;}
+.sw-piper-dock .sw-pipe-control:focus-visible,.sw-piper-dock button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px;}
+.sw-piper-dock [role="tab"][aria-selected="true"]{background:#243448;border-color:#93c5fd;}
+@media(max-width:700px){.sw-piper-dock{max-height:82dvh!important;}}
