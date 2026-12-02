@@ -417,3 +417,22 @@ margin-top:8px!important
 .sw-new-request-page .sw-marketplace-compact>.sw-marketplace-results{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px!important}
 .sw-new-request-page .sw-new-request-bottom-actions{margin:0!important}
 }
+
+/* Theme-coherent request controls; explicit selection and readiness. */
+.sw-new-request-page .sw-new-request-route-grid button,.sw-new-request-page .sw-new-request-head-actions button,.sw-new-request-page .sw-new-request-bottom-actions button{background:var(--nr-tile)!important;border:1px solid var(--nr-line)!important;color:var(--nr-text)!important;box-shadow:none!important;background-image:none!important}
+.sw-new-request-page .sw-new-request-route-grid button[aria-pressed="true"]{background:color-mix(in srgb,var(--nr-accent) 18%,var(--nr-panel))!important;border-color:var(--nr-accent)!important}
+.sw-new-request-page .sw-new-request-bottom-actions button[data-request-primary][data-ready="true"]{background:var(--nr-accent)!important;color:#13232e!important;border-color:var(--nr-accent)!important}
+.sw-new-request-page .sw-new-request-bottom-actions button[data-request-primary][data-ready="false"]{color:var(--nr-muted)!important;background:var(--nr-tile)!important}
+.sw-new-request-page .sw-marketplace-compact input{color:var(--nr-text)!important;outline:none}
+.sw-new-request-page .sw-marketplace-compact input::placeholder{color:var(--nr-muted)!important;opacity:.82}
+.sw-new-request-page .sw-marketplace-compact .rounded-3xl:has(>div>input){background:var(--nr-panel)!important;border:1px solid var(--nr-line)!important;background-image:none!important;box-shadow:none!important}
+.sw-new-request-page .sw-marketplace-compact .rounded-3xl:focus-within:has(>div>input){outline:2px solid var(--nr-accent);outline-offset:1px}
+@media(min-width:768px){
+.sw-new-request-page .sw-marketplace-inline-route .sw-new-request-route-grid button{min-height:48px!important;padding:7px 10px!important}
+.sw-new-request-page .sw-marketplace-inline-route .sw-new-request-route-grid button > div:nth-child(3){display:none}
+.sw-new-request-page .sw-marketplace-compact>section:first-child input{height:34px!important}
+.sw-new-request-page .sw-marketplace-compact>section:first-child .mt-4{margin-top:6px!important}
+.sw-new-request-page .sw-marketplace-compact>section:first-child .mt-5{margin-top:6px!important}
+.sw-new-request-page .sw-marketplace-categories:not(.sw-categories-expanded)>div:first-child{display:none}
+.sw-new-request-page .sw-marketplace-business-cta{order:5;flex-shrink:0}
+}
