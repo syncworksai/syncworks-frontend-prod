@@ -75,7 +75,7 @@ export default function DesktopActionAlerts({ overdueInvoices = [], urgentTicket
         <span className="sw-alert-count" aria-label={dataReady?`${active.length} visible alerts`:"Alert count not fully verified"}>{dataReady?active.length:"—"}</span>
       </div>
       <div className="sw-alert-items">
-        {!dataReady && <div className="sw-alert-item" role="status">{dataLoading?"Checking dashboard alerts…":"Some alert sources are unavailable. Open the relevant module to verify."}</div>}
+        {!dataReady && <div className="sw-alert-connection-note" role="status">{dataLoading?"Checking dashboard alerts…":"Some alert sources are unavailable. Open the relevant module to verify."}</div>}
         {active.length ? active.slice(0, 5).map(entry => (
           <div className={`sw-alert-item sw-alert-item--${entry.level}`} key={stableKey(entry)}>
             <button className="sw-alert-main" type="button" onClick={() => onNavigate(entry.route)} aria-label={`Open ${entry.title}: ${entry.detail}`}>
