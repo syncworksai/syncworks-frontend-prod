@@ -50,7 +50,7 @@ export default function FounderOperationsDesk({ onOpen }) {
     } finally {setLoading(false);}
   },[]);
   useEffect(()=>{load();},[load]);
-  const askVictoria=(item)=>{
+  const askSydney=(item)=>{
     const prompt=["Triage this SyncWorks platform support request:",ticketDescription(item),
       "Give urgency, customer impact, likely owner and next steps. Ask for missing details. Do not claim execution."].join("\n");
     askInDesk(prompt);
@@ -82,20 +82,20 @@ export default function FounderOperationsDesk({ onOpen }) {
   }
   return <section className="sw-god-opsdesk" aria-label="Founder Operations Desk">
     <div className="sw-god-opsdesk-intro">
-      <div><p className="sw-god-eyebrow"><Bot size={14}/> Victoria · Chief of Staff</p><h3>Executive Operations Desk</h3><p>Review live requests, ask Victoria for direction, and approve tracked handoffs. Execution remains gated by your authorization.</p></div>
+      <div><p className="sw-god-eyebrow"><Bot size={14}/> Sydney · Chief of Staff</p><h3>Executive Operations Desk</h3><p>Review live requests, ask Sydney for direction, and approve tracked handoffs. Execution remains gated by your authorization.</p></div>
       <button type="button" onClick={load} disabled={loading}><RefreshCw size={16}/> Refresh queue</button>
     </div>
 
-    <section className="sw-god-opsdesk-chat" aria-label="Victoria business chat">
-      <div className="sw-god-opsdesk-chat-heading"><Bot size={19}/><div><strong>Speak with Victoria</strong><span>Founder command conversation · recommendations require your approval</span></div></div>
+    <section className="sw-god-opsdesk-chat" aria-label="Sydney business chat">
+      <div className="sw-god-opsdesk-chat-heading"><Bot size={19}/><div><strong>Speak with Sydney</strong><span>Founder command conversation · recommendations require your approval</span></div></div>
       <div className="sw-god-opsdesk-chat-log" role="log" aria-live="polite">
         {chatHistory.length===0 && <p className="sw-god-opsdesk-chat-empty">Ask about priorities, customer support, billing operations, or which agent should handle a task. Responses distinguish verified records from missing connections.</p>}
-        {chatHistory.map((entry,index)=><div key={index} className={"sw-god-opsdesk-chat-bubble "+(entry.role==="founder"?"from-founder":"from-victoria")}><strong>{entry.role==="founder"?"You":"Victoria"}</strong><p>{entry.text}</p></div>)}
-        {chatBusy && <p className="sw-god-opsdesk-chat-empty">Victoria is preparing a response…</p>}
+        {chatHistory.map((entry,index)=><div key={index} className={"sw-god-opsdesk-chat-bubble "+(entry.role==="founder"?"from-founder":"from-victoria")}><strong>{entry.role==="founder"?"You":"Sydney"}</strong><p>{entry.text}</p></div>)}
+        {chatBusy && <p className="sw-god-opsdesk-chat-empty">Sydney is preparing a response…</p>}
       </div>
       {chatError && <p className="sw-god-opsdesk-error" role="alert">{chatError}</p>}
       <form className="sw-god-opsdesk-chat-compose" onSubmit={e=>{e.preventDefault();askInDesk(chatInput);}}>
-        <input value={chatInput} onChange={e=>setChatInput(e.target.value)} maxLength={1800} placeholder="Victoria, what needs my attention in SyncWorks?" aria-label="Message Victoria" />
+        <input value={chatInput} onChange={e=>setChatInput(e.target.value)} maxLength={1800} placeholder="Sydney, what needs my attention in SyncWorks?" aria-label="Message Sydney" />
         <button type="submit" disabled={!chatInput.trim()||chatBusy}><Send size={16}/> Send</button>
       </form>
     </section>
@@ -113,7 +113,7 @@ export default function FounderOperationsDesk({ onOpen }) {
       {tickets.map(item=><article className="sw-god-opsdesk-ticket" key={item.id}>
         <div className="sw-god-opsdesk-ticket-info"><span>{item.kind || "OTHER"} · #{item.id} · {item.status || "UNKNOWN"}</span><strong>{item.title || "Untitled support request"}</strong><p>{item.body || "No description supplied."}</p></div>
         <div className="sw-god-opsdesk-ticket-actions">
-          <button type="button" onClick={()=>askVictoria(item)}>Ask Victoria to triage</button>
+          <button type="button" onClick={()=>askSydney(item)}>Ask Sydney to triage</button>
           <button type="button" onClick={()=>startHandoff(item)}>Prepare developer handoff</button>
         </div>
       </article>)}
