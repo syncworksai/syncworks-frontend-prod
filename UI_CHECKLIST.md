@@ -65,3 +65,8 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [x] Desktop and mobile dashboard Need Someone? entry routes to existing request workspace and automatically opens Concierge: 37e6468631152880902000a7f9b25cde3f26ff51 / ca4ad4c559d34c02b7f287da8f97e8e408e84329 / ab013282d101d16345d95db6da5e2236a34be75a. Runtime and deployment verification pending.
 - Product decision: core Concierge is free to customers and SyncWorks businesses, with no separate subscription or paid model dependency. Existing ordinary service/payment fees are separate; do not enable new charges.
 - [ ] Conversational address confirmation, email preference, final review, consent and end-to-end testing remain outstanding.
+
+## Concierge build 5
+- [x] Saved/default address, other saved places, explicitly requested GPS, manual-address fallback and existing ticket location handoff: f64c325bf54aede27ae4e15e226afb917cf04b00 / fa364a27b3c8daf7d44079d4331310b9143d11a5. Runtime verification pending; verify manual entry is not overwritten by default profile prefill.
+- Vercel production build for 83dc48f5180321807df7f3401b88266580cd9315 reported READY; dashboard Concierge launch ready for visual testing, authenticated workflow not independently tested.
+- [ ] Email-only support, final review/disclosure, verified submission/tracking, location fallback acceptance and full mobile/desktop tests.
