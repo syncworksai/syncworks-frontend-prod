@@ -1,6 +1,8 @@
 // src/components/requests/new-request/UniversalTicketCreator.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from "../../../api/client";
+import BarcodeScannerModal from "../../BusinessCards/BarcodeScannerModal";
+import { extractBusinessCardCode } from "../../../utils/businessQrCodes.mjs";
 import {
   readRequestProviderPrefill,
   readSavedProviders,
@@ -97,120 +99,55 @@ function FormAlert({ type = "error", children }) {
 }
 
 
-function RequestRouteChooser({
-  routeMode,
-  setRouteMode,
-  savedProviders,
-  selectedProvider,
-  onSelectProvider,
-  onRemoveProvider,
-}) {
-  return (
-    <section className="sw-new-request-route rounded-[2rem] border border-slate-800 bg-slate-950/55 p-4 md:p-5">
-      <div className="text-sm font-black text-white">How should SyncWorks route this?</div>
-      <div className="mt-1 text-xs leading-5 text-slate-400">
-        Use the open marketplace or send the request directly to a provider you trust.
-      </div>
-      <a href="/customer/rolodex" className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-cyan-300/30 px-3 text-xs font-bold text-cyan-100">Open My Rolodex · Scan a QR</a>
-
-      <div className="sw-new-request-route-grid mt-4 grid gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setRouteMode("MARKETPLACE")}
-          aria-pressed={routeMode === "MARKETPLACE"}
-          className={cx(
-            "rounded-3xl border p-4 text-left transition",
-            routeMode === "MARKETPLACE"
-              ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-50"
-              : "border-slate-800 bg-slate-950/70 text-slate-200"
-          )}
-        >
-          <div className="text-xl">Marketplace</div>
-          <div className="mt-2 text-sm font-black">Search every category</div>
-          <div className="mt-1 text-xs leading-5 text-slate-400">
-            Services, products, food, bookings, real estate, auto, and more.
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setRouteMode("SAVED_PROVIDER")}
-          aria-pressed={routeMode === "SAVED_PROVIDER"}
-          className={cx(
-            "rounded-3xl border p-4 text-left transition",
-            routeMode === "SAVED_PROVIDER"
-              ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-50"
-              : "border-slate-800 bg-slate-950/70 text-slate-200"
-          )}
-        >
-          <div className="text-xl">Saved Provider</div>
-          <div className="mt-2 text-sm font-black">Send a direct request</div>
-          <div className="mt-1 text-xs leading-5 text-slate-400">
-            Use a provider saved from a previous ticket or digital business card.
-          </div>
-        </button>
-      </div>
-
-      {routeMode === "SAVED_PROVIDER" ? (
-        <div className="mt-4">
-          {savedProviders.length ? (
-            <div className="grid gap-3">
-              {savedProviders.map((provider) => {
-                const active = Number(selectedProvider?.id) === Number(provider.id);
-                return (
-                  <div
-                    key={provider.id}
-                    className={cx(
-                      "rounded-3xl border p-3 transition",
-                      active
-                        ? "border-emerald-400/40 bg-emerald-500/10"
-                        : "border-slate-800 bg-slate-950/65"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSelectProvider(provider)}
-                      className="flex w-full items-center gap-3 text-left"
-                    >
-                      <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-                        {provider.logo_url ? (
-                          <img src={provider.logo_url} alt={provider.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <span className="text-xs font-black text-slate-500">BIZ</span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-black text-white">{provider.name}</div>
-                        <div className="mt-1 truncate text-xs text-slate-400">
-                          {[provider.city, provider.state, provider.base_zip].filter(Boolean).join(", ") || "Saved provider"}
-                        </div>
-                      </div>
-                      <span className="text-xs font-black text-emerald-200">
-                        {active ? "Selected" : "Choose"}
-                      </span>
-                    </button>
-                    <div className="mt-2 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => onRemoveProvider(provider.id)}
-                        className="text-[11px] font-semibold text-slate-500 hover:text-rose-300"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
-              No providers are saved yet. Open an assigned ticket and tap Save Provider.
-            </div>
-          )}
+function RequestRouteChooser({routeMode,setRouteMode,savedProviders,selectedProvider,onSelectProvider,onProviderAdded,providersLoading,providersError}) {
+  const [open,setOpen]=useState(false),[scan,setScan]=useState(false),[code,setCode]=useState(""),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const ref=useRef(null);
+  useEffect(()=>{const d=ref.current;if(!d)return;if(open&&!scan&&!d.open)d.showModal();else if((!open||scan)&&d.open)d.close();},[open,scan]);
+  async function resolve(raw){
+    const value=extractBusinessCardCode(raw);
+    setPreview(null);setError("");
+    if(!value){setError("Enter a valid SyncWorks business invitation or SW-code.");return;}
+    setBusy(true);
+    try{const {data}=await api.get("/me/business-cards/resolve/",{params:{code:value}});if(!data?.business?.id)throw Error("Business not found.");setPreview(data.business);}
+    catch(e){setError(e?.response?.data?.detail||"Unable to verify this business invitation.");}
+    finally{setBusy(false);}
+  }
+  async function saveProvider(){
+    if(!preview?.id||busy)return;
+    setBusy(true);setError("");
+    try{
+      const existing=savedProviders.find(p=>String(p.id)===String(preview.id));
+      if(existing?.favorite_id){onSelectProvider(existing);}
+      else{const {data}=await api.post("/me/favorites/businesses/",{business_id:preview.id});const row={...preview,id:Number(preview.id),favorite_id:data?.id,saved_source:"account",service_keys:(Array.isArray(preview.services_offered)?preview.services_offered:[]).map(v=>v?.key||v?.slug||v?.name||v).filter(Boolean)};onProviderAdded(row);}
+      setOpen(false);setPreview(null);setCode("");
+    }catch(e){setError(e?.response?.data?.detail||"Could not save this provider. Please retry.");}
+    finally{setBusy(false);}
+  }
+  return <section className="sw-new-request-route sw-request-compact-routing">
+    <div className="sw-request-route-toolbar">
+      <button type="button" aria-pressed={routeMode==="MARKETPLACE"} onClick={()=>setRouteMode("MARKETPLACE")}>Marketplace</button>
+      <button type="button" aria-pressed={routeMode==="SAVED_PROVIDER"} onClick={()=>{setRouteMode("SAVED_PROVIDER");setOpen(true);}}> {selectedProvider&&routeMode==="SAVED_PROVIDER"?selectedProvider.name:"Saved providers"}</button>
+      <button type="button" onClick={()=>{setRouteMode("SAVED_PROVIDER");setOpen(true);}}>+ Add provider</button>
+    </div>
+    {routeMode==="SAVED_PROVIDER"&&!selectedProvider&&<p className="mt-1 text-xs">Choose a saved provider or add one to continue.</p>}
+    <dialog ref={ref} aria-label="Saved providers and invitations" onCancel={()=>{if(!busy)setOpen(false);}} className="sw-request-provider-drawer fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl overflow-hidden p-0 backdrop:bg-black/60">
+      <div className="flex h-full min-h-0 flex-col">
+        <header className="flex items-center justify-between border-b border-white/15 p-4"><h2 className="font-bold">Saved providers</h2><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Close</button></header>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          {providersLoading?<p role="status">Loading your providers…</p>:providersError?<p role="alert">Could not verify saved providers.</p>:!savedProviders.length?<p>No saved providers yet. Add a business below.</p>:null}
+          {savedProviders.map(provider=><button key={provider.id} type="button" className="block w-full rounded-xl border border-white/20 p-3 text-left" onClick={()=>{onSelectProvider(provider);setOpen(false);}}>{provider.name}</button>)}
+          <h3 className="pt-2 font-bold">Add a business</h3>
+          <button type="button" className="w-full rounded-xl border border-white/20 p-3" disabled={busy} onClick={()=>setScan(true)}>Scan QR code</button>
+          <form onSubmit={e=>{e.preventDefault();resolve(code);}} className="space-y-2"><label className="block text-xs" htmlFor="provider-code">Business invitation link or SW-code</label><input id="provider-code" className="w-full rounded-xl border border-white/20 bg-black/20 p-3" value={code} onChange={e=>{setCode(e.target.value);setPreview(null);}} autoComplete="off"/><button type="submit" disabled={busy||!code.trim()} className="w-full rounded-xl border border-white/20 p-3">{busy?"Checking…":"Find business"}</button></form>
+          {error&&<p role="alert" className="text-sm text-amber-200">{error}</p>}
+          {preview&&<div className="space-y-2 rounded-xl border border-white/20 p-3"><strong>{preview.name}</strong><p className="text-sm">{preview.headline||"Confirm this is the business you want to save."}</p><button type="button" disabled={busy} className="rounded-lg border border-white/25 p-2" onClick={saveProvider}>Save and select provider</button></div>}
+          <a href="/customer/rolodex" target="_blank" rel="noreferrer" className="block rounded-xl border border-white/20 p-3">Manage Rolodex</a>
+          <a href="/connect" target="_blank" rel="noreferrer" className="block rounded-xl border border-white/20 p-3">View other connections and invitations</a>
         </div>
-      ) : null}
-    </section>
-  );
+      </div>
+    </dialog>
+    <BarcodeScannerModal open={scan} onClose={()=>setScan(false)} onDetected={raw=>{setCode(raw);resolve(raw);}}/>
+  </section>;
 }
 
 function BottomActions({
@@ -306,6 +243,7 @@ export default function UniversalTicketCreator({
   const initialProvider = useMemo(() => readRequestProviderPrefill(), []);
   const [localSavedProviders, setLocalSavedProviders] = useState(() => readSavedProviders());
   const [accountSavedProviders, setAccountSavedProviders] = useState([]);
+  const [providersLoading,setProvidersLoading]=useState(true),[providersError,setProvidersError]=useState(false);
   const savedProviders = useMemo(() => {
     const seen = new Set();
     return [...accountSavedProviders, ...localSavedProviders].filter((provider) => {
@@ -422,7 +360,7 @@ export default function UniversalTicketCreator({
           };
         }).filter(row => row.id));
       })
-      .catch(() => { /* offline/local providers remain available */ });
+      .catch(() => { if(active)setProvidersError(true); }).finally(()=>{if(active)setProvidersLoading(false);});
     return () => { active = false; };
   }, [isBusinessInternal]);
 
@@ -974,7 +912,9 @@ export default function UniversalTicketCreator({
                   savedProviders={savedProviders}
                   selectedProvider={selectedProvider}
                   onSelectProvider={chooseProvider}
-                  onRemoveProvider={deleteSavedProvider}
+                  onProviderAdded={provider=>{setAccountSavedProviders(rows=>[provider,...rows.filter(row=>String(row.id)!==String(provider.id))]);chooseProvider(provider);}}
+                  providersLoading={providersLoading}
+                  providersError={providersError}
                 />) : null}
                 compact={!isBusinessInternal}
                 selectedService={selectedService}
