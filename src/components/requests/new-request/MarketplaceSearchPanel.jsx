@@ -110,6 +110,17 @@ export default function MarketplaceSearchPanel({
   const [selectedVerticalKey, setSelectedVerticalKey] = useState("");
   const [showCategories, setShowCategories] = useState(false);
   const categoryDialog = useRef(null);
+  const conciergeDialog = useRef(null);
+  const [conciergeText, setConciergeText] = useState("");
+  const [conciergeNeeds, setConciergeNeeds] = useState([]);
+  const [activeNeed, setActiveNeed] = useState(0);
+  const conciergeEnabled = compact && mode !== "BUSINESS_INTERNAL" && !restrictToAllowedServices;
+  function discoverNeeds(event) {
+    event.preventDefault();
+    const needs = conciergeText.trim().split(/(?:[;\n]+|,\s*|\s+and\s+|\s+also\s+)/i).map(value => value.trim()).filter(Boolean).slice(0, 5);
+    setConciergeNeeds(needs);
+    setActiveNeed(0);
+  }
   useEffect(()=>{const dialog=categoryDialog.current;if(!dialog)return;if(showCategories&&!dialog.open)dialog.showModal();else if(!showCategories&&dialog.open)dialog.close();},[showCategories]);
 
   const isBusinessInternal = mode === "BUSINESS_INTERNAL";
@@ -171,6 +182,11 @@ export default function MarketplaceSearchPanel({
     [resultRows, categoryIndex]
   );
 
+  const conciergeMatches = useMemo(() => {
+    const need = conciergeNeeds[activeNeed];
+    if (!need) return [];
+    return searchMarketplaceServices(need, 8).map(service => attachResolvedCategory(service, categoryIndex)).filter(service => service.exactCategoryResolved !== false && service.categoryId).slice(0, 4);
+  }, [conciergeNeeds, activeNeed, categoryIndex]);
   const selectedId = selectedService?.key || "";
 
   function pickService(service) {
@@ -208,6 +224,7 @@ export default function MarketplaceSearchPanel({
               : "Search services, products, food, bookings, real estate, auto, and more. SyncWorks turns every need into a trackable ticket."}
           </p>
 
+          {conciergeEnabled && <button type="button" aria-haspopup="dialog" onClick={() => conciergeDialog.current?.showModal()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-current/20 px-3 py-2 text-left text-inherit"><img src="/jarvis-avatars/concierge.png" alt="" className="h-12 w-12 shrink-0 rounded-full object-cover object-top" /><span className="min-w-0 flex-1"><strong className="block text-sm">Ask Concierge</strong><span className="block text-xs opacity-80">Describe what you need. I’ll help find the right service.</span></span><span aria-hidden="true">›</span></button>}
           <div className="sw-request-search-input mt-5 rounded-3xl border border-slate-800 bg-slate-950/80 p-2 shadow-inner">
             <div className="flex items-center gap-2">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-cyan-500/25 bg-cyan-500/10 text-cyan-100">
@@ -275,6 +292,7 @@ export default function MarketplaceSearchPanel({
         </div>
       </section>
 
+      {conciergeEnabled && <dialog ref={conciergeDialog} aria-label="SyncWorks Concierge" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden rounded-l-2xl border border-current/20 bg-[Canvas] p-0 text-[CanvasText] backdrop:bg-black/60"><div className="flex h-full min-h-0 flex-col"><header className="flex shrink-0 items-center gap-3 border-b border-current/15 p-3"><img src="/jarvis-avatars/concierge.png" alt="" className="h-14 w-14 rounded-full object-cover object-top" /><div className="flex-1"><h2 className="font-bold">SyncWorks Concierge</h2><p className="text-xs opacity-80">Service discovery assistant</p></div><button type="button" aria-label="Close Concierge" onClick={() => conciergeDialog.current?.close()} className="rounded-lg border border-current/20 px-3 py-2">✕</button></header><div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"><p className="text-sm">What can I help you find? You can describe several services at once.</p><form onSubmit={discoverNeeds} className="space-y-2"><textarea aria-label="Describe your service needs" value={conciergeText} onChange={event => setConciergeText(event.target.value)} maxLength={600} rows={3} placeholder="I need dog grooming and car detailing" className="w-full resize-none rounded-xl border border-current/25 bg-transparent p-3 text-sm" /><button type="submit" disabled={!conciergeText.trim() || categoryLoading} className="rounded-lg border border-current/30 px-3 py-2 text-sm font-bold disabled:opacity-50">Find services</button></form>{conciergeNeeds.length > 0 && <div aria-live="polite" className="space-y-2"><p className="text-xs opacity-80">Choose the closest service for each need. Nothing is sent until you confirm in the existing request flow.</p><div className="flex flex-wrap gap-2">{conciergeNeeds.map((need, index) => <button key={index} type="button" aria-pressed={activeNeed === index} onClick={() => setActiveNeed(index)} className={cx("rounded-lg border border-current/25 px-2 py-1 text-xs", activeNeed === index && "font-bold underline")}>{need}</button>)}</div>{categoryLoading ? <p className="text-sm">Loading service directory…</p> : conciergeMatches.length ? conciergeMatches.map(service => <button key={service.key} type="button" className="block w-full rounded-xl border border-current/20 p-3 text-left text-sm" onClick={() => {setSelectedService(service);setQuery(service.label);setSelectedVerticalKey("");conciergeDialog.current?.close();}}><strong>{service.label}</strong><span className="block text-xs opacity-80">{service.categoryLabel} · Select to continue</span></button>) : <p className="text-sm">I couldn’t match this need to a verified service. Try a shorter description or browse the marketplace.</p>}</div>}</div></div></dialog>}
       {!isBusinessInternal && typeof onListBusiness === "function" && (
         <div className="sw-marketplace-business-cta flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/[.06] px-3 py-2">
           {!compact && <span className="text-xs text-slate-300"><strong className="text-white">Own a business?</strong> Get listed to receive local requests.</span>}
