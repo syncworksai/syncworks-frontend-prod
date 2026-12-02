@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../api/client";
-import { Bot, CheckCircle2, ClipboardList, ExternalLink, MessageCircle, Send, ShieldAlert } from "lucide-react";
+import { Bot, CheckCircle2, ClipboardList, ExternalLink, MessageCircle, Send, ShieldAlert, Volume2, VolumeX } from "lucide-react";
 import { PIPER_PROFILE } from "./piperProfile";
 
 const TYPES = [
@@ -23,6 +23,31 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState("");
+  const browserSpeechAvailable = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  useEffect(() => () => {
+    if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+  }, []);
+  const stopVoice = () => {
+    if (browserSpeechAvailable) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+  const speakPreview = (text) => {
+    if (!browserSpeechAvailable) {
+      setVoiceNotice("This browser does not support spoken preview. ElevenLabs voice is not connected.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const spoken = new window.SpeechSynthesisUtterance(text);
+    spoken.rate = 0.91;
+    spoken.pitch = 1.0;
+    spoken.onend = () => setSpeaking(false);
+    spoken.onerror = () => { setSpeaking(false); setVoiceNotice("Browser audio playback did not start. Check sound settings or user-gesture permissions."); };
+    setVoiceNotice("Playing a browser-generated voice preview. This is not Piper's selected ElevenLabs voice.");
+    setSpeaking(true);
+    window.speechSynthesis.speak(spoken);
+  };
   const active = tasks.find(t => t.id === selected) || null;
 
   const load = async () => {
@@ -116,9 +141,17 @@ export default function PiperTaskWorkroom({ compact = false }) {
       </form>}
       {panel==="talk" && <form onSubmit={ask} className="sw-pipe-card rounded-xl p-3 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
         <h3 className="text-xs font-semibold"><MessageCircle size={14} className="inline"/> Speak with Piper about this task</h3>
-        <p className="text-[11px] sw-pipe-muted">Ask for a proposal draft, research plan, client reply, or QA checklist. This is on-demand text intelligence, not live voice or autonomous Upwork execution.</p>
+        <p className="text-[11px] sw-pipe-muted">Task-aware AI answers are disabled pending configuration. You can test spoken playback with your browser now; ElevenLabs is not connected.</p>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button type="button" disabled={!browserSpeechAvailable} onClick={()=>speaking?stopVoice():speakPreview("Hello, I'm Piper, your Freelance Operations specialist. I help organize tasks, prepare work for review, and report completed internal tasks to Sydney. My live Upwork access is not enabled yet.")} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs disabled:opacity-50">
+            {speaking?<VolumeX size={14} className="inline"/>:<Volume2 size={14} className="inline"/>} {speaking?"Stop preview":"Hear Piper introduction"}
+          </button>
+          {answer && <button type="button" onClick={()=>speakPreview(answer)} className="sw-pipe-control rounded-lg border px-3 py-2 text-xs"><Volume2 size={14} className="inline"/> Read answer aloud</button>}
+        </div>
+        {voiceNotice && <p role="status" className="text-[11px] sw-pipe-muted">{voiceNotice}</p>}
         <textarea rows={4} maxLength={1600} aria-label="Message Piper" value={question} onChange={e=>setQuestion(e.target.value)} placeholder={active?"What can you prepare for this task?":"Create and select a task to get started."} disabled={!active} className="sw-pipe-control w-full resize-none rounded-lg border px-3 py-2 text-xs"/>
         <button disabled={busy || !active || !question.trim()} type="submit" className="sw-pipe-primary rounded-lg px-3 py-2 text-xs disabled:opacity-50"><Send size={13} className="inline"/> Ask Piper</button>
+        <p className="text-[11px] sw-pipe-muted">If AI is disabled in this deployment, this button will return a configuration notice rather than an answer.</p>
         {answer && <div className="sw-pipe-control min-h-0 overflow-y-auto rounded-lg border p-3 text-xs whitespace-pre-wrap" aria-live="polite">{answer}</div>}
         <a href="https://www.upwork.com/ab/messages/" target="_blank" rel="noopener noreferrer" className="sw-pipe-control self-start rounded-lg border px-3 py-2 text-xs">Open Upwork <ExternalLink size={13} className="inline"/></a>
         <p className="mt-auto text-[11px] sw-pipe-muted"><ShieldAlert size={13} className="inline"/> Piper cannot send proposals or messages or verify delivery until authorized integration exists. Complete status is always owner-confirmed.</p>
