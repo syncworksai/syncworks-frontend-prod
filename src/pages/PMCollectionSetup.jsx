@@ -30,6 +30,7 @@ export default function PMCollectionSetup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [step,setStep]=useState("method");
 
   const refresh = useCallback(async () => {
     if (!businessId) return;
@@ -85,12 +86,12 @@ export default function PMCollectionSetup() {
 
   const connectedReady = Boolean(stripe?.charges_enabled && stripe?.payouts_enabled);
   return <PMShell>
-    <div className="mx-auto max-w-4xl space-y-4 pb-24 text-slate-100">
-      <div className="rounded-3xl border border-cyan-400/25 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-indigo-500/10 p-5">
-        <div className="text-xs font-black uppercase tracking-[.15em] text-cyan-200">Property Management / Payments</div>
+    <div className="pm-payment-steps"><style>{`.pm-payment-steps{display:flex;flex-direction:column;gap:8px;padding:12px;min-height:0;color:var(--pm-ui-ink,inherit)}.pm-payment-steps [hidden]{display:none!important}.pm-payment-steps>div{padding:10px 14px!important}.pm-payment-steps h1{font-size:20px!important}.pm-payment-steps h2{font-size:16px!important}.pm-payment-steps p{line-height:1.4!important}.pm-payment-steps .pm-setup-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0!important}.pm-setup-tabs button{border:1px solid var(--sw-unified-border,#45524c);border-radius:10px;padding:8px 14px;background:var(--sw-unified-panel,#151d19);font-size:13px}.pm-setup-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#a8c5b5)}.pm-payment-steps .pm-method-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pm-method-options label{padding:10px!important}.pm-payment-steps .pm-setup-summary{display:flex;justify-content:space-between;gap:8px;align-items:center}.pm-payment-steps .pm-setup-summary p{font-size:12px}.pm-payment-steps .pm-setup-summary button{flex:none;margin:0!important}@media(max-width:700px){.pm-payment-steps .pm-method-options{grid-template-columns:1fr}.pm-payment-steps .pm-setup-summary{display:block}}`}</style>
+      <div className="pm-setup-summary rounded-3xl border border-cyan-400/25 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-indigo-500/10 p-5">
+        <div><div className="text-xs font-black uppercase tracking-[.15em] text-cyan-200">Property Management / Payments</div>
         <h1 className="mt-2 text-2xl font-black">How should rent payments reach you?</h1>
         <p className="mt-2 text-sm leading-6 text-slate-300">Choose how your property-management company collects rent. Rent must ultimately settle to the legally authorized landlord or PM collection/trust account—not the tenant or SyncWorks operating account. We never ask you to enter banking credentials into this page.</p>
-        <button type="button" onClick={()=>nav("/pm/payments")} className="mt-3 min-h-10 rounded-xl border border-slate-700 px-3 text-xs font-black text-cyan-200">Back to rent ledger</button>
+        </div><button type="button" onClick={()=>nav("/pm/payments")} className="mt-3 min-h-10 rounded-xl border border-slate-700 px-3 text-xs font-black text-cyan-200">Back to rent ledger</button>
       </div>
       {!businessId ? <div role="alert" className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm text-amber-100">
         Choose a linked Business profile before connecting payment processing. PM workspaces and business accounts aren't automatically interchangeable; we must confirm which legal entity owns the receiving account. <button type="button" className="underline" onClick={()=>nav("/sbo")}>Open Business</button>.
@@ -101,9 +102,10 @@ export default function PMCollectionSetup() {
       </div>
       {error ? <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
       {notice ? <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p> : null}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
+      <div className="pm-setup-tabs" role="group" aria-label="Payment setup sections">{[["method","Payment method"],["verify","Bank verification"],["migration","Migration"],["review","Requirements"]].map(([id,label])=><button key={id} type="button" aria-pressed={step===id} onClick={()=>setStep(id)}>{label}</button>)}</div>
+      <div hidden={step!=="method"} className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black">1. Choose your payment method</h2><button type="button" onClick={refresh} disabled={!businessId||loading} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-700 px-3 text-xs font-bold"><RefreshCw size={15}/> Refresh</button></div>
-        <div className="mt-3 grid gap-3">
+        <div className="pm-method-options mt-3 grid gap-3">
           {OPTIONS.map(({value,label,sub,icon:Icon})=><label key={value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${method===value?"border-cyan-400 bg-cyan-500/10":"border-slate-700 bg-slate-900/50"}`}>
             <input type="radio" className="mt-1 h-4 w-4 accent-cyan-400" name="payment-setup" checked={method===value} disabled={!businessId||loading} onChange={()=>setMethod(value)}/>
             <Icon size={19} className="mt-0.5 shrink-0 text-cyan-200"/>
@@ -117,7 +119,7 @@ export default function PMCollectionSetup() {
         </div> : null}
         <button type="button" onClick={save} disabled={!businessId||saving||loading} className="mt-4 min-h-12 w-full rounded-xl bg-cyan-400 px-4 text-sm font-black text-slate-950 disabled:opacity-40">{saving?"Saving…":"Save payment preference"}</button>
       </div>
-      {method==="STRIPE_CONNECT" ? <div className="rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-4 sm:p-5">
+      {method==="STRIPE_CONNECT" ? <div hidden={step!=="verify"} className="rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-4 sm:p-5">
         <h2 className="text-lg font-black">2. Verify the bank receiving rent</h2>
         <p className="mt-2 text-sm leading-6 text-slate-300">Stripe handles identity verification and securely links the bank account. SyncWorks only receives account status; it does not store your routing or account number.</p>
         <p className="mt-2 text-xs leading-5 text-amber-200">This currently creates or continues a SyncWorks-linked Stripe Express account. If you already use a separate Stripe or Square merchant account, keep your existing provider selected until a supported account-linking migration is available.</p>
@@ -133,8 +135,9 @@ export default function PMCollectionSetup() {
         </label>
         <p className="mt-2 text-xs text-slate-400">Save again to record the acknowledgement. Bank-connection completion alone does not unlock tenant checkout.</p>
       </div> : null}
-      <PaymentMigrationChecklist businessId={businessId} isPM />
-      <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 sm:p-5">
+      {step==="verify"&&method!=="STRIPE_CONNECT"?<p>Choose Stripe Connect in Payment method to configure bank verification.</p>:null}
+      <div hidden={step!=="migration"}><PaymentMigrationChecklist businessId={businessId} isPM /></div>
+      <div hidden={step!=="review"} className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 sm:p-5">
         <h2 className="text-lg font-black">What happens next?</h2>
         <div className="mt-3 space-y-2 text-sm text-slate-300">
           {[
