@@ -60,3 +60,8 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Add email-only preference with backend validation and verified contact details.
 - [ ] Verify direct-provider service compatibility and consent; preserve final validated review and submission.
 - [ ] Move dashboard entry to Need Someone? and open Concierge first; bring location and final review into conversation.
+
+## Concierge build 4
+- [x] Desktop and mobile dashboard Need Someone? entry routes to existing request workspace and automatically opens Concierge: 37e6468631152880902000a7f9b25cde3f26ff51 / ca4ad4c559d34c02b7f287da8f97e8e408e84329 / ab013282d101d16345d95db6da5e2236a34be75a. Runtime and deployment verification pending.
+- Product decision: core Concierge is free to customers and SyncWorks businesses, with no separate subscription or paid model dependency. Existing ordinary service/payment fees are separate; do not enable new charges.
+- [ ] Conversational address confirmation, email preference, final review, consent and end-to-end testing remain outstanding.
