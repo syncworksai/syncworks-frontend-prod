@@ -19,3 +19,11 @@ Updated 2026-12-02. This is a working tracker, not a declaration of production r
 
 ## Current evidence
 Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86cd13a7acd719138833b9. Production status and functional tests not yet verified. Update this tracker with specific evidence after each build; do not check boxes solely on commit existence.
+
+## Concierge priority build
+- [x] Compact customer marketplace discovery drawer with avatar, up to five locally parsed needs, verified category suggestions and explicit existing request handoff: cbae77d60bc3694b91f783596abba174a9448d20. Source committed; build and deployment not yet verified.
+- [ ] Verify production avatar, theme, keyboard/focus, viewport, service matching and availability handoff on desktop and iPhone.
+- [ ] Add conversational context and clarifying questions with bounded AI budget.
+- [ ] Persist multi-service requests and statuses; explicit customer consent before lead delivery.
+- [ ] Registered, leads-only and external business discovery with grounded provider details.
+- [ ] Secure lead notifications, response tracking and God Mode aggregate demand analytics.
