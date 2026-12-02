@@ -1,5 +1,5 @@
 // src/components/requests/new-request/MarketplaceSearchPanel.jsx
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
   MARKETPLACE_CATALOG,
   getAccentClasses,
@@ -102,10 +102,13 @@ export default function MarketplaceSearchPanel({
   initialSearchQuery = "",
   compact = false,
   routeChooser = null,
+  onListBusiness = null,
 }) {
   const [query, setQuery] = useState(() => String(initialSearchQuery || ""));
   const [selectedVerticalKey, setSelectedVerticalKey] = useState("");
   const [showCategories, setShowCategories] = useState(false);
+  const categoryDialog = useRef(null);
+  useEffect(()=>{const dialog=categoryDialog.current;if(!dialog)return;if(showCategories&&!dialog.open)dialog.showModal();else if(!showCategories&&dialog.open)dialog.close();},[showCategories]);
   const [showAllResults, setShowAllResults] = useState(false);
 
   const isBusinessInternal = mode === "BUSINESS_INTERNAL";
@@ -307,8 +310,28 @@ export default function MarketplaceSearchPanel({
           ) : null}
         </div>
 
-        {compact && <button type="button" aria-expanded={showCategories} className="sw-marketplace-category-toggle" onClick={() => setShowCategories(value => !value)}>{showCategories ? "Hide categories" : "Browse categories"}</button>}
-        {(!compact || showCategories) && <div className="sw-marketplace-category-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {compact && <button type="button" aria-expanded={showCategories} aria-haspopup="dialog" className="sw-marketplace-category-toggle" onClick={() => setShowCategories(true)}>Browse categories</button>}
+        {compact ? <dialog ref={categoryDialog} onCancel={()=>setShowCategories(false)} onClose={()=>setShowCategories(false)} aria-label="Browse service categories" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl overflow-hidden rounded-l-2xl border border-white/20 bg-[#17212b] p-0 text-slate-100 backdrop:bg-black/60">
+          <div className="flex h-full min-h-0 flex-col">
+            <header className="flex shrink-0 items-center justify-between border-b border-white/15 p-4"><h2 className="font-bold">Browse categories</h2><button type="button" autoFocus className="rounded-lg border border-white/20 px-3 py-2" aria-label="Close categories" onClick={()=>setShowCategories(false)}>✕</button></header>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3"><div className="sw-marketplace-category-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {verticals.map((vertical) => (
+            <VerticalCard
+              key={vertical.key}
+              vertical={vertical}
+              active={selectedVerticalKey === vertical.key}
+              onClick={() => {
+                setQuery("");
+                setSelectedVerticalKey((current) =>
+                  current === vertical.key ? "" : vertical.key
+                );
+                if (compact) setShowCategories(false);
+              }}
+            />
+          ))}
+        </div></div>
+          </div>
+        </dialog> : <div className="sw-marketplace-category-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {verticals.map((vertical) => (
             <VerticalCard
               key={vertical.key}
@@ -324,6 +347,7 @@ export default function MarketplaceSearchPanel({
             />
           ))}
         </div>}
+
       </section>
 
       <section className="sw-marketplace-results rounded-3xl border border-slate-800 bg-slate-950/45 p-4 md:p-5">
