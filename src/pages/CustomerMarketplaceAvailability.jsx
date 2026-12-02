@@ -1,4 +1,5 @@
 import "./CustomerMarketplaceAvailability.css";
+import MarketplaceDirectoryDrawer from "../components/requests/MarketplaceDirectoryDrawer";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, LoaderCircle, MapPin, Search, ShieldCheck, UsersRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -37,6 +38,7 @@ export default function CustomerMarketplaceAvailability() {
   const [searched, setSearched] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
   const [created, setCreated] = useState(null);
+  const [directoryOpen,setDirectoryOpen]=useState(false);
 
   useEffect(() => {
     let active = true;
@@ -150,6 +152,7 @@ export default function CustomerMarketplaceAvailability() {
       <div className="sw-marketplace-anchored mx-auto max-w-6xl">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_8%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <button type="button" onClick={() => nav("/customer/new-request")} className="inline-flex items-center gap-2 text-xs font-black text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" />Back to requests</button>
+          <div className="flex flex-wrap gap-2 mt-2"><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>nav("/customer/rolodex")}>My Rolodex</button><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>setDirectoryOpen(true)}>Browse local businesses</button></div>
           <div className="mt-4 flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><CalendarClock className="h-6 w-6" /></div>
             <div>
@@ -238,6 +241,7 @@ export default function CustomerMarketplaceAvailability() {
           </section>
         ) : null}
       </div>
+    {directoryOpen && <MarketplaceDirectoryDrawer onClose={()=>setDirectoryOpen(false)} categories={categories} initialCategory={selectedCategory?.name||""} />}
     </DashboardShell>
   );
 }
