@@ -117,6 +117,7 @@ function RequestRouteChooser({
         <button
           type="button"
           onClick={() => setRouteMode("MARKETPLACE")}
+          aria-pressed={routeMode === "MARKETPLACE"}
           className={cx(
             "rounded-3xl border p-4 text-left transition",
             routeMode === "MARKETPLACE"
@@ -134,6 +135,7 @@ function RequestRouteChooser({
         <button
           type="button"
           onClick={() => setRouteMode("SAVED_PROVIDER")}
+          aria-pressed={routeMode === "SAVED_PROVIDER"}
           className={cx(
             "rounded-3xl border p-4 text-left transition",
             routeMode === "SAVED_PROVIDER"
@@ -238,7 +240,7 @@ function BottomActions({
           Back
         </button>
         {!isLast ? (
-          <button type="button" onClick={onContinue} className={cx(
+          <button type="button" onClick={onContinue} data-request-primary="true" data-ready={canContinue} className={cx(
             "min-h-11 rounded-2xl border px-5 text-sm font-black transition",
             canContinue
               ? "border-cyan-400/40 bg-cyan-500 text-black"
@@ -247,7 +249,7 @@ function BottomActions({
             Continue
           </button>
         ) : (
-          <button type="button" onClick={onSubmit} disabled={submitting} className={cx(
+          <button type="button" onClick={onSubmit} disabled={submitting} data-request-primary="true" data-ready={canSubmit} className={cx(
             "min-h-11 rounded-2xl border px-5 text-sm font-black transition",
             canSubmit
               ? "border-emerald-400/40 bg-emerald-500 text-black"
