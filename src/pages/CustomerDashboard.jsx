@@ -172,20 +172,14 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
 
   useEffect(() => {
     let mounted = true;
-    Promise.allSettled([
-      api.get("/tickets/"),
-      api.get("/sync-ai/customer/invoices/"),
-      fetchPersonalCalendarEvents(),
-      api.get("/personal-finance/dashboard/"),
-    ]).then(([ticketResult, invoiceResult, calendarResult, financeResult]) => {
-      if (!mounted) return;
-      setSnapshotLoading(false);
-      setSnapshotReady({tickets:ticketResult.status==="fulfilled",invoices:invoiceResult.status==="fulfilled",calendar:calendarResult.status==="fulfilled"});
-      setTickets(ticketResult.status === "fulfilled" ? safeList(ticketResult.value?.data) : []);
-      setInvoices(invoiceResult.status === "fulfilled" ? safeList(invoiceResult.value?.data) : []);
-      setCalendarEvents(calendarResult.status === "fulfilled" ? calendarResult.value : []);
-      setFinance(financeResult.status === "fulfilled" ? (financeResult.value?.data || {}) : null);
-    });
+    const loadSection=(key,promise,apply)=>{
+      return promise.then(value=>{if(mounted){apply(value);setSnapshotReady(old=>({...old,[key]:true}));}}).catch(()=>{if(mounted)setSnapshotReady(old=>({...old,[key]:false}));});
+    };
+    const ticketLoad=loadSection("tickets",api.get("/tickets/"),value=>setTickets(safeList(value?.data)));
+    const invoiceLoad=loadSection("invoices",api.get("/sync-ai/customer/invoices/"),value=>setInvoices(safeList(value?.data)));
+    loadSection("calendar",fetchPersonalCalendarEvents(),value=>setCalendarEvents(safeList(value)));
+    api.get("/personal-finance/dashboard/").then(value=>{if(mounted)setFinance(value?.data||{});}).catch(()=>{if(mounted)setFinance(null);});
+    Promise.allSettled([ticketLoad,invoiceLoad]).then(()=>{if(mounted)setSnapshotLoading(false);});
 
     getBrowserCurrentLocation({ enableHighAccuracy: false, timeout: 9000, maximumAge: 120000 })
       .then((location) => getLiveWeather(location))
