@@ -165,6 +165,12 @@ export default function MarketplaceSearchPanel({
     setQuery(intakeService.label); setSelectedVerticalKey(""); conciergeDialog.current?.close();
   }
   const conciergeEnabled = compact && mode !== "BUSINESS_INTERNAL" && !restrictToAllowedServices;
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!conciergeEnabled || autoOpened.current || !new URLSearchParams(window.location.search).has("concierge")) return;
+    const dialog = conciergeDialog.current;
+    if (dialog && !dialog.open) { dialog.showModal(); autoOpened.current = true; }
+  }, [conciergeEnabled]);
   function discoverNeeds(event) {
     event.preventDefault();
     const needs = conciergeText.trim().split(/(?:[;\n]+|,\s*|\s+and\s+|\s+also\s+)/i).map(value => value.trim()).filter(Boolean).slice(0, 5);
@@ -275,7 +281,7 @@ export default function MarketplaceSearchPanel({
               : "Search services, products, food, bookings, real estate, auto, and more. SyncWorks turns every need into a trackable ticket."}
           </p>
 
-          {conciergeEnabled && <button type="button" aria-haspopup="dialog" onClick={() => conciergeDialog.current?.showModal()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-current/20 px-3 py-2 text-left text-inherit"><img src="/jarvis-avatars/concierge.png" alt="" className="h-12 w-12 shrink-0 rounded-full object-cover object-top" /><span className="min-w-0 flex-1"><strong className="block text-sm">Ask Concierge</strong><span className="block text-xs opacity-80">Describe what you need. I’ll help find the right service.</span></span><span aria-hidden="true">›</span></button>}
+          {conciergeEnabled && <button type="button" aria-haspopup="dialog" onClick={() => conciergeDialog.current?.showModal()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-current/20 px-3 py-2 text-left text-inherit"><img src="/jarvis-avatars/concierge.png" alt="" className="h-12 w-12 shrink-0 rounded-full object-cover object-top" /><span className="min-w-0 flex-1"><strong className="block text-sm">Need Someone?</strong><span className="block text-xs opacity-80">Describe what you need. I’ll help find the right service.</span></span><span aria-hidden="true">›</span></button>}
           <div className="sw-request-search-input mt-5 rounded-3xl border border-slate-800 bg-slate-950/80 p-2 shadow-inner">
             <div className="flex items-center gap-2">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-cyan-500/25 bg-cyan-500/10 text-cyan-100">
