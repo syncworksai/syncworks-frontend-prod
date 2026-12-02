@@ -920,6 +920,10 @@ export default function UniversalTicketCreator({
                 compact={!isBusinessInternal}
                 selectedService={selectedService}
                 setSelectedService={handleServiceSelect}
+                onConciergeIntake={({service, summary}) => {
+                  handleServiceSelect(service);
+                  setDetails(previous => [previous.trim(), summary].filter(Boolean).join("\n\n").slice(0, 3000));
+                }}
                 mode={mode}
                 allowedServiceKeys={visibleServiceKeys}
                 restrictToAllowedServices={
