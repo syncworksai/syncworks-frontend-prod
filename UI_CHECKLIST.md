@@ -54,3 +54,9 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [x] Service-specific local questions, HVAC conditional second question, typed answers, Not sure, brief processing indicator, optional notes and existing editable ticket details handoff: cbf9c8351162aafaa448ee2ee3d813e12e7cd90e / b2192ee06e0bf43f1f185c1d812514fad88871f4. Source committed; build and runtime verification outstanding.
 - [ ] Verify notes and answers survive review and submission, including existing details length limit and repeated intake; improve question navigation, safety branching and mobile presentation.
 - [ ] Customer Dashboard Need Someone? entry and fully conversational address/urgency/provider/contact/consent flow remain outstanding.
+
+## Concierge build 3
+- [x] Guided urgency, compatible saved-provider selection or marketplace, existing call/text/either preference and ticket handoff to location step: 90f3271003cf25dc6b04d8203b46150c279e74a7 / 84c167ebf43fc950148f7f4017924db3ec63d237. Source committed, runtime unverified.
+- [ ] Add email-only preference with backend validation and verified contact details.
+- [ ] Verify direct-provider service compatibility and consent; preserve final validated review and submission.
+- [ ] Move dashboard entry to Need Someone? and open Concierge first; bring location and final review into conversation.
