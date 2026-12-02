@@ -501,3 +501,14 @@ margin-top:8px!important
 .sw-new-request-page .sw-marketplace-results .mt-4.grid>button{min-height:44px!important}
 .sw-new-request-page .sw-marketplace-compact>.sw-request-search-panel{padding:5px!important}
 }
+
+/* Concierge stays a bounded pop-out, including under global dialog resets. */
+.sw-concierge-dashboard-overlay{position:fixed!important;inset:0!important;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.18);}
+.sw-concierge-embedded-request{width:min(100%,920px)!important;height:min(780px,calc(100dvh - 40px))!important;border:1px solid var(--nr-line);border-radius:20px;box-shadow:0 18px 70px #0006;}
+.sw-concierge-dashboard-overlay:has(.sw-concierge-chat[open]) .sw-concierge-embedded-request{visibility:hidden;}
+.sw-concierge-dashboard-overlay:has(.sw-concierge-chat[open]) .sw-concierge-chat{visibility:visible;}
+dialog.sw-concierge-chat[open]{position:fixed!important;inset:auto 20px 20px auto!important;margin:0!important;width:min(440px,calc(100vw - 40px))!important;max-width:440px!important;height:min(650px,calc(100dvh - 100px))!important;max-height:calc(100dvh - 40px)!important;padding:0!important;border:1px solid var(--nr-line,#66717d)!important;border-radius:20px!important;background:var(--nr-panel,#17212b)!important;color:var(--nr-text,#f5f8fa)!important;box-shadow:0 16px 60px #0007;overflow:hidden!important;backdrop-filter:blur(20px);}
+dialog.sw-concierge-chat::backdrop{background:rgba(0,0,0,.18)!important;}
+.sw-concierge-chat > div > header{padding:14px!important;}
+.sw-concierge-chat > div > div{padding:14px!important;}
+@media(max-width:600px){dialog.sw-concierge-chat[open]{inset:auto 8px 12px 8px!important;width:calc(100vw - 16px)!important;max-width:none!important;height:min(640px,calc(100dvh - 90px))!important;}.sw-concierge-dashboard-overlay{padding:8px;}.sw-concierge-embedded-request{height:calc(100dvh - 20px)!important;}}
