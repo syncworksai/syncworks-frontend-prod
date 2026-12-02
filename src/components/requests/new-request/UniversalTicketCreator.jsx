@@ -920,9 +920,17 @@ export default function UniversalTicketCreator({
                 compact={!isBusinessInternal}
                 selectedService={selectedService}
                 setSelectedService={handleServiceSelect}
-                onConciergeIntake={({service, summary}) => {
+                conciergeProviders={savedProviders}
+                conciergeProvidersLoading={providersLoading}
+                onConciergeIntake={({service, summary, urgency, contact, provider}) => {
+                  setRouteMode(provider ? "SAVED_PROVIDER" : "MARKETPLACE");
+                  if (provider) chooseProvider(provider);
                   handleServiceSelect(service);
-                  setDetails(previous => [previous.trim(), summary].filter(Boolean).join("\n\n").slice(0, 3000));
+                  setMarketplaceAgreement(false);
+                  if (urgency) setPriority(urgency);
+                  if (contact) setContactPreference(contact);
+                  setDetails(summary.slice(0, 3000));
+                  goToStep(2);
                 }}
                 mode={mode}
                 allowedServiceKeys={visibleServiceKeys}
