@@ -920,6 +920,8 @@ export default function UniversalTicketCreator({
                 compact={!isBusinessInternal}
                 selectedService={selectedService}
                 setSelectedService={handleServiceSelect}
+                onConciergeDismiss={onCancel}
+                onConciergeSavedProvider={provider => { setRouteMode("SAVED_PROVIDER"); chooseProvider(provider); }}
                 conciergeProviders={savedProviders}
                 conciergeProvidersLoading={providersLoading}
                 onConciergeIntake={({service, summary, urgency, contact, provider, location}) => {
