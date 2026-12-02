@@ -10,6 +10,22 @@ import {
 } from "./requestMarketplaceCatalog";
 import { attachResolvedCategory } from "./requestCategoryResolver";
 
+function intakeQuestions(service, answers) {
+  const label = [service.label, service.categoryLabel].join(" ").toLowerCase();
+  if (/hvac|air condition|cooling|heating|thermostat|ac not/.test(label)) return [
+    "Is the thermostat on and set to the desired temperature?",
+    /no|off/i.test(answers[0]?.answer || "") ? "Is the thermostat display blank, or does it show a temperature?" : "Is the system blowing warm air, not blowing air, or not turning on?",
+    "When did you first notice the problem?"
+  ];
+  if (/plumb|leak|drain|toilet/.test(label)) return ["Where is the problem located?", "Is water actively leaking or backing up?", "When did the issue start?"];
+  if (/electric|outlet|power/.test(label)) return ["What stopped working?", "Is it affecting one room or several areas?", "Have you noticed smoke, sparks or a burning smell?"];
+  if (/clean/.test(label)) return ["What type of cleaning do you need?", "How large is the area, and are there any special requirements?"];
+  if (/lawn|mow|landscap/.test(label)) return ["What work needs to be done?", "Approximately how large is the yard?"];
+  if (/detail|car wash/.test(label)) return ["What type of vehicle is it?", "Interior, exterior or both?"];
+  if (/groom/.test(label)) return ["What breed and size is your pet?", "Any special handling needs?"];
+  return ["Can you tell me a little more about what you need?", "Are there any specific requirements the provider should know?"];
+}
+
 function ServiceChip({ service, active, onClick }) {
   const exact = service?.exactCategoryResolved !== false;
   return (
@@ -105,6 +121,7 @@ export default function MarketplaceSearchPanel({
   routeChooser = null,
   onFindBusinesses = null,
   onListBusiness = null,
+  onConciergeIntake = null,
 }) {
   const [query, setQuery] = useState(() => String(initialSearchQuery || ""));
   const [selectedVerticalKey, setSelectedVerticalKey] = useState("");
@@ -114,10 +131,36 @@ export default function MarketplaceSearchPanel({
   const [conciergeText, setConciergeText] = useState("");
   const [conciergeNeeds, setConciergeNeeds] = useState([]);
   const [activeNeed, setActiveNeed] = useState(0);
+  const [intakeService, setIntakeService] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const [reply, setReply] = useState("");
+  const [notes, setNotes] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const questions = intakeService ? intakeQuestions(intakeService, answers) : [];
+  const question = questions[answers.length];
+  function startIntake(service) {
+    clearTimeout(timer.current);
+    setIntakeService(service); setAnswers([]); setReply(""); setNotes(""); setThinking(false);
+  }
+  function answerQuestion(value) {
+    if (!question || thinking || !value.trim()) return;
+    setReply(""); setThinking(true);
+    const next = [...answers, { question, answer: value.trim().slice(0, 250) }];
+    timer.current = setTimeout(() => { setAnswers(next); setThinking(false); }, 350);
+  }
+  function finishIntake() {
+    const summary = ["Customer request: " + conciergeNeeds[activeNeed], ...answers.map(row => row.question + " " + row.answer), notes.trim() ? "Additional notes: " + notes.trim() : ""].filter(Boolean).join("\n");
+    if (onConciergeIntake) onConciergeIntake({ service: intakeService, summary });
+    else setSelectedService(intakeService);
+    setQuery(intakeService.label); setSelectedVerticalKey(""); conciergeDialog.current?.close();
+  }
   const conciergeEnabled = compact && mode !== "BUSINESS_INTERNAL" && !restrictToAllowedServices;
   function discoverNeeds(event) {
     event.preventDefault();
     const needs = conciergeText.trim().split(/(?:[;\n]+|,\s*|\s+and\s+|\s+also\s+)/i).map(value => value.trim()).filter(Boolean).slice(0, 5);
+    setIntakeService(null); setAnswers([]); setNotes("");
     setConciergeNeeds(needs);
     setActiveNeed(0);
   }
@@ -292,7 +335,7 @@ export default function MarketplaceSearchPanel({
         </div>
       </section>
 
-      {conciergeEnabled && <dialog ref={conciergeDialog} aria-label="SyncWorks Concierge" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden rounded-l-2xl border border-current/20 bg-[Canvas] p-0 text-[CanvasText] backdrop:bg-black/60"><div className="flex h-full min-h-0 flex-col"><header className="flex shrink-0 items-center gap-3 border-b border-current/15 p-3"><img src="/jarvis-avatars/concierge.png" alt="" className="h-14 w-14 rounded-full object-cover object-top" /><div className="flex-1"><h2 className="font-bold">SyncWorks Concierge</h2><p className="text-xs opacity-80">Service discovery assistant</p></div><button type="button" aria-label="Close Concierge" onClick={() => conciergeDialog.current?.close()} className="rounded-lg border border-current/20 px-3 py-2">✕</button></header><div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"><p className="text-sm">What can I help you find? You can describe several services at once.</p><form onSubmit={discoverNeeds} className="space-y-2"><textarea aria-label="Describe your service needs" value={conciergeText} onChange={event => setConciergeText(event.target.value)} maxLength={600} rows={3} placeholder="I need dog grooming and car detailing" className="w-full resize-none rounded-xl border border-current/25 bg-transparent p-3 text-sm" /><button type="submit" disabled={!conciergeText.trim() || categoryLoading} className="rounded-lg border border-current/30 px-3 py-2 text-sm font-bold disabled:opacity-50">Find services</button></form>{conciergeNeeds.length > 0 && <div aria-live="polite" className="space-y-2"><p className="text-xs opacity-80">Choose the closest service for each need. Nothing is sent until you confirm in the existing request flow.</p><div className="flex flex-wrap gap-2">{conciergeNeeds.map((need, index) => <button key={index} type="button" aria-pressed={activeNeed === index} onClick={() => setActiveNeed(index)} className={cx("rounded-lg border border-current/25 px-2 py-1 text-xs", activeNeed === index && "font-bold underline")}>{need}</button>)}</div>{categoryLoading ? <p className="text-sm">Loading service directory…</p> : conciergeMatches.length ? conciergeMatches.map(service => <button key={service.key} type="button" className="block w-full rounded-xl border border-current/20 p-3 text-left text-sm" onClick={() => {setSelectedService(service);setQuery(service.label);setSelectedVerticalKey("");conciergeDialog.current?.close();}}><strong>{service.label}</strong><span className="block text-xs opacity-80">{service.categoryLabel} · Select to continue</span></button>) : <p className="text-sm">I couldn’t match this need to a verified service. Try a shorter description or browse the marketplace.</p>}</div>}</div></div></dialog>}
+      {conciergeEnabled && <dialog ref={conciergeDialog} aria-label="SyncWorks Concierge" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden rounded-l-2xl border border-current/20 bg-[Canvas] p-0 text-[CanvasText] backdrop:bg-black/60"><div className="flex h-full min-h-0 flex-col"><header className="flex shrink-0 items-center gap-3 border-b border-current/15 p-3"><img src="/jarvis-avatars/concierge.png" alt="" className="h-14 w-14 rounded-full object-cover object-top" /><div className="flex-1"><h2 className="font-bold">SyncWorks Concierge</h2><p className="text-xs opacity-80">Service discovery assistant</p></div><button type="button" aria-label="Close Concierge" onClick={() => conciergeDialog.current?.close()} className="rounded-lg border border-current/20 px-3 py-2">✕</button></header><div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"><p className="text-sm">What can I help you find? You can describe several services at once.</p><form onSubmit={discoverNeeds} className="space-y-2"><textarea aria-label="Describe your service needs" value={conciergeText} onChange={event => setConciergeText(event.target.value)} maxLength={600} rows={3} placeholder="I need dog grooming and car detailing" className="w-full resize-none rounded-xl border border-current/25 bg-transparent p-3 text-sm" /><button type="submit" disabled={!conciergeText.trim() || categoryLoading} className="rounded-lg border border-current/30 px-3 py-2 text-sm font-bold disabled:opacity-50">Find services</button></form>{conciergeNeeds.length > 0 && <div aria-live="polite" className="space-y-2"><p className="text-xs opacity-80">Choose the closest service for each need. Nothing is sent until you confirm in the existing request flow.</p><div className="flex flex-wrap gap-2">{conciergeNeeds.map((need, index) => <button key={index} type="button" aria-pressed={activeNeed === index} onClick={() => setActiveNeed(index)} className={cx("rounded-lg border border-current/25 px-2 py-1 text-xs", activeNeed === index && "font-bold underline")}>{need}</button>)}</div>{categoryLoading ? <p className="text-sm">Loading service directory…</p> : conciergeMatches.length ? conciergeMatches.map(service => <button key={service.key} type="button" className="block w-full rounded-xl border border-current/20 p-3 text-left text-sm" onClick={() => startIntake(service)}><strong>{service.label}</strong><span className="block text-xs opacity-80">{service.categoryLabel} · Select to continue</span></button>) : <p className="text-sm">I couldn’t match this need to a verified service. Try a shorter description or browse the marketplace.</p>}</div>}{intakeService && <section className="space-y-3 rounded-xl border border-current/20 p-3" aria-label="Guided service questions"><h3 className="font-bold text-sm">{intakeService.label}</h3><p className="text-xs">A few details will help your provider prepare. If there is immediate danger, contact emergency services or the appropriate utility; do not inspect unsafe equipment.</p>{answers.map((row,index)=><div key={index} className="space-y-1"><p className="rounded-xl border border-current/15 p-2 text-sm">{row.question}</p><p className="ml-6 rounded-xl bg-current/5 p-2 text-sm">{row.answer}</p></div>)}{thinking ? <p role="status" className="motion-safe:animate-pulse text-sm">Concierge is preparing the next question •••</p> : question ? <form onSubmit={event=>{event.preventDefault();answerQuestion(reply);}} className="space-y-2"><p className="rounded-xl border border-current/15 p-3 text-sm">{question}</p><input aria-label="Your answer" value={reply} onChange={event=>setReply(event.target.value)} maxLength={250} className="w-full rounded-lg border border-current/25 bg-transparent p-2 text-sm"/><div className="flex flex-wrap gap-2"><button type="submit" disabled={!reply.trim()} className="rounded-lg border border-current/25 px-3 py-2 text-sm">Reply</button><button type="button" onClick={()=>answerQuestion("Not sure")} className="rounded-lg border border-current/25 px-3 py-2 text-sm">Not sure</button></div></form> : <div className="space-y-2"><label className="block text-sm font-semibold">Anything else the provider should know?<textarea value={notes} onChange={event=>setNotes(event.target.value)} maxLength={600} rows={3} placeholder="Optional notes" className="mt-2 w-full rounded-lg border border-current/25 bg-transparent p-2 text-sm"/></label><p className="text-xs">Your answers and notes will be added to the editable ticket. Confirm location, urgency, contact and disclosure before sending.</p><button type="button" onClick={finishIntake} className="rounded-lg border border-current/30 px-3 py-2 font-bold text-sm">Continue to request</button></div>}<button type="button" onClick={()=>startIntake(intakeService)} className="text-xs underline">Start questions again</button></section>}</div></div></dialog>}
       {!isBusinessInternal && typeof onListBusiness === "function" && (
         <div className="sw-marketplace-business-cta flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/[.06] px-3 py-2">
           {!compact && <span className="text-xs text-slate-300"><strong className="text-white">Own a business?</strong> Get listed to receive local requests.</span>}
