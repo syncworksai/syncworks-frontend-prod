@@ -296,7 +296,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
               {name:"Business",description:"Work & property",icon:BriefcaseBusiness},
               {name:"Apps",description:"Explore tools",icon:LayoutGrid},
             ].map(({name,description,icon:Icon}) => <button type="button" key={name} onClick={()=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:name.toLowerCase()}))}><Icon size={20}/><span><strong>{name}</strong><small>{description}</small></span><ChevronRight size={15}/></button>)}
-            <button type="button" onClick={()=>nav("/customer/new-request?concierge=1")}><BriefcaseBusiness size={20}/><span><strong>Need Someone?</strong><small>Find or schedule a business</small></span><ChevronRight size={15}/></button>
+            <button type="button" onClick={()=>nav("/customer?concierge=1")}><BriefcaseBusiness size={20}/><span><strong>Need Someone?</strong><small>Find or schedule a business</small></span><ChevronRight size={15}/></button>
           </div> : <><div className="space-y-1">
             <NavButton icon={Home} label="Home" active onClick={() => nav("/customer")} color="cyan" />
             <NavButton icon={CalendarDays} label="Calendar" onClick={() => nav("/calendar")} color="sky" />
@@ -353,7 +353,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
             </div>
             <button type="button" className="sw-office-quick-toggle" aria-expanded={showQuickActions} onClick={()=>setShowQuickActions(value=>!value)}><LayoutGrid size={17}/> Quick Actions <ChevronRight size={16}/></button>
             {showQuickActions && <div className="sw-office-quick-items">
-              <button type="button" onClick={()=>nav("/customer/new-request?concierge=1")}><Sparkles size={17}/> Need Someone?</button>
+              <button type="button" onClick={()=>nav("/customer?concierge=1")}><Sparkles size={17}/> Need Someone?</button>
               <button type="button" onClick={()=>nav("/customer/inbox")}><Inbox size={17}/> Inbox</button>
               <button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}))}><LayoutGrid size={17}/> Apps</button>
             </div>}
@@ -363,7 +363,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
           <section className="rounded-[1.8rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_0%,rgba(168,85,247,.20),transparent_33%),radial-gradient(circle_at_0%_100%,rgba(34,211,238,.14),transparent_30%),linear-gradient(145deg,rgba(8,18,35,.98),rgba(2,6,23,.98))] p-6 shadow-[0_20px_70px_rgba(0,0,0,.35)]">
             <div className="flex items-start justify-between gap-5">
               <div><div className="text-[10px] font-black uppercase tracking-[.22em] text-cyan-200">Personal command center</div><h1 className="mt-2 text-3xl font-black text-white">Good afternoon, {firstName(user)}.</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">Your day, destinations, money, health and connected life — prioritized in one place.</p></div>
-              <div className="flex gap-2"><button type="button" onClick={() => nav("/customer/new-request?concierge=1")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-500/10 px-4 text-xs font-black text-cyan-100"><Sparkles className="h-4 w-4" />Need Someone?</button><button type="button" onClick={() => nav("/sync")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/10 px-4 text-xs font-black text-violet-100">Ask SYNC</button></div>
+              <div className="flex gap-2"><button type="button" onClick={() => nav("/customer?concierge=1")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-500/10 px-4 text-xs font-black text-cyan-100"><Sparkles className="h-4 w-4" />Need Someone?</button><button type="button" onClick={() => nav("/sync")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/10 px-4 text-xs font-black text-violet-100">Ask SYNC</button></div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 2xl:grid-cols-4">
               <Metric icon={CloudSun} label="Weather" value={weatherValue} detail={weatherDetail} color="sky" onClick={() => nav("/customer/weather")} />
