@@ -5,7 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 
 const GROUPS = [
-  { title: "People & Growth", subtitle: "Users, businesses, acquisition", icon: Users, tone: "cyan", links: [["users","User Control"],["user_directory","Directory"],["businesses","Businesses"],["prospects","Prospects"],["testers","Testers"],["growth_os","Growth OS"],["affiliates","Affiliates"]] },
+  { title: "People & Growth", subtitle: "Users, businesses, acquisition", icon: Users, tone: "cyan", links: [["users","User Control"],["user_directory","Directory"],["businesses","Businesses"],["prospects","Prospects"],["testers","Testers"],["growth_os","Growth OS"],["marketplace_acquisition","Marketplace Acquisition"],["affiliates","Affiliates"]] },
   { title: "Revenue & Operations", subtitle: "Payments, service, communications", icon: CreditCard, tone: "violet", links: [["billing","Billing"],["requests","Support"],["ads","Ads"],["broadcasts","Broadcasts"],["news","News"]] },
   { title: "Build & Automation", subtitle: "Approvals, pipeline and AI workers", icon: Bot, tone: "blue", links: [["operations_desk","Operations Desk"],["__build_backlog","Build Backlog"],["developer_agent","Developer Agent"],["pilot_readiness","Pilot Readiness"]] },
   { title: "Quality & Release", subtitle: "Platform readiness and testing", icon: ShieldCheck, tone: "amber", links: [["health_launch_lock","Health Launch"],["health_smoke_test","Health Testing"],["pilot_readiness","Pilot Readiness"]] },

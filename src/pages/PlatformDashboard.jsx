@@ -24,10 +24,13 @@ import GodModeAffiliates from "./platform/GodModeAffiliates";
 import GodModeProspects from "./platform/GodModeProspects";
 import PilotReadinessPanel from "./platform/PilotReadinessPanel";
 
+import MarketplaceAcquisition from "../components/platform/MarketplaceAcquisition";
+
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "operations_desk", label: "Operations Desk" },
   { id: "growth_os", label: "Growth OS" },
+  { id: "marketplace_acquisition", label: "Marketplace Acquisition" },
   { id: "users", label: "User Control" },
   { id: "user_directory", label: "User Directory" },
   { id: "businesses", label: "Businesses" },
@@ -1459,7 +1462,7 @@ export default function PlatformDashboard() {
     params.set("tab", next);
     setQuery(params);
   };
-  const drawerOrder = ["operations_desk","users","user_directory","businesses","prospects","testers","growth_os","affiliates","billing","requests","ads","broadcasts","news","__build_backlog","developer_agent","pilot_readiness","health_launch_lock","health_smoke_test"];
+  const drawerOrder = ["operations_desk","users","user_directory","businesses","prospects","testers","growth_os","marketplace_acquisition","affiliates","billing","requests","ads","broadcasts","news","__build_backlog","developer_agent","pilot_readiness","health_launch_lock","health_smoke_test"];
   const drawerIndex = drawerOrder.indexOf(tab);
   const adjacentTab = (step) => drawerOrder[(drawerIndex + step + drawerOrder.length) % drawerOrder.length];
   useEffect(() => {
@@ -1498,6 +1501,7 @@ export default function PlatformDashboard() {
             {tab === "operations_desk" ? <FounderOperationsDesk onOpen={setTab} /> : null}
             {tab === "__build_backlog" ? <GodModeBuildBacklog /> : null}
             {tab === "growth_os" ? <PlatformGrowthEngineTab /> : null}
+            {tab === "marketplace_acquisition" ? <MarketplaceAcquisition onOpen={setTab} /> : null}
             {tab === "users" ? <GodModeLiveUsers /> : null}
             {tab === "user_directory" ? <UsersManager /> : null}
             {tab === "businesses" ? <BusinessesManager /> : null}
