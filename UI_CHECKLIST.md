@@ -31,3 +31,13 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 ## Address reliability implementation
 - [x] Guard request location against stale asynchronous profile/GPS responses, refresh profile on mount, handle rejected profile loads and remove purple GPS control styling: ed7106ce6a070f408339cd411e8e379af16cca77. Source committed; runtime tests pending.
 - [ ] Verify Settings address CRUD and persistence, default address behavior, concurrent edits and GPS permission on production.
+
+## Concierge-first customer experience (approved direction, 2026-12-02)
+- [ ] Replace Customer Dashboard New Request entry label with Need Someone? and open Concierge first; keep manual marketplace and saved-provider Rolodex available.
+- [ ] Implement deterministic, catalog-driven guided conversation without paid LLM calls: service intent, disambiguation, service-specific ticket questions, urgency, location, provider route, response preference (call/text/email), review and explicit consent.
+- [ ] Use existing authenticated profile, saved provider, ticket schema and marketplace availability APIs; never invent a business, availability, submitted ticket or response.
+- [ ] Verify actual contact details and destination before submission; require explicit authorization for necessary data sharing; use existing validated submission and display real request ID/status. Text preference is not an SMS sending feature.
+- [ ] Preserve manual request path and existing business booking; handle unknown service and directory errors without silently routing incorrectly. Flag immediate safety hazards with appropriate emergency guidance.
+- [ ] Keep one anchored viewport with theme-matched drawer and bounded conversation history; test desktop and iPhone.
+- Screenshot supplied by owner confirms production Marketplace Concierge entry and avatar render; popular services show unavailable and results area is cramped. Investigate live category resolution and viewport sizing before acceptance.
+- No paid model required for core flow; external directory, communication and hosting costs are separate. Voice/LLM optional, not required for launch.
