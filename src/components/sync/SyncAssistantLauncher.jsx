@@ -10,6 +10,8 @@ import OfficeAgentDock from "../customer/OfficeAgentDockV27";
 import {useWorkspaceAppearance} from "../customer/CustomerWorkspace";
 import BusinessAssistantDock from "./BusinessAssistantDock";
 import BusinessAgentQuickChat from "./BusinessAgentQuickChat";
+import PiperTaskDock from "./PiperTaskDock";
+import { PIPER_PROFILE } from "../../pages/piperProfile";
 
 const HIDDEN_PREFIXES = [
   "/login",
@@ -32,6 +34,12 @@ export default function SyncAssistantLauncher() {
   const [commandSignal,setCommandSignal]=useState(0);
   const openChief=()=>{setCommandOpen(true);setCommandSignal(v=>v+1);};
   const [businessAgentId,setBusinessAgentId]=useState(null);
+  const [piperOpen,setPiperOpen]=useState(false);
+  useEffect(()=>{
+    const onOpen=()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);};
+    window.addEventListener("syncworks:piper-open",onOpen);
+    return()=>window.removeEventListener("syncworks:piper-open",onOpen);
+  },[]);
   useEffect(()=>{
     const onOpen=e=>{const id=String(e?.detail?.agentId||"");if(id){setCommandOpen(false);setBusinessAgentId(id);}};
     window.addEventListener("syncworks:business-agent-open",onOpen);
@@ -67,6 +75,7 @@ export default function SyncAssistantLauncher() {
   // /sync already renders its own team dock; do not overlay Victoria on it.
   // Keep Victoria on specialist routes including Mail Desk and daily workday.
   const showChief = pilotFounder && eligibleVictoriaRoute && !excludedVictoria;
+  const showPiper = showChief && !taskDialogOpen;
   useEffect(()=>{const listener=event=>{if(!showChief)return;event.preventDefault();setBusinessAgentId(null);openChief();};window.addEventListener("syncworks:victoria-open",listener);return()=>window.removeEventListener("syncworks:victoria-open",listener);},[showChief]);
   // All SBO subpages share one persistent AI dock. The SBO landing already
   // has its header and mobile portrait row, so do not render duplicates there.
@@ -207,6 +216,7 @@ export default function SyncAssistantLauncher() {
             </button>
           </>
         )}
+        {showPiper && !piperOpen && <button type="button" aria-haspopup="dialog" aria-label="Open Piper freelance operations assistant" title="Piper · Freelance Operations" onClick={()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);}} style={launcherStyle} className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-cyan-300/45 shadow-[0_0_20px_rgba(34,211,238,.16)] transition hover:scale-105"><img src={PIPER_PROFILE.imageUrl} alt="" className="h-full w-full object-cover object-top"/></button>}
         {location.pathname !== "/platform" && <button
           type="button"
           onClick={() => setAlertsOpen(true)}
@@ -223,6 +233,7 @@ export default function SyncAssistantLauncher() {
       {showBusinessDock&&<BusinessAssistantDock user={user} onVictoria={openChief}/>}
       {showChief&&businessAgentId&&!excludedVictoria&&<BusinessAgentQuickChat agentId={businessAgentId} user={user} onClose={()=>setBusinessAgentId(null)}/>}
       {pilotFounder && <OfficeAgentDock key={String(user.id||user.email)} user={user} placement="launcher" theme={appearance.theme} openSignal={commandSignal} visible={showChief&&commandOpen} onDismiss={()=>setCommandOpen(false)}/>}
+      {showPiper && <PiperTaskDock open={piperOpen} onClose={()=>setPiperOpen(false)} theme={appearance.theme}/>}
       <SyncAlertDrawer open={alertsOpen} onClose={() => { setAlertsOpen(false); loadUnread(); }} onCountChange={setUnread} />
     </>
   );
