@@ -27,3 +27,7 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Persist multi-service requests and statuses; explicit customer consent before lead delivery.
 - [ ] Registered, leads-only and external business discovery with grounded provider details.
 - [ ] Secure lead notifications, response tracking and God Mode aggregate demand analytics.
+
+## Address reliability implementation
+- [x] Guard request location against stale asynchronous profile/GPS responses, refresh profile on mount, handle rejected profile loads and remove purple GPS control styling: ed7106ce6a070f408339cd411e8e379af16cca77. Source committed; runtime tests pending.
+- [ ] Verify Settings address CRUD and persistence, default address behavior, concurrent edits and GPS permission on production.
