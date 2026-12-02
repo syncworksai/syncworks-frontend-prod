@@ -28,3 +28,5 @@
  }
  body > .sw-alert-dialog-backdrop .sw-alert-safety{border-color:rgba(109,216,247,.3)!important;}
 }
+
+.sw-alert-connection-note{padding:8px 10px;font-size:11px;line-height:1.45;color:inherit;opacity:.8;border:1px solid #94a3b833;border-radius:9px}
