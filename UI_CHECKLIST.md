@@ -41,3 +41,11 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Keep one anchored viewport with theme-matched drawer and bounded conversation history; test desktop and iPhone.
 - Screenshot supplied by owner confirms production Marketplace Concierge entry and avatar render; popular services show unavailable and results area is cramped. Investigate live category resolution and viewport sizing before acceptance.
 - No paid model required for core flow; external directory, communication and hosting costs are separate. Voice/LLM optional, not required for launch.
+
+## Concierge adaptive intake requirements
+- [ ] Ask one question at a time; common questions first, then one or two conditional service-specific questions based on answers. Allow typed responses, quick replies, unknown/skip and correction; do not force diagnosis or unsafe troubleshooting.
+- [ ] HVAC example: thermostat on/cool, symptom (warm air/no airflow/no power), outside unit running if safely observable, onset; stop routine troubleshooting for immediate hazards and provide emergency guidance.
+- [ ] Include optional free-text additional notes for every service; retain customer wording and structured answers in existing ticket details, and show both at review. Never silently drop notes.
+- [ ] Ride-share-style flow: confirm destination/service location (saved Home, other saved place, authorized device location or manual address), urgency, saved provider vs marketplace, contact preference and verified consent.
+- [ ] Use short accessible typing/processing indicators and natural conversational acknowledgments, respect reduced motion, avoid artificial prolonged delays; no paid LLM for core flow.
+- [ ] Test branching, skipped answers, edits, notes persistence, safe review/submission and mobile keyboard/viewport behavior.
