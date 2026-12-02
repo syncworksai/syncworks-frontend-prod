@@ -693,41 +693,24 @@ export function getPopularServices() {
   return POPULAR_SERVICE_KEYS.map(findServiceByKey).filter(Boolean);
 }
 
+// Local intent matching: no paid inference or external data required.
 export function searchMarketplaceServices(query, limit = 40) {
-  const q = safeLower(query);
-  const all = FLAT_MARKETPLACE_SERVICES;
-
-  if (!q) return getPopularServices();
-
-  return all
-    .map((service) => {
-      const label = safeLower(service.label);
-      const category = safeLower(service.categoryLabel);
-      const vertical = safeLower(service.verticalLabel);
-      const blob = service.searchBlob || "";
-
-      let score = 0;
-
-      if (label === q) score += 100;
-      if (label.startsWith(q)) score += 50;
-      if (label.includes(q)) score += 25;
-      if (category.includes(q)) score += 15;
-      if (vertical.includes(q)) score += 12;
-      if (blob.includes(q)) score += 10;
-
-      q.split(/\s+/)
-        .filter(Boolean)
-        .forEach((term) => {
-          if (label.includes(term)) score += 8;
-          if (blob.includes(term)) score += 3;
-        });
-
-      return { service, score };
-    })
-    .filter((row) => row.score > 0)
-    .sort((a, b) => b.score - a.score || a.service.label.localeCompare(b.service.label))
-    .slice(0, limit)
-    .map((row) => row.service);
+  const clean = value => safeLower(value).replace(/[^a-z0-9]+/g," ").trim();
+  const ignored = new Set("i me my we our a an the to for of in on at is are need want looking find someone somebody can you please help near local business businesses service services this next today tomorrow weekend get done".split(" "));
+  const original=clean(query);
+  if(!original)return getPopularServices();
+  const q=original.replace(/\b(?:detailed|detailing)\b/g,"detail").replace(/\b(?:mowed|mowing)\b/g,"mow").replace(/\b(?:cleaned|cleaning)\b/g,"clean");
+  const terms=[...new Set(q.split(" ").filter(word=>word.length>1&&!ignored.has(word)))];
+  if(!terms.length)return [];
+  return FLAT_MARKETPLACE_SERVICES.map(service=>{
+    const primary=clean([service.label,...(service.searchTerms||[])].join(" "));
+    const category=clean(service.categoryLabel);
+    const vertical=clean(service.verticalLabel);
+    const contains=(text,term)=>text.split(" ").some(word=>word===term||(term.length>=4&&word.startsWith(term)));
+    const matches=terms.filter(term=>contains(primary,term));
+    const score=matches.length*18+terms.filter(term=>contains(category,term)).length*5+terms.filter(term=>contains(vertical,term)).length*2+(clean(service.label)===original?100:0);
+    return {service,score};
+  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||a.service.label.localeCompare(b.service.label)).slice(0,limit).map(row=>row.service);
 }
 
 export function getServicesForVertical(verticalKey) {
