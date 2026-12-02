@@ -274,7 +274,7 @@ export default function MarketplaceSearchPanel({
 
       {!isBusinessInternal && typeof onListBusiness === "function" && (
         <div className="sw-marketplace-business-cta flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/[.06] px-3 py-2">
-          <span className="text-xs text-slate-300"><strong className="text-white">Own a business?</strong> Get listed to receive local requests.</span>
+          {!compact && <span className="text-xs text-slate-300"><strong className="text-white">Own a business?</strong> Get listed to receive local requests.</span>}
           <button type="button" onClick={onListBusiness} className="shrink-0 rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-black text-cyan-100">List your business</button>
         </div>
       )}
@@ -289,7 +289,7 @@ export default function MarketplaceSearchPanel({
         </div>
       ) : null}
 
-      <section className={cx("sw-marketplace-categories rounded-3xl border border-slate-800 bg-slate-950/45 p-4 md:p-5", compact && showCategories && "sw-categories-expanded")}>
+      <section className={cx("sw-marketplace-categories rounded-3xl border border-slate-800 bg-slate-950/45 p-4 md:p-5", false)}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-sm font-black text-slate-100">
@@ -311,7 +311,10 @@ export default function MarketplaceSearchPanel({
           ) : null}
         </div>
 
-        {compact && <button type="button" aria-expanded={showCategories} aria-haspopup="dialog" className="sw-marketplace-category-toggle" onClick={() => setShowCategories(true)}>Browse categories</button>}
+        {compact && <div className="sw-request-quick-categories" role="group" aria-label="Quick categories">
+          {verticals.slice(0,7).map(v=><button key={v.key} type="button" aria-pressed={selectedVerticalKey===v.key} onClick={()=>{setQuery("");setSelectedVerticalKey(current=>current===v.key?"":v.key);}}><span className="sw-request-category-icon" aria-hidden="true">{v.icon}</span><span>{v.shortLabel||v.label}</span></button>)}
+          <button type="button" aria-haspopup="dialog" aria-expanded={showCategories} onClick={()=>setShowCategories(true)}><span className="sw-request-category-icon" aria-hidden="true">☷</span><span>All categories</span></button>
+        </div>}
         {compact ? <dialog ref={categoryDialog} onCancel={()=>setShowCategories(false)} onClose={()=>setShowCategories(false)} aria-label="Browse service categories" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl overflow-hidden rounded-l-2xl border border-white/20 bg-[#17212b] p-0 text-slate-100 backdrop:bg-black/60">
           <div className="flex h-full min-h-0 flex-col">
             <header className="flex shrink-0 items-center justify-between border-b border-white/15 p-4"><h2 className="font-bold">Browse categories</h2><button type="button" autoFocus className="rounded-lg border border-white/20 px-3 py-2" aria-label="Close categories" onClick={()=>setShowCategories(false)}>✕</button></header>
@@ -359,7 +362,7 @@ export default function MarketplaceSearchPanel({
                 ? "Search results"
                 : selectedVerticalKey
                 ? "Available options"
-                : "Popular near you"}
+                : "Popular services"}
             </div>
             <div className="mt-1 text-xs text-slate-400">
               Pick the closest service, product, meal, booking, or request. You can add details next.
@@ -373,7 +376,7 @@ export default function MarketplaceSearchPanel({
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {resolvedRows.length ? (
-            (compact && !showAllResults ? resolvedRows.slice(0, 5) : resolvedRows).map((service) => (
+            resolvedRows.map((service) => (
               <ServiceChip
                 key={service.key}
                 service={service}
@@ -389,7 +392,6 @@ export default function MarketplaceSearchPanel({
             </div>
           )}
         </div>
-        {compact && resolvedRows.length > 5 && <button type="button" className="sw-marketplace-more" onClick={() => setShowAllResults(value => !value)}>{showAllResults ? "Show fewer" : `Show all ${resolvedRows.length} options`}</button>}
       </section>
     </div>
   );
