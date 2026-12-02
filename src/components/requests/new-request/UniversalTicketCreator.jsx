@@ -922,7 +922,7 @@ export default function UniversalTicketCreator({
                 setSelectedService={handleServiceSelect}
                 conciergeProviders={savedProviders}
                 conciergeProvidersLoading={providersLoading}
-                onConciergeIntake={({service, summary, urgency, contact, provider}) => {
+                onConciergeIntake={({service, summary, urgency, contact, provider, location}) => {
                   setRouteMode(provider ? "SAVED_PROVIDER" : "MARKETPLACE");
                   if (provider) chooseProvider(provider);
                   handleServiceSelect(service);
@@ -930,6 +930,15 @@ export default function UniversalTicketCreator({
                   if (urgency) setPriority(urgency);
                   if (contact) setContactPreference(contact);
                   setDetails(summary.slice(0, 3000));
+                  if (location && !location.manual) {
+                    setAddress(location.address_line1 || location.address || "");
+                    setUnit(location.address_line2 || location.unit || "");
+                    setCity(location.city || "");
+                    setStateRegion(location.state || location.stateRegion || "");
+                    setServiceZip(location.postal_code || location.serviceZip || "");
+                  } else if (location?.manual) {
+                    setAddress(""); setUnit(""); setCity(""); setStateRegion(""); setServiceZip("");
+                  }
                   goToStep(2);
                 }}
                 mode={mode}
