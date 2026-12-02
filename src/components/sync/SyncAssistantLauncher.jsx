@@ -162,7 +162,7 @@ export default function SyncAssistantLauncher() {
       const response = await api.get("/me/notifications/unread-count/");
       setUnread(Number(response?.data?.sync_alerts || 0));
     } catch {
-      setUnread(0);
+      // Retain last verified unread count during transient failures.
     }
   }, []);
 
@@ -188,20 +188,22 @@ export default function SyncAssistantLauncher() {
   const mobileVisible = isCustomerHome || showChief;
   const settingsRoute = location.pathname === "/customer/settings" || location.pathname === "/settings";
   const protectedFooter = /^\/(?:calendar|customer\/(?:new-request|finance))(?:\/|$)/.test(location.pathname);
-  const compactLauncher = compactWorkroom || settingsRoute || protectedFooter;
+  const compactLauncher = !isCustomerHome || compactWorkroom || settingsRoute || protectedFooter;
+  const launcherPalette = ({modern:["#19232e","#a9bac680","#e4edf4"],classic:["#30251d","#c5a47880","#f1ddc1"],light:["#f3f5f6","#71808b","#24333f"],future:["#061327","#67e8f980","#cffafe"],legacy:["#101c2e","#94a3b866","#e2e8f0"]})[appearance.theme] || ["#101c2e","#94a3b866","#e2e8f0"];
+  const launcherStyle={background:launcherPalette[0],borderColor:launcherPalette[1],color:launcherPalette[2],boxShadow:"0 4px 18px #0003"};
 
   return (
     <>
       <div className={`fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
         {showChief && !commandOpen && !(showBusinessDock && /^\/pm(?:\/|$)/.test(location.pathname)) && (
           <>
-            <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief}
+            <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief} style={launcherStyle}
               className={`group flex min-h-12 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactLauncher ? "pr-1" : "pr-2"}`}>
-              <span className="relative block h-11 w-11 shrink-0"><img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" className="h-11 w-11 rounded-full border border-cyan-300/55 object-cover object-top" onError={(event)=>{const fallback=getAvatarFallbackPhotoForUser(chiefAvatar,user);if(fallback && event.currentTarget.src !== new URL(fallback,window.location.href).href)event.currentTarget.src=fallback;}} />
+              <span className="relative block h-11 w-11 shrink-0"><img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" className="h-11 w-11 rounded-full border border-white/30 object-cover object-top" onError={(event)=>{const fallback=getAvatarFallbackPhotoForUser(chiefAvatar,user);if(fallback && event.currentTarget.src !== new URL(fallback,window.location.href).href)event.currentTarget.src=fallback;}} />
                 {workdayStatus.available && workdayStatus.unread > 0 && <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-slate-950" aria-label={`${workdayStatus.unread} new workday results`}>{workdayStatus.unread > 99 ? "99+" : workdayStatus.unread}</span>}
                 {workdayStatus.available && workdayStatus.completed > 0 && <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-950" title="Owner-attested completion"><Check size={13} strokeWidth={3} /></span>}
               </span>
-              <span className={compactWorkroom || settingsRoute ? "hidden" : "block min-w-0 w-[132px] sm:w-[190px] pr-1"}><span className="block text-[10px] font-black uppercase tracking-wide text-cyan-300">Sydney · Chief of Staff</span><span className="block truncate text-[11px] text-slate-300">{currentTask?"Current: "+currentTask.title:"Resume daily plan"}</span>{progress&&<><span role="progressbar" aria-label="Personal task progress" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} className="block h-1 rounded-full bg-white/15 mt-1 overflow-hidden"><span className="block h-full bg-emerald-400 rounded-full" style={{width:progressPercent+"%"}}/></span><span className="block text-[10px] text-slate-300">{progress.completed}/{progress.total} tasks · {progressStale?"last known":"today & carryover"}</span></>}{!progress&&<span className="block text-[10px] text-slate-300">{progressStale?"Progress unavailable":"Loading progress…"}</span>}</span>
+              <span className={compactLauncher ? "hidden" : "block min-w-0 w-[132px] sm:w-[190px] pr-1"}><span className="block text-[10px] font-black uppercase tracking-wide text-cyan-300">Sydney · Chief of Staff</span><span className="block truncate text-[11px] text-slate-300">{currentTask?"Current: "+currentTask.title:"Resume daily plan"}</span>{progress&&<><span role="progressbar" aria-label="Personal task progress" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} className="block h-1 rounded-full bg-white/15 mt-1 overflow-hidden"><span className="block h-full bg-emerald-400 rounded-full" style={{width:progressPercent+"%"}}/></span><span className="block text-[10px] text-slate-300">{progress.completed}/{progress.total} tasks · {progressStale?"last known":"today & carryover"}</span></>}{!progress&&<span className="block text-[10px] text-slate-300">{progressStale?"Progress unavailable":"Loading progress…"}</span>}</span>
             </button>
           </>
         )}
@@ -210,7 +212,7 @@ export default function SyncAssistantLauncher() {
           onClick={() => setAlertsOpen(true)}
           className="relative grid h-12 w-12 place-items-center rounded-full border border-violet-300/35 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-violet-100 shadow-[0_0_28px_rgba(139,92,246,0.28)] transition hover:scale-105"
           aria-label={`Open SYNC alerts${unread ? `, ${unread} unread` : ""}`}
-          title="SYNC Alerts"
+          title="SYNC Alerts" style={launcherStyle}
         >
           <Bell aria-hidden="true" className="h-5 w-5" />
           {unread ? <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white ring-2 ring-slate-950">{unread > 99 ? "99+" : unread}</span> : null}
