@@ -178,7 +178,7 @@ export default function MarketplaceSearchPanel({
 
   return (
     <div className={compact ? "sw-marketplace-compact space-y-3" : "space-y-4"}>
-      <section className="relative overflow-hidden rounded-[2rem] border border-cyan-500/20 bg-slate-950/55 p-5 shadow-[0_0_70px_rgba(34,211,238,0.10)] md:p-6">
+      <section className="sw-request-search-panel relative overflow-hidden rounded-[2rem] border border-cyan-500/20 bg-slate-950/55 p-5 shadow-[0_0_70px_rgba(34,211,238,0.10)] md:p-6">
         <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-cyan-500/14 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 left-1/4 h-72 w-72 rounded-full bg-fuchsia-500/12 blur-3xl" />
 
@@ -191,7 +191,6 @@ export default function MarketplaceSearchPanel({
               : "Local Marketplace"}
           </div>
 
-          {routeChooser ? <div className="sw-marketplace-inline-route">{routeChooser}</div> : null}
           <h1 className="mt-4 text-2xl font-black tracking-tight text-white md:text-4xl">
             {isBusinessInternal
               ? "Create a ticket from your services."
@@ -208,7 +207,7 @@ export default function MarketplaceSearchPanel({
               : "Search services, products, food, bookings, real estate, auto, and more. SyncWorks turns every need into a trackable ticket."}
           </p>
 
-          <div className="mt-5 rounded-3xl border border-slate-800 bg-slate-950/80 p-2 shadow-inner">
+          <div className="sw-request-search-input mt-5 rounded-3xl border border-slate-800 bg-slate-950/80 p-2 shadow-inner">
             <div className="flex items-center gap-2">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-cyan-500/25 bg-cyan-500/10 text-cyan-100">
                 🔎
@@ -241,6 +240,8 @@ export default function MarketplaceSearchPanel({
               ) : null}
             </div>
           </div>
+
+          {routeChooser ? <div className="sw-marketplace-inline-route">{routeChooser}</div> : null}
 
           {selectedService ? (
             <div className="mt-4 flex flex-col gap-3 rounded-3xl border border-emerald-500/25 bg-emerald-500/10 p-4 md:flex-row md:items-center md:justify-between">
