@@ -1,5 +1,5 @@
 // src/components/requests/RequestLocationCard.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Home, LoaderCircle, MapPin, Navigation } from "lucide-react";
 import { getBrowserPosition, resolveCurrentLocation } from "../../api/identity";
 import { loadCustomerRequestProfile } from "../../hooks/useCustomerRequestPrefill";
@@ -30,7 +30,11 @@ export default function RequestLocationCard({
   const [locationMessage, setLocationMessage] = useState("");
   const [editingAddress, setEditingAddress] = useState(isBusinessInternal);
 
+  const locationRevision = useRef(0);
+  const latestFields = useRef({});
+  latestFields.current = { address, unit, city, stateRegion, serviceZip };
   function applyLocation(location = {}) {
+    locationRevision.current += 1;
     setAddress(location.address_line1 || location.address || "");
     setUnit(location.address_line2 || location.unit || "");
     setCity?.(location.city || "");
@@ -42,22 +46,27 @@ export default function RequestLocationCard({
   useEffect(() => {
     let active = true;
     if (isBusinessInternal) return undefined;
-    loadCustomerRequestProfile().then((loaded) => {
+    const revision = locationRevision.current;
+    setPrefillStatus("loading");
+    loadCustomerRequestProfile({ force: true }).then((loaded) => {
       if (!active) return;
       setProfile(loaded);
       if (!loaded) {
         setPrefillStatus("unavailable");
         return;
       }
-      if (!address?.trim() && loaded.address) setAddress(loaded.address);
-      if (!unit?.trim() && loaded.unit) setUnit(loaded.unit);
-      if (!city?.trim() && loaded.city) setCity?.(loaded.city);
-      if (!stateRegion?.trim() && loaded.stateRegion) setStateRegion?.(loaded.stateRegion);
-      if (!serviceZip?.trim() && loaded.serviceZip) setServiceZip?.(loaded.serviceZip);
+      const current = latestFields.current;
+      if (locationRevision.current === revision && !Object.values(current).some(value => String(value || "").trim()) && loaded.address) {
+        setAddress(loaded.address);
+        setUnit(loaded.unit || "");
+        setCity?.(loaded.city || "");
+        setStateRegion?.(loaded.stateRegion || "");
+        setServiceZip?.(loaded.serviceZip || "");
+      }
       setPrefillStatus("ready");
-    });
+    }).catch(() => { if (active) setPrefillStatus("unavailable"); });
     return () => { active = false; };
-  }, []);
+  }, [isBusinessInternal]);
 
   const savedLocations = useMemo(
     () => (Array.isArray(profile?.savedLocations) ? profile.savedLocations : []).filter((item) => item.kind !== "HOME"),
@@ -65,11 +74,13 @@ export default function RequestLocationCard({
   );
 
   async function useCurrentLocation() {
+    const revision = ++locationRevision.current;
     setLocating(true);
     setLocationMessage("");
     try {
       const point = await getBrowserPosition();
       const resolved = await resolveCurrentLocation(point.latitude, point.longitude);
+      if (locationRevision.current !== revision) return;
       if (!resolved?.available || !resolved?.address_line1) {
         setLocationMessage("Current location was found, but the street address could not be resolved. You can enter it manually.");
         return;
@@ -77,6 +88,7 @@ export default function RequestLocationCard({
       applyLocation(resolved);
       setLocationMessage("Using your current device location for this request only. Home was not changed.");
     } catch (err) {
+      if (locationRevision.current !== revision) return;
       setLocationMessage(err?.response?.data?.detail || err?.message || "Current location is not available. Check browser location permission or enter the address manually.");
     } finally {
       setLocating(false);
@@ -116,7 +128,7 @@ export default function RequestLocationCard({
               type="button"
               disabled={locating}
               onClick={useCurrentLocation}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[.08] px-3 text-[11px] font-black text-violet-100 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-current/20 bg-transparent px-3 text-[11px] font-black text-inherit disabled:opacity-50"
             >
               {locating ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Navigation className="h-3.5 w-3.5" />}
               Use current location
@@ -163,29 +175,29 @@ export default function RequestLocationCard({
           </button>
         </div>
       )}
-      {(isBusinessInternal || editingAddress || (prefillStatus !== "loading" && !address.trim())) && (
+      {(isBusinessInternal || editingAddress || (prefillStatus !== "loading" && !String(address || "").trim())) && (
       <div className="sw-request-address-fields mt-4 space-y-3">
         <label className="block">
           <span className="text-[11px] font-semibold text-slate-400">Street address</span>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="9073 Chastain Park Dr" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
+          <input value={address} onChange={(e) => { locationRevision.current += 1; setAddress(e.target.value); }} placeholder="9073 Chastain Park Dr" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
         </label>
 
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block">
             <span className="text-[11px] font-semibold text-slate-400">Unit / Apt</span>
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Optional" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
+            <input value={unit} onChange={(e) => { locationRevision.current += 1; setUnit(e.target.value); }} placeholder="Optional" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
           </label>
           <label className="block">
             <span className="text-[11px] font-semibold text-slate-400">City</span>
-            <input value={city} onChange={(e) => setCity?.(e.target.value)} placeholder="Montgomery" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
+            <input value={city} onChange={(e) => { locationRevision.current += 1; setCity?.(e.target.value); }} placeholder="Montgomery" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
           </label>
           <label className="block">
             <span className="text-[11px] font-semibold text-slate-400">State</span>
-            <input value={stateRegion} onChange={(e) => setStateRegion?.(e.target.value.toUpperCase())} placeholder="AL" maxLength={2} className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
+            <input value={stateRegion} onChange={(e) => { locationRevision.current += 1; setStateRegion?.(e.target.value.toUpperCase()); }} placeholder="AL" maxLength={2} className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
           </label>
           <label className="block">
             <span className="text-[11px] font-semibold text-slate-400">ZIP code</span>
-            <input value={serviceZip} onChange={(e) => setServiceZip?.(normalizeZip(e.target.value))} placeholder="36109" inputMode="numeric" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
+            <input value={serviceZip} onChange={(e) => { locationRevision.current += 1; setServiceZip?.(normalizeZip(e.target.value)); }} placeholder="36109" inputMode="numeric" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
           </label>
         </div>
 
