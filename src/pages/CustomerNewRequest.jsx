@@ -5,22 +5,26 @@ import UniversalTicketCreator from "../components/requests/new-request/Universal
 import { readWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import { MARKETPLACE_MODES } from "../components/requests/new-request/requestMarketplaceCatalog";
 
-export default function CustomerNewRequest() {
+export default function CustomerNewRequest({ embedded = false } = {}) {
   const navigate = useNavigate();
   const [appearance, setAppearance] = useState(readWorkspaceAppearance);
   useEffect(() => {
     const sync = () => setAppearance(readWorkspaceAppearance());
     window.addEventListener("sw:workspace-appearance",sync);
     window.addEventListener("storage",sync);
-    document.documentElement.classList.add("sw-new-request-viewport-locked");
-    document.body.classList.add("sw-new-request-viewport-locked");
+    if (!embedded) {
+      document.documentElement.classList.add("sw-new-request-viewport-locked");
+      document.body.classList.add("sw-new-request-viewport-locked");
+    }
     return () => {
       window.removeEventListener("sw:workspace-appearance",sync);
       window.removeEventListener("storage",sync);
-      document.documentElement.classList.remove("sw-new-request-viewport-locked");
-      document.body.classList.remove("sw-new-request-viewport-locked");
+      if (!embedded) {
+        document.documentElement.classList.remove("sw-new-request-viewport-locked");
+        document.body.classList.remove("sw-new-request-viewport-locked");
+      }
     };
-  }, []);
+  }, [embedded]);
   const location = useLocation();
   const requestPrefill = location.state?.requestPrefill || {};
   const jarvisDetails = typeof location.state?.jarvisDescription === "string" ? location.state.jarvisDescription.slice(0, 3000) : "";
@@ -36,7 +40,7 @@ export default function CustomerNewRequest() {
   }
 
   return (
-    <div className="sw-new-request-page" data-theme={appearance.theme} data-motion={appearance.motion ? "on" : "off"}>
+    <div className={`sw-new-request-page${embedded ? " sw-concierge-embedded-request" : ""}`} data-theme={appearance.theme} data-motion={appearance.motion ? "on" : "off"}>
       <UniversalTicketCreator
         mode={MARKETPLACE_MODES.CUSTOMER_MARKETPLACE}
         initialDetails={jarvisDetails || requestPrefill.details || ""}
