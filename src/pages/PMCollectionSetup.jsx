@@ -103,7 +103,7 @@ export default function PMCollectionSetup() {
       </div> : null}
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
         <ShieldAlert className="mr-2 inline h-4 w-4"/>
-        Online collection is <strong>disabled</strong> pending processor, ledger and legal verification. No fees or payments are collected here.
+        Online tenant rent collection is currently <strong>disabled</strong> pending processor, ledger and legal verification. No fees or payments are collected here.
       </div>
       {error ? <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
       {notice ? <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p> : null}
