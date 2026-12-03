@@ -129,3 +129,9 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Concierge failed to recognize exact phrase “i need air conditioning fixed”; distinguish category API unavailable from unknown service, add deterministic HVAC aliases and regression tests, preserve left HUD.
 - [ ] Full SBO internal Leads CRM (/sbo/leads), separate from Leads Only pond: anchored compact stage pipeline (New, Contacted, Qualified, Quote Sent, Won/Lost), manual lead capture in drawer, edit/move stages, follow-up dates, search, compact metrics, theme matching, no page scroll, truthful loading/error states, mobile stage navigation. Preserve existing business-scoped records and permissions; no conflation with marketplace leads.
 - [ ] Verify latest frontend redeployment and repeat authenticated screenshot acceptance; queue timing and customer ticket lifecycle remain outstanding.
+
+## Morning handoff
+- Vercel production READY at 914644e036e97559be250f265eb124337e4f023c and subsequent 03679826df61850834937649e93fbf19abef8dfb; includes business-origin navigation and ticket dock changes. Authenticated screenshot retest pending.
+- Concierge distinguishes service directory outage from unknown HVAC category: 7c367bda12c05c32f3fea7841212d42f9944c9b4. Does not yet resolve missing categories; verify API connectivity and exact phrase regression.
+- Owner explicitly deferred full internal Leads CRM redesign; retain full redesign requirements above, do not substitute superficial restyle.
+- Next: resolve SBO landing dock visibility and backend loading/permissions, compact marketplace controls, then queue interval tracking and customer cancellation/requeue. Preserve other parallel builds and require tests and production evidence before closing gates.
