@@ -576,7 +576,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const christyConsent=/^(?:sydney[,\s]+)?(?:enable|authorize|connect)\s+christy(?:'s)?\s+(?:outlook\s+)?archive\s+(?:access|permission)$/i.test(normalized);
       const christyArchive=/^(?:sydney[,\s]+)?(?:please\s+)?(?:have|ask|tell)\s+christy\s+(?:to\s+)?archive\s+(?:five|5)\s+(?:verified\s+)?promotional\s+emails\b/i.test(normalized);
       if(id==="executive-female"&&(christyConsent||christyArchive)){
-        const {data}=await api.post("/sync-ai/assist/pilot/chief/execute/",{command:christyConsent?"christy_archive_consent":"christy_archive_five"},{timeout:90000});
+        // Keep OAuth initiation, callback, and archive execution on the same Ohio mailbox service.
+        const {data}=await api.post("https://syncworks-backend-prod.onrender.com/api/v1/sync-ai/assist/pilot/chief/execute/",{command:christyConsent?"christy_archive_consent":"christy_archive_five"},{timeout:90000});
         let answer="",consentUrl="";
         if(christyConsent){
           try{const u=new URL(data?.authorization_url);if(u.protocol==="https:"&&u.hostname==="login.microsoftonline.com")consentUrl=u.href;}catch{}
