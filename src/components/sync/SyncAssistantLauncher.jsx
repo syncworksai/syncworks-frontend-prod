@@ -75,11 +75,11 @@ export default function SyncAssistantLauncher() {
   // /sync already renders its own team dock; do not overlay Victoria on it.
   // Keep Victoria on specialist routes including Mail Desk and daily workday.
   const showChief = pilotFounder && eligibleVictoriaRoute && !excludedVictoria;
-  const showPiper = showChief && !taskDialogOpen;
+  const showPiper = showChief && !taskDialogOpen && !/^\/sbo(?:\/|$)/.test(location.pathname);
   useEffect(()=>{const listener=event=>{if(!showChief)return;event.preventDefault();setBusinessAgentId(null);openChief();};window.addEventListener("syncworks:victoria-open",listener);return()=>window.removeEventListener("syncworks:victoria-open",listener);},[showChief]);
   // All SBO subpages share one persistent AI dock. The SBO landing already
   // has its header and mobile portrait row, so do not render duplicates there.
-  const businessWorkspaceRoute=/^\/(?:sbo\/|pm(?:\/|$)|employee(?:\/|$)|team\/invites(?:\/|$)|ceo(?:\/|$))/.test(location.pathname);
+  const businessWorkspaceRoute=/^\/(?:sbo(?:\/|$)|pm(?:\/|$)|employee(?:\/|$)|team\/invites(?:\/|$)|ceo(?:\/|$))/.test(location.pathname);
   const showBusinessDock=pilotFounder && businessWorkspaceRoute && !taskDialogOpen;
   const [progress,setProgress]=useState(null);
   const [activeTaskId,setActiveTaskId]=useState(null);
@@ -204,7 +204,7 @@ export default function SyncAssistantLauncher() {
   return (
     <>
       <div className={`fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
-        {showChief && !commandOpen && !(showBusinessDock && /^\/pm(?:\/|$)/.test(location.pathname)) && (
+        {showChief && !commandOpen && !showBusinessDock && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief} style={launcherStyle}
               className={`group flex min-h-14 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactLauncher ? "pr-1" : "pr-2"}`}>
