@@ -1023,8 +1023,9 @@ export default function TicketsBoard() {
   const { mode, activeBusinessId, user } = useAuth();
   const [params, setParams] = useSearchParams();
 
-  const isCustomer = mode === "CUSTOMER";
-  const isSboLike = mode === "SBO" || mode === "EMPLOYEE" || mode === "PROPERTY_MGR" || mode === "PM";
+  const businessOrigin = params.get("workspace") === "business" && Boolean(activeBusinessId);
+  const isCustomer = mode === "CUSTOMER" && !businessOrigin;
+  const isSboLike = businessOrigin || mode === "SBO" || mode === "EMPLOYEE" || mode === "PROPERTY_MGR" || mode === "PM";
 
   const view = params.get("view") || "active";
   const [viewMode, setViewMode] = useState(view === "marketplace" ? "queue" : "cards");
@@ -1145,8 +1146,7 @@ export default function TicketsBoard() {
 
     try {
       if (!isCustomer && isSboLike) {
-        await loadBilling();
-        await loadMembers();
+        await Promise.allSettled([loadBilling(), loadMembers()]);
       }
 
       let url = "/tickets/";
@@ -1160,7 +1160,7 @@ export default function TicketsBoard() {
         requestParams.archived = "false";
       }
 
-      const res = await api.get(url, { params: requestParams });
+      const res = await api.get(url, { params: requestParams, timeout: 15000 });
       setItems(safeResults(res.data));
       setPageMeta(paginationMeta(res.data));
     } catch (e) {
@@ -1492,7 +1492,7 @@ async function onArchiveToggle(ticketId, archived) {
           </div>
         ) : null}
 
-        {view === "marketplace" ? <header className="sw-mp-heading"><div><h1 className="text-lg font-bold">Marketplace</h1><p className="text-xs opacity-80">Opportunities matching your services and coverage</p></div><SmallBtn onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</SmallBtn></header> : <TicketsHero isCustomer={isCustomer} counts={counts} loading={loading} onCreate={goCreate} onRefresh={load} />}
+        {view === "marketplace" ? <header className="sw-mp-heading"><div><button type="button" className="text-xs underline" onClick={()=>nav("/sbo")}>← Business Dashboard</button><h1 className="text-lg font-bold">Marketplace</h1><p className="text-xs opacity-80">Opportunities matching your services and coverage</p></div><SmallBtn onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</SmallBtn></header> : <TicketsHero isCustomer={isCustomer} counts={counts} loading={loading} onCreate={goCreate} onRefresh={load} />}
 
         {err ? (
           <div
