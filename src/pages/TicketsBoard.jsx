@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import ModeBar from "../components/ModeBar";
+import "./TicketsBoardCompact.css";
 import { useAuth } from "../auth/AuthContext";
 import PriorityBadge, { isPriorityOne, priorityRank } from "../components/tickets/PriorityBadge";
 import TicketMobileActionBar from "../components/tickets/TicketMobileActionBar";
@@ -245,7 +246,7 @@ function locationLine(ticket) {
   const city = String(ticket?.service_city || ticket?.city || "").trim();
   const state = String(ticket?.service_state || ticket?.state || "").trim();
   const zip = String(ticket?.service_zip || "").trim();
-  return [address, [city, state].filter(Boolean).join(", "), zip].filter(Boolean).join(" â€¢ ");
+  return [address, [city, state].filter(Boolean).join(", "), zip].filter(Boolean).join(" • ");
 }
 
 
@@ -425,13 +426,13 @@ function TicketsHero({ isCustomer, counts, loading, onCreate, onRefresh }) {
             </button>
 
             <SmallBtn tone="slate" className="h-12 rounded-2xl px-5" onClick={onRefresh} disabled={loading}>
-              {loading ? "Refreshingâ€¦" : "Refresh"}
+              {loading ? "Refreshing…" : "Refresh"}
             </SmallBtn>
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3 xl:w-[460px]">
-          <BoardStat label="Visible" value={loading ? "â€¦" : counts.total} tone="cyan" />
+          <BoardStat label="Visible" value={loading ? "…" : counts.total} tone="cyan" />
           <BoardStat label="Assigned" value={counts.asg} tone="emerald" />
           <BoardStat label="Marketplace" value={counts.mp} tone="fuchsia" />
         </div>
@@ -661,7 +662,7 @@ function BoardTicketCard({
                 {sourceMeta.detail}
               </span>
               <span>{ticket?.sms_allowed ? "Allows text messaging" : "In-app or phone call"}</span>
-              {ticket?.created_at ? new Date(ticket.created_at).toLocaleString() : "â€”"}
+              {ticket?.created_at ? new Date(ticket.created_at).toLocaleString() : "—"}
             </div>
                         <AttentionSignalStrip ticket={ticket} />
             {view === "marketplace" ? (
@@ -712,10 +713,10 @@ function BoardTicketCard({
                   onChange={(e) => setAssignValue(e.target.value)}
                   disabled={isBusy || archived}
                 >
-                  <option value="">Select employeeâ€¦</option>
+                  <option value="">Select employee…</option>
                   {(members || []).map((m) => (
                     <option key={m.id} value={String(m.id)}>
-                      {displayMemberName(m)} â€¢ {roleLabel(m.role)}
+                      {displayMemberName(m)} • {roleLabel(m.role)}
                     </option>
                   ))}
                 </select>
@@ -726,7 +727,7 @@ function BoardTicketCard({
                   disabled={isBusy || !assignValue || archived}
                   onClick={() => onAssign(ticket.id, assignValue)}
                 >
-                  {isBusy ? "Savingâ€¦" : "Assign"}
+                  {isBusy ? "Saving…" : "Assign"}
                 </SmallBtn>
               </div>
             </div>
@@ -753,7 +754,7 @@ function BoardTicketCard({
                   disabled={isBusy || !statusValue || statusValue === status || archived}
                   onClick={() => onStatusChange(ticket.id, statusValue)}
                 >
-                  {isBusy ? "Updatingâ€¦" : "Update"}
+                  {isBusy ? "Updating…" : "Update"}
                 </SmallBtn>
               </div>
             </div>
@@ -943,7 +944,7 @@ function TicketBoardEmptyState({ filtered, items, view, onClear, onCreate }) {
   return (
     <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/45 p-8 text-center">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-500/25 bg-cyan-500/10 text-xl text-cyan-200">
-        {filteredOut ? "âŒ•" : "+"}
+        {filteredOut ? "×" : "+"}
       </div>
       <div className="mt-4 text-lg font-black text-slate-100">
         {filteredOut ? "No tickets match these filters" : titles[view] || "No tickets yet"}
@@ -975,7 +976,7 @@ function CompactTicketRow({ ticket, saved, onSavedToggle, onArchiveToggle, isSbo
         <Link to={`/tickets/${ticket.id}`} className="font-black text-cyan-100 hover:text-white">
           {makeTicketCode(ticket)}
         </Link>
-        <div className="mt-1 text-[11px] text-slate-500">{ticket?.created_at ? new Date(ticket.created_at).toLocaleDateString() : "â€”"}</div>
+        <div className="mt-1 text-[11px] text-slate-500">{ticket?.created_at ? new Date(ticket.created_at).toLocaleDateString() : "—"}</div>
       </td>
       <td className="min-w-[260px] px-4 py-3">
         <div className="truncate text-sm font-semibold text-slate-100">{ticket?.category_path || ticket?.category_name || ticket?.title || "Ticket"}</div>
@@ -1127,7 +1128,7 @@ export default function TicketsBoard() {
 
     try {
       await api.post("/billing/unlock-request/", {
-        message: `Unlock request from TicketsBoard. Business ${bizId || "â€”"} is locked (${lockReason}). Billing updated / requesting review.`,
+        message: `Unlock request from TicketsBoard. Business ${bizId || "—"} is locked (${lockReason}). Billing updated / requesting review.`,
       });
 
       await loadBilling();
@@ -1455,13 +1456,13 @@ async function onArchiveToggle(ticketId, archived) {
       ];
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#020617] text-slate-100">
+    <div className={cx("min-h-screen overflow-hidden bg-[#020617] text-slate-100", view === "marketplace" && "sw-marketplace-board")}>
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute inset-0 bg-[#020617]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_top_right,rgba(217,70,239,0.14),transparent_34%),radial-gradient(circle_at_bottom,rgba(99,102,241,0.15),transparent_38%)]" />
       </div>
 
-      <ModeBar title="Job Requests" subtitle="SaaS ticket board â€¢ assignment â€¢ status controls â€¢ archive system" />
+      <ModeBar title="Job Requests" subtitle="SaaS ticket board • assignment • status controls • archive system" />
 
       <main className="relative mx-auto max-w-7xl space-y-5 px-4 py-6 pb-28">
         {showViewTabs && locked ? (
@@ -1487,7 +1488,7 @@ async function onArchiveToggle(ticketId, archived) {
           </div>
         ) : null}
 
-        <TicketsHero isCustomer={isCustomer} counts={counts} loading={loading} onCreate={goCreate} onRefresh={load} />
+        {view === "marketplace" ? <header className="sw-mp-heading"><div><h1 className="text-lg font-bold">Marketplace</h1><p className="text-xs opacity-80">Opportunities matching your services and coverage</p></div><SmallBtn onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</SmallBtn></header> : <TicketsHero isCustomer={isCustomer} counts={counts} loading={loading} onCreate={goCreate} onRefresh={load} />}
 
         {err ? (
           <div
@@ -1522,8 +1523,8 @@ async function onArchiveToggle(ticketId, archived) {
           </div>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-          <BoardStat label="Visible" value={loading ? "â€¦" : counts.total} tone="cyan" />
+        <div className="sw-mp-stats grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <BoardStat label="Visible" value={loading ? "…" : counts.total} tone="cyan" />
           <BoardStat label="Assigned" value={counts.asg} tone="emerald" />
           <BoardStat label="Marketplace" value={counts.mp} tone="fuchsia" />
           <BoardStat label="Saved" value={counts.saved} tone="sky" />
@@ -1532,17 +1533,17 @@ async function onArchiveToggle(ticketId, archived) {
         </div>
 
         {view === "marketplace" ? (
-          <MarketplaceOpportunityFilters
+          <details className="sw-mp-filter-drawer"><summary>Advanced filters · {filtered.length} of {(items || []).length}</summary><div className="sw-mp-filter-panel"><MarketplaceOpportunityFilters
             filters={marketplaceFilters}
             setFilters={setMarketplaceFilters}
             options={marketplaceFilterOptions}
             visibleCount={filtered.length}
             totalCount={(items || []).length}
             onClear={() => setMarketplaceFilters(DEFAULT_MARKETPLACE_FILTERS)}
-          />
+          /></div></details>
         ) : null}
 
-        <section className="rounded-3xl border border-slate-800/90 bg-slate-950/45 p-4 backdrop-blur-xl">
+        <section className="sw-mp-toolbar rounded-3xl border border-slate-800/90 bg-slate-950/45 p-4 backdrop-blur-xl">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               {viewTabs.map(([key, label]) => {
@@ -1641,7 +1642,7 @@ async function onArchiveToggle(ticketId, archived) {
                 <FieldLabel>Search</FieldLabel>
                 <input
                   className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-cyan-500/40"
-                  placeholder="Ticket #, category, zip, address, customerâ€¦"
+                  placeholder={view === "marketplace" ? "Ticket #, service, ZIP…" : "Ticket #, category, ZIP, address, customer…"}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -1690,7 +1691,7 @@ async function onArchiveToggle(ticketId, archived) {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-500">
-                {pageMeta?.count ? `Server count: ${pageMeta.count}` : "Ready for server-side pagination when backend returns paginated results."}
+                {pageMeta?.count ? `Server count: ${pageMeta.count}` : `${filtered.length} matching tickets`}
               </div>
 
               <div className="flex items-center gap-2">
@@ -1725,6 +1726,7 @@ async function onArchiveToggle(ticketId, archived) {
           </div>
         </section>
 
+        <div className="sw-mp-results">
         {loading ? (
 
           <TicketBoardSkeleton viewMode={viewMode} />
@@ -1818,6 +1820,7 @@ async function onArchiveToggle(ticketId, archived) {
             )}
           </div>
         )}
+        </div>
              <TicketMobileActionBar
           view={view}
           onActive={() => setView("active")}
