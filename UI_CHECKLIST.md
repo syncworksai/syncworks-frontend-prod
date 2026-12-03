@@ -113,3 +113,9 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Next: required decline reason codes, idempotent decline events, queue intervals, immutable monthly acceptance receipts and founder aggregates; validate cancellation/requeue and all claim paths under transaction locks.
 - [ ] Add automated authorization, serialization, concurrency and regression tests; verify Render deploy and Vercel frontend. Never label source-only changes as production verified.
 - Permanent handoff: new development conversations must read this file and current main branches before continuing. Keep checklist current with actual commit IDs, deployment and acceptance evidence.
+
+## Marketplace activity build
+- [x] Required coded decline reasons, business permission/lock checks, ticket row lock, duplicate decline prevention, transactional marketplace acceptance audit receipts: backend eb12ddc441a040f9c87e3c90cc2862f2b2906d0d. Verify retry visibility and alternate decline/claim routes.
+- [x] Main TicketsBoard decline reason confirmation modal: frontend c908dbb0d44a24b7be36e76b19544421260f1a1c. Leads Only and other callers must adopt reason contract; verify modal keyboard focus/accessibility.
+- [x] Founder-only current-month per-business acceptance/decline totals via GET /platform/concierge/demand/?report=business_activity: backend 2bf5922735eac3857209cedf3cdea95e6185def5. Counts newly instrumented events only, no historical backfill; God Mode dashboard consumption and deployment tests outstanding.
+- [ ] Queue entry/exit intervals, current and cumulative duration, customer-visible distinct declines, cancellation/requeue, alternate route privacy audit, automated tests, deployment verification. Keep public lead acceptance disabled until security gates pass.
