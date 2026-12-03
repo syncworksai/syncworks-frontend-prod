@@ -36,6 +36,7 @@ export default function SyncAssistWorkdayPanel() {
   const [loaded, setLoaded] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const delegationRequestId = useRef(null);
+  const growthRequestId = useRef(null);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [budgetRole, setBudgetRole] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("3.00");
@@ -132,6 +133,27 @@ export default function SyncAssistWorkdayPanel() {
       setSuccessMessage("Victoria's internal Research → Sales → Chief of Staff workflow is queued. Review is required between employees; no outreach is sent.");
     } catch (err) {
       setError(err?.response?.data?.detail || "Could not queue Victoria's internal workflow. Retrying will reuse the same request ID.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function delegateBusinessGrowth() {
+    if (busy) return;
+    setBusy(true); setError(""); setSuccessMessage("");
+    try {
+      if (!growthRequestId.current) growthRequestId.current = window.crypto.randomUUID();
+      const {data: delegated} = await api.post("/sync-ai/assist/pilot/delegate/", {
+        template: "BUSINESS_GROWTH_REVIEW", request_id: growthRequestId.current,
+        allow_background_internal: true,
+      }, {timeout: 15000});
+      if (!delegated?.goal_id || !delegated?.job?.state) throw new Error("Job receipt unavailable");
+      growthRequestId.current = null;
+      await refresh();
+      setSelectedGoalId(delegated.goal_id);
+      setSuccessMessage("Sydney business growth job " + delegated.goal_id + " · " + delegated.job.state + ". Review actual employee receipts; no external outreach authorized.");
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Business growth workflow could not be confirmed. Retry reuses the same request ID.");
     } finally {
       setBusy(false);
     }
@@ -282,6 +304,7 @@ export default function SyncAssistWorkdayPanel() {
         <div className="flex flex-wrap gap-2">
           {workerStatus?.pilot_budget && <button type="button" onClick={() => setBudgetOpen(true)} className="min-h-10 rounded-xl border border-emerald-400/30 bg-emerald-900/10 px-3 text-xs font-black text-emerald-100" title="Shared monthly agent paid-tool budget">AI budget ${workerStatus.pilot_budget.remaining_usd} left</button>}
           <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Victoria</button>
+          <button type="button" disabled={busy} onClick={delegateBusinessGrowth} className="min-h-10 rounded-xl border border-current/30 px-3 text-xs font-bold disabled:opacity-50" title="Queue internal business recruitment, marketing, support and executive review; no external sends">Run business growth review</button>
           <SyncAssistWorkHistory goals={data?.goals || []} onReuse={reuseHistoricalGoal}/>
           <button type="button" disabled={busy} onClick={refresh} className="min-h-10 rounded-xl border border-cyan-400/30 px-3 text-xs font-bold text-cyan-100">Refresh</button>
         </div>
