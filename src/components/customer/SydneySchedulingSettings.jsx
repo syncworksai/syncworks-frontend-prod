@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import api from "../../api/client";
+import api, { getToken } from "../../api/client";
 
 const DAYS = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"],["sun","Sunday"]];
 const MODES = [["focus","Deep focus"],["intermittent","Intermittent"],["mixed","Mixed activity"],["protected","Protected"]];
@@ -29,11 +29,13 @@ function payload(draft) {
 }
 
 export default function SydneySchedulingSettings() {
-  const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0);
+  const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[serverRevision,setServerRevision]=useState(null),[loadedToken,setLoadedToken]=useState("");
   useEffect(()=>{
     let active=true;
+    const token=getToken();
+    setLoadedToken("");setServerRevision(null);
     setLoading(true);setError("");setDraft(null);
-    api.get(endpoint).then(r=>{if(active)setDraft(fromPreferences(r.data.preferences));}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
+    api.get(endpoint).then(r=>{if(active&&token===getToken()){if(!Number.isInteger(r.data.revision)||r.data.revision<0)throw new Error("Missing revision");setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setLoadedToken(token);}}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[revision]);
   const change=(key,value)=>{setNotice("");setDraft(p=>({...p,[key]:value}));};
@@ -41,11 +43,12 @@ export default function SydneySchedulingSettings() {
   const windows=rows=>change("availability",{...draft.availability,[day]:rows});
   async function save(e){
     e.preventDefault();if(saving||!draft)return;
+    if(!loadedToken||loadedToken!==getToken()||serverRevision===null){setDraft(null);setError("Session changed. Reload preferences before saving.");return;}
     setError("");setNotice("");
     let body;try{body=payload(draft);}catch(err){setError(err.message);return;}
     setSaving(true);
-    try{const r=await api.put(endpoint,body);setDraft(fromPreferences(r.data.preferences));setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
-    catch{setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
+    try{const r=await api.put(endpoint,{preferences:body,revision:serverRevision});if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");return;}setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
+    catch(err){if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");}else if(err?.response?.status===409){setError("Preferences changed elsewhere. Reload before saving; unsaved edits will be discarded.");}else setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
     finally{setSaving(false);}
   }
   if(loading)return <p role="status">Loading scheduling preferences…</p>;
@@ -74,7 +77,7 @@ export default function SydneySchedulingSettings() {
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.auto_adjust_requested} onChange={e=>change("auto_adjust_requested",e.target.checked)}/>Request automatic flexible-task adjustments when supported and authorized</label>
       <p className="text-xs opacity-80">Automation inactive in this sandbox build.</p>
     </fieldset>
-    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+    {error&&<div><p role="alert">{error}</p><button type="button" className={button} onClick={()=>setRevision(v=>v+1)}>Reload saved preferences</button></div>}{notice&&<p role="status">{notice}</p>}
     <button type="submit" className={button+" font-semibold"} disabled={saving||total!==100}>{saving?"Saving…":"Save scheduling preferences"}</button>
   </form>;
 }
