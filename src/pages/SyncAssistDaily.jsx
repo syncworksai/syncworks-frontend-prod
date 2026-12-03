@@ -63,17 +63,18 @@ export default function SyncAssistDaily() {
         <div className="text-right"><div className="text-xs font-black uppercase tracking-[.18em] text-cyan-300">Daily Briefing</div><div className="text-xs text-slate-400">{data?.date || "Your command center"}</div></div>
       </header>
       <section className="sw-daily-hero sw-assist-panel shrink-0 rounded-3xl border p-4">
-        <h1 className="text-2xl font-black">Good to see you. Here's today.</h1>
-        <p className="mt-2 text-sm text-slate-300">A focused list from your SyncWorks businesses, properties and personal tasks.</p>
+        <h1 className="text-xl font-black">Sydney · Daily briefing</h1>
+        <p className="mt-2 text-sm text-slate-300">Your priorities, employee work and connected business records.</p>
         <div className="mt-5 grid grid-cols-3 gap-2">
-          {[["Needs action",data?.summary.open],["Important",data?.summary.high_priority],["Completed",data?.summary.done]].map(([label,value])=><div key={label} className="rounded-xl border border-white/15 bg-slate-950/50 p-3 text-center"><div className="text-2xl font-black">{value??"–"}</div><div className="mt-1 text-[11px] text-slate-300">{label}</div></div>)}
+          {[["Needs action",data?.summary?.open],["Important",data?.summary?.high_priority],["Completed",data?.summary?.done]].map(([label,value])=><div key={label} className="rounded-xl border border-white/15 bg-slate-950/50 p-3 text-center"><div className="text-2xl font-black">{value??"–"}</div><div className="mt-1 text-[11px] text-slate-300">{label}</div></div>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={loading} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-950/40 px-4 text-sm font-bold"><RefreshCw size={16}/> Refresh</button>
-          <button type="button" onClick={()=>{setAdding(true);setActiveDrawer("add");}} className="flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-sm font-black"><Plus size={16}/> Add to-do</button>
+          <button type="button" disabled={loading} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-950/40 px-4 text-sm font-bold"><RefreshCw size={16}/> {loading?"Loading…":"Refresh"}</button>
+          <button type="button" onClick={()=>{setAdding(true);setActiveDrawer("add");}} className="sw-daily-neutral-action flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold"><Plus size={16}/> Add to-do</button>
         </div>
       </section>
 
+      {loading&&!data&&<p role="status" className="shrink-0 text-xs">Loading briefing records. Employee jobs can be reviewed independently.</p>}
       {error && <p role="alert" className="mt-3 rounded-xl border border-rose-400/30 p-3 text-sm text-rose-200">{error}</p>}
       {!authorized && <p role="alert" className="mt-4 text-rose-300">Private pilot access only.</p>}
       {adding && <form onSubmit={create} className="sw-daily-form mt-4 space-y-3 rounded-2xl border border-cyan-400/30 bg-slate-900 p-4">
@@ -91,7 +92,7 @@ export default function SyncAssistDaily() {
       <button type="button" onClick={()=>window.dispatchEvent(new Event("syncworks:victoria-open"))} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border border-purple-400/30 bg-gradient-to-r from-purple-500/15 to-cyan-500/15 p-4 text-left font-black text-cyan-100"><span>Chief of Staff briefing<span className="block text-xs font-normal text-slate-400">Priorities · Unresolved issues · Business & property snapshot</span></span><span aria-hidden="true">→</span></button>
       <button type="button" onClick={showPropertyBrief} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border p-3 text-left font-black text-cyan-100"><span>Sarah · Property Briefing<span className="block text-xs font-normal text-slate-400">Portfolio correspondence · Outstanding reviews · Property timelines</span></span><span aria-hidden="true">→</span></button>
       <button type="button" onClick={()=>navigate("/sync/assist/email")} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/15 to-violet-600/15 p-4 text-left font-black text-cyan-100"><span>SYNC Mail Desk<span className="block text-xs font-normal text-slate-400">Connect Outlook · Read inbox · Draft · Send with approval</span></span><span aria-hidden="true">→</span></button>
-      <div className="sw-daily-actions"><button type="button" onClick={()=>setActiveDrawer("tasks")}><ListTodo size={17}/> View priorities</button><button type="button" onClick={()=>setActiveDrawer("connections")}><Settings2 size={17}/> Connections</button></div>
+      <div className="sw-daily-actions"><button type="button" onClick={()=>navigate("/sync/assist")}><ListTodo size={17}/> Employee work</button><button type="button" onClick={()=>setActiveDrawer("tasks")}><ListTodo size={17}/> View priorities</button><button type="button" onClick={()=>setActiveDrawer("connections")}><Settings2 size={17}/> Connections</button></div>
       <section className="sw-daily-property-brief mt-3 rounded-xl border p-3">
         <div className="sw-daily-drawer-heading"><strong>Sarah → Sydney · Property Briefing</strong><button type="button" onClick={()=>setActiveDrawer(null)} aria-label="Close property briefing"><X size={18}/></button></div>
         {propertyBriefError&&<p role="alert" className="text-xs text-amber-200">{propertyBriefError}</p>}
@@ -116,7 +117,7 @@ export default function SyncAssistDaily() {
         <p className="mt-1 text-xs leading-5 text-slate-400">{outlookStatus?.connected ? "Outlook can be viewed on demand in Mail Desk. Automated daily email classification and scheduled brief delivery are not enabled yet." : "Outlook is available in ChatGPT, but the app needs its own authorized Microsoft connection before SYNC Assist can read your mailbox. Email and automatic brief delivery are not active here."}</p>
       </section>
 
-      {data && data.summary.open===0 && <section className="sw-daily-diagnostics mt-4 rounded-2xl border border-cyan-400/25 bg-[#0a1830] p-4">
+      {data?.summary?.open===0 && <section className="sw-daily-diagnostics mt-4 rounded-2xl border border-cyan-400/25 bg-[#0a1830] p-4">
         <h2 className="text-base font-black text-cyan-100">Why is my task list empty?</h2>
         <p className="mt-2 text-sm leading-6 text-slate-300">{data.data_diagnostics?.empty_reason || "No open tasks are currently available in this view."}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">

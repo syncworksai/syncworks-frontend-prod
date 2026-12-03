@@ -80,3 +80,13 @@
 @media(max-width:767px){
 .sw-daily-page .sw-daily-property-brief{top:155px;bottom:65px;left:8px;right:8px}
 }
+
+/* Keep the brief usable at short desktop heights and when DevTools narrows viewport. */
+.sw-daily-page .sw-daily-layout{gap:7px}
+.sw-daily-page .sw-daily-hero{padding:10px!important}
+.sw-daily-page .sw-daily-hero>.mt-5,.sw-daily-page .sw-daily-hero>.mt-3{margin-top:8px}
+.sw-daily-page .sw-daily-hero .grid>div{padding:6px}
+.sw-daily-page .sw-daily-link{min-height:48px!important;padding:8px 12px!important}
+.sw-daily-page .sw-daily-neutral-action{background:var(--assist-glass);border-color:rgba(var(--assist-accent),.34)}
+.sw-daily-page .sw-daily-actions{flex-wrap:wrap}
+.sw-daily-page .sw-daily-actions button{min-width:100px}
