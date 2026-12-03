@@ -545,7 +545,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         growthCommandRetry.current=null;
         const answer=receipt.message;
         const voiceKey="growth-orchestration:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:receipt.url||"/sync/assist/daily"}]}));
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:"/sync/assist?goal="+encodeURIComponent(receipt.id)}]}));
         window.dispatchEvent(new Event("syncworks:tasks-changed"));
         void saveConversationTurn(question,answer);
         if(autoSpeak)void speakText(answer,voiceKey);
@@ -1061,7 +1061,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(receipt.handled){
           const answer=receipt.message;
           const voiceKey="orchestration:"+Date.now();
-          setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:receipt.url||(receipt.kind==="goal"?"/sync/assist/daily":"/sync/assist/assignments")}]}));
+          setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:receipt.kind==="goal"?"/sync/assist?goal="+encodeURIComponent(receipt.id):receipt.url||"/sync/assist/assignments"}]}));
           window.dispatchEvent(new Event("syncworks:tasks-changed"));
           void saveConversationTurn(question,answer);
           if(autoSpeak)void speakText(answer,voiceKey);
