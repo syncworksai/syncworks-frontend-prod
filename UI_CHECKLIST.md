@@ -106,3 +106,10 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [ ] Verify Lead Command Center loading/error/empty states and shared eligible-ticket API with parallel God Mode lead-page chat; avoid duplicate systems.
 - [ ] Finish Concierge left HUD, natural input, unknown service capture, external discovery fallback, geographic event linkage and conversion recording; verify no paid AI dependency.
 - [ ] Resume original customer UI gates: address CRUD, payment preferences, profile photo persistence, subscriptions/purchases, notifications, desktop/iPhone acceptance and actual deployment verification.
+
+## Marketplace security build
+- [x] Existing acceptance endpoint now locks ticket row in transaction, validates active business scope, membership/owner permissions and marketplace eligibility before assignment, rejects competing claims: backend 2801aa86926b398ef2a1d37c0fdd718cc465b585. Source committed; concurrency and regression tests pending.
+- [x] Ticket serializer safe allowlist for unclaimed marketplace previews, excluding customer identity/address/free text/financial data: backend f7ae5018a5abc97a959f4300468cf612909c195f. Source committed; verify other access paths and add safe structured urgency/summary fields. Assigned-but-not-accepted direct tickets and alternate claim/status/message/attachment routes require further audit.
+- [ ] Next: required decline reason codes, idempotent decline events, queue intervals, immutable monthly acceptance receipts and founder aggregates; validate cancellation/requeue and all claim paths under transaction locks.
+- [ ] Add automated authorization, serialization, concurrency and regression tests; verify Render deploy and Vercel frontend. Never label source-only changes as production verified.
+- Permanent handoff: new development conversations must read this file and current main branches before continuing. Keep checklist current with actual commit IDs, deployment and acceptance evidence.
