@@ -9,6 +9,7 @@ import "./PrivateSterlingOneScreen.css";
 import "./SterlingSboParity.css";
 import {useSterlingHR,WorkforceDemo,ExecutiveBotsDemo,rosterSnapshot} from "./SterlingWorkforceDemo";
 import SterlingSboOverview from "./SterlingSboOverview";
+import SterlingEcosystem,{useSterlingEcosystem} from "./SterlingEcosystem";
 import "./SterlingWorkforceDemo.css";
 
 const PILOT_EMAIL="jacoblord7@outlook.com";
@@ -17,7 +18,7 @@ const sections=[
  ["overview","Overview",LayoutDashboard],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
  ["team","Team",Users],["hr","HR & Timeclock",Clock3],["schedule","Schedule",CalendarDays],["leads","Leads",TrendingUp],
  ["finance","Finance",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
- ["reports","Reports",FileText],["ai","AI Employees",Sparkles]
+ ["reports","Reports",FileText],["ai","AI Employees",Sparkles],["hq","Personal Headquarters",LayoutDashboard],["concierge","Need Someone",BriefcaseBusiness],["household","Household Finance",Wallet],["fitness","SyncFit",Activity],["marketing","Growth OS",TrendingUp]
 ];
 const dateLabel=(offset,hour,minute)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+offset);d.setHours(hour,minute,0,0);return d.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});};
 const rawStatus=value=>String(value||"NEW").replace(/_/g," ");
@@ -40,13 +41,14 @@ export default function PrivateShowcase(){
  const [jobs,setJobs]=useState(readJobs);
  const [activity,setActivity]=useState([]);
  const hr=useSterlingHR();
+ const ecosystem=useSterlingEcosystem();
  const [notice,setNotice]=useState("");
  const [activeReport,setActiveReport]=useState("Job & Dispatch Report");
  const kpi=useMemo(()=>summarize(jobs,demoInvoices),[jobs]);
  const roster=useMemo(()=>rosterSnapshot(jobs,hr.state.clockEvents),[jobs,hr.state.clockEvents]);
  const showSection=s=>{setSection(s);setDrawer(null);setFilter("");const u=new URL(window.location.href);u.searchParams.set("tab",s);window.history.replaceState(null,"",u.pathname+u.search);};
  const updateJob=(jobId,next)=>{setJobs(old=>{const updated=old.map(j=>j.id===jobId?{...j,status:next}:j);try{localStorage.setItem(STORAGE,JSON.stringify(updated));}catch{/* in-memory works */}return updated;});setActivity(a=>[{jobId,next,date:new Date().toLocaleTimeString()},...a].slice(0,12));setNotice(jobId+" moved to "+rawStatus(next)+" in this private simulation.");setDrawer(null);};
- const reset=()=>{try{localStorage.removeItem(STORAGE)}catch{/* in memory */}hr.reset();setJobs(demoJobs);setActivity([]);setNotice("Sterling presentation restored. No live data was changed.");setDrawer(null);};
+ const reset=()=>{try{localStorage.removeItem(STORAGE)}catch{/* in memory */}hr.reset();ecosystem.reset();setJobs(demoJobs);setActivity([]);setNotice("Sterling presentation restored. No live data was changed.");setDrawer(null);};
  const open=(kind,data)=>setDrawer({kind,data});
  const openBot=(name)=>{setSelectedBot(name);showSection("ai");};
  const safeCsv=cell=>'"'+String(cell??"").replace(/"/g,'""')+'"';
@@ -90,6 +92,7 @@ export default function PrivateShowcase(){
      {section==="property" && <><div className="sterling-stats"><Tile title="Managed units" value={demoProperties.reduce((s,p)=>s+p.units,0)} detail="Four communities" onClick={()=>open("property",demoProperties[0])}/><Tile title="Occupied units" value={demoProperties.reduce((s,p)=>s+p.occupied,0)} detail="94.2% portfolio occupancy" onClick={()=>open("property",demoProperties[0])}/><Tile title="Monthly rent roll" value={money(demoProperties.reduce((s,p)=>s+p.rent,0))} detail="Fictional scheduled charges" onClick={()=>open("property",demoProperties[0])}/><Tile title="Open maintenance" value={demoProperties.reduce((s,p)=>s+p.open,0)} detail="Connected workflow concept" onClick={()=>showSection("tickets")}/></div><Card title="Sterling Property Management"><div className="sterling-property-grid">{demoProperties.map(p=><button key={p.name} onClick={()=>open("property",p)}><Building2 size={23}/><strong>{p.name}</strong><small>{p.occupied}/{p.units} occupied · {p.open} maintenance</small><span>{money(p.rent)} rent roll</span></button>)}</div></Card></>}
      {section==="ceo" && <><div className="sterling-stats"><Tile title="Revenue" value={money(kpi.invoiced)} detail="Simulated invoice-ledger total" onClick={()=>showSection("finance")}/><Tile title="Collected" value={money(kpi.collected)} detail="Simulated cash receipts" onClick={()=>showSection("finance")}/><Tile title="Jobs completed" value={kpi.completed} detail="Calculated from ticket states" onClick={()=>showSection("tickets")}/><Tile title="Receivables" value={money(kpi.outstanding)} detail="Invoiced minus collected" onClick={()=>showSection("finance")}/></div><div className="sterling-grid-two"><Card title="Revenue & growth"><div className="sterling-progress"><span>Monthly goal</span><strong>{money(kpi.invoiced)} / $60,000</strong><div><i style={{width:Math.min(100,kpi.invoiced/60000*100)+"%"}}/></div></div><p className="sterling-muted">Profit and net margins require a complete expense ledger; not shown as verified.</p></Card><Card title="Executive briefing"><p>Victoria's simulated briefing: {kpi.active} jobs remain in the active queue, {money(kpi.outstanding)} in invoice balances is awaiting collection, and {demoLeads.filter(l=>l.stage==="New").length} leads need initial follow-up.</p><button className="sterling-inline-link" onClick={()=>open("briefing")}>Open business briefing <ArrowRight size={15}/></button></Card></div><Card title="Performance navigation"><PanelGroup items={sections.filter(([id])=>["dispatch","team","leads","finance","property","reports"].includes(id))} onSelect={showSection}/></Card></>}
      {section==="reports" && <><Card title="Export business records" action={<Chip tone="private">Fake records only</Chip>}><p className="sterling-muted">Select a report and export the simulated records as a real CSV. PDF, Excel, QuickBooks and tax-app formats are not wired yet.</p><div className="sterling-export"><select value={activeReport} onChange={e=>setActiveReport(e.target.value)} aria-label="Select report">{["Job & Dispatch Report","Payments & Receivables","Technician Productivity","Property Portfolio"].map(s=><option key={s}>{s}</option>)}</select><button onClick={downloadReport}><Download size={17}/> Export CSV</button></div></Card><Card title="Report categories"><PanelGroup items={[["finance","Financials",Wallet],["team","Technicians",Users],["dispatch","Operations",Activity],["property","Property Management",Building2],["leads","Sales Intelligence",TrendingUp]]} onSelect={showSection}/></Card></>}
+     {["hq","concierge","household","fitness","marketing","schedule"].includes(section)&&<SterlingEcosystem key={section} section={section} store={ecosystem} onSection={showSection} jobs={jobs} kpi={kpi}/>}
      {section==="ai" && <ExecutiveBotsDemo jobs={jobs} hr={hr} onModule={showSection} selectedEmployee={selectedBot}/>}
      {notice&&<div className="sterling-notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss notification"><X size={15}/></button></div>}
     </div>}
@@ -106,7 +109,7 @@ export default function PrivateShowcase(){
    {drawer.kind==="briefing"&&<><h2>Victoria · Business Briefing</h2><p>This presentation briefing is calculated from local fictional records, not sent by a live agent.</p><div className="sterling-brief"><p><strong>{kpi.active} active service jobs</strong> in the field and scheduling queue.</p><p><strong>{money(kpi.outstanding)}</strong> remains in sample invoice receivables.</p><p><strong>{demoPeople.length} technicians</strong> are rostered across HVAC, Plumbing, Electrical and Maintenance.</p><p><strong>{demoLeads.length} leads</strong> in the simulated growth pipeline.</p></div></>}
    {drawer.kind==="agent"&&<><h2>{drawer.data.name}</h2><p>{drawer.data.role} · Simulated agent</p><div className="sterling-brief"><p>Example assignments and approvals will appear here once the isolated AI workflow is implemented.</p></div></>}
    {drawer.kind==="workspaces"&&<><h2>Business workspaces</h2><p>Choose any Sterling module. The overview stays anchored in one screen while detailed modules open in their workspace.</p><PanelGroup items={sections} onSelect={showSection}/></>}
-   {drawer.kind==="reset"&&<><h2>Reset presentation?</h2><p>This resets only the locally simulated Sterling job statuses on this device. Real data is untouched.</p><div className="sterling-drawer-actions"><button onClick={reset}>Reset Sterling demo</button><button onClick={()=>setDrawer(null)}>Cancel</button></div></>}
+   {drawer.kind==="reset"&&<><h2>Reset presentation?</h2><p>This resets the locally simulated Sterling jobs, workforce and personal ecosystem on this device. Real data is untouched.</p><div className="sterling-drawer-actions"><button onClick={reset}>Reset Sterling demo</button><button onClick={()=>setDrawer(null)}>Cancel</button></div></>}
   </aside></div>}
  </main>;
 }
