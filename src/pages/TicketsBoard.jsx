@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import ModeBar from "../components/ModeBar";
@@ -1163,13 +1163,15 @@ export default function TicketsBoard() {
     }
   }, [bizId, lockReason, loadBilling]);
 
+  const loadSequence = useRef(0);
   async function load() {
+    const sequence = ++loadSequence.current;
     setErr("");
     setLoading(true);
 
     try {
       if (!isCustomer && isSboLike) {
-        await Promise.allSettled([loadBilling(), loadMembers()]);
+        void Promise.allSettled([loadBilling(), loadMembers()]);
       }
 
       let url = "/tickets/";
@@ -1184,22 +1186,24 @@ export default function TicketsBoard() {
       }
 
       const res = await api.get(url, { params: requestParams, timeout: 15000 });
+      if (sequence !== loadSequence.current) return;
       setItems(safeResults(res.data));
       setPageMeta(paginationMeta(res.data));
     } catch (e) {
+      if (sequence !== loadSequence.current) return;
       setItems([]);
       setPageMeta(null);
       const lock = parseLockError(e);
 
       if (lock) {
-        await loadBilling();
+        void loadBilling();
         setErr(lock.detail);
         window.dispatchEvent(new CustomEvent("sw:billingLocked", { detail: lock }));
       } else {
         setErr(e?.response?.data?.detail || (e?.response?.status ? `Ticket service returned HTTP ${e.response.status}. Please retry.` : e?.code === "ECONNABORTED" ? "Ticket request timed out. Please retry." : "Could not reach the ticket service. Please retry."));
       }
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }
 
@@ -1211,7 +1215,7 @@ export default function TicketsBoard() {
     }
 
     window.addEventListener("sw:activeBusinessChanged", onBizChanged);
-    return () => window.removeEventListener("sw:activeBusinessChanged", onBizChanged);
+    return () => { ++loadSequence.current; window.removeEventListener("sw:activeBusinessChanged", onBizChanged); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, mode, activeBusinessId]);
 
@@ -1560,7 +1564,7 @@ async function onArchiveToggle(ticketId, archived) {
         </div>
 
         {view === "marketplace" ? (
-          <details className="sw-mp-filter-drawer"><summary>Advanced filters · {filtered.length} of {(items || []).length}</summary><div className="sw-mp-filter-panel"><MarketplaceOpportunityFilters
+          <details className="sw-mp-filter-drawer"><summary>Advanced filters{loading || err ? "" : ` · ${filtered.length} of ${(items || []).length}`}</summary><div className="sw-mp-filter-panel"><MarketplaceOpportunityFilters
             filters={marketplaceFilters}
             setFilters={setMarketplaceFilters}
             options={marketplaceFilterOptions}
@@ -1718,7 +1722,7 @@ async function onArchiveToggle(ticketId, archived) {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-500">
-                {pageMeta?.count ? `Server count: ${pageMeta.count}` : `${filtered.length} matching tickets`}
+                {loading ? "Loading opportunities…" : err ? "Ticket count unavailable" : pageMeta?.count ? `Server count: ${pageMeta.count}` : `${filtered.length} matching tickets`}
               </div>
 
               <div className="flex items-center gap-2">
