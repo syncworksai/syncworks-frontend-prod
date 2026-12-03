@@ -135,3 +135,10 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - Concierge distinguishes service directory outage from unknown HVAC category: 7c367bda12c05c32f3fea7841212d42f9944c9b4. Does not yet resolve missing categories; verify API connectivity and exact phrase regression.
 - Owner explicitly deferred full internal Leads CRM redesign; retain full redesign requirements above, do not substitute superficial restyle.
 - Next: resolve SBO landing dock visibility and backend loading/permissions, compact marketplace controls, then queue interval tracking and customer cancellation/requeue. Preserve other parallel builds and require tests and production evidence before closing gates.
+
+## Queue activity continuation
+- [x] Core create, marketplace routing, assignment and open-ticket cancellation now emit queue entry/exit audit events: backend dcefb3a993b3bddf9be12cc1697d0e7803ef3926.
+- [x] Ticket serializer returns recorded current and cumulative queue duration plus customer-owned distinct decline count: backend 23d349d9791c3f843b52e9e1d1b2d44796796a05. Historical coverage incomplete; no invented durations. Audit other transition paths, concurrency, query performance and permissions before production acceptance.
+- [x] Main ticket board card/table display of queue and decline fields: frontend df29b816b109b1f6189c5dc01ec599840efee6ec. Refresh-based, not continuous; dedicated customer ticket detail and Leads Only still need integration.
+- [ ] Customer cancellation after assignment, requeue with reason and assignment history, completion/dispute and payment guards. Do not enable until authorization and race tests pass.
+- [ ] Verify newest Vercel and Render deployments, authenticated behavior, missing SBO landing dock, loading and employee permissions. CRM full redesign deferred by owner.
