@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import api from "../../api/client";
+import {useSearchParams} from "react-router-dom";
 import SyncAssistWorkHistory from "./SyncAssistWorkHistory";
 import "./SyncAssistWorkdayMobile.css";
 
@@ -42,7 +43,11 @@ export default function SyncAssistWorkdayPanel() {
   const [budgetAmount, setBudgetAmount] = useState("3.00");
   const [budgetBusy, setBudgetBusy] = useState(false);
   const [budgetError, setBudgetError] = useState("");
+  const [searchParams] = useSearchParams();
+  const requestedGoal=searchParams.get("goal");
   const [selectedGoalId, setSelectedGoalId] = useState(null);
+  const openedGoal=useRef(null);
+  useEffect(()=>{if(requestedGoal&&openedGoal.current!==requestedGoal&&data?.goals?.some(g=>g.id===requestedGoal)){openedGoal.current=requestedGoal;setSelectedGoalId(requestedGoal);}},[requestedGoal,data]);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [allGoalsOpen, setAllGoalsOpen] = useState(false);
   const [draftDrawer, setDraftDrawer] = useState(false);
@@ -309,6 +314,7 @@ export default function SyncAssistWorkdayPanel() {
           <button type="button" disabled={busy} onClick={refresh} className="min-h-10 rounded-xl border border-cyan-400/30 px-3 text-xs font-bold text-cyan-100">Refresh</button>
         </div>
       </div>
+      {requestedGoal && !data?.goals?.some(g=>g.id===requestedGoal) && <p role="status" className="shrink-0 text-xs">{loaded && data?"Requested job is not in the returned work history. Refresh or review all saved goals.":"Loading the requested employee job; execution is not yet verified."}</p>}
       {data && <div className="mt-1 flex shrink-0 flex-wrap gap-1 text-[11px]">
         {Object.entries(data.counts || {}).filter(([, count]) => count > 0).map(([name, count]) => (
           <span key={name} className="rounded-lg border border-white/15 bg-slate-950/70 px-2 py-1">
