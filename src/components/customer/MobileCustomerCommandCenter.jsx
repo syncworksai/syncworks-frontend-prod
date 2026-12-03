@@ -4,7 +4,7 @@ import { AlertTriangle, Bell, BriefcaseBusiness, CalendarDays, ChevronRight, Clo
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
-import AutomationDiscoverCTA from "./AutomationDiscoverCTA";
+
 
 function shortDate(date) {
   return new Intl.DateTimeFormat("en-US", {month:"2-digit",day:"2-digit",year:"2-digit"}).format(date);
@@ -75,7 +75,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     <section className="sw-mobile-command" data-mobile-theme={theme} aria-label="Mobile personal command center">
       <div className="sw-mobile-command-top">
         <div><span className="sw-mobile-kicker">PERSONAL WORKSPACE</span><h1 style={{fontVariantNumeric:"tabular-nums",fontSize:"clamp(30px,9vw,46px)",lineHeight:1.1}}>{shortTime(now)}</h1><small>Hey, {name} · {now.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"})}</small></div>
-        <button type="button" className="sw-mobile-icon-button" onClick={() => setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={19}/>{attentionItems.length > 0 && <span className="sw-mobile-notification">{attentionItems.length > 9 ? "9+" : attentionItems.length}</span>}</button>
+        <div className="sw-mobile-header-tools">{!founderPilot && <button type="button" className="sw-mobile-team-preview" onClick={() => open("/sync/assist/employees")} aria-label="Explore AI employees — coming soon"><Sparkles size={15}/><span>AI team<small>Coming soon</small></span></button>}<button type="button" className="sw-mobile-icon-button" onClick={() => setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={19}/>{attentionItems.length > 0 && <span className="sw-mobile-notification">{attentionItems.length > 9 ? "9+" : attentionItems.length}</span>}</button></div>
       </div>
       <div className="sw-mobile-command-brief">
         <div className="sw-mobile-brief-title">
@@ -111,7 +111,6 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         <button type="button" onClick={() => open("/customer?concierge=1")}><Plus size={17}/> Need Someone?</button>
         <button type="button" onClick={() => onOpenWorkspace("apps")}><Grid2X2 size={17}/> Apps</button>
       </div>
-      {!founderPilot && <div className="mt-2"><AutomationDiscoverCTA compact /></div>}
       {activePanel && createPortal(<div className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
         <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : "Needs attention"} onClick={e => e.stopPropagation()}>
           <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">
