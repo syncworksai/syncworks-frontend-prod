@@ -260,8 +260,8 @@ export default function App() {
         <Route path="/billing/cash-fee-invoices" element={<ProtectedRoute><CashFeeInvoices /></ProtectedRoute>} />
         <Route path="/sales/*" element={<Navigate to="/customer" replace />} />
         <Route path="/customer" element={<ProtectedRoute><CustomerDashboard /></ProtectedRoute>} />
-        <Route path="/customer/freelance" element={<ProtectedRoute><Navigate to="/customer/freelance/overview" replace /></ProtectedRoute>} />
-        <Route path="/customer/freelance/:section" element={<ProtectedRoute><FreelanceWorkCenter /></ProtectedRoute>} />
+        <Route path="/customer/freelance" element={<ProtectedRoute founderOnly><Navigate to="/customer/freelance/overview" replace /></ProtectedRoute>} />
+        <Route path="/customer/freelance/:section" element={<ProtectedRoute founderOnly><FreelanceWorkCenter /></ProtectedRoute>} />
         <Route path="/customer/games" element={<ProtectedRoute><CustomerGamesHome /></ProtectedRoute>} />
         <Route path="/customer/games/library" element={<ProtectedRoute><CustomerGamesLibrary /></ProtectedRoute>} />
         <Route path="/customer/games/clubs/room" element={<ProtectedRoute><CustomerCardClubLiveLobby /></ProtectedRoute>} />
@@ -294,10 +294,10 @@ export default function App() {
         <Route path="/customer/settings" element={<ProtectedRoute><CustomerSettings /></ProtectedRoute>} />
         <Route path="/customer/finance" element={<ProtectedRoute><CustomerFinance /></ProtectedRoute>} />
         <Route path="/customer/health" element={<ProtectedRoute><CustomerHealth /></ProtectedRoute>} />
-        <Route path="/customer/forge" element={<ProtectedRoute><CustomerForge /></ProtectedRoute>} />
+        <Route path="/customer/forge" element={<ProtectedRoute founderOnly><CustomerForge /></ProtectedRoute>} />
         <Route path="/customer/edge" element={<ProtectedRoute><CustomerEdgeBtc15m /></ProtectedRoute>} />
         <Route path="/customer/edge/sports" element={<ProtectedRoute><CustomerEdge /></ProtectedRoute>} />
-        <Route path="/customer/day-trading-futures" element={<ProtectedRoute><DayTradingFutures /></ProtectedRoute>} />
+        <Route path="/customer/day-trading-futures" element={<ProtectedRoute founderOnly><DayTradingFutures /></ProtectedRoute>} />
         <Route path="/customer/tasks" element={<ProtectedRoute><CustomerTasks /></ProtectedRoute>} />
         <Route path="/customer/projects" element={<ProtectedRoute><CustomerProjects /></ProtectedRoute>} />
         <Route path="/customer/plans" element={<ProtectedRoute><CustomerPlans /></ProtectedRoute>} />
