@@ -8,14 +8,17 @@ import "./CustomerRolodex.css";
 import "./MyQrWallet.css";
 
 const validCode=code=>/^SW-[A-Za-z0-9_-]{8,80}$/.test(String(code||""));
-const ownBusiness=b=>({
-  id:String(b?.id||b?.business_id||""),
-  name:String(b?.name||b?.business_name||"Business").trim(),
-  code:String(b?.business_card_code||"").trim(),
-  logo:b?.logo_url||"",
-  active:b?.is_active!==false,
-  isDemo:!!b?.is_demo
-});
+const ownBusiness=row=>{
+  const b=row?.business && typeof row.business==="object"?row.business:row;
+  return {
+    id:String(b?.id||row?.business_id||b?.business_id||""),
+    name:String(b?.name||row?.business_name||b?.business_name||"Business").trim(),
+    code:String(b?.business_card_code||row?.business_card_code||"").trim(),
+    logo:b?.logo_url||row?.logo_url||"",
+    active:b?.is_active!==false&&row?.is_active!==false,
+    isDemo:!!(b?.is_demo||row?.is_demo)
+  };
+};
 function readList(data){return Array.isArray(data)?data:Array.isArray(data?.results)?data.results:Array.isArray(data?.value)?data.value:[];}
 
 export default function MyConnectQR(){
