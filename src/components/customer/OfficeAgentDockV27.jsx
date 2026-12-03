@@ -377,6 +377,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const [dialogTheme, setDialogTheme] = useState({});
   const [employeeWork, setEmployeeWork] = useState({});
   const chatEndRef = useRef(null);
+  const growthCommandRetry = useRef(null);
   const chatFieldRef = useRef(null);
   const dockRef = useRef(null);
   const dragStart = useRef(null);
@@ -532,6 +533,26 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     setChatHistory(previous => {const turns=previous[id]||[];const last=turns[turns.length-1];return last?.by==="user"&&last.text===question?previous:{...previous,[id]:[...turns,{by:"user",text:question}]};});
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
+      // Only strip Sydney's salutation for the explicitly supported growth command.
+      const growthObjective=normalized.replace(/^sydney[,\s]+/i,"").trim();
+      const isGrowthCommand=id==="executive-female"&&/^(?:please )?(?:run|coordinate|review) (?:our |my |the )?(?:current )?(?:business growth review|business recruitment pipeline|business acquisition pipeline)$/i.test(growthObjective);
+      if(isGrowthCommand){
+        if(growthCommandRetry.current?.objective!==growthObjective.toLowerCase()){
+          growthCommandRetry.current={objective:growthObjective.toLowerCase(),key:crypto.randomUUID()};
+        }
+        const {data:receipt}=await api.post("/sync-ai/assist/pilot/chief/orchestrate/",{objective:growthObjective,request_id:growthCommandRetry.current.key},{timeout:25000});
+        if(!receipt?.handled||!receipt?.id)throw new Error("Business growth execution not confirmed; check saved work before retrying.");
+        growthCommandRetry.current=null;
+        const answer=receipt.message;
+        const voiceKey="growth-orchestration:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:true,link:receipt.url||"/sync/assist/daily"}]}));
+        window.dispatchEvent(new Event("syncworks:tasks-changed"));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
+
+
       const draftInput=question.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
       const emailRequest=/^(?:(?:sydney|sarah|whitney|christy|olivia|rebecca|naomi|yasmine|kylee|sophia)[,\s]+)?(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:draft|prepare|write|compose)\s+(?:me\s+)?(?:(?:an?|the|my|our)\s+)?(?:(?:professional|brief|short|concise|polite|formal|friendly|follow[- ]?up|response|reply)\s+){0,5}(?:email|e-mail|email draft)\b/i.test(draftInput);
       if(emailRequest){
