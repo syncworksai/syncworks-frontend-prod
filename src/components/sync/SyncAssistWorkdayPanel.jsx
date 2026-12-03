@@ -135,9 +135,9 @@ export default function SyncAssistWorkdayPanel() {
       delegationRequestId.current = null;
       await refresh();
       setSelectedGoalId(delegated.goal_id);
-      setSuccessMessage("Victoria's internal Research → Sales → Chief of Staff workflow is queued. Review is required between employees; no outreach is sent.");
+      setSuccessMessage("Sydney's internal Research → Sales → Chief of Staff workflow is queued. Review is required between employees; no outreach is sent.");
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not queue Victoria's internal workflow. Retrying will reuse the same request ID.");
+      setError(err?.response?.data?.detail || "Could not queue Sydney's internal workflow. Retrying will reuse the same request ID.");
     } finally {
       setBusy(false);
     }
@@ -308,7 +308,7 @@ export default function SyncAssistWorkdayPanel() {
         </div>
         <div className="flex flex-wrap gap-2">
           {workerStatus?.pilot_budget && <button type="button" onClick={() => setBudgetOpen(true)} className="min-h-10 rounded-xl border border-emerald-400/30 bg-emerald-900/10 px-3 text-xs font-black text-emerald-100" title="Shared monthly agent paid-tool budget">AI budget ${workerStatus.pilot_budget.remaining_usd} left</button>}
-          <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Victoria</button>
+          <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Sydney</button>
           <button type="button" disabled={busy} onClick={delegateBusinessGrowth} className="min-h-10 rounded-xl border border-current/30 px-3 text-xs font-bold disabled:opacity-50" title="Queue internal business recruitment, marketing, support and executive review; no external sends">Run business growth review</button>
           <SyncAssistWorkHistory goals={data?.goals || []} onReuse={reuseHistoricalGoal}/>
           <button type="button" disabled={busy} onClick={refresh} className="min-h-10 rounded-xl border border-cyan-400/30 px-3 text-xs font-bold text-cyan-100">Refresh</button>
@@ -323,8 +323,8 @@ export default function SyncAssistWorkdayPanel() {
         ))}
       </div>}
       {workerStatus && <p className="mt-1 shrink-0 truncate text-[10px] text-amber-200">
-        Durable queue records are available. Independent worker deployed: {workerStatus.worker_deployed ? "reported active" : "not yet verified"}.
-        Jobs execute unattended only after a separately configured worker is enabled.
+        Durable queue records are available. Independent execution: {workerStatus.worker_deployed ? "reported active" : "not yet verified"}.
+        A saved goal is not proof of execution. Review its job state and receipts.
       </p>}
       {successMessage && <div role="status" className="mt-1 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100"><span>{successMessage}</span><button type="button" onClick={() => setSuccessMessage("")} aria-label="Dismiss completion confirmation" className="rounded-md border border-emerald-400/35 px-2 py-1">Dismiss</button></div>}
       {error && <div role="alert" className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-rose-400/30 bg-rose-950/20 p-2 text-xs text-rose-200"><span>{error}</span><button type="button" onClick={refresh} disabled={busy} className="shrink-0 rounded-lg border border-rose-400/40 px-2 py-1">Retry</button></div>}
