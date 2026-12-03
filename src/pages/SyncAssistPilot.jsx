@@ -22,7 +22,7 @@ export default function SyncAssistPilot() {
   const { user } = useAuth();
   const permitted = String(user?.email || "").trim().toLowerCase() === PILOT;
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [kind, setKind] = useState("LEAD_FOLLOW_UP");
@@ -50,9 +50,8 @@ export default function SyncAssistPilot() {
   }
 
   useEffect(() => {
-    if (permitted) refresh();
-    else setLoading(false);
-  }, [permitted]);
+    if (permitted && toolsOpen) refresh();
+  }, [permitted, toolsOpen]);
 
   async function loadConnections() {
     setConnectionsError("");
@@ -132,13 +131,13 @@ export default function SyncAssistPilot() {
           <div className="mt-1 flex items-center gap-2 text-[11px] font-bold text-amber-200"><ShieldCheck size={13}/> Private pilot · Unattended worker not verified</div>
         </header>
         {!permitted ? <div role="alert" className="rounded-2xl border border-rose-400/35 p-5 text-rose-200">This feature is restricted to the private pilot account.</div> : <>
-          {(loading || (error && !data)) && (
+          {toolsOpen && (loading || (error && !data)) && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/25 bg-slate-900/75 p-3" role="status">
               <p className="text-xs text-slate-300">{loading ? "Connecting to SyncWorks… Your records will appear when the server responds." : "Your records could not be loaded. No scan has run."}</p>
               <button type="button" onClick={refresh} disabled={loading} className="min-h-10 rounded-lg border border-cyan-400/35 px-4 text-xs font-black text-cyan-100 disabled:opacity-50">Retry</button>
             </div>
           )}
-          {error && <div role="alert" className="mb-4 rounded-xl border border-rose-400/40 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</div>}
+          {toolsOpen && error && <div role="alert" className="mb-4 rounded-xl border border-rose-400/40 bg-rose-950/30 p-3 text-sm text-rose-200">{error}</div>}
           <div className="min-h-0 flex-1 overflow-hidden"><SyncAssistWorkdayPanel /></div>
           {toolsOpen && <div className="fixed inset-0 z-[260] flex justify-end bg-slate-950/75 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setToolsOpen(false); }}><section role="dialog" aria-modal="true" aria-label="Additional Sync Assist pilot tools" className="flex h-full w-full max-w-xl flex-col border-l border-cyan-300/30 bg-[#061327] text-white"><div className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-black">Other pilot tools</h2><button type="button" onClick={() => setToolsOpen(false)} className="min-h-11 rounded-xl border border-white/20 px-4 text-sm">Close</button></div><div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <button type="button" onClick={() => navigate("/sync/assist/daily")} className="mb-4 flex min-h-16 w-full items-center justify-between rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-700/25 to-violet-700/20 p-4 text-left font-black text-cyan-100"><span>Daily Briefing · My to-do list<span className="block text-xs font-normal text-slate-400">Today's priorities · Property · Business · Personal</span></span><span aria-hidden="true">→</span></button>
