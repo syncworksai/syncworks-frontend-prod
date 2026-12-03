@@ -1103,7 +1103,7 @@ export default function TicketsBoard() {
 
   const loadBilling = useCallback(async () => {
     try {
-      const res = await api.get("/billing/status/");
+      const res = await api.get("/billing/status/", {timeout:10000});
       setBilling(res.data || null);
     } catch {
       setBilling(null);
@@ -1117,7 +1117,7 @@ export default function TicketsBoard() {
     }
 
     try {
-      const res = await api.get(`/businesses/${activeBusinessId}/members/`);
+      const res = await api.get(`/businesses/${activeBusinessId}/members/`, {timeout:10000});
       setMembers(safeResults(res.data));
     } catch {
       setMembers([]);
@@ -1196,7 +1196,7 @@ export default function TicketsBoard() {
         setErr(lock.detail);
         window.dispatchEvent(new CustomEvent("sw:billingLocked", { detail: lock }));
       } else {
-        setErr(e?.response?.data?.detail || "Failed to load tickets");
+        setErr(e?.response?.data?.detail || (e?.response?.status ? `Ticket service returned HTTP ${e.response.status}. Please retry.` : e?.code === "ECONNABORTED" ? "Ticket request timed out. Please retry." : "Could not reach the ticket service. Please retry."));
       }
     } finally {
       setLoading(false);
@@ -1758,6 +1758,8 @@ async function onArchiveToggle(ticketId, archived) {
 
           <TicketBoardSkeleton viewMode={viewMode} />
 
+        ) : err && !items.length ? (
+          <div role="status" className="rounded-xl border border-current/20 p-4 text-sm">Ticket availability is unknown. Use Retry above to reconnect.</div>
         ) : viewMode === "table" ? (
           <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/45">
             <div className="overflow-x-auto">
