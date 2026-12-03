@@ -13,7 +13,7 @@ import SboBusinessQr from "./SboBusinessQr";
 
 const links = {
   more: [["Hire AI Agents","/sync/assist/employees"],["Team & employees","/team/invites"],["HR & timeclock","/sbo/settings/workforce"],["Finance","/sbo/finance"],["Invoices","/sbo/invoices"],["Customers","/sbo/customers"],["Leads & growth","/sbo/leads"],["Social marketing","/sbo/growth"],["Reports","/sbo/reports"],["Partners & subcontractors","/sbo/partners"],["Catalog & pricing","/sbo/catalog"],["Business settings","/sbo/settings"]],
-  jobs: [["Job board","/tickets"],["Marketplace","/tickets?view=marketplace"],["New phone request","/sbo/quick-intake"],["Dispatch","/sbo/dispatch"],["Technician board","/sbo/tech-board"]],
+  jobs: [["Job board","/tickets"],["Marketplace","/tickets?view=marketplace&workspace=business"],["New phone request","/sbo/quick-intake"],["Dispatch","/sbo/dispatch"],["Technician board","/sbo/tech-board"]],
   schedule: [["Calendar","/calendar"],["Appointments","/sbo/appointments"]],
   team: [["Employees","/team/invites"],["HR & availability","/sbo/settings/workforce"],["Technician board","/sbo/tech-board"],["Customers","/sbo/customers"],["Import customers","/sbo/customers/import"]],
   finance: [["Invoices","/sbo/invoices"],["Financial overview","/sbo/finance"],["Reports","/sbo/reports"]],
