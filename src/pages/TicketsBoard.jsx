@@ -17,6 +17,27 @@ import MarketplaceOpportunityFilters, {
   marketplaceProjectValue,
 } from "../components/tickets/MarketplaceOpportunityFilters";
 
+function queueLabel(seconds) {
+  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds)) || Number(seconds) < 0) return null;
+  const minutes = Math.floor(Number(seconds) / 60);
+  if (minutes < 1) return "Under 1 min";
+  if (minutes < 60) return minutes + " min";
+  if (minutes < 1440) return Math.floor(minutes / 60) + " hr " + (minutes % 60) + " min";
+  return Math.floor(minutes / 1440) + " d " + Math.floor(minutes % 1440 / 60) + " hr";
+}
+
+function TicketActivity({ticket}) {
+  const current = queueLabel(ticket?.queue_current_seconds);
+  const total = queueLabel(ticket?.queue_recorded_seconds);
+  const declines = ticket?.marketplace_declined_count;
+  if (!current && !total && declines == null && !ticket?.is_marketplace) return null;
+  return <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-80">
+    {current ? <span>In queue: {current}</span> : ticket?.is_marketplace && !ticket?.assigned_business && <span>Queue history unavailable</span>}
+    {total && total !== current && <span>Recorded wait: {total}</span>}
+    {declines != null && <span>{declines} businesses declined</span>}
+  </div>;
+}
+
 function cx(...p) {
   return p.filter(Boolean).join(" ");
 }
@@ -661,9 +682,10 @@ function BoardTicketCard({
               <span className="rounded-full border border-slate-800 bg-slate-950/65 px-2.5 py-1 font-semibold text-slate-300">
                 {sourceMeta.detail}
               </span>
-              <span>{ticket?.sms_allowed ? "Allows text messaging" : "In-app or phone call"}</span>
+              {!(mp && !asg) && <span>{ticket?.sms_allowed ? "Allows text messaging" : "In-app or phone call"}</span>}
               {ticket?.created_at ? new Date(ticket.created_at).toLocaleString() : "—"}
             </div>
+            <TicketActivity ticket={ticket} />
                         <AttentionSignalStrip ticket={ticket} />
             {view === "marketplace" ? (
               <OpportunityProfileBadges ticket={ticket} />
@@ -981,6 +1003,7 @@ function CompactTicketRow({ ticket, saved, onSavedToggle, onArchiveToggle, isSbo
       <td className="min-w-[260px] px-4 py-3">
         <div className="truncate text-sm font-semibold text-slate-100">{ticket?.category_path || ticket?.category_name || ticket?.title || "Ticket"}</div>
         <div className="mt-1 truncate text-xs text-slate-500">{locationLine(ticket) || "No service location"}</div>
+        <TicketActivity ticket={ticket} />
         {ticket?.marketplace_match?.coverage_name ? (
           <div className="mt-1 truncate text-[11px] font-semibold text-emerald-300">
             Matched by: {ticket.marketplace_match.coverage_name}
