@@ -1,0 +1,80 @@
+import React, { useEffect, useState } from "react";
+import api from "../../api/client";
+
+const DAYS = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"],["sun","Sunday"]];
+const MODES = [["focus","Deep focus"],["intermittent","Intermittent"],["mixed","Mixed activity"],["protected","Protected"]];
+const endpoint = "/sync-ai/assistant/scheduling-preferences/";
+const field = "min-w-0 rounded-lg border border-current/25 bg-transparent px-2 py-2 text-inherit";
+const button = "rounded-lg border border-current/25 px-3 py-2 disabled:opacity-50";
+const timeText = n => n === 1440 ? "24:00" : String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+const parseTime = s => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s) ? Number(s.slice(0,2))*60+Number(s.slice(3)) : s==="24:00"?1440:NaN;
+
+function fromPreferences(p) {
+  if (!p || !p.weights || !p.availability || !DAYS.every(([d])=>Array.isArray(p.availability[d]))) throw new Error("Invalid preference response");
+  return {...p, categories:Object.entries(p.weights).map(([name,weight])=>({name,weight})),
+    availability:Object.fromEntries(DAYS.map(([d])=>[d,p.availability[d].map(w=>({start:timeText(w.start),end:timeText(w.end),mode:w.mode}))]))};
+}
+
+function payload(draft) {
+  const names=draft.categories.map(x=>x.name.trim());
+  const weights=draft.categories.map(x=>x.weight===""?NaN:Number(x.weight));
+  if (!names.length || names.some(n=>!n || n.length>64) || new Set(names).size!==names.length ||
+      weights.some(w=>!Number.isInteger(w)||w<0||w>100) || weights.reduce((a,b)=>a+b,0)!==100) throw new Error("Use distinct categories and whole percentages totaling 100.");
+  const availability=Object.fromEntries(DAYS.map(([d])=>{
+    const windows=draft.availability[d].map(w=>({start:parseTime(w.start),end:parseTime(w.end),mode:w.mode})).sort((a,b)=>a.start-b.start);
+    if(windows.some((w,i)=>!Number.isInteger(w.start)||!Number.isInteger(w.end)||w.start>=w.end||(i>0&&windows[i-1].end>w.start))) throw new Error("Check time ranges and overlaps for "+d+". Use HH:MM, with 24:00 for midnight at the end of a day.");
+    return [d,windows];
+  }));
+  return {timezone:draft.timezone,weights:Object.fromEntries(names.map((n,i)=>[n,weights[i]])),availability,horizon:draft.horizon,auto_adjust_requested:draft.auto_adjust_requested};
+}
+
+export default function SydneySchedulingSettings() {
+  const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setLoading(true);setError("");setDraft(null);
+    api.get(endpoint).then(r=>{if(active)setDraft(fromPreferences(r.data.preferences));}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;};
+  },[revision]);
+  const change=(key,value)=>{setNotice("");setDraft(p=>({...p,[key]:value}));};
+  const category=(i,key,value)=>change("categories",draft.categories.map((c,j)=>i===j?{...c,[key]:value}:c));
+  const windows=rows=>change("availability",{...draft.availability,[day]:rows});
+  async function save(e){
+    e.preventDefault();if(saving||!draft)return;
+    setError("");setNotice("");
+    let body;try{body=payload(draft);}catch(err){setError(err.message);return;}
+    setSaving(true);
+    try{const r=await api.put(endpoint,body);setDraft(fromPreferences(r.data.preferences));setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
+    catch{setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
+    finally{setSaving(false);}
+  }
+  if(loading)return <p role="status">Loading scheduling preferences…</p>;
+  if(!draft)return <div className="space-y-3"><p role="alert">{error}</p><button className={button} onClick={()=>setRevision(v=>v+1)}>Retry</button></div>;
+  const total=draft.categories.reduce((n,c)=>n+(Number(c.weight)||0),0);
+  return <form onSubmit={save} className="space-y-5">
+    <p className="text-sm opacity-80">Configure your own routine and allocation. Saving preferences does not activate premium automation, move appointments or charge you.</p>
+    <fieldset disabled={saving} className="space-y-4">
+      <label className="grid gap-1 text-sm">Timezone<input required maxLength={64} className={field} value={draft.timezone} onChange={e=>change("timezone",e.target.value)}/></label>
+      <label className="grid gap-1 text-sm">Balance across<select className={field} value={draft.horizon} onChange={e=>change("horizon",e.target.value)}>{["daily","weekly","monthly"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+      <section className="space-y-2"><h3 className="font-semibold">Responsibility allocation</h3>
+        {draft.categories.map((c,i)=><div className="grid grid-cols-[minmax(0,1fr)_72px_auto] gap-2" key={i}><input aria-label={"Category "+(i+1)} className={field} maxLength={64} value={c.name} onChange={e=>category(i,"name",e.target.value)}/><input aria-label={"Percent for category "+(i+1)} className={field} type="number" min={0} max={100} step={1} value={c.weight} onChange={e=>category(i,"weight",e.target.value)}/><button type="button" className={button} disabled={draft.categories.length===1} onClick={()=>change("categories",draft.categories.filter((_,j)=>i!==j))}>Remove</button></div>)}
+        <p role="status">Total: {total}% / 100%</p>
+        <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={draft.categories.length>=20} onClick={()=>change("categories",[...draft.categories,{name:"",weight:0}])}>Add category</button><button type="button" className={button} onClick={()=>{const n=draft.categories.length;change("categories",draft.categories.map((c,i)=>({...c,weight:Math.floor(100/n)+(i<100%n?1:0)})));}}>Balance equally</button></div>
+      </section>
+      <section className="space-y-2"><h3 className="font-semibold">Weekly availability</h3>
+        <div className="flex flex-wrap gap-2">{DAYS.map(([d,label])=><button key={d} type="button" aria-pressed={day===d} className={button+(day===d?" font-bold ring-1 ring-current":"")} onClick={()=>setDay(d)}>{label}</button>)}</div>
+        <p className="text-xs opacity-80">Use 24-hour HH:MM. Split overnight blocks at midnight. Protected blocks cannot be used for flexible work.</p>
+        {draft.availability[day].map((w,i)=><div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-current/20 p-2">
+          {["start","end"].map(k=><label key={k} className="grid gap-1 text-xs">{k}<input className={field} maxLength={5} value={w[k]} onChange={e=>windows(draft.availability[day].map((v,j)=>j===i?{...v,[k]:e.target.value}:v))}/></label>)}
+          <select aria-label="Availability type" className={field} value={w.mode} onChange={e=>windows(draft.availability[day].map((v,j)=>j===i?{...v,mode:e.target.value}:v))}>{MODES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+          <button className={button} type="button" onClick={()=>windows(draft.availability[day].filter((_,j)=>j!==i))}>Remove block</button>
+        </div>)}
+        <button type="button" className={button} disabled={draft.availability[day].length>=48} onClick={()=>windows([...draft.availability[day],{start:"09:00",end:"10:00",mode:"focus"}])}>Add time block</button>
+      </section>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.auto_adjust_requested} onChange={e=>change("auto_adjust_requested",e.target.checked)}/>Request automatic flexible-task adjustments when supported and authorized</label>
+      <p className="text-xs opacity-80">Automation inactive in this sandbox build.</p>
+    </fieldset>
+    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+    <button type="submit" className={button+" font-semibold"} disabled={saving||total!==100}>{saving?"Saving…":"Save scheduling preferences"}</button>
+  </form>;
+}
