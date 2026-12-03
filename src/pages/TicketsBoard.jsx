@@ -819,7 +819,7 @@ function BoardTicketCard({
                   {isBusy ? "..." : "Accept"}
                 </SmallBtn>
                 <SmallBtn tone="rose" onClick={() => onAction(ticket.id, "decline_marketplace")} disabled={isBusy}>
-                  {isBusy ? "..." : "Deny"}
+                  {isBusy ? "..." : "Decline"}
                 </SmallBtn>
               </>
             ) : isSboLike ? (
@@ -1047,6 +1047,8 @@ export default function TicketsBoard() {
     DEFAULT_MARKETPLACE_FILTERS
   );
   const [actingId, setActingId] = useState(null);
+  const [declineTicket,setDeclineTicket]=useState(null);
+  const [declineReason,setDeclineReason]=useState("");
 
   const [savedIds, setSavedIds] = useState(() => readSavedSet(user?.id || user?.email, mode));
 
@@ -1190,12 +1192,14 @@ export default function TicketsBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, mode, activeBusinessId]);
 
-  async function onAction(ticketId, action) {
+  async function onAction(ticketId, action, payload = {}) {
+    if(action === "decline_marketplace" && !payload.reason){setDeclineTicket(ticketId);setDeclineReason("");return;}
     setErr("");
     setActingId(ticketId);
 
     try {
-      await api.post(`/tickets/${ticketId}/${action}/`, {});
+      await api.post(`/tickets/${ticketId}/${action}/`, payload);
+      if(action === "decline_marketplace"){setDeclineTicket(null);setDeclineReason("");}
       setNotice(`Ticket action completed: ${String(action).replaceAll("-", " ")}.`);
       await load();
     } catch (e) {
@@ -1829,6 +1833,7 @@ async function onArchiveToggle(ticketId, archived) {
           onNew={goCreate}
         />
       </main>
+      {declineTicket!==null && <div className="fixed inset-0 z-[950] grid place-items-center bg-black/45 p-4"><section role="dialog" aria-modal="true" aria-label="Decline opportunity" className="w-full max-w-sm rounded-xl border p-4 shadow-xl" style={{background:"var(--sw-unified-panel, Canvas)",color:"var(--sw-unified-ink, CanvasText)",borderColor:"var(--sw-unified-border,#64748b)"}}><h2 className="font-bold">Decline opportunity</h2><p className="my-2 text-xs">Why are you declining this request?</p><div className="grid gap-2">{[["capacity","Fully booked"],["area","Outside service area"],["service","Service not offered"],["timing","Scheduling conflict"],["scope","Job scope unsuitable"],["details","Insufficient information"],["other","Other"]].map(([value,label])=><label key={value} className="flex items-center gap-2 text-sm"><input type="radio" name="decline-reason" checked={declineReason===value} onChange={()=>setDeclineReason(value)}/>{label}</label>)}</div>{err&&<p role="alert" className="mt-2 text-xs">{err}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border px-3 py-2 text-xs" disabled={actingId!==null} onClick={()=>setDeclineTicket(null)}>Back</button><button type="button" className="rounded-lg border px-3 py-2 text-xs font-bold" disabled={!declineReason||actingId!==null} onClick={()=>onAction(declineTicket,"decline_marketplace",{reason:declineReason})}>Confirm decline</button></div></section></div>}
     </div>
   );
 }
