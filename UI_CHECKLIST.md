@@ -70,3 +70,10 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [x] Saved/default address, other saved places, explicitly requested GPS, manual-address fallback and existing ticket location handoff: f64c325bf54aede27ae4e15e226afb917cf04b00 / fa364a27b3c8daf7d44079d4331310b9143d11a5. Runtime verification pending; verify manual entry is not overwritten by default profile prefill.
 - Vercel production build for 83dc48f5180321807df7f3401b88266580cd9315 reported READY; dashboard Concierge launch ready for visual testing, authenticated workflow not independently tested.
 - [ ] Email-only support, final review/disclosure, verified submission/tracking, location fallback acceptance and full mobile/desktop tests.
+
+## Concierge and God Mode shared integration
+- [x] Recognize named-business scheduling commands, normalized exact Rolodex lookup, explicit provider handoff, unmatched-name clarification and marketplace option: 06ebda6469f1bc77022ebfbb74772868cbd09c45. Source committed, production verification pending.
+- [ ] Verify registered and leads-only named business lookup; disambiguate similar names, preserve requested business and service context, no automatic submission.
+- [ ] Locate and reuse existing God Mode acquisition/demand data model; establish authenticated idempotent search ingestion, canonical backend category hierarchy (e.g. dog grooming -> grooming -> pet services), coarse service geography and accurate search/request/conversion distinctions. Never store raw private chat or count each keystroke; deduplicate parent rollups. No invented metrics.
+- Ownership: Concierge chat owns customer intake and shared demand ingestion/integration; separate God Mode employee chat owns acquisition, marketing and employee workflows consuming those metrics. Avoid competing endpoints and concurrent overwrites.
+- [ ] Verify compact chat dismiss, Enter-to-send and Rolodex shortcuts on desktop/mobile; final disclosure, email-only contact and end-to-end request delivery still outstanding.
