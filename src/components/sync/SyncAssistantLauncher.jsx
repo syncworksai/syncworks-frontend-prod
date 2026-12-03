@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Check } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -116,8 +116,12 @@ export default function SyncAssistantLauncher() {
   const [unread, setUnread] = useState(0);
 
   const seenKey = "sync-assist-seen-receipts:" + String(user?.id || user?.email || "anonymous").toLowerCase();
+  const workdayPoll = useRef({inFlight:false,lastStart:0});
   const loadWorkday = useCallback(async () => {
-    if (!showChief) return;
+    if (!showChief || document.visibilityState === "hidden" || /^\/sync\/assist\/?$/.test(window.location.pathname)) return;
+    const poll=workdayPoll.current;
+    if(poll.inFlight || Date.now()-poll.lastStart<10000) return;
+    poll.inFlight=true;poll.lastStart=Date.now();
     try {
       // Same founder-scoped APIs already used by Workday; never infer
       // successful execution from a queued job or a generated draft.
@@ -152,20 +156,20 @@ export default function SyncAssistantLauncher() {
     } catch {
       // An API outage is not proof that there is no pending work.
       setWorkdayStatus((previous) => ({ ...previous, available: false }));
-    }
+    } finally {poll.inFlight=false;}
   }, [seenKey, showChief]);
 
   useEffect(() => {
     if (!showChief) return;
     loadWorkday();
-    const interval = window.setInterval(loadWorkday, 30000);
+    const interval = window.setInterval(loadWorkday, 60000);
     const onFocus = () => loadWorkday();
     window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [showChief, loadWorkday]);
+  }, [showChief, loadWorkday, location.pathname]);
 
   const loadUnread = useCallback(async () => {
     try {
