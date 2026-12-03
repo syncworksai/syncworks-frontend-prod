@@ -135,9 +135,9 @@ export default function SyncAssistWorkdayPanel() {
       delegationRequestId.current = null;
       await refresh();
       setSelectedGoalId(delegated.goal_id);
-      setSuccessMessage("Victoria's internal Research → Sales → Chief of Staff workflow is queued. Review is required between employees; no outreach is sent.");
+      setSuccessMessage("Sydney's internal Research → Sales → Chief of Staff workflow is queued. Review is required between employees; no outreach is sent.");
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not queue Victoria's internal workflow. Retrying will reuse the same request ID.");
+      setError(err?.response?.data?.detail || "Could not queue Sydney's internal workflow. Retrying will reuse the same request ID.");
     } finally {
       setBusy(false);
     }
@@ -218,8 +218,10 @@ export default function SyncAssistWorkdayPanel() {
         { timeout: 20000 },
       );
       setData(response.data);
+      if(response.data?.last_execution?.step_id) setSelectedTaskId(response.data.last_execution.step_id);
+      setSuccessMessage(response.data?.last_execution?.message || "Saved work refreshed; inspect the execution receipt.");
     } catch (err) {
-      setError(err?.response?.data?.detail || "No internal task could be executed. Check approvals or retry.");
+      setError(err?.response?.data?.detail || "Execution could not be confirmed. Refresh saved work before retrying.");
     } finally {
       setBusy(false);
     }
@@ -308,7 +310,7 @@ export default function SyncAssistWorkdayPanel() {
         </div>
         <div className="flex flex-wrap gap-2">
           {workerStatus?.pilot_budget && <button type="button" onClick={() => setBudgetOpen(true)} className="min-h-10 rounded-xl border border-emerald-400/30 bg-emerald-900/10 px-3 text-xs font-black text-emerald-100" title="Shared monthly agent paid-tool budget">AI budget ${workerStatus.pilot_budget.remaining_usd} left</button>}
-          <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Victoria</button>
+          <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Sydney</button>
           <button type="button" disabled={busy} onClick={delegateBusinessGrowth} className="min-h-10 rounded-xl border border-current/30 px-3 text-xs font-bold disabled:opacity-50" title="Queue internal business recruitment, marketing, support and executive review; no external sends">Run business growth review</button>
           <SyncAssistWorkHistory goals={data?.goals || []} onReuse={reuseHistoricalGoal}/>
           <button type="button" disabled={busy} onClick={refresh} className="min-h-10 rounded-xl border border-cyan-400/30 px-3 text-xs font-bold text-cyan-100">Refresh</button>
@@ -323,8 +325,8 @@ export default function SyncAssistWorkdayPanel() {
         ))}
       </div>}
       {workerStatus && <p className="mt-1 shrink-0 truncate text-[10px] text-amber-200">
-        Durable queue records are available. Independent worker deployed: {workerStatus.worker_deployed ? "reported active" : "not yet verified"}.
-        Jobs execute unattended only after a separately configured worker is enabled.
+        Durable queue records are available. Independent execution: {workerStatus.worker_deployed ? "reported active" : "not yet verified"}.
+        Saved goals are not execution evidence. Review receipts and job state.
       </p>}
       {successMessage && <div role="status" className="mt-1 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100"><span>{successMessage}</span><button type="button" onClick={() => setSuccessMessage("")} aria-label="Dismiss completion confirmation" className="rounded-md border border-emerald-400/35 px-2 py-1">Dismiss</button></div>}
       {error && <div role="alert" className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-rose-400/30 bg-rose-950/20 p-2 text-xs text-rose-200"><span>{error}</span><button type="button" onClick={refresh} disabled={busy} className="shrink-0 rounded-lg border border-rose-400/40 px-2 py-1">Retry</button></div>}
@@ -377,12 +379,12 @@ export default function SyncAssistWorkdayPanel() {
             <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Sync Assist / Employee work</p><h2 className="mt-1 text-lg font-black">Task details · Receipts · Approval</h2></div>
             <button type="button" onClick={() => setSelectedGoalId(null)} className="min-h-11 rounded-lg border border-cyan-400/40 px-4 text-sm font-bold">Close</button>
           </div>
-          <div className="min-h-0 flex-1 p-3 sm:p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
             {(data?.goals || []).filter((item) => item.id === selectedGoalId).map((item) => {
               const chosen = item.steps.find(step => step.id === selectedTaskId) || item.steps[0];
               const edit = chosen ? editing[chosen.id] || {} : {};
               const selection = chosen ? edit.status || chosen.status : "PLANNED";
-              return <div key={item.id} className="flex h-full min-h-0 flex-col gap-3">
+              return <div key={item.id} className="flex min-h-full flex-col gap-2">
                 <div className="flex shrink-0 flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <h3 className="line-clamp-2 text-sm font-black sm:text-base">{item.goal}</h3>
@@ -399,17 +401,19 @@ export default function SyncAssistWorkdayPanel() {
                   </div>
                   <span className="text-[10px] text-slate-300">Internal tasks only · No outbound sends</span>
                 </div>
+                {error && <p role="alert" className="shrink-0 rounded-lg border border-rose-400/40 p-2 text-xs text-rose-200">{error}</p>}
+                {successMessage && <p role="status" className="shrink-0 text-xs text-emerald-200">{successMessage}</p>}
                 <div className="sw-assist-employee-choices grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   {item.steps.map((step) =>
                     <button key={step.id} type="button" onClick={() => setSelectedTaskId(step.id)} aria-pressed={chosen?.id === step.id}
-                      className={"sw-assist-task-choice flex min-w-0 items-center justify-between gap-3 rounded-xl border p-3 text-left " + (chosen?.id === step.id ? "border-cyan-300/65 bg-cyan-400/15" : "border-cyan-300/20 bg-slate-950/30")}>
-                      <span className="min-w-0"><strong className="block text-xs text-white">{step.role.replaceAll("_", " ")}</strong><span className="mt-1 block text-[11px] text-slate-300">{step.worker_receipt ? "Saved execution receipt" : "No execution receipt yet"}</span></span>
+                      className={"sw-assist-task-choice flex min-w-0 items-center justify-between gap-3 rounded-xl border p-2 text-left " + (chosen?.id === step.id ? "border-cyan-300/65 bg-cyan-400/15" : "border-cyan-300/20 bg-slate-950/30")}>
+                      <span className="min-w-0"><strong className="block text-xs text-white">{teamEmployees.find(e=>e.role===step.role)?.name || step.role.replaceAll("_", " ")}</strong><span className="mt-1 block text-[11px] text-slate-300">{step.worker_receipt ? "Saved execution receipt" : "No execution receipt yet"}</span></span>
                       <span className="shrink-0 rounded-lg border border-cyan-400/30 px-2 py-1 text-[10px] font-bold text-cyan-200">{step.status.replaceAll("_", " ")}</span>
                     </button>
                   )}
                 </div>
                 {chosen && <div className="sw-assist-focused-task sw-assist-step-card flex min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-xl border border-white/10 p-3">
-                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2"><strong className="text-xs text-cyan-200">{chosen.role.replaceAll("_", " ")}</strong><span className="text-[11px] text-slate-300">{chosen.status.replaceAll("_", " ")}</span></div>
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2"><strong className="text-xs text-cyan-200">{teamEmployees.find(e=>e.role===chosen.role)?.name || chosen.role.replaceAll("_", " ")}</strong><span className="text-[11px] text-slate-300">{chosen.status.replaceAll("_", " ")}</span></div>
                   <p className="shrink-0 text-xs text-slate-200">{chosen.task}</p>
                   <div className="sw-assist-focused-details min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
                     {chosen.worker_receipt && <div className="sw-assist-receipt rounded-xl border border-cyan-400/20 p-3">
