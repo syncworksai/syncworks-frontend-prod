@@ -29,7 +29,7 @@ export default function SyncAssistantLauncher() {
   const location = useLocation();
   const [appearance] = useWorkspaceAppearance();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, mode, activeBusinessId } = useAuth();
   const [commandOpen,setCommandOpen]=useState(false);
   const [commandSignal,setCommandSignal]=useState(0);
   const openChief=()=>{setCommandOpen(true);setCommandSignal(v=>v+1);};
@@ -75,11 +75,12 @@ export default function SyncAssistantLauncher() {
   // /sync already renders its own team dock; do not overlay Victoria on it.
   // Keep Victoria on specialist routes including Mail Desk and daily workday.
   const showChief = pilotFounder && eligibleVictoriaRoute && !excludedVictoria;
-  const showPiper = showChief && !taskDialogOpen && !/^\/sbo(?:\/|$)/.test(location.pathname);
+  const businessTicketRoute = /^\/tickets(?:\/|$)/.test(location.pathname) && Boolean(activeBusinessId) && (mode === "SBO" || new URLSearchParams(location.search).get("workspace") === "business");
+  const showPiper = showChief && !taskDialogOpen && !businessTicketRoute && !/^\/(?:sbo|employee)(?:\/|$)/.test(location.pathname);
   useEffect(()=>{const listener=event=>{if(!showChief)return;event.preventDefault();setBusinessAgentId(null);openChief();};window.addEventListener("syncworks:victoria-open",listener);return()=>window.removeEventListener("syncworks:victoria-open",listener);},[showChief]);
   // All SBO subpages share one persistent AI dock. The SBO landing already
   // has its header and mobile portrait row, so do not render duplicates there.
-  const businessWorkspaceRoute=/^\/(?:sbo(?:\/|$)|pm(?:\/|$)|employee(?:\/|$)|team\/invites(?:\/|$)|ceo(?:\/|$))/.test(location.pathname);
+  const businessWorkspaceRoute=businessTicketRoute || /^\/(?:sbo(?:\/|$)|pm(?:\/|$)|employee(?:\/|$)|team\/invites(?:\/|$)|ceo(?:\/|$))/.test(location.pathname);
   const showBusinessDock=pilotFounder && businessWorkspaceRoute && !taskDialogOpen;
   const [progress,setProgress]=useState(null);
   const [activeTaskId,setActiveTaskId]=useState(null);
