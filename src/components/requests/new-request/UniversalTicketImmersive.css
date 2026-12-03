@@ -517,3 +517,18 @@ dialog.sw-concierge-chat::backdrop{background:rgba(0,0,0,.18)!important;}
 @media(min-width:601px){dialog.sw-concierge-chat[open]{width:min(370px,calc(100vw - 40px))!important;max-width:370px!important;height:min(570px,calc(100dvh - 100px))!important;}}
 .sw-concierge-chat textarea{min-height:0!important;resize:none;}
 .sw-concierge-chat button{min-height:32px;}
+
+/* Left-side anchored Concierge HUD. Keep document and shell fixed; allow only
+   the current content region to overflow for long provider/address lists and accessibility. */
+@media(min-width:601px){
+ dialog.sw-concierge-chat[open]{inset:auto auto 20px 20px!important;width:min(370px,calc(100vw - 40px))!important;max-width:370px!important;height:min(550px,calc(100dvh - 100px))!important;}
+}
+.sw-concierge-chat[open]{animation:sw-concierge-slide-in .38s cubic-bezier(.2,.75,.2,1) both;}
+@keyframes sw-concierge-slide-in{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.sw-concierge-chat[open]{animation:none!important;}}
+.sw-new-request-page[data-motion="off"] .sw-concierge-chat[open]{animation:none!important;}
+.sw-concierge-chat .sw-concierge-current{padding:10px 12px!important;overscroll-behavior:contain;scrollbar-width:thin;}
+.sw-concierge-chat .sw-concierge-composer{flex:0 0 auto;padding:10px 12px 12px!important;border-top:1px solid var(--nr-line);}
+.sw-concierge-chat .sw-concierge-composer textarea{padding:8px 10px!important;min-height:38px!important;max-height:80px!important;}
+.sw-concierge-chat .sw-concierge-composer button{width:38px;height:38px;flex-shrink:0;padding:0!important;font-size:18px;}
+.sw-concierge-chat > div > header{padding:10px 12px!important;}
