@@ -6,12 +6,16 @@ const dock=readFileSync("src/components/sync/BusinessAssistantDock.jsx","utf8");
 const launcher=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");
 const quick=readFileSync("src/components/sync/BusinessAgentQuickChat.jsx","utf8");
 
-test("SBO desktop and mobile bot portraits use the actual pilot roster and open specialist drawers",()=>{
-  assert.match(sbo,/getPilotAgentsForUser\(user,AVATARS\)/);
-  assert.match(sbo,/agents\.map\(agent=>/);
-  assert.match(sbo,/import BusinessAgentQuickChat/);
-  assert.match(sbo,/<BusinessAgentQuickChat agentId=\{selectedAgent\}/);
-  assert.match(sbo,/onClick=\{\(\)=>openAgent\(agent\)\}/);
+test("SBO uses a single persistent agent dock instead of duplicate header and mobile portraits",()=>{
+  assert.doesNotMatch(sbo,/className="sw-sbo-desktop-ai /);
+  assert.doesNotMatch(sbo,/className="sw-sbo-ai-dock /);
+  assert.match(sbo,/\["Hire AI Agents","\/sync\/assist\/employees"\]/);
+  assert.match(dock,/getPilotAgentsForUser\(user, AVATARS\)/);
+  assert.match(dock,/visibleAgents\.map\(agent=>/);
+  assert.match(dock,/agents\.slice\(1\)\.map/);
+  assert.match(launcher,/showBusinessDock&&<BusinessAssistantDock/);
+  assert.ok(launcher.includes("sbo(?:\\/|$)"),"SBO landing must be included in route scope");
+  assert.match(launcher,/showBusinessDock=pilotFounder && businessWorkspaceRoute/);
 });
 test("Persistent business dock uses the same drawer event",()=>{
   assert.match(dock,/syncworks:business-agent-open/);
