@@ -42,8 +42,9 @@ export default function MyConnectQR(){
   const selected=businesses[selectedIndex]||null;
   const businessUrl=selected&&validCode(selected.code)?`https://syncworksapp.com/customer/rolodex?code=${encodeURIComponent(selected.code)}`:"";
   const url=tab==="personal"?personalUrl:businessUrl;
+  const inviteCode=tab==="personal"?(uid?String(uid):""):(url?selected.code:"");
   const heading=tab==="personal"?"Personal Connect QR":selected?.name||"Business QR";
-  const copy=async(value=url)=>{if(!value)return;try{await navigator.clipboard.writeText(value);setMessage("Link copied.");}catch{setMessage("Copy unavailable on this device.");}};
+  const copy=async(value=url)=>{if(!value)return;try{await navigator.clipboard.writeText(value);setMessage(value===url?"Link copied.":"Invite code copied.");}catch{setMessage("Copy unavailable on this device.");}};
   const share=async()=>{if(!url)return;try{if(navigator.share){await navigator.share({title:heading,url});}else await copy();}catch(e){if(e?.name!=="AbortError")setMessage("Unable to share. Copy the link instead.");}};
   const inviteText=tab==="personal"?"Connect with me on SyncWorks":`Save ${selected?.name||"this business"} in your SyncWorks Rolodex`;
   return <div className="sw-rolodex-page sw-qr-wallet-page">
@@ -73,6 +74,7 @@ export default function MyConnectQR(){
              <div className="sw-qr-wallet-empty"><QrCode size={29}/><strong>{tab==="personal"?"Account identity is loading":"Business QR not ready"}</strong><p>{tab==="personal"?"Sign in to generate your personal QR.":"This business does not yet have an issued public business-card code. No placeholder code will be shared."}</p></div>}
            <div className="sw-qr-wallet-identity"><small>{tab==="personal"?"SOCIAL CONNECTION":"PUBLIC BUSINESS CARD"}</small><h2>{heading}</h2>
              <p>{tab==="personal"?"Members can request a social connection. You approve who connects.": "Customers scan to view this business's public card and can choose to save it to their Rolodex."}</p>
+             {inviteCode&&<div className="sw-qr-wallet-invite"><small>INVITE CODE</small><button type="button" onClick={()=>copy(inviteCode)} aria-label="Copy invite code"><strong>{inviteCode}</strong><Copy size={16}/></button></div>}
            </div>
          </div>}
         <div className="sw-qr-wallet-actions">
