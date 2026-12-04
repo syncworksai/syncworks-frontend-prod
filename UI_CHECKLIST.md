@@ -429,3 +429,9 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #308 test throttle isolation commit 0b747354c8e2a286349c35f157c381c1dbb6e5f4 fixes test-only cache leakage; all four workflows 47359561409, 47359561081, 47359561083, 47359561037 passed; merged e61c26add3d1e8a590157b616925e4c2460f4048. Production rate limits unchanged.
 - [x] Backend #309 pause-aware scheduling status and regression test passed both workflows 47359633580 and 47359633776; merged 7c0be1865249510f804c4ca5dd127e1d3c89f497. Worker heartbeat remains separate from scheduling permission; no live pause applied.
 - [ ] Verify Render release including both merges; authenticated historical opportunity retrieval and private seed configuration before frontend #761 release; verify mobile pause status and resume. No new external execution permitted.
+
+## Dec 4 — SyncGuard deployment and SyncEngine enrollment reliability
+- [x] Backend #308 deployed on Render dep-dc9e16m7bikc73fa4fs0; #309 merge 7c0be1865249510f804c4ca5dd127e1d3c89f497 subsequently confirmed live on dep-dc9e29jv73ms7382opdg, containing both releases. Authenticated runtime acceptance pending.
+- [x] Five historical freelance records validated and submitted to private Render configuration using non-replacing update; frontend replacement draft #765 head a577915a52f2218c7e5d5059a746765b67e3db20 prepared. Secure retrieval not yet verified; draft has new conflict, do not force merge.
+- [x] Backend #310 head d90b53c292fe719d27fe48d398f5976c8fa01962 makes queued/retry enrollment idempotent, preserves retry time and diagnostics, and adds regression coverage. CI/merge/deploy pending. No new external execution.
+- [ ] Verify #310 regression and frontend handling of already_enrolled result; test concurrent enrollment and claim on PostgreSQL, bounded retry and owner authorization. Complete authenticated private-history acceptance and reconcile #765 against current main before release.
