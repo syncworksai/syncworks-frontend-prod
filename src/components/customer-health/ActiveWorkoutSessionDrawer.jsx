@@ -5015,7 +5015,7 @@ export default function ActiveWorkoutSessionDrawer({
             <>
               <PerformanceVolumeHUD session={session} />
               {!isCompleted && !reviewMode && (
-                <div role="group" aria-label="Workout viewing mode" className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-[#805b49]/50 p-1">
+                <div role="group" aria-label="Workout viewing mode" className="syncfit-view-switch mt-2 grid grid-cols-2 gap-1 rounded-xl border border-[#805b49]/50 p-1">
                   {["focus", "full"].map(mode => (
                     <button key={mode} type="button" aria-pressed={workoutView === mode}
                       onClick={() => setWorkoutView(mode)}
@@ -6076,8 +6076,8 @@ export default function ActiveWorkoutSessionDrawer({
         ) : null}
 
 
-        {!isCompleted && currentExercise ? (
-          <div className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-1/2 z-[145] w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-[1.4rem] border border-[#39ff88]/25 bg-[#020403]/96 p-2 shadow-[0_0_30px_rgba(57,255,136,0.12),0_18px_50px_rgba(0,0,0,0.62)] backdrop-blur-xl lg:bottom-4">
+        {!isCompleted && !reviewMode && warmupReady && currentExercise ? (
+          <div className="health-workout-action-dock fixed bottom-0 left-1/2 z-[145] w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-[1.4rem] border border-[#39ff88]/25 bg-[#020403]/96 p-2 shadow-[0_0_30px_rgba(57,255,136,0.12),0_18px_50px_rgba(0,0,0,0.62)] backdrop-blur-xl lg:bottom-4">
             {countdownSeconds > 0 ? (
               <div className="mb-2 flex h-16 items-center justify-center rounded-2xl border border-[#65ff9a]/45 bg-[#39ff88]/10 text-4xl font-black text-[#8affb4]">
                 {countdownSeconds}
