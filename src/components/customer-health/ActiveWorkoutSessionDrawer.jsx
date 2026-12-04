@@ -52,7 +52,6 @@ import {
   formatHealthDay,
 } from "./healthWorkoutDateLifecycle";
 import {
-  clearCloudActiveWorkout,
   cloudWorkoutMatchesPlanner,
   flushCloudActiveWorkoutSave,
   loadCloudActiveWorkout,
@@ -4812,7 +4811,7 @@ export default function ActiveWorkoutSessionDrawer({
 
       saveCompletedWorkoutToCloud(finishedSession)
         .then((cloudResult) => {
-          if (Array.isArray(cloudResult?.session ? [cloudResult.session] : [])) {
+          if (cloudResult?.saved && cloudResult?.session?.id === finishedSession.id) {
             setFinishMessage((current) =>
               `${current || "Workout saved."} SYNC Cloud history updated.`
             );
@@ -4821,10 +4820,10 @@ export default function ActiveWorkoutSessionDrawer({
         .catch((error) => {
           console.warn("Completed workout cloud save failed.", error);
           setFinishMessage((current) =>
-            `${current || "Workout saved locally."} Cloud sync will retry next time.`
+            `${current || "Workout saved locally."} Cloud save not verified; check workout history before retrying.`
           );
         });
-      clearCloudActiveWorkout().catch(() => undefined);
+      // The completion endpoint clears its own active session atomically. Never clear before the save succeeds.
 
       const nextHistory = (
         Array.isArray(result.nextHistory)
