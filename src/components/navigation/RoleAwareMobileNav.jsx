@@ -176,6 +176,12 @@ export function MobileNavSettings() {
 }
 
 export default function RoleAwareMobileNav() {
+  const { user } = useAuth();
+  if (user?.id == null || String(user.id).trim() === "") return null;
+  return <AccountScopedMobileNav key={String(user.id)} />;
+}
+
+function AccountScopedMobileNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, mode } = useAuth();
@@ -196,7 +202,7 @@ export default function RoleAwareMobileNav() {
   const [taskDialogOpen,setTaskDialogOpen]=useState(false);
   const [assistantCounts,setAssistantCounts]=useState({alerts:0,workday:0});
   useEffect(()=>{
-    const status=e=>{if(String(e.detail?.owner)!==String(user?.id))return;setAssistantCounts({alerts:Number(e.detail.alerts)||0,workday:Number(e.detail.workday)||0});};
+    const status=e=>{if(e.detail?.owner == null || String(e.detail.owner)!==String(user.id))return;setAssistantCounts({alerts:Number(e.detail.alerts)||0,workday:Number(e.detail.workday)||0});};
     const dialog=e=>{setTaskDialogOpen(Boolean(e.detail?.open));if(e.detail?.open)setAiTeamOpen(false);};
     setAssistantCounts({alerts:0,workday:0});
     window.addEventListener("syncworks:mobile-assistant-counts",status);
