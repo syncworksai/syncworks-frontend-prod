@@ -111,6 +111,7 @@ export function resolveCatalogServiceCategory(service, categoryIndex) {
 
   let best = null;
   let bestScore = 0;
+  let tied = false;
 
   categoryIndex.leaves.forEach((category) => {
     const haystack = normalize(
@@ -127,10 +128,13 @@ export function resolveCatalogServiceCategory(service, categoryIndex) {
     if (score > bestScore) {
       best = category;
       bestScore = score;
+      tied = false;
+    } else if (score > 0 && score === bestScore) {
+      tied = true;
     }
   });
 
-  return bestScore >= 2 ? best : null;
+  return bestScore >= 2 && !tied ? best : null;
 }
 
 export function attachResolvedCategory(service, categoryIndex) {
