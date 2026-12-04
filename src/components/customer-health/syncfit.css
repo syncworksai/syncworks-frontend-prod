@@ -552,3 +552,6 @@ body:has(>.syncfit-measurement-viewport) .sw-role-mobile-nav{visibility:hidden!i
 
 .syncfit-save-set:not(:disabled){background:#c58f77!important;color:#130e0b!important;border-color:#e2b5a0!important}
 .syncfit-save-set:disabled{background:#49372e!important;color:#e2b5a0!important;border-color:#805b49!important;opacity:.65!important}
+
+/* Review stage visibility must override legacy flex/grid rules. */
+.syncfit-review-stage-content > [hidden]{display:none!important}
