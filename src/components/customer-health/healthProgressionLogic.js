@@ -1,9 +1,9 @@
 // src/components/customer-health/healthProgressionLogic.js
 
 function safeNumber(value, fallback = 0) {
-  const parsed = Number(
-    String(value ?? "").replace(/[^\d.-]/g, "")
-  );
+  const raw = String(value ?? "").trim();
+  if (!raw || !/^-?\d+(?:\.\d+)?$/.test(raw)) return fallback;
+  const parsed = Number(raw);
 
   return Number.isFinite(parsed)
     ? parsed
@@ -24,7 +24,7 @@ function workingSets(exercise = {}) {
     : [];
 
   return logs.filter(
-    (setLog) => setLog?.set_type !== "warmup"
+    (setLog) => setLog && !["warmup","warm-up"].includes(String(setLog.set_type || "").toLowerCase()) && setLog.completed !== false && !["skipped","planned"].includes(setLog.status) && safeNumber(setLog.actual_reps ?? setLog.reps, 0) > 0
   );
 }
 
@@ -45,19 +45,18 @@ function completedHistoryEntries(history = []) {
   return (Array.isArray(history) ? history : [])
     .filter(
       (entry) =>
-        entry?.type === "workout_session" ||
-        entry?.session?.status === "completed"
+        ["completed","partial"].includes((entry?.session || entry)?.status) || (entry?.type === "workout_session" && !(entry?.session || entry)?.status)
     )
     .sort((a, b) => {
       const aTime = new Date(
         a?.completed_at ||
-          a?.session?.finished_at ||
+          a?.session?.finished_at || a?.finished_at || a?.session?.completed_at ||
           0
       ).getTime();
 
       const bTime = new Date(
         b?.completed_at ||
-          b?.session?.finished_at ||
+          b?.session?.finished_at || b?.finished_at || b?.session?.completed_at ||
           0
       ).getTime();
 
@@ -75,7 +74,7 @@ export function findPreviousExercisePerformance({
   if (!targetName) return null;
 
   for (const entry of completedHistoryEntries(history)) {
-    const priorSession = entry?.session || {};
+    const priorSession = entry?.session || entry || {};
 
     if (
       currentSessionId &&
@@ -100,7 +99,7 @@ export function findPreviousExercisePerformance({
       return normalizeName(actualName) === targetName;
     });
 
-    if (match) {
+    if (match && workingSets(match).length) {
       return {
         entry,
         session: priorSession,
@@ -111,6 +110,11 @@ export function findPreviousExercisePerformance({
   }
 
   return null;
+}
+
+function repTarget(value, fallback = 8) {
+  const match = String(value ?? "").trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+  return match ? Math.max(1, Number(match[2] || match[1])) : fallback;
 }
 
 function chooseIncrement(weight) {
@@ -152,7 +156,7 @@ export function buildExerciseProgression({
     0
   );
 
-  const currentReps = safeNumber(
+  const currentReps = repTarget(
     exercise.current_target_reps ??
       exercise.planned_reps,
     0
@@ -197,13 +201,25 @@ export function buildExerciseProgression({
       )
   );
 
-  const lastWeight =
-    [...weights].reverse().find((value) => value > 0) ||
-    currentWeight;
+  const lastLog = sets[sets.length - 1];
+  const lastWeight = safeNumber(lastLog.actual_weight ?? lastLog.weight, NaN);
+  const labels = sets.map(log => String(log.effort_label || log.perceived_difficulty || "").trim().toLowerCase());
+  const hardEffort = labels.some(label => /too hard|max effort|failure/.test(label));
+  const controlledEffort = sets.every((log,index) => {
+    const rpe = rpes[index];
+    return !/too hard|max effort|failure|challenging/.test(labels[index]) &&
+      (rpe > 0 ? rpe <= 8 : ["too easy","just right"].includes(labels[index]));
+  });
+  const knownLoad = Number.isFinite(lastWeight) && lastWeight > 0;
+  const unit = String(lastLog.weight_unit || previous.exercise.weight_unit || "").toLowerCase();
+  const currentUnit = String(exercise.weight_unit || unit).toLowerCase();
+  const sameUnit = !!unit && unit === currentUnit && sets.every(log => String(log.weight_unit || previous.exercise.weight_unit || "").toLowerCase() === unit);
+  const explicitIncrement = safeNumber(exercise.weight_increment ?? exercise.load_increment, 0);
+  const increment = explicitIncrement > 0 && sameUnit ? explicitIncrement : 0;
 
   const targetReps = Math.max(
     1,
-    safeNumber(
+    repTarget(
       previous.exercise.current_target_reps ??
         previous.exercise.planned_reps ??
         currentReps,
@@ -241,12 +257,12 @@ export function buildExerciseProgression({
 
   let recommendation;
 
-  if (painScore >= 3 || poorForm) {
+  if (painScore > 0 || poorForm) {
     const reducedWeight =
-      lastWeight > 0
+      knownLoad && (sameUnit || !currentUnit)
         ? Math.max(
             0,
-            lastWeight - chooseIncrement(lastWeight)
+            lastWeight - (increment || lastWeight * 0.05)
           )
         : "";
 
@@ -260,15 +276,15 @@ export function buildExerciseProgression({
         "Pain or poor form was logged last time. Reduce the load, keep the movement controlled, and stop if pain continues.",
     };
   } else if (
-    failureCount >= 2 ||
-    avgRpe >= 9.5 ||
+    hardEffort || failureCount >= 1 ||
+    rpes.some(value => value >= 9.5) ||
     missedByTwoOrMore
   ) {
     const reducedWeight =
-      lastWeight > 0
+      knownLoad && (sameUnit || !currentUnit)
         ? Math.max(
             0,
-            lastWeight - chooseIncrement(lastWeight)
+            lastWeight - (increment || lastWeight * 0.05)
           )
         : "";
 
@@ -283,8 +299,11 @@ export function buildExerciseProgression({
     };
   } else if (
     allTargetsMet &&
-    avgRpe > 0 &&
-    avgRpe <= 8 &&
+    controlledEffort &&
+    knownLoad && increment > 0 &&
+    weights.every(value => value === lastWeight) &&
+    sets.every(log => String(log.form_quality || "").toLowerCase() === "good" && String(log.pain_score ?? "").trim() !== "" && safeNumber(log.pain_score, NaN) === 0) &&
+    painScore === 0 &&
     failureCount === 0
   ) {
     recommendation = {
@@ -292,7 +311,7 @@ export function buildExerciseProgression({
       tone: "emerald",
       weight:
         lastWeight > 0
-          ? lastWeight + chooseIncrement(lastWeight)
+          ? lastWeight + increment
           : "",
       reps: targetReps,
       title: "Progress the load",
@@ -303,7 +322,7 @@ export function buildExerciseProgression({
     recommendation = {
       action: "hold",
       tone: "cyan",
-      weight: lastWeight || "",
+      weight: knownLoad && (sameUnit || !currentUnit) ? lastWeight : "",
       reps: targetReps,
       title: "Hold and beat last time",
       message:
@@ -328,6 +347,8 @@ export function buildExerciseProgression({
           setLog.rpe ??
           setLog.ease_score ??
           "",
+        effortLabel: setLog.effort_label || setLog.perceived_difficulty || "",
+        unit: setLog.weight_unit || previous.exercise.weight_unit || "",
         reachedFailure:
           Boolean(setLog.reached_failure),
       })),
@@ -358,14 +379,12 @@ export function buildExerciseProgression({
 
 export function formatPreviousSet(setLog = {}) {
   const weight = safeNumber(setLog.weight, 0);
-  const load =
-    weight > 0
-      ? `${weight} lb`
-      : "Bodyweight";
+  const raw = String(setLog.weight ?? "").trim();
+  const load = /^(bw|bodyweight)$/i.test(raw) ? "Bodyweight" : raw && Number.isFinite(safeNumber(raw, NaN)) ? `${raw}${setLog.unit ? " " + setLog.unit : ""}` : "Load not logged";
   const reps = setLog.reps || "-";
   const rpe = setLog.rpe
     ? ` · RPE ${setLog.rpe}`
-    : "";
+    : setLog.effortLabel ? ` · ${setLog.effortLabel}` : "";
   const failure = setLog.reachedFailure
     ? " · Failure"
     : "";
