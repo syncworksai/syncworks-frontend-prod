@@ -4705,6 +4705,8 @@ export default function ActiveWorkoutSessionDrawer({
         history: history || [],
       });
 
+      const fullyCompleted = result.finishedSession.status === "completed";
+      const outcomeLabel = fullyCompleted ? "Completed" : "Partial";
       clearPersistedWorkout();
       initializedWorkoutKeyRef.current = "";
       const completedAt =
@@ -4731,7 +4733,7 @@ export default function ActiveWorkoutSessionDrawer({
         (item) =>
           item?.id !== completedPlannerId &&
           item?.ymd === result.finishedSession.ymd &&
-          item?.status !== "Completed" &&
+          item?.status !== "Completed" && item?.status !== "Partial" &&
           item?.status !== "Skipped" &&
           item?.status !== "Rescheduled"
       );
@@ -4749,7 +4751,7 @@ export default function ActiveWorkoutSessionDrawer({
           item?.id === completedPlannerId
             ? {
                 ...item,
-                status: "Completed",
+                status: outcomeLabel,
                 completed_at: completedAt,
                 completed_session_id:
                   result.finishedSession.id,
@@ -4777,7 +4779,7 @@ export default function ActiveWorkoutSessionDrawer({
           Number(
             result.nextSnapshot
               ?.completed_scheduled_workout_count || 0
-          ) + (completedPlannerItem ? 1 : 0),
+          ) + (completedPlannerItem && fullyCompleted ? 1 : 0),
         workout_adherence_log: [
           {
             id: `workout-completed-${result.finishedSession.id}`,
@@ -4785,8 +4787,8 @@ export default function ActiveWorkoutSessionDrawer({
             workout_name:
               result.finishedSession.workout_name || "Workout",
             original_ymd: result.finishedSession.ymd || "",
-            action: "completed",
-            status: "Completed",
+            action: fullyCompleted ? "completed" : "partial",
+            status: outcomeLabel,
             created_at: completedAt,
             session_id: result.finishedSession.id,
             source: "active_workout_completion",
@@ -4806,7 +4808,7 @@ export default function ActiveWorkoutSessionDrawer({
           result.finishedSession.planner_item_id ||
           "",
         scheduled_instance_completed:
-          Boolean(completedPlannerItem),
+          Boolean(completedPlannerItem && fullyCompleted),
       };
 
       const cloudSave = saveCompletedWorkoutToCloud(finishedSession)
