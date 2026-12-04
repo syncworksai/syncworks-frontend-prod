@@ -495,3 +495,19 @@ body>.syncfit-plan-today>section{height:100%!important;max-height:100%!important
 .syncfit-plan-today .syncfit-plan-footer{padding:8px!important}
 }
 body:has(>.syncfit-plan-today) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
+
+/* Meal guidance stages keep daily decisions separate from the weekly plan. */
+.syncfit-meal-stages,.syncfit-meal-days{display:flex;gap:5px;overflow-x:auto;flex:none;padding:6px 12px;background:#171310}
+.syncfit-meal-stages button,.syncfit-meal-days button{flex:1 0 auto;min-height:42px;border:1px solid #805b49;border-radius:10px;padding:6px 9px;color:#e2b5a0;font-size:12px;font-weight:800}
+.syncfit-meal-decision .syncfit-meal-stages button[aria-pressed=true],.syncfit-meal-decision .syncfit-meal-days button[aria-pressed=true]{background:#c58f77!important;color:#100d0c!important}
+.syncfit-meal-decision-content>[hidden]{display:none!important}
+.syncfit-meal-decision-content>div>div:first-child{margin-top:0!important}
+.syncfit-meal-footer{flex:none;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:#171310;border-top:1px solid #805b49}
+.syncfit-meal-footer button{width:100%;min-height:44px;border-radius:12px;background:#c58f77;color:#100d0c;font-weight:800}
+.syncfit-meal-footer button:disabled{opacity:.4}
+@media(max-width:639px){
+.syncfit-meal-decision-content>div>div[class*="mt-5"]{margin-top:8px!important}
+.syncfit-meal-decision-content>div>div[class*="grid-cols-2"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.syncfit-meal-decision-content>div>div[class*="grid-cols-2"]>div{padding:6px!important;min-width:0}
+.syncfit-meal-decision-content>div>div[class*="grid-cols-2"]>div>div:last-child{font-size:18px!important}
+}
