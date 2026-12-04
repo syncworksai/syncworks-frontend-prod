@@ -374,3 +374,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Anchored personal Tasks #751 passed frontend CI and preview, merged e670cdbc0e303535e23c9425206737284c242222. Reuses existing locked shell, removes redundant mobile summary cards, bounded internal task list; production deploy and mobile acceptance pending.
 - [x] SyncGuard backend #302 head cebba6bcfe9572064af73faa1d4cbf2eac35e18e adds expired lease preflight, bounded stale retry count and active pilot reauthorization before internal execution, with two regression tests. Source committed; CI/merge/deploy pending.
 - [ ] Verify #302 CI and deployment; transactional authorization/cancellation recheck before side effects, immutable identity, emergency stop, cross-tenant tests and durable receipt enforcement remain mandatory before broader execution. Existing worker is internal-only; do not enable external actions.
+
+## Dec 4 — SyncGuard transactional execution boundary
+- [x] Backend #302 passed both CI workflows 47263786196 and 47263786287 and merged 34d3cf89547adb2a66b7ab86701ca931c5fe1860. Render deployment verification pending.
+- [x] Backend #303 head 305ceeaa76369a729174459bc45471b8f5cb1e4f integrates fresh owner/job locks, lease/scope revalidation and atomic internal receipt/queue transition with cancellation and rollback regression tests. Source committed; CI and production verification pending. No external execution or new paid calls enabled.
+- [ ] Verify #303 regression suite, PostgreSQL concurrent cancellation/claim and account revocation, lock ordering and crash recovery; external actions need distinct idempotency and provider reconciliation. Emergency stop and immutable identity gates remain open.
