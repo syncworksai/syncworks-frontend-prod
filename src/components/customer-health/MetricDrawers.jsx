@@ -1,5 +1,6 @@
 // src/components/customer-health/MetricDrawers.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { deleteHealthWorkoutSession } from "../../api/customerHealth";
 import HealthDrawer from "./HealthDrawer";
 import { prettyDate, safeNumber, todayYmd, uid } from "./healthStorage";
 
@@ -91,6 +92,22 @@ export function StepsDrawer({ open, onClose, snapshot, setSnapshot }) {
 export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressLogs, setProgressLogs, history, setHistory }) {
   const [tab,setTab]=useState("measure");
   const [saveNotice,setSaveNotice]=useState("");
+  const removalLock=useRef(false);
+  const [removing,setRemoving]=useState(false);
+  const [removalNotice,setRemovalNotice]=useState("");
+  const identity = row => String((row.session || row).id || (row.session || row).session_id || (row.session || row).client_session_id || "");
+  async function removeWorkout(item) {
+    const id=identity(item);
+    if(removalLock.current || !id || !window.confirm("Permanently remove this workout from your history?")) return;
+    removalLock.current=true; setRemoving(true); setRemovalNotice("Removing workout…");
+    try {
+      const receipt=await deleteHealthWorkoutSession(id);
+      if(!receipt?.deleted || String(receipt.session_id)!==id) throw new Error("Unverified deletion");
+      setHistory(prev=>prev.filter(row=>identity(row)!==id));
+      setRemovalNotice("Workout removal confirmed by cloud.");
+    } catch(error) { setRemovalNotice("Workout removal not confirmed. Your record has been retained."); }
+    finally { removalLock.current=false; setRemoving(false); }
+  }
   useEffect(()=>{if(open){setTab("measure");setSaveNotice("");}},[open]);
   function addProgressLog() {
     const measurements = {
@@ -182,6 +199,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
 
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
             <div className="text-sm font-black text-white">Workout History</div>
+            <p role="status" className="text-xs text-[#e2b5a0]">{removalNotice}</p>
             <div className="mt-3 space-y-3">
               {[...history].sort((a,b) => {
                 const stamp = row => Date.parse(row.completed_at || row.session?.finished_at || row.finished_at || row.session?.completed_at || row.date || row.ymd || "") || 0;
@@ -212,7 +230,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
                       {exercise.set_logs.map((log,j)=><div key={log.id || j} className="text-xs text-slate-200 mt-1">Set {j+1}: {log.actual_weight ?? log.weight ?? "—"} {log.weight_unit || exercise.weight_unit || ""} × {log.actual_reps ?? log.reps ?? "—"} · {log.effort_label || log.perceived_difficulty || (log.rpe != null ? "RPE "+log.rpe : "Effort not logged")}</div>)}
                     </div>)}
                     {!logs.length && <p className="text-xs text-slate-300">No individual set details available in this record.</p>}
-                    <button type="button" onClick={() => {if(window.confirm("Remove this workout from history?")) setHistory(prev=>prev.filter(row=>row!==item));}} className="text-xs text-rose-200 underline">Remove record</button>
+                    <button type="button" disabled={removing || !identity(item)} onClick={() => removeWorkout(item)} className="text-xs text-rose-200 underline">Remove record</button>
                   </div>
                 </details>;
               })}
