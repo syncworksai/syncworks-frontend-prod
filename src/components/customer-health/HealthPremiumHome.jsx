@@ -127,7 +127,7 @@ export default function HealthPremiumHome({
       ? snapshot.week_plan
       : [];
     const todayIndex = originalPlan.findIndex(
-      (item) => String(item?.ymd || "").slice(0, 10) === today
+      (item) => String(item?.ymd || "").slice(0, 10) === today && !["Completed", "Skipped", "Rescheduled"].includes(item?.status)
     );
 
     const safeWorkout = decision.needsRebuild
