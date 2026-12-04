@@ -825,7 +825,7 @@ function SetCompletionSheet({
 
           <div className="flex shrink-0 flex-col gap-2">
             <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-center text-xs font-black text-emerald-100">
-              Goal: {targetWeight || "BW"} x {targetReps || "-"}
+              Goal: {targetWeight || "Set load"} × {targetReps || "—"}
             </div>
 
             {restActive ? (
@@ -1054,7 +1054,7 @@ function SetCompletionSheet({
             type="button"
             onClick={saveSet}
             disabled={saving}
-            className="health-primary-action h-12 rounded-2xl border text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+            className="health-primary-action syncfit-save-set h-12 rounded-2xl border text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving Set..." : "Save Set"}
           </button>
@@ -1361,7 +1361,7 @@ function SetHistory({
                       </div>
                     ) : (
                       <div className="mt-0.5 text-sm text-slate-400">
-                        Goal: {targetWeight || "Bodyweight"}  x {" "}
+                        Goal: {targetWeight || "Set load"} × {" "}
                         {targetReps || "-"}
                       </div>
                     )}
