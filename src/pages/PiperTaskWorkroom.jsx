@@ -240,7 +240,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
               <button type="button" onClick={saveApprovedBrief} disabled={!briefLoaded || briefSaving || approvedBrief === savedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">{briefSaving?"Saving...":"Save approved context"}</button>
               <button type="button" onClick={clearApprovedBrief} disabled={!briefLoaded || briefSaving || !approvedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">Clear editor</button>
             </div>
-            {briefLoaded && approvedBrief !== savedBrief && <p role="status" className="text-[11px] sw-pipe-warning">Unsaved changes: saving updates Piper\u0027s future task context. Switching tasks discards unsaved edits.</p>}
+            {briefLoaded && approvedBrief !== savedBrief && <p role="status" className="text-[11px] sw-pipe-warning">Unsaved changes: saving updates Piper’s future task context. Switching tasks discards unsaved edits.</p>}
           </div>}
           {briefStatus && <p role="status" className="text-[11px] sw-pipe-muted">{briefStatus}</p>}
           <p className="text-xs font-semibold">{active.title}</p>
