@@ -532,3 +532,11 @@ dialog.sw-concierge-chat::backdrop{background:rgba(0,0,0,.18)!important;}
 .sw-concierge-chat .sw-concierge-composer textarea{padding:8px 10px!important;min-height:38px!important;max-height:80px!important;}
 .sw-concierge-chat .sw-concierge-composer button{width:38px;height:38px;flex-shrink:0;padding:0!important;font-size:18px;}
 .sw-concierge-chat > div > header{padding:10px 12px!important;}
+
+/* Mobile Concierge remains inside the usable viewport, including iOS safe areas. */
+@media(max-width:600px){
+ dialog.sw-concierge-chat[open]{box-sizing:border-box!important;left:max(8px,env(safe-area-inset-left))!important;right:max(8px,env(safe-area-inset-right))!important;bottom:max(8px,env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;}
+ .sw-concierge-chat > div,.sw-concierge-chat .sw-concierge-current,.sw-concierge-chat .sw-concierge-composer{min-width:0;max-width:100%;box-sizing:border-box;}
+ .sw-concierge-chat input,.sw-concierge-chat textarea,.sw-concierge-chat select{font-size:16px!important;min-width:0;max-width:100%;box-sizing:border-box;}
+ .sw-concierge-chat header button{flex-shrink:0;}
+}

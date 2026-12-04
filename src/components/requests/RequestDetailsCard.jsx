@@ -52,7 +52,7 @@ export default function RequestDetailsCard({
       if (!customerEmail?.trim() && profile.email) setCustomerEmail?.(profile.email);
       if (contactPreference === "either") {
         if (profile.preferredContactMethod === "SMS") setContactPreference("text");
-        if (profile.preferredContactMethod === "EMAIL") setContactPreference("either");
+        if (profile.preferredContactMethod === "EMAIL") setContactPreference(value => value === "either" ? "email" : value);
       }
       setProfileLoaded(true);
     });
@@ -106,16 +106,17 @@ export default function RequestDetailsCard({
           <textarea value={details} onChange={(e) => setDetails(e.target.value)} placeholder={isBusinessInternal ? "Example: Customer called about AC not cooling and wants service after 3 PM." : "Example: My AC is not cooling and the outside unit is running."} rows={5} className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-3 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10" />
         </label>
 
-        <label className="block">
+        {!isBusinessInternal && contactPreference === "email" && <label className="block"><span className="text-[11px] font-semibold text-slate-400">Contact email</span><input type="email" autoComplete="email" value={customerEmail} onChange={e=>setCustomerEmail?.(e.target.value)} className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100" /></label>}
+        {contactPreference !== "email" && <label className="block">
           <span className="text-[11px] font-semibold text-slate-400">Best phone number</span>
           <input value={bestPhone} onChange={(e) => setBestPhone(e.target.value)} placeholder="Best phone number" inputMode="tel" className="mt-1 w-full rounded-2xl border border-slate-800 bg-slate-950/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-500/60" />
-        </label>
+        </label>}
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <div className="text-[11px] font-semibold text-slate-400">Contact preference</div>
             <div className="mt-2 flex flex-wrap gap-2">
-              {[["call","Call"],["text","Text"],["either","Either"]].map(([key,label]) => (
+              {[["call","Call"],["text","Text"],["email","Email only"],["either","Either"]].map(([key,label]) => (
                 <ChoiceButton key={key} active={contactPreference === key} onClick={() => setContactPreference(key)}>{label}</ChoiceButton>
               ))}
             </div>
