@@ -183,21 +183,39 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
             <div className="text-sm font-black text-white">Workout History</div>
             <div className="mt-3 space-y-3">
-              {history.slice(0, 8).map((item) => (
-                <div key={item.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3">
-                  <div className="text-sm font-black text-white">{item.workout_name}</div>
-                  <div className="mt-1 text-xs leading-5 text-slate-400">
-                    {prettyDate(item.date)} | {item.readiness || "Readiness not set"} | Exercises: {Array.isArray(item.exercises) ? item.exercises.length : 0}
+              {[...history].sort((a,b) => {
+                const stamp = row => Date.parse(row.completed_at || row.session?.finished_at || row.finished_at || row.session?.completed_at || row.date || row.ymd || "") || 0;
+                return stamp(b)-stamp(a);
+              }).slice(0, 8).map((item,index) => {
+                const session = item.session || item;
+                const exercises = Array.isArray(session.exercises) ? session.exercises : [];
+                const logs = exercises.flatMap(exercise => Array.isArray(exercise.set_logs) ? exercise.set_logs : []);
+                const date = item.completed_at || session.finished_at || session.completed_at || session.date || item.date || session.ymd || item.ymd;
+                const parsed = date ? new Date(date.length === 10 ? date + "T12:00:00" : date) : null;
+                const dateLabel = parsed && Number.isFinite(parsed.getTime()) ? parsed.toLocaleString(undefined, {month:"short",day:"numeric",year:"numeric", ...(date.length > 10 ? {hour:"numeric",minute:"2-digit"} : {})}) : "Date unavailable";
+                const status = session.status === "completed" ? "Completed session" : session.status === "partial" ? "Partial session" : session.status === "active" ? "Unfinished session" : "Legacy record";
+                const volume = session.total_volume ?? session.total_set_volume ?? session.completion_meta?.total_volume;
+                return <details key={item.id || session.id || index} className="rounded-2xl border border-[#805b49] bg-[#171310] p-3">
+                  <summary className="cursor-pointer text-white">
+                    <span className="block text-xs text-[#e2b5a0]">{dateLabel} · {status}</span>
+                    <span className="block mt-1 font-bold">{session.workout_name || item.workout_name || session.name || "Workout"}</span>
+                    <span className="mt-2 grid grid-cols-3 gap-2 text-xs text-slate-200">
+                      <span>Sets: {session.completed_sets ?? (exercises.length ? logs.length : "—")}</span>
+                      <span>Volume: {volume ?? "—"}</span>
+                      <span>Active: {session.active_seconds != null ? Math.floor(session.active_seconds/60)+":"+String(Math.floor(session.active_seconds%60)).padStart(2,"0") : "—"}</span>
+                    </span>
+                    <span className="block mt-2 text-xs text-[#e2b5a0]">{session.server_saved_at ? "Server save recorded" : "Cloud save not verified here"}</span>
+                  </summary>
+                  <div className="mt-3 space-y-2">
+                    {exercises.filter(exercise => exercise.set_logs?.length).map((exercise,i) => <div key={exercise.id || i} className="rounded-xl border border-white/10 p-2">
+                      <div className="text-sm font-bold text-white">{exercise.substitute_name || exercise.name || "Exercise"}</div>
+                      {exercise.set_logs.map((log,j)=><div key={log.id || j} className="text-xs text-slate-200 mt-1">Set {j+1}: {log.actual_weight ?? log.weight ?? "—"} {log.weight_unit || exercise.weight_unit || ""} × {log.actual_reps ?? log.reps ?? "—"} · {log.effort_label || log.perceived_difficulty || (log.rpe != null ? "RPE "+log.rpe : "Effort not logged")}</div>)}
+                    </div>)}
+                    {!logs.length && <p className="text-xs text-slate-300">No individual set details available in this record.</p>}
+                    <button type="button" onClick={() => {if(window.confirm("Remove this workout from history?")) setHistory(prev=>prev.filter(row=>row!==item));}} className="text-xs text-rose-200 underline">Remove record</button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setHistory((prev) => prev.filter((x) => x.id !== item.id))}
-                    className="mt-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[11px] font-black text-rose-100"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
+                </details>;
+              })}
               {!history.length ? <div className="text-sm text-slate-500">No completed workouts yet.</div> : null}
             </div>
           </div>

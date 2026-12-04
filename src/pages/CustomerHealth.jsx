@@ -741,6 +741,7 @@ export default function CustomerHealth() {
   const [quickLogType, setQuickLogType] = useState("");
   const [syncStatus, setSyncStatus] =
     useState("local");
+  const [workoutReceipt, setWorkoutReceipt] = useState(null);
   const [cloudLoaded, setCloudLoaded] =
     useState(false);
   const [celebration, setCelebration] =
@@ -3448,6 +3449,11 @@ export default function CustomerHealth() {
         onOpen={handleDashboardOpen}
       />
 
+      {workoutReceipt?.owner === resumeOwner && !drawer && healthView === "home" && (
+        <aside role="status" className="syncfit-workout-receipt fixed left-3 right-3 top-[max(76px,env(safe-area-inset-top))] z-[1100] mx-auto max-w-md rounded-xl border border-[#805b49] bg-[#171310] p-3 text-sm text-[#e2b5a0] shadow-lg">
+          <div className="flex items-start justify-between gap-2"><div><strong>{workoutReceipt.status === "saved" ? "Workout cloud save confirmed" : workoutReceipt.status === "saving" ? "Saving workout to cloud…" : "Workout cloud save not verified"}</strong><p className="mt-1 text-xs text-slate-200">{workoutReceipt.status === "unverified" ? "Check history before retrying. Keep your local workout details." : workoutReceipt.title}</p></div><button type="button" aria-label="Dismiss save status" onClick={()=>setWorkoutReceipt(null)} className="min-h-10 min-w-10 rounded-lg border border-[#805b49]">×</button></div>
+        </aside>
+      )}
       <main
         className={cx(
           "relative mx-auto px-3 pb-16 pt-4 sm:px-5 lg:pb-12",
@@ -4260,7 +4266,13 @@ export default function CustomerHealth() {
               if (!resumeOwner || !plannerItem) return;
               try { localStorage.setItem("syncfit_resume_" + resumeOwner, JSON.stringify({ sessionId: session.id, plannerItem })); window.dispatchEvent(new Event("syncfit:paused")); } catch {}
             }}
-            onWorkoutComplete={({ summary, session }) => {
+            onWorkoutComplete={({ summary, session, cloudSave }) => {
+              const receiptOwner = resumeOwner;
+              const sessionId = session?.id;
+              setWorkoutReceipt({owner: receiptOwner, sessionId, title: session?.workout_name || "Workout", status: "saving"});
+              Promise.resolve(cloudSave).then(receipt => {
+                setWorkoutReceipt(current => current?.owner === receiptOwner && current?.sessionId === sessionId ? {...current, status: receipt?.status === "saved" && receipt?.sessionId === sessionId ? "saved" : "unverified"} : current);
+              }).catch(() => setWorkoutReceipt(current => current?.owner === receiptOwner && current?.sessionId === sessionId ? {...current,status:"unverified"} : current));
               try { localStorage.removeItem("syncfit_resume_" + resumeOwner); window.dispatchEvent(new Event("syncfit:paused")); } catch {}
               const completedAt = new Date().toISOString();
 
