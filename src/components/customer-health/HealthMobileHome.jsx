@@ -1,3 +1,4 @@
+import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import HealthStrengthProgression from "./HealthStrengthProgression";
@@ -156,7 +157,7 @@ export default function HealthMobileHome({
   const nextWorkout = todayWorkout;
 
   const workoutName = nextWorkout?.workout_name || nextWorkout?.name || "Build Today's Plan";
-  const workoutMinutes = num(nextWorkout?.duration_minutes ?? nextWorkout?.minutes, 45);
+  const workoutMinutes = workoutDurationMinutes(nextWorkout);
   const exercises = Array.isArray(nextWorkout?.exercises) ? nextWorkout.exercises : [];
   const workoutExercises = exercises.length || num(nextWorkout?.exercise_count, 0);
   const workoutSets =
@@ -295,7 +296,7 @@ export default function HealthMobileHome({
       <div className="syncfit-arena">
         <div className="syncfit-arena-light" aria-hidden="true" />
         <img className="syncfit-arena-mark" src="/health/brand/syncfit-mark.svg" alt=""/>
-        <div className="syncfit-arena-copy"><small>DAILY MISSION</small><h1>{resumePreviousWorkout ? resumePreviousWorkout.workout_name : workoutName}</h1><span>{nextWorkout ? `${workoutExercises || "—"} exercises · ${workoutMinutes} min` : "Build your personalized training plan"}</span></div>
+        <div className="syncfit-arena-copy"><small>DAILY MISSION</small><h1>{resumePreviousWorkout ? resumePreviousWorkout.workout_name : workoutName}</h1><span>{nextWorkout ? `${workoutExercises || "—"} exercises${workoutMinutes ? ` · ${workoutMinutes} min` : ""}` : "Build your personalized training plan"}</span></div>
         <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label="Talk to SYNCFIT fitness coach"><img src="/jarvis-avatars/sarahgym1.png" alt=""/><span>SYNCFIT</span></button>
       </div>
       <div className="syncfit-mission-grid" aria-label="Training zones">
