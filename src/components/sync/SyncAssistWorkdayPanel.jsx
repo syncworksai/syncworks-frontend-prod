@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import api from "../../api/client";
+import api, {getToken} from "../../api/client";
+import {employeeDisplayTitle} from "../../config/employeeDisplayTitles";
 import {useSearchParams} from "react-router-dom";
 import SyncAssistWorkHistory from "./SyncAssistWorkHistory";
 import "./SyncAssistWorkdayMobile.css";
@@ -23,6 +24,14 @@ export default function SyncAssistWorkdayPanel() {
   const [data, setData] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [workerStatus, setWorkerStatus] = useState(null);
+  const [pauseBusy,setPauseBusy]=useState(false);
+  const [pauseConfirm,setPauseConfirm]=useState(false);
+  const [pauseError,setPauseError]=useState("");
+  const pauseLock=useRef(false);
+  const pauseEpoch=useRef(0);
+  const pauseSession=useRef(getToken());
+  const pauseKnown=typeof workerStatus?.workday_execution_paused==="boolean";
+  const executionBlocked=!pauseKnown||workerStatus.workday_execution_paused||pauseBusy;
   const [teamEmployees, setTeamEmployees] = useState([]);
   const [goal, setGoal] = useState("");
   const [mobileView,setMobileView]=useState("results");
@@ -53,6 +62,7 @@ export default function SyncAssistWorkdayPanel() {
   const [draftDrawer, setDraftDrawer] = useState(false);
 
   const refresh = useCallback(async () => {
+    const epoch=pauseEpoch.current;
     try {
       // A queue status error must not hide otherwise accessible goals.
       const [goalResult, jobResult] = await Promise.allSettled([
@@ -64,9 +74,9 @@ export default function SyncAssistWorkdayPanel() {
       }
       if (jobResult.status === "fulfilled") {
         setJobs(jobResult.value.data.jobs || []);
-        setWorkerStatus(jobResult.value.data);
+        if(epoch===pauseEpoch.current) setWorkerStatus(jobResult.value.data);
       } else {
-        setWorkerStatus(null);
+        if(epoch===pauseEpoch.current) setWorkerStatus(null);
       }
       if (goalResult.status === "rejected") {
         const err = goalResult.reason;
@@ -103,6 +113,28 @@ export default function SyncAssistWorkdayPanel() {
     return () => { active = false; };
   }, []);
 
+  async function changeWorkdayPause(next) {
+    if(pauseLock.current||busy||!pauseKnown||!pauseSession.current||getToken()!==pauseSession.current)return;
+    pauseLock.current=true;
+    pauseEpoch.current+=1;
+    setPauseBusy(true);
+    setPauseError("");
+    setPauseConfirm(false);
+    try {
+      const {data:receipt}=await api.post(BASE+"pause/",{paused:next},{timeout:15000});
+      if(getToken()!==pauseSession.current)return;
+      if(receipt?.scope!=="pilot_workday"||receipt?.paused!==next)throw new Error("Pause confirmation missing");
+      setWorkerStatus(prev=>({...prev,workday_execution_paused:next}));
+    } catch {
+      if(getToken()!==pauseSession.current)return;
+      setWorkerStatus(prev=>prev?{...prev,workday_execution_paused:null}:null);
+      setPauseError("Execution control could not be confirmed. Refresh before taking further action.");
+    } finally {
+      pauseLock.current=false;
+      setPauseBusy(false);
+    }
+  }
+
   async function saveEmployeeBudget(event) {
     event.preventDefault();
     if (!budgetRole || budgetBusy) return;
@@ -121,7 +153,7 @@ export default function SyncAssistWorkdayPanel() {
   }
 
   async function delegateWithVictoria() {
-    if (busy) return;
+    if (busy || executionBlocked || pauseLock.current) return;
     setBusy(true); setError(""); setSuccessMessage("");
     try {
       if (!delegationRequestId.current) {
@@ -144,7 +176,7 @@ export default function SyncAssistWorkdayPanel() {
   }
 
   async function delegateBusinessGrowth() {
-    if (busy) return;
+    if (busy || executionBlocked || pauseLock.current) return;
     setBusy(true); setError(""); setSuccessMessage("");
     try {
       if (!growthRequestId.current) growthRequestId.current = window.crypto.randomUUID();
@@ -210,7 +242,7 @@ export default function SyncAssistWorkdayPanel() {
   }
 
   async function runInternalStep(goalId) {
-    if (busy) return;
+    if (busy || executionBlocked || pauseLock.current) return;
     setBusy(true); setError("");
     try {
       const response = await api.post(
@@ -228,7 +260,7 @@ export default function SyncAssistWorkdayPanel() {
   }
 
   async function queueGoal(goalId) {
-    if (busy) return;
+    if (busy || executionBlocked || pauseLock.current) return;
     setBusy(true); setError("");
     try {
       await api.post(BASE + "jobs/", {
@@ -310,11 +342,14 @@ export default function SyncAssistWorkdayPanel() {
         </div>
         <div className="flex flex-wrap gap-2">
           {workerStatus?.pilot_budget && <button type="button" onClick={() => setBudgetOpen(true)} className="min-h-10 rounded-xl border border-emerald-400/30 bg-emerald-900/10 px-3 text-xs font-black text-emerald-100" title="Shared monthly agent paid-tool budget">AI budget ${workerStatus.pilot_budget.remaining_usd} left</button>}
-          <button type="button" disabled={busy} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Sydney</button>
-          <button type="button" disabled={busy} onClick={delegateBusinessGrowth} className="min-h-10 rounded-xl border border-current/30 px-3 text-xs font-bold disabled:opacity-50" title="Queue internal business recruitment, marketing, support and executive review; no external sends">Run business growth review</button>
+          <button type="button" disabled={busy || executionBlocked} onClick={delegateWithVictoria} className="min-h-10 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-black text-cyan-100 disabled:opacity-50" title="Create and queue an internal-only Research → Sales → Chief of Staff workflow; requires approval at each stage">Delegate with Sydney</button>
+          <button type="button" disabled={busy || executionBlocked} onClick={delegateBusinessGrowth} className="min-h-10 rounded-xl border border-current/30 px-3 text-xs font-bold disabled:opacity-50" title="Queue internal business recruitment, marketing, support and executive review; no external sends">Run business growth review</button>
           <SyncAssistWorkHistory goals={data?.goals || []} onReuse={reuseHistoricalGoal}/>
           <button type="button" disabled={busy} onClick={refresh} className="min-h-10 rounded-xl border border-cyan-400/30 px-3 text-xs font-bold text-cyan-100">Refresh</button>
         </div>
+      </div>
+      <div className="mt-2 shrink-0 rounded-xl border border-current/20 p-2 text-xs" aria-label="SyncGuard workday execution control">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><strong>SyncGuard · Workday execution</strong><p role="status">{pauseBusy?"Confirming control…":!pauseKnown?"Status unavailable — refresh":workerStatus.workday_execution_paused?"Paused":"Not paused"}</p></div>{pauseKnown&&!pauseConfirm&&<button type="button" disabled={busy||pauseBusy} onClick={()=>workerStatus.workday_execution_paused?setPauseConfirm(true):changeWorkdayPause(true)} className="min-h-11 rounded-lg border border-current/40 px-3 font-bold disabled:opacity-40">{workerStatus.workday_execution_paused?"Resume workday":"Pause workday"}</button>}{pauseConfirm&&<div className="flex flex-wrap items-center gap-2"><span>Allow previously authorized queued jobs to run again?</span><button type="button" disabled={busy||pauseBusy} onClick={()=>changeWorkdayPause(false)} className="min-h-11 rounded-lg border border-current/40 px-3">Confirm resume</button><button type="button" onClick={()=>setPauseConfirm(false)} className="min-h-11 rounded-lg border border-current/30 px-3">Cancel</button></div>}</div><p className="mt-1 text-[10px] text-slate-300">Pilot workday only. Saved work stays visible. Jobs already waiting may require re-enrollment. Other schedulers and integrations are not stopped.</p>{pauseError&&<p role="alert" className="mt-1 text-rose-200">{pauseError}</p>}
       </div>
       {requestedGoal && !data?.goals?.some(g=>g.id===requestedGoal) && <p role="status" className="shrink-0 text-xs">{loaded && data?"Requested job is not in the returned work history. Refresh or review all saved goals.":"Loading the requested employee job; execution is not yet verified."}</p>}
       {data && <div className="mt-1 flex shrink-0 flex-wrap gap-1 text-[11px]">
@@ -325,7 +360,7 @@ export default function SyncAssistWorkdayPanel() {
         ))}
       </div>}
       {workerStatus && <p className="mt-1 shrink-0 truncate text-[10px] text-amber-200">
-        Durable queue records are available. Independent execution: {workerStatus.worker_deployed ? "reported active" : "not yet verified"}.
+        Durable queue records are available. Independent execution: {workerStatus.workday_execution_paused===true?"paused (worker may still report heartbeats)":workerStatus.worker_deployed ? "recent worker runs observed" : "not yet verified"}.
         Saved goals are not execution evidence. Review receipts and job state.
       </p>}
       {successMessage && <div role="status" className="mt-1 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100"><span>{successMessage}</span><button type="button" onClick={() => setSuccessMessage("")} aria-label="Dismiss completion confirmation" className="rounded-md border border-emerald-400/35 px-2 py-1">Dismiss</button></div>}
@@ -340,7 +375,7 @@ export default function SyncAssistWorkdayPanel() {
           <label className="block text-xs font-bold text-slate-200">Assigned employee
             <select value={role} onChange={(event) => setRole(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white">
               {(teamEmployees.length
-                ? teamEmployees.map((employee) => [employee.role, employee.name + " — " + (ROLES.find(([id]) => id === employee.role)?.[1] || employee.role)])
+                ? teamEmployees.map((employee) => [employee.role, employee.name + " — " + employeeDisplayTitle(employee.role,ROLES.find(([id]) => id === employee.role)?.[1] || employee.role)])
                 : ROLES).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
             </select>
           </label>
@@ -394,8 +429,8 @@ export default function SyncAssistWorkdayPanel() {
                 </div>
                 <div className="sw-assist-execution-bar flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/20 bg-slate-950/35 p-2">
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={busy || item.status === "COMPLETED"} onClick={() => runInternalStep(item.id)} className="min-h-11 rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-4 text-xs font-black text-cyan-100 disabled:opacity-40">Run next internal step</button>
-                    <button type="button" disabled={busy || item.status === "COMPLETED"} onClick={() => queueGoal(item.id)} className="min-h-10 rounded-lg border border-amber-400/30 px-3 text-xs font-bold text-amber-200 disabled:opacity-40">Authorize internal queue</button>
+                    <button type="button" disabled={busy || executionBlocked || item.status === "COMPLETED"} onClick={() => runInternalStep(item.id)} className="min-h-11 rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-4 text-xs font-black text-cyan-100 disabled:opacity-40">Run next internal step</button>
+                    <button type="button" disabled={busy || executionBlocked || item.status === "COMPLETED"} onClick={() => queueGoal(item.id)} className="min-h-10 rounded-lg border border-amber-400/30 px-3 text-xs font-bold text-amber-200 disabled:opacity-40">Authorize internal queue</button>
                     {jobs.some(job => String(job.goal_id) === String(item.id) && ["QUEUED","RUNNING","WAITING","RETRY"].includes(job.state)) &&
                       <button type="button" disabled={busy} onClick={() => cancelGoal(item.id)} className="min-h-10 rounded-lg border border-rose-400/30 px-3 text-xs text-rose-200">Cancel job</button>}
                   </div>
