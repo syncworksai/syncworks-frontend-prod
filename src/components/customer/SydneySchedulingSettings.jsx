@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import api, { getToken } from "../../api/client";
 
 const DAYS = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"],["sun","Sunday"]];
@@ -30,26 +30,49 @@ function payload(draft) {
 
 export default function SydneySchedulingSettings() {
   const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[serverRevision,setServerRevision]=useState(null),[loadedToken,setLoadedToken]=useState("");
+  const lifecycle=useRef(0);
+  const saveLock=useRef(false);
   useEffect(()=>{
     let active=true;
+    const generation=++lifecycle.current;
+    const controller=new AbortController();
+    saveLock.current=false;
+    setSaving(false);
     const token=getToken();
     setLoadedToken("");setServerRevision(null);
     setLoading(true);setError("");setDraft(null);
-    api.get(endpoint).then(r=>{if(active&&token===getToken()){if(!Number.isInteger(r.data.revision)||r.data.revision<0)throw new Error("Missing revision");setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setLoadedToken(token);}}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;};
+    api.get(endpoint,{signal:controller.signal}).then(r=>{if(active&&generation===lifecycle.current&&token===getToken()){if(!Number.isInteger(r.data.revision)||r.data.revision<0)throw new Error("Missing revision");setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setLoadedToken(token);}}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;lifecycle.current++;controller.abort();};
   },[revision]);
+  useEffect(()=>{
+    if(!loadedToken)return;
+    const verifySession=()=>{
+      if(loadedToken!==getToken()){
+        lifecycle.current++;
+        saveLock.current=false;
+        setDraft(null);setLoadedToken("");setServerRevision(null);setSaving(false);
+        setError("Session changed. Reload preferences before continuing.");
+      }
+    };
+    window.addEventListener("storage",verifySession);
+    window.addEventListener("focus",verifySession);
+    document.addEventListener("visibilitychange",verifySession);
+    const timer=window.setInterval(verifySession,500);
+    return ()=>{window.removeEventListener("storage",verifySession);window.removeEventListener("focus",verifySession);document.removeEventListener("visibilitychange",verifySession);window.clearInterval(timer);};
+  },[loadedToken]);
   const change=(key,value)=>{setNotice("");setDraft(p=>({...p,[key]:value}));};
   const category=(i,key,value)=>change("categories",draft.categories.map((c,j)=>i===j?{...c,[key]:value}:c));
   const windows=rows=>change("availability",{...draft.availability,[day]:rows});
   async function save(e){
-    e.preventDefault();if(saving||!draft)return;
+    e.preventDefault();if(saving||saveLock.current||!draft)return;
     if(!loadedToken||loadedToken!==getToken()||serverRevision===null){setDraft(null);setError("Session changed. Reload preferences before saving.");return;}
     setError("");setNotice("");
     let body;try{body=payload(draft);}catch(err){setError(err.message);return;}
-    setSaving(true);
-    try{const r=await api.put(endpoint,{preferences:body,revision:serverRevision});if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");return;}setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
-    catch(err){if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");}else if(err?.response?.status===409){setError("Preferences changed elsewhere. Reload before saving; unsaved edits will be discarded.");}else setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
-    finally{setSaving(false);}
+    const generation=lifecycle.current;
+    saveLock.current=true;setSaving(true);
+    try{const r=await api.put(endpoint,{preferences:body,revision:serverRevision});if(generation!==lifecycle.current)return;if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");return;}setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
+    catch(err){if(generation!==lifecycle.current)return;if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");}else if(err?.response?.status===409){setError("Preferences changed elsewhere. Reload before saving; unsaved edits will be discarded.");}else setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
+    finally{if(generation===lifecycle.current){saveLock.current=false;setSaving(false);}}
   }
   if(loading)return <p role="status">Loading scheduling preferences…</p>;
   if(!draft)return <div className="space-y-3"><p role="alert">{error}</p><button className={button} onClick={()=>setRevision(v=>v+1)}>Retry</button></div>;
