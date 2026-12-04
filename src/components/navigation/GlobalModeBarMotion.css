@@ -297,3 +297,14 @@
 [data-syncworks-global-header="true"] img {
   border-color: var(--sw-header-border);
 }
+
+/* Keep the menu's scrolling region usable, including expanded business rows. */
+.sw-global-menu-layer .sw-global-menu-panel>*{flex-shrink:0;}
+.sw-global-menu-layer .sw-global-menu-settings{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;padding:4px 3px!important;flex:0 0 auto;}
+.sw-global-menu-layer .sw-global-menu-settings .sw-global-menu-item{min-height:44px;justify-content:center;}
+@media(max-width:639px){
+ .sw-global-menu-layer .sw-global-menu-drawer{bottom:max(8px,env(safe-area-inset-bottom))!important;padding:10px;gap:8px;}
+ .sw-global-menu-layer .sw-global-menu-head p{display:none;}
+ .sw-global-menu-layer .sw-global-menu-tabs{padding-bottom:5px;gap:5px;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
+ .sw-global-menu-layer .sw-global-menu-foot{padding-top:5px;}
+}
