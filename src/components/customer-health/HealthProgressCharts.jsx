@@ -256,7 +256,7 @@ function BarChart({ data, metric }) {
 
               <div className="flex h-28 w-full items-end justify-center">
                 <div
-                  className="w-full max-w-8 rounded-t-xl bg-gradient-to-t from-cyan-500 via-blue-500 to-fuchsia-400 shadow-[0_0_20px_rgba(34,211,238,0.16)] transition-all"
+                  className="w-full max-w-8 rounded-t-xl bg-gradient-to-t from-[#805b49] via-[#c58f77] to-[#e2b5a0] shadow-[0_0_20px_rgba(34,211,238,0.16)] transition-all"
                   style={{ height: `${height}%` }}
                 />
               </div>
@@ -338,9 +338,9 @@ function LineChart({ data, targetWeight }) {
             x1="0"
             x2="1"
           >
-            <stop offset="0%" stopColor="#22d3ee" />
-            <stop offset="55%" stopColor="#3b82f6" />
-            <stop offset="100%" stopColor="#e879f9" />
+            <stop offset="0%" stopColor="#c58f77" />
+            <stop offset="55%" stopColor="#b47c65" />
+            <stop offset="100%" stopColor="#e2b5a0" />
           </linearGradient>
 
           <linearGradient
@@ -352,12 +352,12 @@ function LineChart({ data, targetWeight }) {
           >
             <stop
               offset="0%"
-              stopColor="#22d3ee"
+              stopColor="#c58f77"
               stopOpacity="0.25"
             />
             <stop
               offset="100%"
-              stopColor="#22d3ee"
+              stopColor="#c58f77"
               stopOpacity="0"
             />
           </linearGradient>
@@ -432,7 +432,7 @@ function LineChart({ data, targetWeight }) {
               cy={point.y}
               r="6"
               fill="#020617"
-              stroke="#67e8f9"
+              stroke="#e2b5a0"
               strokeWidth="4"
             />
             <text
