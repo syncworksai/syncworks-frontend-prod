@@ -391,3 +391,20 @@ body:has(:is(.syncfit-precheck,.syncfit-location-check,.syncfit-launch-gate)) .s
 .syncfit-precheck button[aria-pressed=false] {background:#1b1715!important;border-color:#805b4970!important;color:#e4d6ce!important}
 .syncfit-precheck .syncfit-ready-content input[type=checkbox] {accent-color:#c58f77}
 .syncfit-precheck .syncfit-ready-actions button:disabled {opacity:.4!important}
+
+/* Mobile warmup and review: compact cards, accessible controls, natural detail scrolling. */
+@media(max-width:1023px){
+.syncfit-workout-hud .syncfit-warmup-card,.syncfit-workout-hud .syncfit-session-review>div:not(.syncfit-review-actions){padding:12px!important;border-radius:16px!important;background:#171310ed!important;border-color:#805b497a!important}
+.syncfit-warmup-card .syncfit-warmup-items{margin-top:8px!important}
+.syncfit-warmup-card .syncfit-warmup-items>button{padding:8px!important;border-radius:10px!important;gap:8px!important;background:#211a16!important;border-color:#805b497a!important}
+.syncfit-warmup-card .syncfit-warmup-items>button[aria-pressed=true],.syncfit-session-review button[aria-pressed=true]{background:#51362b!important;border-color:#c58f77!important;color:#f3cfb7!important}
+.syncfit-warmup-card .syncfit-warmup-items>button[aria-pressed=false]{background:#1b1715!important}
+.syncfit-warmup-card .syncfit-warmup-items>button [class*="leading-5"]{line-height:1.3!important}
+.syncfit-session-review>div+div{margin-top:8px!important}
+.syncfit-session-review>div>div[class*="grid"]{gap:6px!important;margin-top:8px!important}
+.syncfit-session-review>div>div[class*="grid"]>div{padding:8px!important;border-radius:12px!important}
+.syncfit-session-review button[aria-pressed=false]{background:#1b1715!important;border-color:#805b4970!important}
+.syncfit-warmup-actions,.syncfit-review-actions{position:sticky!important;bottom:0!important;z-index:15!important;background:#171310!important;padding:8px!important;border:1px solid #805b49!important;border-radius:12px!important}
+.syncfit-warmup-actions button,.syncfit-review-actions button{height:auto!important;min-height:44px!important;white-space:normal!important;padding:8px!important}
+.syncfit-warmup-actions button:disabled,.syncfit-review-actions button:disabled{opacity:.4!important}
+}

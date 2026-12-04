@@ -412,7 +412,7 @@ function DynamicWarmupCard({
   }
 
   return (
-    <section className="rounded-[1.5rem] border border-amber-300/25 bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.14),transparent_34%),linear-gradient(145deg,#0d130f,#040705)] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)] sm:rounded-[2rem]">
+    <section className="syncfit-warmup-card rounded-[1.5rem] border border-amber-300/25 bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.14),transparent_34%),linear-gradient(145deg,#0d130f,#040705)] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)] sm:rounded-[2rem]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-200">
@@ -491,12 +491,13 @@ function DynamicWarmupCard({
         </div>
       ) : (
         <>
-          <div className="mt-4 space-y-2">
+          <div className="syncfit-warmup-items mt-4 space-y-2">
             {items.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onToggle(item.id)}
+                aria-pressed={Boolean(item.completed)}
                 className={cx(
                   "flex w-full items-start gap-3 rounded-2xl border p-3 text-left transition",
                   item.completed
@@ -556,7 +557,7 @@ function DynamicWarmupCard({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-[1.25fr_0.75fr] gap-2">
+          <div className="syncfit-warmup-actions mt-4 grid grid-cols-[1.25fr_0.75fr] gap-2">
             <button
               type="button"
               onClick={finishWarmup}
@@ -1698,7 +1699,7 @@ function FinishReviewPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="syncfit-session-review space-y-4">
       <div className="rounded-[2rem] border border-amber-300/25 bg-amber-300/10 p-4 sm:p-5">
         <div className="text-xs font-black uppercase tracking-[0.22em] text-amber-100">
           Finish Workout
@@ -1807,6 +1808,7 @@ function FinishReviewPanel({
                     key={option}
                     type="button"
                     onClick={() => row.setter(option)}
+                    aria-pressed={row.value === option}
                     className={cx(
                       "min-h-11 rounded-xl border px-2 text-[10px] font-black sm:text-xs",
                       row.value === option
@@ -1850,6 +1852,7 @@ function FinishReviewPanel({
             <button
               key={option.id}
               type="button"
+              aria-pressed={cooldownChoice === option.id}
               onClick={() =>
                 setCooldownChoice(option.id)
               }
@@ -2015,7 +2018,7 @@ function FinishReviewPanel({
         </details>
       ) : null}
 
-      <div className="grid grid-cols-[0.75fr_1.25fr] gap-2">
+      <div className="syncfit-review-actions grid grid-cols-[0.75fr_1.25fr] gap-2">
         <button
           type="button"
           onClick={onBack}
