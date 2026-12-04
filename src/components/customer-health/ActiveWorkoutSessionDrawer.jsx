@@ -374,19 +374,16 @@ function DynamicWarmupCard({
   useEffect(() => {
     if (!prepSeconds) return undefined;
 
-    const timer = window.setInterval(() => {
-      setPrepSeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          onComplete?.();
-          return 0;
-        }
-
-        return current - 1;
-      });
+    const timer = window.setTimeout(() => {
+      if (prepSeconds <= 1) {
+        setPrepSeconds(0);
+        onComplete?.();
+      } else {
+        setPrepSeconds(prepSeconds - 1);
+      }
     }, 1000);
 
-    return () => window.clearInterval(timer);
+    return () => window.clearTimeout(timer);
   }, [prepSeconds, onComplete]);
 
   if (
@@ -470,7 +467,7 @@ function DynamicWarmupCard({
 
           <button
             type="button"
-            onClick={onComplete}
+            onClick={() => { setPrepSeconds(0); onComplete?.(); }}
             className="mt-3 h-12 w-full rounded-2xl border border-emerald-300/55 bg-emerald-400 text-sm font-black text-black shadow-[0_0_28px_rgba(0,245,106,0.20)]"
           >
             Start First Exercise Now
