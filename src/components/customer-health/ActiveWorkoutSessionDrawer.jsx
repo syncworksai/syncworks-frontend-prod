@@ -2681,6 +2681,7 @@ export default function ActiveWorkoutSessionDrawer({
   const [session, setSession] = useState(null);
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
+  const [workoutView, setWorkoutView] = useState("focus");
   const [reviewMode, setReviewMode] = useState(false);
   const [finishMessage, setFinishMessage] = useState("");
   const [savingWorkout, setSavingWorkout] =
@@ -4995,6 +4996,17 @@ export default function ActiveWorkoutSessionDrawer({
           {session ? (
             <>
               <PerformanceVolumeHUD session={session} />
+              {!isCompleted && !reviewMode && (
+                <div role="group" aria-label="Workout viewing mode" className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-[#805b49]/50 p-1">
+                  {["focus", "full"].map(mode => (
+                    <button key={mode} type="button" aria-pressed={workoutView === mode}
+                      onClick={() => setWorkoutView(mode)}
+                      className={cx("min-h-[36px] rounded-lg px-2 text-xs font-bold", workoutView === mode ? "bg-[#c58f77] text-black" : "text-white")}>
+                      {mode === "focus" ? "Focus view" : "Full workout"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="mt-2 grid grid-cols-4 gap-1 sm:hidden">
                 <MobileStat
                   label="Total"
@@ -5105,6 +5117,21 @@ export default function ActiveWorkoutSessionDrawer({
             />
           ) : (
             <div className="space-y-3 sm:space-y-4">
+              {workoutView === "full" && !isCompleted && (
+                <section aria-label="Full workout lineup" className="rounded-2xl border border-[#805b49]/60 bg-[#171310] p-3 text-white">
+                  <div className="mb-2 text-xs font-black uppercase tracking-wider text-[#e2b5a0]">Mission lineup</div>
+                  {(session.exercises || []).map((exercise, index) => (
+                    <div key={exercise.id || index} className="flex items-center justify-between gap-2 border-b border-white/10 py-2 last:border-0">
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold">{exercise.substitute_name || exercise.name}</div>
+                        <div className="text-xs text-[#e2b5a0]">{exercise.completed ? "Complete" : exercise.skipped ? "Skipped" : index === session.current_exercise_index ? "Current" : "Pending"}</div>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold">{(exercise.set_logs || []).length}/{exercise.planned_sets || "—"} sets</span>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setQueueOpen(true)} className="mt-2 min-h-[40px] w-full rounded-xl border border-[#805b49] text-xs font-bold">View set details · Change order</button>
+                </section>
+              )}
               {finishMessage ? (
                 <div className="rounded-2xl border border-lime-300/25 bg-lime-300/10 p-3 text-sm font-bold text-lime-100">
                   {finishMessage}
