@@ -391,3 +391,9 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #305 passed all four CI workflows 47272680072, 47272680005, 47272679687 and 47272679880; merged 2e72c766ed06792d42e56663a57ddc2ac1999458. Deployment verification pending.
 - [x] Frontend #754 head 742296155f0a22c9fb561b286617978234c51c14 integrates scoped server-confirmed workday pause/resume, explicit resume confirmation, execution button gating and branded assignment titles. Source committed; CI and runtime pending.
 - [ ] Verify backend/frontend deployment, authenticated pause and resume on mobile and desktop using synthetic work, concurrent refresh/session changes, and remaining worker entrypoints. Do not pause real production work as a test. Pilot workday scope only.
+
+## Dec 4 — Mobile navigation containment and scoped workout resume
+- [x] Backend #305 pause release merge 2e72c766ed06792d42e56663a57ddc2ac1999458 verified live on Render dep-dc94vmrrjlhs73fj02i0.
+- [x] Frontend #754 passed both CI workflows and Vercel preview, merged 6528c2788689527cdb500fa108aa73f7184974c0; merge Vercel status successful. Authenticated runtime and alias verification pending; pause applies to pilot workday only.
+- [x] Frontend #755 head 9f71973864477848d7686e0e969a22949ba73ac4 commits hamburger viewport/row containment and compact settings layout, scopes workout resume to SYNCFIT, and applies roster display titles to mobile employee menu. CI/merge/deploy pending; no workout records modified.
+- [ ] Verify menu accessibility and complete scrolling on iPhone, Settings/Appearance, workout resume inside SYNCFIT, role-aware navigation and mobile branded titles. Consolidate floating Sydney/Piper/alerts without losing access or unread badges; bottom safe-area acceptance outstanding.
