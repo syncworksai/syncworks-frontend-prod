@@ -274,7 +274,7 @@ export default function HealthMobileHome({
 
   function openTodayMission() {
     if (resumePreviousWorkout) { onStartWorkout?.(resumePreviousWorkout); return; }
-    if (decision?.needsRebuild || !todayWorkout) { onOpen?.("plan-today"); return; }
+    if (snapshot?.workout_completed_today || decision?.needsRebuild || !todayWorkout) { onOpen?.("plan-today"); return; }
     onStartWorkout?.(todayWorkout);
   }
 
@@ -311,7 +311,7 @@ export default function HealthMobileHome({
           ["Steps", stepGoal ? clampPct(steps / stepGoal * 100) : 0, () => openQuick("steps","daily-goals")]
         ].map(([label,pct,action]) => <button type="button" key={label} onClick={action}><span>{label}</span><span className="syncfit-meter"><i style={{width:pct+"%"}}/></span><small>{pct}%</small></button>)}
       </div>
-      <button type="button" className="syncfit-start-mission" onClick={openTodayMission}>{resumePreviousWorkout ? "RESUME MISSION" : nextWorkout && !decision?.needsRebuild ? "START TODAY’S WORKOUT" : "PLAN TODAY’S WORKOUT"} <ChevronRight size={20}/></button>
+      <button type="button" className="syncfit-start-mission" onClick={openTodayMission}>{resumePreviousWorkout ? "RESUME MISSION" : snapshot?.workout_completed_today ? "ADD ANOTHER WORKOUT" : nextWorkout && !decision?.needsRebuild ? "START TODAY’S WORKOUT" : "PLAN TODAY’S WORKOUT"} <ChevronRight size={20}/></button>
       {toolsOpen ? (
         <div className="sw-health-tools-layer" role="presentation">
           <button type="button" className="sw-health-tools-backdrop"
@@ -330,6 +330,7 @@ export default function HealthMobileHome({
             <div className="sw-health-tools-grid">
               {[
                 { label: "Start Workout", detail: "Launch your guided session", icon: Dumbbell, action: openTodayMission },
+                { label: "Add Workout", detail: "Plan an additional session today", icon: Dumbbell, action: () => onOpen?.("plan-today") },
                 { label: "Workout Library", detail: "Exercises and previous sessions", icon: Activity, action: () => onOpen?.("my-workouts") },
                 { label: "Build My Plan", detail: "Set up or revise your training", icon: CalendarDays, action: () => onOpen?.("questionnaire") },
                 { label: "Workout Calendar", detail: "Review and schedule your training plan", icon: CalendarDays, action: () => onOpen?.("planner") },
