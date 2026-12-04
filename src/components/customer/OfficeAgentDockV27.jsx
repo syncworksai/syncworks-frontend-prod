@@ -574,7 +574,8 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         return;
       }
       // Explicit folder hierarchy request; no filing or deletion implied.
-      const folderTree=question.trim().match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s+with\s+subfolders\s+((?:"[^"\r\n]{1,100}"(?:\s*,\s*|\s+and\s+)?){1,3})\s*\.?$/i);
+      const folderInput=draftInput.replace(/[“”]/g,'"');
+      const folderTree=folderInput.match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s+with\s+subfolders\s+((?:"[^"\r\n]{1,100}"(?:\s*,\s*|\s+and\s+)?){1,3})\s*\.?$/i);
       if(folderTree){
         const children=Array.from(folderTree[2].matchAll(/"([^"]+)"/g),m=>m[1]);
         let answer;
@@ -590,7 +591,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         return;
       }
       // Exact, bounded single-folder owner command.
-      const folderCommand=question.trim().match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s*\.?$/i);
+      const folderCommand=folderInput.match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s*\.?$/i);
       if(folderCommand){
         let answer;
         try{
@@ -601,6 +602,12 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
         void saveConversationTurn(question,answer);
         if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
+      if(/\bcreate\b/i.test(folderInput)&&/\bfolders?\b/i.test(folderInput)&&(/\bchristy\b/i.test(folderInput)||/\boutlook\b/i.test(folderInput))){
+        const answer='I could not parse that folder request safely. Use: Christy, create an Outlook folder named "Sales" with subfolders "Leads" and "Quotes". The mailbox root is the default. No changes were made; you do not need to reconnect Outlook unless the live execution service reports a permissions error.';
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey:"christy-folder-format:"+Date.now()}]}));
+        void saveConversationTurn(question,answer);
         return;
       }
       const christyConsent=/^(?:sydney[,\s]+)?(?:enable|authorize|connect)\s+christy(?:'s)?\s+(?:outlook\s+)?archive\s+(?:access|permission)$/i.test(normalized);
