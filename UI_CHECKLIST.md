@@ -405,3 +405,9 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 ## Dec 3 — Founder settlement and rent fee policy
 - [x] Confirmed $1 fixed rent platform fee paid only by tenant, including recorded cash rent; standard payments and Social Groups 1% ($0.50 min/$20 max); business selects permitted processor-charge payer when invoicing. Non-rent cash follows corresponding fee schedule as working interpretation. No live charges.
 - [ ] Verify processor routing, connected-account settlement without custody of customer principal, permitted processing-fee allocation, rent partial-payment/refund rules and collection/reconciliation of cash platform fees. No duplicate fees or unverified settlement claims. Obtain provider/legal review before activation.
+
+## Dec 4 — Payment provider portability and approved fee preview
+- [x] Founder confirms pricing and business-owned processor connections; Stripe first, provider-neutral integration contract and non-custodial settlement requirements recorded in architecture.
+- [x] Backend #306 head bed21dc12043cb617d3df97c9cdc860ceded8776 extends existing review-only fee policy with approved integer-cent calculation and two regression tests. CI/merge/deployment pending; no checkout changes.
+- [ ] Integrate provider adapter contract with existing invoice, PM and group settlement paths, merchant account linkage, webhook verification, idempotency and refunds; verify fee collection for alternate providers and cash before activation. Stripe only at initial launch unless another provider passes gates.
+- [ ] Rebuild conflicting mobile #755 on current main without reverting other changes; CI and preview passed on old head, merge blocked. Verify menu and SYNCFIT resume on iPhone.
