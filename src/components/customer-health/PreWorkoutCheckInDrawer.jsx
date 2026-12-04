@@ -48,6 +48,7 @@ function ChoiceButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cx(
         "min-h-10 rounded-xl border px-2.5 py-2 text-[11px] font-black",
         active
@@ -162,7 +163,7 @@ export default function PreWorkoutCheckInDrawer({
 
   const planControl = workout?.plan_control || "coach_assist";
   const painSelected = painAreas.length > 0;
-  const canBegin = painSeverity !== "Severe" || !avoidPainAreas;
+  const canBegin = !painSelected || painSeverity !== "Severe";
 
   const effectiveAdjust =
     planControl === "locked"
@@ -205,6 +206,7 @@ export default function PreWorkoutCheckInDrawer({
   if (!open || !workout) return null;
 
   function submit(overrides = {}) {
+    if (!canBegin) return;
     onConfirm?.({
       readiness,
       energy,
@@ -255,8 +257,8 @@ export default function PreWorkoutCheckInDrawer({
         className="absolute inset-0"
       />
 
-      <section className="relative z-[171] flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-[2rem] border border-lime-300/20 bg-[radial-gradient(circle_at_top_left,rgba(57,255,136,0.10),transparent_30%),linear-gradient(180deg,#07111f,#040812)] shadow-[0_28px_90px_rgba(0,0,0,0.72)]">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+      <section className="syncfit-ready-panel relative z-[171] flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-[2rem] border border-lime-300/20 bg-[radial-gradient(circle_at_top_left,rgba(57,255,136,0.10),transparent_30%),linear-gradient(180deg,#07111f,#040812)] shadow-[0_28px_90px_rgba(0,0,0,0.72)]">
+        <div className="syncfit-ready-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[9px] font-black uppercase tracking-[0.2em] text-lime-200">
@@ -541,10 +543,11 @@ export default function PreWorkoutCheckInDrawer({
           ) : null}
         </div>
 
-        <div className="shrink-0 border-t border-lime-300/15 bg-[#07111f]/98 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl">
+        <div className="syncfit-ready-actions shrink-0 border-t border-lime-300/15 bg-[#07111f]/98 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl">
           <div className="grid grid-cols-[0.75fr_1.25fr] gap-2">
             <button
               type="button"
+              disabled={!canBegin || painSelected || soreAreas.length > 0}
               onClick={() =>
                 submit({
                   readiness: "Ready",
