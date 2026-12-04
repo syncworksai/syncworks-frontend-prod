@@ -440,3 +440,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #310 passed both CI workflows 47374296451 and 47374296597; merged 2dc15cacd95db045a0d0742d08f956279e2a4fc4. Render deployment verification pending.
 - [x] Backend #312 head b1ed2e64a3df0a9a9ad8ec54bc1ddd011a23c052 treats missing worker lease token or expiry as stale, reuses bounded retry recovery and adds two regression tests. CI/merge/deployment pending; no external execution enabled.
 - [ ] Verify incomplete lease recovery tests, actual PostgreSQL concurrency and worker restart behavior; validate no duplicate receipts and frontend retry status. Complete authenticated founder history migration and mobile acceptance separately.
+
+## Dec 4 — SyncEngine recovery deployment and pause reconciliation
+- [x] Backend #312 passed workflows 47375995489 and 47375995587, merged dc1e94e6d3acd441493285f3ce1da8cb15f1a629 and confirmed live on Render dep-dc9evme7bikc739j8rlg.
+- [x] Backend #314 head e9c9329ffe7ffac05f970e6fd754d3d0923f7a3e reconciles draft #313 suspension changes with merged #312 regression coverage, preserving current main. CI pending; no production jobs paused.
+- [ ] Verify #314 CI and deployment, explicit re-enrollment semantics and PostgreSQL concurrent pause/claim behavior; authenticated privacy and mobile acceptance remain open.
