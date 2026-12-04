@@ -369,23 +369,21 @@ function DynamicWarmupCard({
 }) {
   const [started, setStarted] = useState(false);
   const [prepSeconds, setPrepSeconds] = useState(0);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (!prepSeconds) return undefined;
 
-    const timer = window.setInterval(() => {
-      setPrepSeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          onComplete?.();
-          return 0;
-        }
-
-        return current - 1;
-      });
+    const timer = window.setTimeout(() => {
+      if (prepSeconds <= 1) {
+        setPrepSeconds(0);
+        onComplete?.();
+      } else {
+        setPrepSeconds(prepSeconds - 1);
+      }
     }, 1000);
 
-    return () => window.clearInterval(timer);
+    return () => window.clearTimeout(timer);
   }, [prepSeconds, onComplete]);
 
   if (
@@ -407,6 +405,9 @@ function DynamicWarmupCard({
   const allComplete =
     items.length > 0 &&
     completedCount >= items.length;
+
+  const nextIndex = items.findIndex(item => !item.completed);
+  const visibleItems = showAll ? items : allComplete ? [] : items.filter((_,index) => index === nextIndex);
 
   function finishWarmup() {
     setPrepSeconds(10);
@@ -466,7 +467,7 @@ function DynamicWarmupCard({
 
           <button
             type="button"
-            onClick={onComplete}
+            onClick={() => { setPrepSeconds(0); onComplete?.(); }}
             className="mt-3 h-12 w-full rounded-2xl border border-emerald-300/55 bg-emerald-400 text-sm font-black text-black shadow-[0_0_28px_rgba(0,245,106,0.20)]"
           >
             Start First Exercise Now
@@ -492,8 +493,12 @@ function DynamicWarmupCard({
         </div>
       ) : (
         <>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#e2b5a0]">{allComplete ? "All movements checked" : `Movement ${nextIndex + 1} of ${items.length}`}</span>
+            <button type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)} className="min-h-10 rounded-xl border border-[#805b49] px-3 text-xs font-bold text-[#e2b5a0]">{showAll ? "Focus movement" : "View all"}</button>
+          </div>
           <div className="syncfit-warmup-items mt-4 space-y-2">
-            {items.map((item, index) => (
+            {visibleItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -516,7 +521,7 @@ function DynamicWarmupCard({
                       : "border-white/15 bg-white/[0.04] text-slate-400"
                   )}
                 >
-                  {item.completed ? "Done" : index + 1}
+                  {item.completed ? "Done" : items.indexOf(item) + 1}
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -536,6 +541,7 @@ function DynamicWarmupCard({
             ))}
           </div>
 
+          {!showAll && !allComplete && <p className="mt-2 text-xs text-[#e2b5a0]">Tap the movement after you complete it to advance.</p>}
           <div className="mt-4">
             <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.12em] text-slate-500">
               <span>Warmup progress</span>
