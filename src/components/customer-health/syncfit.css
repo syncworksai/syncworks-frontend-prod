@@ -381,3 +381,13 @@ body:has(:is(.syncfit-precheck,.syncfit-location-check,.syncfit-launch-gate)) .s
   .syncfit-workout-hud .syncfit-current-exercise button:has(>img) {height:clamp(88px,17dvh,140px)!important}
   .syncfit-workout-hud .health-active-workout-main #health-workout-command-center {border-color:#805b49!important}
 }
+
+/* Ready check: actions occupy their own grid row, never overlay safety inputs. */
+.syncfit-precheck .syncfit-ready-panel {display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:auto!important;max-height:100%!important;min-height:0!important;overflow:hidden!important}
+.syncfit-precheck .syncfit-ready-content {min-height:0!important;overflow-y:auto!important;padding:12px!important;overscroll-behavior:contain}
+.syncfit-precheck .syncfit-ready-actions {position:relative!important;inset:auto!important;transform:none!important;translate:none!important;margin:0!important;width:100%!important;min-height:0!important;max-height:none!important;padding:10px 12px!important;background:#171310!important;border-top:1px solid #805b49!important;z-index:2!important}
+.syncfit-precheck .syncfit-ready-actions button {min-height:44px!important;height:auto!important;padding:8px!important;white-space:normal!important}
+.syncfit-precheck button[aria-pressed=true] {background:#51362b!important;border-color:#c58f77!important;color:#f3cfb7!important}
+.syncfit-precheck button[aria-pressed=false] {background:#1b1715!important;border-color:#805b4970!important;color:#e4d6ce!important}
+.syncfit-precheck .syncfit-ready-content input[type=checkbox] {accent-color:#c58f77}
+.syncfit-precheck .syncfit-ready-actions button:disabled {opacity:.4!important}
