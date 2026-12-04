@@ -601,6 +601,7 @@ function PlanTodayWorkoutContent({
       "Gym"
   );
   const [duration, setDuration] = useState(30);
+  const [stage, setStage] = useState("inputs");
   const [target, setTarget] = useState("recommended");
   const [homeEquipment, setHomeEquipment] = useState(
     Array.isArray(snapshot?.home_equipment) &&
@@ -709,7 +710,7 @@ function PlanTodayWorkoutContent({
   const soreAreas = plan?.avoided_sore_areas || [];
 
   return createPortal(
-    <div className="syncfit-portal fixed inset-0 z-[2147483000] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center" role="presentation">
+    <div className="syncfit-portal syncfit-plan-today fixed inset-0 z-[2147483000] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center" role="presentation">
       <button
         type="button"
         aria-label="Close plan today"
@@ -718,18 +719,16 @@ function PlanTodayWorkoutContent({
       />
 
       <section className="relative z-[151] flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] border border-cyan-300/20 bg-[#07111f] shadow-[0_28px_90px_rgba(0,0,0,0.7)]">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
+        <header className="syncfit-plan-header flex items-start justify-between gap-3">
             <div>
               <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
                 Plan With Coach
               </div>
               <h2 className="mt-1 text-2xl font-black text-white">
-                What fits today?
+                {stage === "inputs" ? "What fits today?" : "Your workout plan"}
               </h2>
               <p className="mt-1 text-sm leading-6 text-slate-400">
-                Pick where you are, how much time you have,
-                and what you want to train.
+                {stage === "inputs" ? "Choose location, time and focus." : "Review your recommended exercises before starting."}
               </p>
             </div>
 
@@ -740,8 +739,13 @@ function PlanTodayWorkoutContent({
             >
               Close
             </button>
-          </div>
-
+          </header>
+          <nav className="syncfit-plan-stages" aria-label="Workout planning stages">
+            <button type="button" aria-current={stage === "inputs" ? "step" : undefined} onClick={() => setStage("inputs")}>1. Preferences</button>
+            <button type="button" aria-current={stage === "review" ? "step" : undefined} onClick={() => setStage("review")}>2. Recommendation</button>
+          </nav>
+          <main className="syncfit-plan-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-3" key={stage}>
+          <div hidden={stage !== "inputs"} className="syncfit-plan-inputs">
           <div className="mt-5">
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
               Location
@@ -871,6 +875,8 @@ function PlanTodayWorkoutContent({
             </div>
           ) : null}
 
+          </div>
+          <div hidden={stage !== "review"} className="syncfit-plan-recommendation">
           <div className="mt-5 rounded-[1.5rem] border border-lime-300/20 bg-lime-300/[0.07] p-4">
             <div className="text-[9px] font-black uppercase tracking-[0.16em] text-lime-200">
               Coach Recommendation
@@ -962,10 +968,12 @@ function PlanTodayWorkoutContent({
               </span>
             </label>
           ) : null}
-        </div>
+          </div>
+        </main>
 
-        <div className="shrink-0 border-t border-cyan-300/15 bg-[#07111f]/98 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl">
+        <div className="syncfit-plan-footer shrink-0 border-t border-cyan-300/15 bg-[#07111f]/98 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl">
           <div className="grid grid-cols-2 gap-2">
+            {stage === "inputs" ? <button type="button" className="syncfit-plan-primary col-span-2 min-h-11 rounded-xl font-bold" onClick={() => setStage("review")}>Review workout</button> : <>
             <button
               type="button"
               onClick={() => onPlan?.(plan)}
@@ -980,8 +988,9 @@ function PlanTodayWorkoutContent({
               disabled={!(plan?.exercises || []).length}
               className="h-12 rounded-2xl border border-lime-300/30 bg-lime-300/15 text-sm font-black text-lime-100 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Continue
+              Start workout
             </button>
+            </>}
             <button
               type="button"
               onClick={onOpenFullStudio}

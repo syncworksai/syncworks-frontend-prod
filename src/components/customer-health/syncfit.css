@@ -475,3 +475,23 @@ body:has(>.syncfit-calendar,>.syncfit-meal-decision) .sw-role-mobile-nav{visibil
 .syncfit-fuel-sheet .syncfit-fuel-content :is(div,section)[class*="rounded-"][class*="border"]{background:#171310c9!important}
 .syncfit-fuel-sheet .syncfit-fuel-content [class*="text-slate-500"]{color:#b8a59a!important}
 }
+
+/* Planner: consistent two-stage viewport, separate controls from detail overflow. */
+.syncfit-plan-today .syncfit-plan-header{flex:none;padding:12px 12px 8px;background:#171310;border-bottom:1px solid #805b4966}
+.syncfit-plan-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 12px;background:#171310;flex:none}
+.syncfit-plan-stages button{min-height:40px;border:1px solid #805b49;border-radius:10px;background:#211914;color:#e2b5a0;font-size:12px;font-weight:800}
+.syncfit-plan-today .syncfit-plan-stages button[aria-current=step],.syncfit-plan-today .syncfit-plan-primary{background:#c58f77!important;color:#100d0c!important;border-color:#e2b5a0!important}
+.syncfit-plan-content>[hidden]{display:none!important}
+.syncfit-plan-footer{position:relative!important;bottom:auto!important;flex:none!important;background:#171310!important;border-color:#805b49!important}
+.syncfit-plan-inputs>div{margin-top:10px!important}
+.syncfit-plan-inputs>div:first-child,.syncfit-plan-recommendation>div:first-child{margin-top:0!important}
+.syncfit-plan-today .syncfit-plan-inputs button{min-height:44px!important;height:auto!important}
+@media(max-width:1023px){
+body>.syncfit-plan-today{position:fixed!important;inset:0!important;height:100dvh!important;box-sizing:border-box!important;align-items:stretch!important;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important}
+body>.syncfit-plan-today>section{height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important}
+.syncfit-plan-today .syncfit-plan-content{min-height:0!important;flex:1 1 0!important;overflow-y:auto!important;padding:10px!important;animation:none!important}
+.syncfit-plan-header h2{font-size:21px!important;line-height:1.2!important}
+.syncfit-plan-header p{font-size:12px!important;line-height:1.4!important}
+.syncfit-plan-today .syncfit-plan-footer{padding:8px!important}
+}
+body:has(>.syncfit-plan-today) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
