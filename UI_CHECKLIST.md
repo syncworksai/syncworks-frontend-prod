@@ -435,3 +435,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Five historical freelance records validated and submitted to private Render configuration using non-replacing update; frontend replacement draft #765 head a577915a52f2218c7e5d5059a746765b67e3db20 prepared. Secure retrieval not yet verified; draft has new conflict, do not force merge.
 - [x] Backend #310 head d90b53c292fe719d27fe48d398f5976c8fa01962 makes queued/retry enrollment idempotent, preserves retry time and diagnostics, and adds regression coverage. CI/merge/deploy pending. No new external execution.
 - [ ] Verify #310 regression and frontend handling of already_enrolled result; test concurrent enrollment and claim on PostgreSQL, bounded retry and owner authorization. Complete authenticated private-history acceptance and reconcile #765 against current main before release.
+
+## Dec 4 — SyncEngine incomplete lease recovery
+- [x] Backend #310 passed both CI workflows 47374296451 and 47374296597; merged 2dc15cacd95db045a0d0742d08f956279e2a4fc4. Render deployment verification pending.
+- [x] Backend #312 head b1ed2e64a3df0a9a9ad8ec54bc1ddd011a23c052 treats missing worker lease token or expiry as stale, reuses bounded retry recovery and adds two regression tests. CI/merge/deployment pending; no external execution enabled.
+- [ ] Verify incomplete lease recovery tests, actual PostgreSQL concurrency and worker restart behavior; validate no duplicate receipts and frontend retry status. Complete authenticated founder history migration and mobile acceptance separately.
