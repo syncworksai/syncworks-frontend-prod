@@ -7,6 +7,15 @@ Updated 2026-12-02. This is a working tracker, not a declaration of production r
 - Theme-matched surfaces, readable contrast, compact controls, persistent bottom navigation, Settings in hamburger, Sydney accessible across app.
 - Preserve existing routes, authorization, business workflows and concurrent changes.
 
+## Cross-device UI/UX release standard — Dec 4, 2026
+Owner requires phone, laptop/web and tablet support for every shared UI release. Apply to existing responsive/release gates; do not inflate the fixed checkpoint count. SYNCFIT-specific implementation remains with its separate workstream.
+
+- Test phone portrait (320, 390, 430 CSS px), tablet portrait/landscape (768, 820, 1024 px), and laptop/web (1280x720, 1440x900); include touch-enabled laptops and tablet keyboard/pointer combinations. Widths are representative test targets, not exclusive breakpoints.
+- Preserve anchored app shell and accessible bounded content scrolling; account for dynamic viewport, safe-area insets, virtual keyboard, orientation changes and browser zoom. No clipped actions, overlap or unintended horizontal scrolling.
+- Use phone bottom dock, appropriate tablet adaptive layout and laptop navigation without removing equivalent features; preserve role, permissions, unread badges, and Sydney access across layouts. Support keyboard navigation, visible focus, screen-reader labels and touch targets (44 CSS px design target).
+- Verify core flows at each device class: sign-in, dashboard, Concierge intake/review/submit/exit, business queue, settings, employee access and notifications. Record browser, viewport, input type, commit, result and evidence; include iOS Safari, tablet Safari/Chrome and desktop Chromium, with Firefox/Safari coverage as available. Emulated checks are not physical-device acceptance.
+- No new shared UI release is fully accepted until responsive checks pass or a documented exception is approved; retain feature parity, existing routes and concurrent changes. No billing or real request creation merely for visual testing.
+
 ## Work queue
 - [x] Concierge asset uploaded: `public/jarvis-avatars/concierge.png` (e50b874d628fea76349b18f3222cae9be80cdc00). Integration and live rendering still unverified.
 - [ ] Settings: verify saved address create/edit/delete, persistence after reload and request default; existing request UI commit 8a67cece4dddda3a3fd665410adb79d60f206f92. Verify backend ownership and error handling.
