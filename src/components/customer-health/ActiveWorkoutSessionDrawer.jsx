@@ -4809,19 +4809,21 @@ export default function ActiveWorkoutSessionDrawer({
           Boolean(completedPlannerItem),
       };
 
-      saveCompletedWorkoutToCloud(finishedSession)
-        .then((cloudResult) => {
-          if (cloudResult?.saved && cloudResult?.session?.id === finishedSession.id) {
-            setFinishMessage((current) =>
-              `${current || "Workout saved."} SYNC Cloud history updated.`
-            );
+      const cloudSave = saveCompletedWorkoutToCloud(finishedSession)
+        .then((receipt) => {
+          if (!receipt?.saved || receipt?.session?.id !== finishedSession.id) {
+            throw new Error("Workout save receipt did not match session.");
           }
+          const saved = receipt.session;
+          setHistory?.(previous => previous.map(row => {
+            if ((row?.session?.id || row?.id) !== finishedSession.id) return row;
+            return row.session ? {...row, session: {...row.session, ...saved}} : {...row, ...saved};
+          }));
+          return { status: "saved", sessionId: finishedSession.id };
         })
-        .catch((error) => {
+        .catch(error => {
           console.warn("Completed workout cloud save failed.", error);
-          setFinishMessage((current) =>
-            `${current || "Workout saved locally."} Cloud save not verified; check workout history before retrying.`
-          );
+          return { status: "unverified", sessionId: finishedSession.id };
         });
       // The completion endpoint clears its own active session atomically. Never clear before the save succeeds.
 
@@ -4876,6 +4878,7 @@ export default function ActiveWorkoutSessionDrawer({
       {
         onWorkoutComplete?.({
           session: finishedSession,
+          cloudSave,
           summary: result.summary,
           nextSnapshot,
           nextHistory,
