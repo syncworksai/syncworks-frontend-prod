@@ -201,9 +201,21 @@ export function buildExerciseProgression({
       )
   );
 
-  const lastWeight =
-    [...weights].reverse().find((value) => value > 0) ||
-    currentWeight;
+  const lastLog = sets[sets.length - 1];
+  const lastWeight = safeNumber(lastLog.actual_weight ?? lastLog.weight, NaN);
+  const labels = sets.map(log => String(log.effort_label || log.perceived_difficulty || "").trim().toLowerCase());
+  const hardEffort = labels.some(label => /too hard|max effort|failure/.test(label));
+  const controlledEffort = sets.every((log,index) => {
+    const rpe = rpes[index];
+    return !/too hard|max effort|failure|challenging/.test(labels[index]) &&
+      (rpe > 0 ? rpe <= 8 : ["too easy","just right"].includes(labels[index]));
+  });
+  const knownLoad = Number.isFinite(lastWeight) && lastWeight > 0;
+  const unit = String(lastLog.weight_unit || previous.exercise.weight_unit || "").toLowerCase();
+  const currentUnit = String(exercise.weight_unit || unit).toLowerCase();
+  const sameUnit = !!unit && unit === currentUnit && sets.every(log => String(log.weight_unit || previous.exercise.weight_unit || "").toLowerCase() === unit);
+  const explicitIncrement = safeNumber(exercise.weight_increment ?? exercise.load_increment, 0);
+  const increment = explicitIncrement > 0 && sameUnit ? explicitIncrement : 0;
 
   const targetReps = Math.max(
     1,
@@ -247,10 +259,10 @@ export function buildExerciseProgression({
 
   if (painScore > 0 || poorForm) {
     const reducedWeight =
-      lastWeight > 0
+      knownLoad && (sameUnit || !currentUnit)
         ? Math.max(
             0,
-            lastWeight - chooseIncrement(lastWeight)
+            lastWeight - (increment || lastWeight * 0.05)
           )
         : "";
 
@@ -264,15 +276,15 @@ export function buildExerciseProgression({
         "Pain or poor form was logged last time. Reduce the load, keep the movement controlled, and stop if pain continues.",
     };
   } else if (
-    failureCount >= 1 ||
+    hardEffort || failureCount >= 1 ||
     rpes.some(value => value >= 9.5) ||
     missedByTwoOrMore
   ) {
     const reducedWeight =
-      lastWeight > 0
+      knownLoad && (sameUnit || !currentUnit)
         ? Math.max(
             0,
-            lastWeight - chooseIncrement(lastWeight)
+            lastWeight - (increment || lastWeight * 0.05)
           )
         : "";
 
@@ -287,10 +299,10 @@ export function buildExerciseProgression({
     };
   } else if (
     allTargetsMet &&
-    avgRpe > 0 &&
-    avgRpe <= 8 &&
-    rpes.every(value => value > 0 && value <= 8) &&
-    lastWeight > 0 &&
+    controlledEffort &&
+    knownLoad && increment > 0 &&
+    weights.every(value => value === lastWeight) &&
+    sets.every(log => String(log.form_quality || "").toLowerCase() === "good" && String(log.pain_score ?? "").trim() !== "" && safeNumber(log.pain_score, NaN) === 0) &&
     painScore === 0 &&
     failureCount === 0
   ) {
@@ -299,7 +311,7 @@ export function buildExerciseProgression({
       tone: "emerald",
       weight:
         lastWeight > 0
-          ? lastWeight + chooseIncrement(lastWeight)
+          ? lastWeight + increment
           : "",
       reps: targetReps,
       title: "Progress the load",
@@ -310,7 +322,7 @@ export function buildExerciseProgression({
     recommendation = {
       action: "hold",
       tone: "cyan",
-      weight: lastWeight || "",
+      weight: knownLoad && (sameUnit || !currentUnit) ? lastWeight : "",
       reps: targetReps,
       title: "Hold and beat last time",
       message:
@@ -335,6 +347,7 @@ export function buildExerciseProgression({
           setLog.rpe ??
           setLog.ease_score ??
           "",
+        effortLabel: setLog.effort_label || setLog.perceived_difficulty || "",
         unit: setLog.weight_unit || previous.exercise.weight_unit || "",
         reachedFailure:
           Boolean(setLog.reached_failure),
@@ -371,7 +384,7 @@ export function formatPreviousSet(setLog = {}) {
   const reps = setLog.reps || "-";
   const rpe = setLog.rpe
     ? ` · RPE ${setLog.rpe}`
-    : "";
+    : setLog.effortLabel ? ` · ${setLog.effortLabel}` : "";
   const failure = setLog.reachedFailure
     ? " · Failure"
     : "";
