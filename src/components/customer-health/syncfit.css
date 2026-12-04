@@ -433,3 +433,22 @@ body>.syncfit-precheck .syncfit-ready-content>div:first-child{margin-top:0!impor
 body>.syncfit-precheck .syncfit-ready-content>div[class*="rounded-2xl"]{padding:10px!important}
 body:has(>.syncfit-workout-hud,>.syncfit-precheck) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
 }
+
+/* Review stages use an independent content pane and an anchored action row. */
+.syncfit-staged-review{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0}
+.syncfit-review-stage-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.syncfit-review-stage-nav button{min-width:0;min-height:42px;padding:5px 2px;border:1px solid #805b4970;border-radius:9px;background:#171310;color:#e2b5a0;font-size:10px;font-weight:800}
+.syncfit-review-stage-nav button[aria-current=step]{background:#c58f77;color:#100d0c;border-color:#e2b5a0}
+.syncfit-review-stage-nav button:disabled{opacity:.45}
+.syncfit-review-stage-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+.syncfit-review-stage-content>[hidden]{display:none!important}
+.syncfit-staged-review .syncfit-review-actions{position:relative!important;bottom:auto!important;margin:0!important;flex:none}
+@media(max-width:1023px){
+body>.syncfit-workout-hud .health-active-workout-main:has(>.syncfit-staged-review){overflow:hidden!important;display:flex!important;flex-direction:column!important}
+body>.syncfit-workout-hud .syncfit-staged-review{height:100%!important;flex:1 1 0!important;min-height:0!important}
+.syncfit-review-stage-content>div:not([hidden]){padding:10px!important;border-radius:14px!important;background:#171310ed!important;border-color:#805b4970!important}
+.syncfit-review-stage-content h3{font-size:19px!important;line-height:1.2!important}
+.syncfit-review-stage-content p{font-size:12px!important;line-height:1.4!important}
+.syncfit-review-stage-content>div>div[class*="grid"]{gap:5px!important;margin-top:8px!important}
+.syncfit-review-stage-content>div>div[class*="grid"]>div{padding:7px!important;border-radius:10px!important}
+}
