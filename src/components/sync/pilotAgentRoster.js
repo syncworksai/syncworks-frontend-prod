@@ -1,3 +1,4 @@
+import {employeeDisplayTitle} from "../../config/employeeDisplayTitles";
 // Founder-only presentation mapping. Backend worker permissions and dispatch remain authoritative.
 export const PILOT_EMAIL = "jacoblord7@outlook.com";
 export const PILOT_AGENTS = Object.freeze([
@@ -13,7 +14,7 @@ export const PILOT_AGENTS = Object.freeze([
   { id: "property-female", name: "Sarah", role: "Property Assistant", workerRole: "property_manager", voiceName: "Tiffany - Warm, Conversational Narrator", voiceId: "6fLd3vCll0LutxnciLI8", photo: "/jarvis-avatars/Sarah.png", fallbackPhoto: "/jarvis-avatars/Victoria.png" },
   { id: "accounting-female", name: "Operations", role: "Business Operations", workerRole: "business_manager", voiceName: "Mel", voiceId: "S4nguEX1VTAu3fNbnGzT", photo: "/jarvis-avatars/Charlotte.png", fallbackPhoto: "/jarvis-avatars/elizabeth.jpeg" },
   { id: "trading-strategy", name: "Axe", role: "Trading & Market Strategy", workerRole: "trading_strategy", voiceName: "John - Real Estate Agent", voiceId: "CqwRTo1yvjqk6u1iJp1j", photo: "/jarvis-avatars/bobby.png" },
-]);
+].map(agent=>({...agent,displayTitle:employeeDisplayTitle(agent.workerRole,agent.role)})));
 export const isFounderPilot = (user) => String(user?.email || "").trim().toLowerCase() === PILOT_EMAIL;
 export const getPilotAgentsForUser = (user, defaultAgents) => isFounderPilot(user) ? PILOT_AGENTS : defaultAgents;
 export const getPilotVoiceForAgent = (agentId, user) => isFounderPilot(user) ? PILOT_AGENTS.find(agent => agent.id === agentId)?.voiceId || null : null;
