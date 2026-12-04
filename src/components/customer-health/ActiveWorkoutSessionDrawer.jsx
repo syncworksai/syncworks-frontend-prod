@@ -2182,7 +2182,7 @@ function buildWorkoutModeMetrics(session) {
         )
       : 0;
 
-  const score = Math.max(
+  const score = completedSets === 0 ? 0 : Math.max(
     0,
     Math.min(
       100,
@@ -5153,18 +5153,14 @@ export default function ActiveWorkoutSessionDrawer({
           ) : (
             <div className="syncfit-session-content space-y-3 sm:space-y-4">
               {workoutView === "full" && !isCompleted && (
-                <section aria-label="Full workout lineup" className="rounded-2xl border border-[#805b49]/60 bg-[#171310] p-3 text-white">
-                  <div className="mb-2 text-xs font-black uppercase tracking-wider text-[#e2b5a0]">Mission lineup</div>
-                  {(session.exercises || []).map((exercise, index) => (
-                    <div key={exercise.id || index} className="flex items-center justify-between gap-2 border-b border-white/10 py-2 last:border-0">
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold">{exercise.substitute_name || exercise.name}</div>
-                        <div className="text-xs text-[#e2b5a0]">{exercise.completed ? "Complete" : exercise.skipped ? "Skipped" : index === session.current_exercise_index ? "Current" : "Pending"}</div>
-                      </div>
-                      <span className="shrink-0 text-xs font-bold">{(exercise.set_logs || []).length}/{exercise.planned_sets || "—"} sets</span>
+                <section aria-label="Full workout lineup" className="syncfit-compact-lineup rounded-xl border border-[#805b49]/60 bg-[#171310] p-2 text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-black uppercase tracking-wider text-[#e2b5a0]">Mission lineup</div>
+                      <div className="text-xs text-white">{(session.exercises || []).filter(exercise => exercise.completed || exercise.skipped).length}/{(session.exercises || []).length} resolved</div>
                     </div>
-                  ))}
-                  <button type="button" onClick={() => setQueueOpen(true)} className="mt-2 min-h-[40px] w-full rounded-xl border border-[#805b49] text-xs font-bold">View set details · Change order</button>
+                    <button type="button" onClick={() => setQueueOpen(true)} className="min-h-[44px] shrink-0 rounded-xl border border-[#805b49] px-3 text-xs font-bold text-[#e2b5a0]">View full log</button>
+                  </div>
                 </section>
               )}
               {finishMessage ? (
