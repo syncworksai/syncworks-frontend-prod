@@ -122,7 +122,8 @@ export async function saveCompletedWorkoutToCloud(session) {
     workout_id: session?.workout_id,
     ymd: session?.scheduled_ymd || session?.ymd,
   });
-  const result = await saveHealthWorkoutSession(datedSession);
+  if (pendingTimer) { window.clearTimeout(pendingTimer); pendingTimer = null; }
+  const result = await (inFlight = inFlight.catch(() => undefined).then(() => saveHealthWorkoutSession(datedSession)));
   lastPayload = "";
   return result;
 }
@@ -144,19 +145,20 @@ export async function archiveExpiredCloudWorkout(activeWorkout) {
   };
 
   await saveHealthWorkoutSession(partialSession);
-  await clearHealthActiveWorkout();
+  // Completed/partial save clears only its matching active session on the server.
   lastPayload = "";
   return partialSession;
 }
 
-export async function clearCloudActiveWorkout() {
+export async function clearCloudActiveWorkout(sessionId) {
+  if (!sessionId) throw new Error("Workout session identity required.");
   if (pendingTimer) {
     window.clearTimeout(pendingTimer);
     pendingTimer = null;
   }
 
   lastPayload = "";
-  return clearHealthActiveWorkout();
+  return (inFlight = inFlight.catch(() => undefined).then(() => clearHealthActiveWorkout(sessionId)));
 }
 
 export function cloudWorkoutMatchesPlanner(active, plannerItem) {
