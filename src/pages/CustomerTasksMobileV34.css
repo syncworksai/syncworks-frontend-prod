@@ -48,3 +48,12 @@
  .sw-todo-row-actions .sw-todo-action svg{width:14px;height:14px;flex-shrink:0;}
  .sw-todo-workspace .sw-todo-list-layout>div{padding:10px;}
 }
+
+/* Opt in to the existing locked shell; preserve a scroll fallback for short screens. */
+.sw-business-locked-shell .sw-todo-shell-main{display:flex;flex-direction:column;min-height:0;}
+.sw-todo-anchored{display:flex;flex-direction:column;flex:1 1 auto;min-height:360px;gap:8px;padding-bottom:0!important;}
+.sw-todo-anchored>*:not(.sw-todo-list-layout){flex-shrink:0;}
+.sw-todo-anchored>.sw-todo-list-layout{display:flex;flex-direction:column;flex:1 1 auto;min-height:120px;}
+.sw-todo-anchored>.sw-todo-list-layout>div{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+.sw-todo-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;}
+@media(max-width:767px){.sw-todo-anchored>.sw-todo-summary{display:none!important;}.sw-todo-anchored>section:first-child h1{font-size:16px!important;}.sw-todo-anchored>section:first-child form{margin-top:8px;}.sw-todo-anchored>.sw-todo-list-layout{min-height:140px;}}
