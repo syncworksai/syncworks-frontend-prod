@@ -1,5 +1,5 @@
 // src/components/customer-health/healthWorkoutRecoveryGuard.js
-import { dayDistance, localYmd } from "./healthWorkoutDateLifecycle";
+import { dayDistance, localYmd } from "./healthWorkoutDateLifecycle.js";
 
 function normalize(value) {
   return String(value || "").trim().toLowerCase();
@@ -74,58 +74,40 @@ export function workoutFocus(workout = {}) {
   return [...result];
 }
 
-export function latestCompletedWorkout(history = [], today = localYmd()) {
-  return [...(Array.isArray(history) ? history : [])]
-    .filter((session) => {
-      const status = normalize(session?.status || session?.lifecycle_status);
-      return Boolean(
-        session?.finished_at ||
-          session?.completed_at ||
-          session?.completed === true ||
-          status.includes("completed")
-      );
+function completedWorkouts(history, today) {
+  return (Array.isArray(history) ? history : [])
+    .map(entry => ({ ...entry, ...(entry?.session || {}) }))
+    .filter(session => {
+      const status = normalize(session.status || session.lifecycle_status);
+      return status.includes("completed") || session.completed === true ||
+        Boolean(session.finished_at || session.completed_at);
     })
-    .map((session) => ({
-      session,
-      ymd: sessionYmd(session),
-    }))
-    .filter((row) => row.ymd && dayDistance(row.ymd, today) >= 0)
-    .sort((a, b) => b.ymd.localeCompare(a.ymd))[0]?.session || null;
+    .map(session => ({ session, ymd: sessionYmd(session) }))
+    .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.ymd) && row.ymd <= today)
+    .sort((a,b) => b.ymd.localeCompare(a.ymd) ||
+      (Date.parse(b.session.finished_at || b.session.completed_at || "") || 0) -
+      (Date.parse(a.session.finished_at || a.session.completed_at || "") || 0));
+}
+
+export function latestCompletedWorkout(history = [], today = localYmd()) {
+  return completedWorkouts(history, today)[0]?.session || null;
 }
 
 export function evaluateRecentMuscleConflict({
-  proposedWorkout,
-  history = [],
-  today = localYmd(),
-  recoveryWindowDays = 1,
+  proposedWorkout, history = [], today = localYmd(), recoveryWindowDays = 1,
 } = {}) {
-  if (!proposedWorkout) {
-    return { conflict: false, recentWorkout: null, overlap: [], proposedFocus: [] };
-  }
-
-  const recentWorkout = latestCompletedWorkout(history, today);
-  if (!recentWorkout) {
-    return { conflict: false, recentWorkout: null, overlap: [], proposedFocus: workoutFocus(proposedWorkout) };
-  }
-
-  const recentYmd = sessionYmd(recentWorkout);
-  const ageDays = dayDistance(recentYmd, today);
-  if (ageDays < 0 || ageDays > recoveryWindowDays) {
-    return { conflict: false, recentWorkout, overlap: [], proposedFocus: workoutFocus(proposedWorkout), recentFocus: workoutFocus(recentWorkout), ageDays };
-  }
-
-  const proposedFocus = workoutFocus(proposedWorkout);
-  const recentFocus = workoutFocus(recentWorkout);
-  const overlap = proposedFocus.filter((focus) => recentFocus.includes(focus));
-
+  const proposedFocus = proposedWorkout ? workoutFocus(proposedWorkout) : [];
+  const rows = completedWorkouts(history, today).filter(row => {
+    const age = dayDistance(row.ymd, today);
+    return age >= 0 && age <= recoveryWindowDays;
+  });
+  const recentFocus = [...new Set(rows.flatMap(row => workoutFocus(row.session)))];
+  const overlap = proposedFocus.filter(focus => recentFocus.includes(focus));
+  const recentWorkout = rows[0]?.session || null;
   return {
-    conflict: overlap.length > 0,
-    recentWorkout,
-    recentYmd,
-    ageDays,
-    overlap,
-    proposedFocus,
-    recentFocus,
+    conflict: overlap.length > 0, recentWorkout, overlap, proposedFocus, recentFocus,
+    recentYmd: rows[0]?.ymd || "",
+    ageDays: rows.length ? dayDistance(rows[0].ymd, today) : null,
   };
 }
 
@@ -159,11 +141,6 @@ export function chooseRecoverySafeWorkout({
     });
 
   const overlapLabel = evaluation.overlap.join(", ");
-  const recentName =
-    evaluation.recentWorkout?.workout_name ||
-    evaluation.recentWorkout?.name ||
-    evaluation.recentWorkout?.title ||
-    "your previous workout";
 
   if (alternate) {
     return {
@@ -171,11 +148,11 @@ export function chooseRecoverySafeWorkout({
         ...alternate,
         ai_revised_from_workout_name:
           proposedWorkout?.workout_name || proposedWorkout?.name || proposedWorkout?.title || "Scheduled workout",
-        ai_revision_reason: `You trained ${overlapLabel} in ${recentName} yesterday, so SYNC moved to a recovery-safe session.`,
+        ai_revision_reason: `You trained ${overlapLabel} across recent sessions, so SYNC moved to a recovery-safe session.`,
         ai_revised: true,
       },
       revised: true,
-      reason: `You trained ${overlapLabel} yesterday. SYNC selected a different muscle focus so that work can recover.`,
+      reason: `You trained ${overlapLabel} recently. SYNC selected a different muscle focus so that work can recover.`,
       evaluation,
     };
   }
@@ -184,7 +161,7 @@ export function chooseRecoverySafeWorkout({
     workout: proposedWorkout,
     revised: true,
     needsRebuild: true,
-    reason: `You trained ${overlapLabel} yesterday, and the current plan does not contain a recovery-safe alternate. SYNC recommends rebuilding today's session before you start.`,
+    reason: `You trained ${overlapLabel} recently, and the current plan does not contain a recovery-safe alternate. SYNC recommends rebuilding today's session before you start.`,
     evaluation,
   };
 }
