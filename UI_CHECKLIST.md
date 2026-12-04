@@ -363,3 +363,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [ ] Dec 12 SyncBrowser/SyncBuilder: bounded capability adapters, workflow validation, isolated sandbox, no arbitrary browser or self-deploy authority.
 - [ ] Dec 13 release candidate: cross-role security, mobile, backup/restore, operational smoke and rollback.
 - [ ] Dec 14–31 stabilization and Jan 1 go/no-go; defer incomplete capabilities, no false SOC 2 or autonomous execution claims.
+
+## Dec 3 — Named workforce branding and mobile release follow-up
+- [x] Founder-approved display policy: preserve named roster, voices, avatars, role IDs and authority; single Sync-branded job title, Sydney Chief of Staff. Shared display-title helper and employee catalog adoption committed in frontend #749 head 35a43d708ec20899c46099fe06d88c394019e7f9; actual roster Whitney finance and Kylee quality reflected. No permission or billing changes. CI, deployment and remaining surfaces pending.
+- [x] Mobile #748 merge d2dcf9b779ab53b7cdd538bdbd8ef2e337164f19 reports successful Vercel build. Production alias and authenticated mobile retest pending.
+- [ ] Apply shared titles across existing workforce surfaces, preserve founder-only boundaries, verify name/title search and voice/role regression. Continue Dec 4 SyncGuard and shared mobile shell priorities; naming does not supersede execution, security or launch gates.
