@@ -445,3 +445,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #312 passed workflows 47375995489 and 47375995587, merged dc1e94e6d3acd441493285f3ce1da8cb15f1a629 and confirmed live on Render dep-dc9evme7bikc739j8rlg.
 - [x] Backend #314 head e9c9329ffe7ffac05f970e6fd754d3d0923f7a3e reconciles draft #313 suspension changes with merged #312 regression coverage, preserving current main. CI pending; no production jobs paused.
 - [ ] Verify #314 CI and deployment, explicit re-enrollment semantics and PostgreSQL concurrent pause/claim behavior; authenticated privacy and mobile acceptance remain open.
+
+## Dec 4 — Execution pause production and active-account protection
+- [x] Backend #314 passed workflows 47380924292 and 47380924203; merged 050339efeabe7d76e81fe2e682505a3f0451331f and confirmed live on Render dep-dc9f56nb9u1s738favug. No production pause exercised.
+- [x] Backend #315 requires active founder account, passed workflows 47383064604, 47383064423, 47383064445; replacement #316 head ff872af861e1cc1ee9edfb39743d7bc86c3ee5ac rebuilt from current main with unchanged original source blobs, preserving concurrent Christy changes. Fresh CI/merge/deploy pending.
+- [ ] Verify #316 deployment, authenticated founder retrieval, private frontend migration, mobile acceptance and actual PostgreSQL concurrency. No external action enabled by these changes.
