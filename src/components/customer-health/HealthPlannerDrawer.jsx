@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // src/components/customer-health/HealthPlannerDrawer.jsx
 import React, { useMemo, useState } from "react";
 import { todayYmd, uid } from "./healthStorage";
@@ -308,7 +309,7 @@ export default function HealthPlannerDrawer({
 
   const cells = calendarCells(visibleMonth);
 
-  return (
+  return createPortal(
     <div className="syncfit-calendar fixed inset-0 z-[90] bg-[#020403] text-white">
       <section className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_top,rgba(112,255,61,0.12),transparent_30%),linear-gradient(180deg,#050806,#020403)]">
         <header className="border-b border-lime-300/15 bg-[#030604]/96 px-3 py-3 backdrop-blur-xl sm:px-5">
@@ -574,6 +575,6 @@ export default function HealthPlannerDrawer({
           </section>
         </main>
       </section>
-    </div>
+    </div>, document.body
   );
 }
