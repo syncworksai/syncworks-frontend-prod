@@ -1,5 +1,5 @@
 // src/components/customer-health/healthWorkoutRecoveryGuard.js
-import { dayDistance, localYmd } from "./healthWorkoutDateLifecycle";
+import { dayDistance, localYmd } from "./healthWorkoutDateLifecycle.js";
 
 function normalize(value) {
   return String(value || "").trim().toLowerCase();
