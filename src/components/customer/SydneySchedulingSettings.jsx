@@ -31,6 +31,9 @@ function payload(draft) {
 export default function SydneySchedulingSettings() {
   const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[serverRevision,setServerRevision]=useState(null),[loadedToken,setLoadedToken]=useState("");
   const [guided,setGuided]=useState(false),[step,setStep]=useState(0),[selectedAreas,setSelectedAreas]=useState([]),[guideHorizon,setGuideHorizon]=useState("weekly");
+  const [preview,setPreview]=useState(null),[previewBusy,setPreviewBusy]=useState(false),[previewError,setPreviewError]=useState("");
+  const previewGeneration=useRef(0);
+  const invalidatePreview=()=>{previewGeneration.current++;setPreview(null);setPreviewBusy(false);setPreviewError("");};
   const lifecycle=useRef(0);
   const saveLock=useRef(false);
   useEffect(()=>{
@@ -41,15 +44,16 @@ export default function SydneySchedulingSettings() {
     setSaving(false);
     const token=getToken();
     setLoadedToken("");setServerRevision(null);
-    setLoading(true);setError("");setDraft(null);
+    setLoading(true);setError("");setDraft(null);invalidatePreview();
     api.get(endpoint,{signal:controller.signal}).then(r=>{if(active&&generation===lifecycle.current&&token===getToken()){if(!Number.isInteger(r.data.revision)||r.data.revision<0)throw new Error("Missing revision");setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setLoadedToken(token);}}).catch(()=>{if(active)setError("Scheduling preferences are unavailable. Check the sandbox backend connection and retry.");}).finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;lifecycle.current++;controller.abort();};
+    return ()=>{active=false;lifecycle.current++;previewGeneration.current++;controller.abort();};
   },[revision]);
   useEffect(()=>{
     if(!loadedToken)return;
     const verifySession=()=>{
       if(loadedToken!==getToken()){
         lifecycle.current++;
+        invalidatePreview();
         saveLock.current=false;
         setDraft(null);setLoadedToken("");setServerRevision(null);setSaving(false);setGuided(false);setSelectedAreas([]);
         setError("Session changed. Reload preferences before continuing.");
@@ -61,7 +65,7 @@ export default function SydneySchedulingSettings() {
     const timer=window.setInterval(verifySession,500);
     return ()=>{window.removeEventListener("storage",verifySession);window.removeEventListener("focus",verifySession);document.removeEventListener("visibilitychange",verifySession);window.clearInterval(timer);};
   },[loadedToken]);
-  const change=(key,value)=>{setNotice("");setDraft(p=>({...p,[key]:value}));};
+  const change=(key,value)=>{invalidatePreview();setNotice("");setDraft(p=>({...p,[key]:value}));};
   const category=(i,key,value)=>change("categories",draft.categories.map((c,j)=>i===j?{...c,[key]:value}:c));
   const windows=rows=>change("availability",{...draft.availability,[day]:rows});
   async function save(e){
@@ -70,7 +74,7 @@ export default function SydneySchedulingSettings() {
     setError("");setNotice("");
     let body;try{body=payload(draft);}catch(err){setError(err.message);return;}
     const generation=lifecycle.current;
-    saveLock.current=true;setSaving(true);
+    invalidatePreview();saveLock.current=true;setSaving(true);
     try{const r=await api.put(endpoint,{preferences:body,revision:serverRevision});if(generation!==lifecycle.current)return;if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");return;}setDraft(fromPreferences(r.data.preferences));setServerRevision(r.data.revision);setNotice("Preferences saved. Automatic scheduling is not active in this build.");}
     catch(err){if(generation!==lifecycle.current)return;if(loadedToken!==getToken()){setDraft(null);setError("Session changed. Reload preferences.");}else if(err?.response?.status===409){setError("Preferences changed elsewhere. Reload before saving; unsaved edits will be discarded.");}else setError("Unable to save scheduling preferences. Your edits are retained; retry when connected.");}
     finally{if(generation===lifecycle.current){saveLock.current=false;setSaving(false);}}
@@ -78,6 +82,22 @@ export default function SydneySchedulingSettings() {
   if(loading)return <p role="status">Loading scheduling preferences…</p>;
   if(!draft)return <div className="space-y-3"><p role="alert">{error}</p><button className={button} onClick={()=>setRevision(v=>v+1)}>Retry</button></div>;
   const total=draft.categories.reduce((n,c)=>n+(Number(c.weight)||0),0);
+  async function loadPreview(){
+    if(previewBusy||saving||guided||!loadedToken||loadedToken!==getToken())return;
+    const generation=++previewGeneration.current;
+    setPreview(null);setPreviewError("");setPreviewBusy(true);
+    try{
+      const r=await api.get("/sync-ai/assistant/calendar-preview/");
+      if(generation!==previewGeneration.current||loadedToken!==getToken())return;
+      if(!r.data||!Array.isArray(r.data.proposed)||!Array.isArray(r.data.skipped))throw new Error("Invalid preview");
+      setPreview(r.data);
+    }catch(e){
+      if(generation===previewGeneration.current&&loadedToken===getToken())setPreviewError(e?.response?.status===409?"Save your scheduling preferences first, or review invalid inputs.":"Preview unavailable. Please retry when the sandbox backend is connected.");
+    }finally{if(generation===previewGeneration.current)setPreviewBusy(false);}
+  }
+  const previewReasons={planning_metadata_required:"Add explicit task planning details",area_not_allocated:"No time allocation for this category",no_slot_before_deadline:"No eligible window before deadline",not_authorized_or_dependencies_pending:"Flexibility or dependencies not confirmed",invalid_duration:"Invalid duration"};
+  const previewStatuses={unsupported_horizon:"Weekly preview is currently supported. Daily and monthly planning are not yet available.",record_limit:"Too many calendar records for this preview.",recurrence_requires_review:"Recurring commitments need review before a safe preview can be generated.",commitment_duration_requires_review:"A commitment has an unknown or invalid duration."};
+  const formatTime=value=>{try{return new Intl.DateTimeFormat(undefined,{timeZone:draft.timezone,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(value));}catch{return "Time unavailable";}};
   const areas=["Work","Business","Family","Health and fitness","Personal development","Finances","Community and social","Rest"];
   function beginGuide(){
     setSelectedAreas(Array.from(new Set(draft.categories.map(c=>c.name.trim()).filter(Boolean))));setGuideHorizon(draft.horizon);setStep(0);setGuided(true);
@@ -85,7 +105,7 @@ export default function SydneySchedulingSettings() {
   function applyGuide(){
     if(!selectedAreas.length||selectedAreas.length>20)return;
     const n=selectedAreas.length;
-    setDraft(p=>({...p,horizon:guideHorizon,categories:selectedAreas.map((name,i)=>({name,weight:Math.floor(100/n)+(i<100%n?1:0)}))}));
+    invalidatePreview();setDraft(p=>({...p,horizon:guideHorizon,categories:selectedAreas.map((name,i)=>({name,weight:Math.floor(100/n)+(i<100%n?1:0)}))}));
     setGuided(false);setSelectedAreas([]);setNotice("Starting allocation prepared. Review your percentages and daily windows, then save.");
   }
   return <form onSubmit={save} className="space-y-5">
@@ -123,5 +143,20 @@ export default function SydneySchedulingSettings() {
     </fieldset>
     {error&&<div><p role="alert">{error}</p><button type="button" className={button} onClick={()=>setRevision(v=>v+1)}>Reload saved preferences</button></div>}{notice&&<p role="status">{notice}</p>}
     <button type="submit" className={button+" font-semibold"} disabled={guided||saving||total!==100}>{saving?"Saving…":"Save scheduling preferences"}</button>
+    <section className="space-y-3 border-t border-current/20 pt-3">
+      <h3 className="font-semibold">Sydney calendar preview</h3>
+      <p className="text-sm opacity-80">Uses your saved preferences and calendar, not unsaved edits. Remaining-week deep-focus proposals only; existing weekly allocation totals are not yet included. No appointments or tasks are changed.</p>
+      <button type="button" className={button} disabled={guided||saving||previewBusy} onClick={loadPreview}>{previewBusy?"Generating preview…":"Preview saved schedule"}</button>
+      {previewError&&<p role="alert">{previewError}</p>}
+      {preview&&<div className="space-y-2" role="status">
+        {preview.status!=="preview"?<p>{previewStatuses[preview.status]||"Preview requires review."}</p>:<>
+          <p className="font-medium">{preview.proposed.length} proposed · {preview.skipped.length} not placed</p>
+          {!preview.proposed.length&&<p>No eligible tasks could be placed in the remaining focus windows.</p>}
+          {preview.proposed.map(item=><div key={item.id} className="rounded-lg border border-current/20 p-2"><p className="font-medium break-words">{item.title}</p><p className="text-xs">{formatTime(item.start)} – {formatTime(item.end)}</p></div>)}
+          {preview.window_warnings?.length>0&&<p>Some availability windows cross timezone transitions and were excluded.</p>}
+        </>}
+        {preview.skipped.map(item=><div key={item.id} className="text-sm"><strong className="break-words">{item.title}</strong><p className="opacity-80">{previewReasons[item.reason]||"Requires review"}</p></div>)}
+      </div>}
+    </section>
   </form>;
 }
