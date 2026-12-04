@@ -140,11 +140,9 @@ function AccountTasks({accountId}) {
       setTitle("");
     } catch {
       if(!validSession())return;
-      // An explicit local fallback keeps the to-do available without claiming cloud sync.
-      const id = globalThis.crypto?.randomUUID?.() || String(Date.now());
-      setTasks(current => [{ id, title:value, done:false, created_at:new Date().toISOString() }, ...current]);
+      // A failed request can have committed on the server. Never create an automatic duplicate.
+      setActionError("Task save could not be confirmed. Your text is preserved. Check your task list before retrying.");
       setSyncStatus("offline");
-      setTitle("");
     } finally { setBusy(false); }
   }
 
@@ -243,7 +241,7 @@ function AccountTasks({accountId}) {
   }
 
   function askSync() {
-    if(!validSession())return;
+    if(!validSession()||syncStatus!=="ready")return;
     const summary = open.length
       ? `I have ${open.length} open personal tasks: ${open.slice(0, 8).map((task) => task.title).join(", ")}. Help me prioritize what to do next and read the plan aloud.`
       : "My personal to-do list is clear. Review my connected day and tell me what I should focus on next.";
@@ -262,10 +260,10 @@ function AccountTasks({accountId}) {
               <div className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-200">Personal tasks</div>
               <h1 className="mt-1 text-2xl font-black text-white">Keep the next thing obvious.</h1>
               <p className="mt-1 text-xs text-slate-400">To-dos are not calendar appointments. Only explicitly scheduled events block calendar time.</p>
-              <p className="mt-1 text-[10px] text-cyan-200" role="status">{syncStatus === "ready" ? "Synced with your SyncWorks account" : syncStatus === "loading" ? "Loading your tasks…" : "Connection unavailable. New tasks are saved on this device only."}</p>
+              <p className="mt-1 text-[10px] text-cyan-200" role="status">{syncStatus === "ready" ? "Synced with your SyncWorks account" : syncStatus === "loading" ? "Loading your tasks…" : "Connection unavailable. Account tasks may be incomplete."}</p>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={askSync} className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/10 px-3 text-[11px] font-black text-violet-100"><Mic className="h-4 w-4" />Ask SYNC</button>
+              <button type="button" onClick={askSync} disabled={syncStatus!=="ready"} className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/10 px-3 text-[11px] font-black text-violet-100"><Mic className="h-4 w-4" />Ask SYNC</button>
               <div className="flex rounded-xl border border-white/10 bg-black/20 p-1">
                 <button type="button" onClick={() => setView("grid")} className={`grid h-8 w-8 place-items-center rounded-lg ${view === "grid" ? "bg-cyan-500/15 text-cyan-200" : "text-slate-500"}`} aria-label="Grid view"><Grid3X3 className="h-4 w-4" /></button>
                 <button type="button" onClick={() => setView("list")} className={`grid h-8 w-8 place-items-center rounded-lg ${view === "list" ? "bg-cyan-500/15 text-cyan-200" : "text-slate-500"}`} aria-label="List view"><List className="h-4 w-4" /></button>
@@ -273,34 +271,34 @@ function AccountTasks({accountId}) {
             </div>
           </div>
           <form onSubmit={addTask} className="mt-4 flex gap-2">
-            <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" />
+            <input value={title} aria-label="Add a task" onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" />
             <button type="submit" disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white"><Plus className="h-4 w-4" />Add</button>
           </form>
         </section>
 
-        {legacyExists&&<p className="text-xs text-slate-300">Older device-only tasks have been preserved but hidden because their account ownership cannot be verified.</p>}
+        {legacyExists&&<details className="sw-todo-legacy text-xs text-slate-300"><summary>Older device tasks preserved</summary><p>Hidden because their account ownership cannot be verified. No records were deleted.</p></details>}
         {actionError ? <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200" role="alert">{actionError}</div> : null}
         <nav className="sw-todo-tabs flex flex-wrap gap-2" aria-label="Task status">
           {[["active", "Open", open.length], ["completed", "Completed", done.length], ["archive", "Archive", archived.length]].map(([key,label,count]) =>
-            <button key={key} type="button" aria-pressed={section === key} onClick={() => { setSection(key); setEditingId(null); }} className={`rounded-xl border px-4 py-2 text-xs font-black ${section === key ? "border-cyan-300 bg-cyan-500/20 text-cyan-100" : "border-white/15 bg-black/20 text-slate-300"}`}>{label} · {count}</button>
+            <button key={key} type="button" aria-pressed={section === key} onClick={() => { setSection(key); setEditingId(null); }} className={`rounded-xl border px-4 py-2 text-xs font-black ${section === key ? "border-cyan-300 bg-cyan-500/20 text-cyan-100" : "border-white/15 bg-black/20 text-slate-300"}`}>{label} · {syncStatus==="ready"?count:"—"}</button>
           )}
         </nav>
-        <section className="grid gap-3 lg:grid-cols-3">
-          <div className="rounded-2xl border border-cyan-400/15 bg-cyan-500/[.04] p-4"><div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-200">Open</div><div className="mt-1 text-2xl font-black text-white">{open.length}</div></div>
-          <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.04] p-4"><div className="text-[9px] font-black uppercase tracking-[.16em] text-emerald-200">Completed</div><div className="mt-1 text-2xl font-black text-white">{done.length}</div></div>
-          <button type="button" onClick={askSync} className="rounded-2xl border border-violet-400/20 bg-violet-500/[.06] p-4 text-left"><div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.16em] text-violet-200"><Sparkles className="h-4 w-4" />SYNC Assist</div><div className="mt-1 text-sm font-black text-white">Prioritize my tasks</div></button>
+        <section className="sw-todo-summary grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-cyan-400/15 bg-cyan-500/[.04] p-4"><div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-200">Open</div><div className="mt-1 text-2xl font-black text-white">{syncStatus==="ready"?open.length:"—"}</div></div>
+          <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.04] p-4"><div className="text-[9px] font-black uppercase tracking-[.16em] text-emerald-200">Completed</div><div className="mt-1 text-2xl font-black text-white">{syncStatus==="ready"?done.length:"—"}</div></div>
+          <button type="button" onClick={askSync} disabled={syncStatus!=="ready"} className="rounded-2xl border border-violet-400/20 bg-violet-500/[.06] p-4 text-left"><div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.16em] text-violet-200"><Sparkles className="h-4 w-4" />SYNC Assist</div><div className="mt-1 text-sm font-black text-white">Prioritize my tasks</div></button>
         </section>
 
         <section className="sw-todo-list-layout grid gap-3">
           <div className="rounded-[1.5rem] border border-cyan-400/15 bg-slate-950/60 p-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{section === "active" ? "Open" : section === "completed" ? "Completed" : "Archived"} · {section === "active" ? open.length : section === "completed" ? done.length : archived.length}</div>
+              <div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{section === "active" ? "Open" : section === "completed" ? "Completed" : "Archived"} · {syncStatus==="ready"?(section === "active" ? open.length : section === "completed" ? done.length : archived.length):"—"}</div>
               {section === "archive" && <span className="text-[10px] text-slate-400">Restore or permanently delete</span>}
             </div>
             <div className={`mt-3 grid gap-2 ${view === "grid" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
               {(section === "active" ? open : section === "completed" ? done : archived).length
                 ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
-                : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
+                : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{syncStatus==="loading"?"Loading your account tasks…":syncStatus==="offline"?"Account tasks could not be loaded. Reopen Tasks to retry.":section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
             </div>
           </div>
         </section>
