@@ -32,3 +32,19 @@
  .sw-todo-tabs button{flex:1 0 auto;min-width:0;padding:8px 10px}
  .sw-todo-task-row input{font-size:16px!important}
 }
+
+/* Mobile acceptance: target named sections, not child positions that change with alerts. */
+@media(max-width:767px){
+ .sw-todo-workspace{gap:8px!important;padding-bottom:calc(100px + env(safe-area-inset-bottom));}
+ .sw-todo-workspace>.sw-todo-summary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;margin-top:0!important;}
+ .sw-todo-workspace>.sw-todo-summary>*{min-width:0;padding:8px!important;border-radius:12px;}
+ .sw-todo-summary .text-2xl{font-size:19px;line-height:1.2;}
+ .sw-todo-summary .text-sm{font-size:10px;line-height:1.2;}
+ .sw-todo-summary .tracking-\\[\\.16em\\]{letter-spacing:.06em;}
+ .sw-todo-legacy{padding:4px 8px;}
+ .sw-todo-legacy summary{cursor:pointer;}
+ .sw-todo-task-row .sw-todo-row-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px;}
+ .sw-todo-row-actions .sw-todo-action{min-height:44px;white-space:normal;font-size:10px;border-color:currentColor;background:transparent;color:inherit;}
+ .sw-todo-row-actions .sw-todo-action svg{width:14px;height:14px;flex-shrink:0;}
+ .sw-todo-workspace .sw-todo-list-layout>div{padding:10px;}
+}
