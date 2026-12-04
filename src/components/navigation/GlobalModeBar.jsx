@@ -185,7 +185,7 @@ export default function GlobalModeBar() {
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
-          <div className="sw-global-menu-settings" style={{display:"flex",gap:8,padding:"8px 12px",flexWrap:"wrap"}}><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);if(location.pathname==="/customer")window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"appearance"}));else navigate("/customer?workspace=appearance");}}>Appearance</button></div>
+          <div className="sw-global-menu-settings"><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);if(location.pathname==="/customer")window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"appearance"}));else navigate("/customer?workspace=appearance");}}>Appearance</button></div>
           <footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>
         </section>
     </div> : null}

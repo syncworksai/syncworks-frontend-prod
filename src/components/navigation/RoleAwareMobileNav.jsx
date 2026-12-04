@@ -314,10 +314,10 @@ export default function RoleAwareMobileNav() {
             </div>
             <div className="sw-mobile-ai-team-grid">
               {teamAgents.map((worker) => (
-                <button type="button" key={worker.id} onClick={() => {setAiTeamOpen(false);setMobileAgentPanel("chat");setMobileAgentId(worker.id);}} aria-label={`Open ${worker.name}, ${worker.role}`}>
+                <button type="button" key={worker.id} onClick={() => {setAiTeamOpen(false);setMobileAgentPanel("chat");setMobileAgentId(worker.id);}} aria-label={`Open ${worker.name}, ${worker.displayTitle || worker.role}`}>
                   <img src={getAvatarPhotoForUser(worker, user)} alt="" loading="lazy" />
                   <strong>{worker.name}</strong>
-                  <small>{worker.role}</small>
+                  <small>{worker.displayTitle || worker.role}</small>
                 </button>
               ))}
             </div>
@@ -341,7 +341,7 @@ export default function RoleAwareMobileNav() {
           <button type="button" className="sw-mobile-bots-expand" onClick={() => setAiTeamOpen(true)} aria-label="View all AI employees"><span aria-hidden="true" className="sw-mobile-bots-more-icon">•••</span><span>More</span></button>
         </div>
       )}
-      {resumeAvailable && <button type="button" className="syncfit-return-chip" onClick={() => healthRoute ? window.dispatchEvent(new Event("syncfit:resume")) : navigate("/customer/health?resume=1")}>↩ Resume workout</button>}
+      {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
       <nav className="sw-role-mobile-nav lg:hidden" aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
