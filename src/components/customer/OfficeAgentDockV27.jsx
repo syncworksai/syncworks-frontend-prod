@@ -298,7 +298,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const cleanMailPreview=value=>String(value||"").replace(/[\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,"").replace(/[^\S\r\n]+/g," ").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
   const spokenNumbers=value=>String(value||"").replace(/(?<!\d)(?:\+1[ .-]?)?\(?(\d{3})\)?[ .-](\d{3})[ .-](\d{4})(?!\d)/g,(all,a,b,c)=>[a,b,c].map(group=>group.split("").map(d=>["zero","one","two","three","four","five","six","seven","eight","nine"][Number(d)]).join(" ")).join(", "));
   async function speakText(raw,key,speakerId="executive-female"){
-    const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa","business-manager":"founder_finance"})[speakerId]||"founder_chief";
+    const voiceRole=({"property-female":"founder_property","quality-assurance":"founder_qa","business-manager":"founder_finance","executive-assistant":"founder_inbox"})[speakerId]||"founder_chief";
     if(spokenKey===key&&audioReady&&audioRef.current){
       try{await audioRef.current.play();setAudioReady(false);setSpeaking(true);setVoiceNotice("");}catch{setVoiceNotice("Tap Play again to start audio.");}return;
     }
@@ -585,9 +585,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           answer=(data?.status==="DONE"?"Outlook confirmed the requested folder structure.":"The full folder structure was not confirmed.")+"\n"+lines.join("\n")+(data?.detail?"\n"+data.detail:"")+"\n"+(data?.note||"Check Outlook before retrying.");
         }catch(e){answer=(e?.response?.data?.detail||"Folder hierarchy execution could not be confirmed.")+" Refresh Outlook before retrying.";}
         const voiceKey="christy-folder-tree:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId:"executive-assistant",voiceKey}]}));
+        void saveConversationTurn(question,answer,"executive-assistant");
+        if(autoSpeak)void speakText(answer,voiceKey,"executive-assistant");
         return;
       }
       // Exact, bounded single-folder owner command.
@@ -599,15 +599,15 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           answer=data?.status==="CREATED"?"Outlook confirmed that I created the folder "+data.folder.name+". No emails were moved.":data?.status==="EXISTS"?"The Outlook folder "+data.folder.name+" already exists. I did not create a duplicate.":"Folder creation was not confirmed.";
         }catch(e){answer=(e?.response?.data?.detail||"I could not confirm folder creation.")+" Check Outlook before retrying.";}
         const voiceKey="christy-folder:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId:"executive-assistant",voiceKey}]}));
+        void saveConversationTurn(question,answer,"executive-assistant");
+        if(autoSpeak)void speakText(answer,voiceKey,"executive-assistant");
         return;
       }
       if(/\bcreate\b/i.test(folderInput)&&/\bfolders?\b/i.test(folderInput)&&(/\bchristy\b/i.test(folderInput)||/\boutlook\b/i.test(folderInput))){
         const answer='I could not parse that folder request safely. Use: Christy, create an Outlook folder named "Sales" with subfolders "Leads" and "Quotes". The mailbox root is the default. No changes were made; you do not need to reconnect Outlook unless the live execution service reports a permissions error.';
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey:"christy-folder-format:"+Date.now()}]}));
-        void saveConversationTurn(question,answer);
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId:"executive-assistant",voiceKey:"christy-folder-format:"+Date.now()}]}));
+        void saveConversationTurn(question,answer,"executive-assistant");
         return;
       }
       const christyConsent=/^(?:sydney[,\s]+)?(?:enable|authorize|connect)\s+christy(?:'s)?\s+(?:outlook\s+)?archive\s+(?:access|permission)$/i.test(normalized);
@@ -625,9 +625,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           answer="Christy confirmed "+data.archived+" promotional emails moved to Archive.\n\n"+(data.items||[]).map(m=>m.subject+" — "+m.sender+(m.received_at?" — "+new Date(m.received_at).toLocaleString():"")).join("\n")+"\n\n"+(data.note||"")+(data.uncertain?" One move has an uncertain outcome; check Archive before retrying.":"");
         }else answer=data?.reason||"Archive execution is not available. No moves were confirmed.";
         const voiceKey="christy-archive:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,consentUrl}]}));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId:"executive-assistant",voiceKey,consentUrl}]}));
+        void saveConversationTurn(question,answer,"executive-assistant");
+        if(autoSpeak)void speakText(answer,voiceKey,"executive-assistant");
         return;
       }
       const christyBatchRequest=/\bchristy\b/i.test(normalized)&&/\bbatch\b/i.test(normalized)&&/\b(process|review|scan|next|continue|run)\b/i.test(normalized);
@@ -636,9 +636,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         const report=data?.christy_batch;
         const lines=report?.status==="PREVIEW"?["Christy reviewed "+report.scanned+" additional emails. "+report.total_scanned+" unique emails have been recorded in the backfill so far.",...Object.entries(report.categories||{}).map(([category,count])=>category+": "+count),report.has_more?"The next batch is available.":"The current historical scan reached the final page.",report.note]:report?.status==="COMPLETE"?["Christy has reached the end of the saved historical scan. Total reviewed: "+report.total_scanned+".",report.note]:[report?.reason||"The batch processor is not available from the deployed backend yet. No mailbox changes were confirmed."];
         const answer=lines.filter(Boolean).join("\n\n"),voiceKey="christy-batch:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,execution:report?.status==="PREVIEW"}]}));
-        void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,speakerId:"executive-assistant",voiceKey,execution:report?.status==="PREVIEW"}]}));
+        void saveConversationTurn(question,answer,"executive-assistant");
+        if(autoSpeak)void speakText(answer,voiceKey,"executive-assistant");
         return;
       }
       const inboxOrganizationRequest=/\b(inbox|mailbox|emails?)\b/i.test(normalized)&&/\b(organize|organisation|organization|cleanup|clean up|classify|triage|newsletter|junk|clutter)\b/i.test(normalized);
