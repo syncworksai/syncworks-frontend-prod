@@ -1503,6 +1503,7 @@ function FinishReviewPanel({
     useState("");
   const [notes, setNotes] = useState("");
   const [reviewStep, setReviewStep] = useState(0);
+  const [cooldownConfirmed, setCooldownConfirmed] = useState(false);
   const reviewSteps = ["Summary", "Check-in", "Cooldown", "Recap"];
 
   const exercises = Array.isArray(session?.exercises)
@@ -1558,7 +1559,7 @@ function FinishReviewPanel({
     return (
       String(reps).trim() === "" ||
       String(weight).trim() === "" ||
-      String(rpe).trim() === ""
+      (String(rpe).trim() === "" && !String(log.effort_label || log.perceived_difficulty || "").trim())
     );
   });
 
@@ -1683,7 +1684,7 @@ function FinishReviewPanel({
   function submitWorkout() {
     onSave?.({
       cooldown_choice: cooldownChoice,
-      cooldown_completed: cooldownChoice !== "skip",
+      cooldown_completed: cooldownChoice !== "skip" && cooldownConfirmed,
       cooldown_skipped: cooldownChoice === "skip",
       completion_notes: notes.trim(),
       trained_muscles: trainedMuscles,
@@ -1799,7 +1800,7 @@ function FinishReviewPanel({
         </div>
       ) : null}
 
-      <div hidden={reviewStep !== 2} className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
+      <div hidden={reviewStep !== 1} className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
         <div className="text-xs font-black uppercase tracking-[0.18em] text-emerald-100">
           Session Check-In
         </div>
@@ -1854,7 +1855,7 @@ function FinishReviewPanel({
         ) : null}
       </div>
 
-      <div className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
+      <div hidden={reviewStep !== 2} className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
         <div className="text-xs font-black uppercase tracking-[0.18em] text-emerald-100">
           Choose Your Cooldown
         </div>
@@ -1865,9 +1866,7 @@ function FinishReviewPanel({
               key={option.id}
               type="button"
               aria-pressed={cooldownChoice === option.id}
-              onClick={() =>
-                setCooldownChoice(option.id)
-              }
+              onClick={() => { setCooldownChoice(option.id); setCooldownConfirmed(false); }}
               className={cx(
                 "rounded-2xl border p-3 text-left transition",
                 cooldownChoice === option.id
@@ -1932,6 +1931,7 @@ function FinishReviewPanel({
             30 seconds per side.
           </div>
         ) : null}
+        {cooldownChoice !== "skip" && <button type="button" aria-pressed={cooldownConfirmed} onClick={() => setCooldownConfirmed(value => !value)} className="mt-3 min-h-11 w-full rounded-xl border border-[#805b49] bg-[#241a15] text-[#e2b5a0] font-bold">{cooldownConfirmed ? "Cooldown completed ✓" : "Confirm cooldown performed"}</button>}
       </div>
 
       <div hidden={reviewStep !== 3} className="rounded-[2rem] border border-fuchsia-300/20 bg-fuchsia-300/[0.06] p-4">
@@ -4838,7 +4838,7 @@ export default function ActiveWorkoutSessionDrawer({
       setHistory?.(nextHistory);
       setSnapshot?.(nextSnapshot);
       setSession(finishedSession);
-      setReviewMode(false);
+      // Retain recap until the parent closes the workout; never reopen warmup.
       setEditAfterFinish(false);
 
       setFinishMessage(
@@ -4873,7 +4873,7 @@ export default function ActiveWorkoutSessionDrawer({
         ),
       });
 
-      window.setTimeout(() => {
+      {
         onWorkoutComplete?.({
           session: finishedSession,
           summary: result.summary,
@@ -4882,7 +4882,7 @@ export default function ActiveWorkoutSessionDrawer({
           next_recommendation:
             completionMeta.next_recommendation || "",
         });
-      }, 3600);
+      }
 
       trackWorkoutAdaptationKpi(
         "postworkout_wrapup_played",
