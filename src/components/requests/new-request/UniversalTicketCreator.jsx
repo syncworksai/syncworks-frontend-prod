@@ -1,6 +1,7 @@
 // src/components/requests/new-request/UniversalTicketCreator.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import api from "../../../api/client";
+import api, { getToken } from "../../../api/client";
+import { useAuth } from "../../../auth/AuthContext";
 import BarcodeScannerModal from "../../BusinessCards/BarcodeScannerModal";
 import { extractBusinessCardCode } from "../../../utils/businessQrCodes.mjs";
 import {
@@ -220,7 +221,14 @@ function BottomActions({
   );
 }
 
-export default function UniversalTicketCreator({
+export default function UniversalTicketCreator(props) {
+  const { user, isAuthed } = useAuth();
+  if (!isAuthed || user?.id == null || !String(user.id).trim()) return null;
+  const businessId = props.business?.id || props.business?.business_id || "";
+  return <AccountScopedTicketCreator key={JSON.stringify([String(user.id), props.mode || MARKETPLACE_MODES.CUSTOMER_MARKETPLACE, String(businessId)])} {...props} />;
+}
+
+function AccountScopedTicketCreator({
   mode = MARKETPLACE_MODES.CUSTOMER_MARKETPLACE,
   onCreated = null,
   onCancel = null,
@@ -237,6 +245,10 @@ export default function UniversalTicketCreator({
 }) {
   const isBusinessInternal = mode === MARKETPLACE_MODES.BUSINESS_INTERNAL;
 
+  const sessionToken = useRef(getToken());
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const currentSession = () => mounted.current && !!sessionToken.current && getToken() === sessionToken.current;
   const [step, setStep] = useState(0);
   const stageRef = useRef(null);
   const [stageDirection, setStageDirection] = useState("forward");
@@ -718,7 +730,7 @@ export default function UniversalTicketCreator({
   }
 
   async function handleSubmit() {
-    if (!canSubmit || submissionLock.current || submissionComplete.current || submissionUncertain.current) return;
+    if (!currentSession() || !canSubmit || submissionLock.current || submissionComplete.current || submissionUncertain.current) return;
     submissionLock.current = true;
 
     setSubmitting(true);
@@ -733,6 +745,7 @@ export default function UniversalTicketCreator({
 
     try {
       const res = await api.post("/service-requests/", payload);
+      if (!currentSession()) return;
       const createdId = getCreatedId(res.data);
       if (!createdId) {
         submissionUncertain.current = true;
@@ -774,6 +787,7 @@ export default function UniversalTicketCreator({
         onCreated({ id: createdId, data: res.data, payload, structuredIntake });
       }
     } catch (e) {
+      if (!currentSession()) return;
       if (submissionComplete.current || !e?.response || e.response.status >= 500) {
         submissionUncertain.current = true;
         setSubmitErr("We could not confirm the final result. Check your existing requests before starting another request to avoid duplicates.");
