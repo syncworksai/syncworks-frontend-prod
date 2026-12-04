@@ -132,8 +132,17 @@
     display: none !important;
   }
 
-  .health-active-workout-main #health-workout-command-center ~ .health-workout-action-dock {
+  .health-active-workout-main #health-workout-command-center ~ .syncfit-compact-actions {
     display: block !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 30;
+    margin-top: 6px !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    background: #171310 !important;
+  }
+  .health-active-workout-shell:has(.syncfit-compact-actions) > .health-workout-action-dock {
+    display: none !important;
   }
 
   /* Workout sheets must remain above the workout cockpit itself. */
