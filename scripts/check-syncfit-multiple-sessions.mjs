@@ -24,3 +24,8 @@ test("outdated sessions do not create a recent overlap", () => {
 test("today's pending second plan remains selectable after first completes", () => {
   assert.equal(currentDayWorkout([{id:"a",ymd:today,status:"Completed",workout_name:"Chest"},{id:"b",ymd:today,status:"Planned",workout_name:"Core"}],today).id,"b");
 });
+
+import { workoutDurationMinutes } from "../src/components/customer-health/healthWorkoutDuration.js";
+test("requested duration overrides template duration",()=>assert.equal(workoutDurationMinutes({requested_duration_minutes:30,duration_minutes:45}),30));
+test("duration falls back only to a valid stored value",()=>assert.equal(workoutDurationMinutes({requested_duration_minutes:0,duration_minutes:"45 min"}),45));
+test("unknown and invalid durations stay unknown",()=>{assert.equal(workoutDurationMinutes({}),null);assert.equal(workoutDurationMinutes({duration_minutes:"30-45"}),null);assert.equal(workoutDurationMinutes(null),null);});
