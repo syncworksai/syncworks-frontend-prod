@@ -52,11 +52,15 @@ function completed(history) {
         session?.status === "completed"
       );
     })
-    .sort(
-      (a, b) =>
-        new Date(getCompletedAt(b)).getTime() -
-        new Date(getCompletedAt(a)).getTime()
-    );
+    .sort((a, b) => {
+      const time = (entry) => {
+        const parsed = Date.parse(getCompletedAt(entry));
+        return Number.isFinite(parsed) ? parsed : -Infinity;
+      };
+      const left = time(a);
+      const right = time(b);
+      return left === right ? 0 : right > left ? 1 : -1;
+    });
 }
 
 function summarize(entry) {
@@ -1047,7 +1051,7 @@ export default function WorkoutHistoryDrawer({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-6">
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
           {saveMessage ? (
             <div className="mb-4 rounded-2xl border border-lime-300/20 bg-lime-300/10 p-3 text-sm font-black text-lime-100">
               {saveMessage}
@@ -1055,7 +1059,10 @@ export default function WorkoutHistoryDrawer({
           ) : null}
 
 
-          <TrainingArchiveInsights records={records} />
+          <details className="mb-3 rounded-xl border border-[#805b49]/60 bg-[#171310]">
+            <summary className="cursor-pointer px-3 py-3 text-sm font-bold text-[#e2b5a0]">Training intelligence · 7–14 day trends</summary>
+            <div className="px-2 pb-2"><TrainingArchiveInsights records={records} /></div>
+          </details>
 {!filtered.length ? (
             <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 text-center">
               <div className="text-xl font-black text-white">
@@ -1073,6 +1080,7 @@ export default function WorkoutHistoryDrawer({
                   <button
                     key={record.id}
                     type="button"
+                    aria-pressed={selected?.id === record.id}
                     onClick={() => {
                       setSelectedId(record.id);
                       setEditing(false);
@@ -1080,15 +1088,15 @@ export default function WorkoutHistoryDrawer({
                       setSaveMessage("");
                     }}
                     className={cx(
-                      "w-full rounded-[1.5rem] border p-4 text-left transition",
+                      "w-full rounded-xl border p-2.5 text-left transition",
                       selected?.id === record.id
-                        ? "border-cyan-300/35 bg-cyan-300/10 shadow-[0_0_28px_rgba(34,211,238,0.08)]"
+                        ? "border-[#c58f77] bg-[#33231c]"
                         : "border-white/10 bg-white/[0.04] hover:bg-white/[0.07]"
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-lg font-black text-white">
+                        <div className="truncate text-sm font-black text-white">
                           {record.title}
                         </div>
                         <div className="mt-1 text-xs text-slate-400">
@@ -1109,7 +1117,7 @@ export default function WorkoutHistoryDrawer({
                       </Chip>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="mt-1.5 grid grid-cols-3 gap-1 text-center">
                       <div className="rounded-xl bg-black/20 p-2">
                         <div className="text-[9px] uppercase text-slate-500">
                           Time
