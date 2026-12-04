@@ -554,6 +554,8 @@ function AccountScopedTicketCreator({
         neededByDate,
         preferredTimeWindow,
         marketplaceAgreement,
+        contactPreference,
+        customerEmail,
         directProvider: routeMode === "SAVED_PROVIDER" ? selectedProvider : null,
       }),
     [
@@ -568,6 +570,8 @@ function AccountScopedTicketCreator({
       neededByDate,
       preferredTimeWindow,
       marketplaceAgreement,
+      contactPreference,
+      customerEmail,
       routeMode,
       selectedProvider,
     ]
@@ -585,6 +589,8 @@ function AccountScopedTicketCreator({
     neededByDate,
     preferredTimeWindow,
     marketplaceAgreement,
+    contactPreference,
+    customerEmail,
     directProvider: routeMode === "SAVED_PROVIDER" ? selectedProvider : null,
     submitting: submitting || submissionComplete.current || submissionUncertain.current,
   });
@@ -1089,7 +1095,8 @@ function AccountScopedTicketCreator({
               fullServiceAddress={fullServiceAddress}
               accessNotes={accessNotes}
               details={details}
-              bestPhone={bestPhone}
+              bestPhone={contactPreference === "email" ? "" : bestPhone}
+              customerEmail={customerEmail}
               contactPreference={contactPreference}
               paymentPreference={paymentPreference}
               dynamicIntake={structuredIntake.dynamic_intake}
