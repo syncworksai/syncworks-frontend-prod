@@ -209,3 +209,9 @@ export async function getHealthWorkoutProgression() {
   const response = await api.get("/customer-health/workout-sessions/progression/", { timeout: 12000 });
   return response.data;
 }
+
+export async function deleteHealthWorkoutSession(sessionId) {
+  if (!String(sessionId || "").trim()) throw new Error("Workout identity required");
+  const response = await api.delete("/customer-health/workout-sessions/", {params:{session_id:sessionId}});
+  return response.data;
+}
