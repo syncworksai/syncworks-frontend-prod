@@ -450,3 +450,8 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #314 passed workflows 47380924292 and 47380924203; merged 050339efeabe7d76e81fe2e682505a3f0451331f and confirmed live on Render dep-dc9f56nb9u1s738favug. No production pause exercised.
 - [x] Backend #315 requires active founder account, passed workflows 47383064604, 47383064423, 47383064445; replacement #316 head ff872af861e1cc1ee9edfb39743d7bc86c3ee5ac rebuilt from current main with unchanged original source blobs, preserving concurrent Christy changes. Fresh CI/merge/deploy pending.
 - [ ] Verify #316 deployment, authenticated founder retrieval, private frontend migration, mobile acceptance and actual PostgreSQL concurrency. No external action enabled by these changes.
+
+## Dec 4 — Founder authorization and account-isolated assistant merges
+- [x] Backend #316 passed workflows 47386191368, 47386191339, 47386191401; merged b99b79ee8578f32a16f3b23f0b15127d85973a2c. Active-account requirement added without changing founder account or calling paid tools; Render verification pending.
+- [x] Frontend #776 passed workflows 47391078364 and 47391078351; merged 8b8fef2d01d01e861cb51225437282e0e1fb6a09. Account-keyed assistant launcher isolates transient state; deployment and authenticated account-switch acceptance pending.
+- [ ] Verify both production deployments, authenticated account-switch behavior and private historical retrieval; resolve remaining frontend migration and mobile acceptance gates. No new external actions or payments enabled.
