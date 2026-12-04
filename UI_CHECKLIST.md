@@ -341,3 +341,9 @@ Functional changes are released to production after applicable CI and security g
 - [x] Sydney backend #299 merged 3c8c5ec3c4b16b417fc32ca790f70e1d8b3a0b24 after six CI successes including migration drift and explicit scheduling acceptance. Verify production deployment and authenticated endpoints.
 - [x] Sydney frontend #745 head cb2da6ad68727128a3eff8408e0b2a9f5f5b13f7 integrates task editor onto latest privacy-protected Tasks source. Fresh CI, mergeability and release verification required; preserve both sets of changes.
 - [ ] Verify production frontend alias and Sydney backend deployment; merge tested frontend integration and perform authenticated mobile/web scheduling and task privacy acceptance. Existing P0 privacy, generic calendar mutation races, complex recurrence, durable budget ledger and commercial launch gates remain open.
+
+## Dec 3 — Sydney production deployment acceptance
+- [x] Sydney backend merge 3c8c5ec3c4b16b417fc32ca790f70e1d8b3a0b24 confirmed live on Render deploy dep-dc91uvfb9u1s739p70i0.
+- [x] Combined frontend #747 rebuilt on current main, passed CI and Vercel, merged 07e52006523368fc89bebd61117962eebae17f1a. Retains account-scoped Tasks and Sydney planning editor.
+- [x] Vercel deployment dpl_HXKhbL37GpHvUQbgQ13B6NY2Xi4t verified READY, production target, exact merge SHA and syncworksapp.com alias, no alias error.
+- [ ] Authenticated mobile/web acceptance: Settings scheduling preferences save/reload, task planning metadata save/reload, read-only weekly preview, calendar conflict protection, existing dashboard and Tasks regressions. No automatic task changes, purchases or paid provider calls authorized by these tests. Production deployment readiness is not commercial launch readiness.
