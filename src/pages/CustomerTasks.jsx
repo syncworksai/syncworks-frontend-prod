@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Archive, CheckCircle2, Circle, Grid3X3, List, Mic, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DashboardShell from "../components/dashboard/DashboardShell";
+import TaskPlanningEditor from "../components/customer/TaskPlanningEditor";
 import api, { getToken } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
@@ -19,7 +20,7 @@ function readTasks(key) {
   }
 }
 
-function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pendingId, toggle, beginEdit, saveEdit, archiveTask, restoreTask, remove, cancelEdit }) {
+function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pendingId, toggle, beginEdit, saveEdit, archiveTask, restoreTask, remove, cancelEdit, planningId, setPlanningId, onPlanSaved }) {
     const isEditing = editingId === task.id;
     const isBusy = pendingId === task.id;
     return (
@@ -37,6 +38,7 @@ function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pe
             </button> : <Archive className="h-4 w-4 shrink-0 text-slate-400" />}
             <div className={`min-w-0 flex-1 text-[12px] font-bold ${task.done ? "text-slate-400 line-through" : "text-white"}`}>{task.title}</div>
             <div className="sw-todo-row-actions flex flex-wrap items-center gap-1">
+              {task.remoteId && !task.done && !task.archived && task.raw?.metadata?.task_unscheduled===true && task.raw?.metadata?.fixed===false && <button type="button" disabled={isBusy} className="sw-todo-action" onClick={()=>setPlanningId(task.id)}>Plan</button>}
               {!task.archived ? <>
                 <button type="button" disabled={isBusy} onClick={() => beginEdit(task)} className="sw-todo-action" aria-label={`Edit ${task.title}`} title="Edit"><Pencil className="h-4 w-4" /><span>Edit</span></button>
                 {task.done ? <button type="button" disabled={isBusy} onClick={() => toggle(task.id)} className="sw-todo-action" title="Reopen"><RotateCcw className="h-4 w-4" /><span>Reopen</span></button> :
@@ -47,6 +49,7 @@ function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pe
                 <button type="button" disabled={isBusy} onClick={() => remove(task.id)} className="sw-todo-action text-rose-300" title="Permanently delete"><Trash2 className="h-4 w-4" /><span>Delete</span></button>
               </>}
             </div>
+            {planningId===task.id&&<TaskPlanningEditor task={task} onClose={()=>setPlanningId(null)} onSaved={data=>onPlanSaved(task.id,data)}/>}
           </>
         )}
       </div>
@@ -79,6 +82,8 @@ function AccountTasks({accountId}) {
   const [editTitle, setEditTitle] = useState("");
   const [actionError, setActionError] = useState("");
   const [pendingId, setPendingId] = useState(null);
+  const [planningId,setPlanningId]=useState(null);
+  function onPlanSaved(id,data){if(!validSession())return;setRemoteTasks(rows=>rows.map(row=>row.id===id?{...row,raw:{...row.raw,...data}}:row));setPlanningId(null);}
 
   useEffect(() => {
     if(validSession())try{localStorage.setItem(key, JSON.stringify(tasks));}catch{setActionError("Device storage unavailable; local changes may not persist.");}
@@ -294,7 +299,7 @@ function AccountTasks({accountId}) {
             </div>
             <div className={`mt-3 grid gap-2 ${view === "grid" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
               {(section === "active" ? open : section === "completed" ? done : archived).length
-                ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} />)
+                ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
                 : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
             </div>
           </div>
