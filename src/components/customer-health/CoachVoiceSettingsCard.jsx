@@ -16,25 +16,16 @@ function ChoiceButton({
   onClick,
   tone = "cyan",
 }) {
-  const toneMap = {
-    cyan: active
-      ? "border-cyan-300/35 bg-cyan-300/15 text-cyan-100"
-      : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]",
-    emerald: active
-      ? "border-emerald-300/35 bg-emerald-300/15 text-emerald-100"
-      : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]",
-    purple: active
-      ? "border-fuchsia-300/35 bg-fuchsia-300/15 text-fuchsia-100"
-      : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]",
-  };
+  const choiceStyle = active ? "border-[#c58f77] bg-[#c58f77]/15 text-[#f3cfb7]" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]";
 
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cx(
         "rounded-2xl border px-3 py-3 text-left transition active:scale-[0.98]",
-        toneMap[tone] || toneMap.cyan
+        choiceStyle
       )}
     >
       <div className="text-xs font-black uppercase tracking-[0.12em]">
@@ -60,17 +51,17 @@ export default function CoachVoiceSettingsCard({
     AUDIO_MODE_PROFILES.basic;
 
   return (
-    <div className="rounded-[2rem] border border-fuchsia-300/15 bg-[linear-gradient(135deg,rgba(139,92,246,0.10),rgba(34,211,238,0.06),rgba(57,255,136,0.08))] p-4">
+    <div className="rounded-[2rem] border border-[#805b49]/60 bg-[#171310] p-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-fuchsia-200">
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#e2b5a0]">
             Premium Audio Coach
           </div>
           <div className="mt-1 text-lg font-black text-white">
             Choose how SYNC coaches the workout
           </div>
           <div className="mt-1 text-xs leading-5 text-slate-400">
-            Browser voices are the fallback. Premium provider playback remains dependent on the connected voice service.
+            Choose how much spoken guidance you want. Workout logging and visual feedback remain available without speech.
           </div>
         </div>
 
@@ -86,21 +77,21 @@ export default function CoachVoiceSettingsCard({
 
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           <ChoiceButton
-            label="Off"
+            label="Silent Training"
             detail="Mute all coach cues."
             active={normalizedMode === "off"}
             tone="cyan"
             onClick={() => onChange?.({ audioMode: "off" })}
           />
           <ChoiceButton
-            label="Basic Audio"
+            label="Focused Training"
             detail="Short cues that work alongside music."
             active={normalizedMode === "basic"}
             tone="emerald"
             onClick={() => onChange?.({ audioMode: "basic" })}
           />
           <ChoiceButton
-            label="Full Trainer"
+            label="Personal Trainer"
             detail="Detailed setup, form, muscle, and effort coaching."
             active={normalizedMode === "trainer"}
             tone="purple"
@@ -114,7 +105,7 @@ export default function CoachVoiceSettingsCard({
 
         {normalizedMode === "trainer" ? (
           <div className="mt-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] font-bold leading-5 text-amber-100">
-            Full Trainer is focus-first. Important coaching may interrupt lower-priority cues. It cannot directly lower audio from another app in a normal browser.
+            Personal Trainer is focus-first. Important coaching may interrupt lower-priority cues. It cannot directly lower audio from another app in a normal browser.
           </div>
         ) : null}
       </div>

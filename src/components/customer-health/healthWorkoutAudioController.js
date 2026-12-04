@@ -126,7 +126,7 @@ function playNext() {
 
   const eventType = next.options.eventType || "coach_message";
   const audioMode = normalizeWorkoutAudioMode(next.options.audioMode);
-  const trainerMode = audioMode === "trainer" || readWorkoutMode() === "trainer";
+  const trainerMode = audioMode === "trainer";
   const provider = trainerMode
     ? "elevenlabs"
     : next.options.provider ||
@@ -206,11 +206,8 @@ export function playWorkoutCoachMessage({
   const eventType = options.eventType || "coach_message";
   const workoutMode = readWorkoutMode();
   const requestedAudioMode = normalizeWorkoutAudioMode(options.audioMode);
-  const trainerMode =
-    workoutMode === "trainer" || requestedAudioMode === "trainer";
-  const normalizedAudioMode = trainerMode
-    ? "trainer"
-    : requestedAudioMode;
+  const trainerMode = requestedAudioMode === "trainer";
+  const normalizedAudioMode = requestedAudioMode;
 
   // Gym Log is intentionally silent. Logging remains free without any paid
   // trainer behavior running behind the scenes.
