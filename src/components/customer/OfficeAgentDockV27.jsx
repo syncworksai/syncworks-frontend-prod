@@ -573,7 +573,23 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
-      // Exact, bounded owner command; compound requests remain unsupported.
+      // Explicit folder hierarchy request; no filing or deletion implied.
+      const folderTree=question.trim().match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s+with\s+subfolders\s+((?:"[^"\r\n]{1,100}"(?:\s*,\s*|\s+and\s+)?){1,3})\s*\.?$/i);
+      if(folderTree){
+        const children=Array.from(folderTree[2].matchAll(/"([^"]+)"/g),m=>m[1]);
+        let answer;
+        try{
+          const {data}=await api.post("https://syncworks-backend-prod.onrender.com/api/v1/sync-ai/assist/pilot/chief/execute/",{command:"christy_create_folder_tree",name:folderTree[1],children},{timeout:180000});
+          const lines=(data?.folders||[]).map(f=>(f.parent?f.parent+" / ":"")+f.name+" — "+(f.status==="CREATED"?"created":"already exists"));
+          answer=(data?.status==="DONE"?"Outlook confirmed the requested folder structure.":"The full folder structure was not confirmed.")+"\n"+lines.join("\n")+(data?.detail?"\n"+data.detail:"")+"\n"+(data?.note||"Check Outlook before retrying.");
+        }catch(e){answer=(e?.response?.data?.detail||"Folder hierarchy execution could not be confirmed.")+" Refresh Outlook before retrying.";}
+        const voiceKey="christy-folder-tree:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
+      // Exact, bounded single-folder owner command.
       const folderCommand=question.trim().match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s*\.?$/i);
       if(folderCommand){
         let answer;
