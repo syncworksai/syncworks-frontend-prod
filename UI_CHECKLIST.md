@@ -59,7 +59,7 @@ Marketplace/God Mode UI changes observed at frontend commit 423f02a284291985ab86
 - [x] Guided urgency, compatible saved-provider selection or marketplace, existing call/text/either preference and ticket handoff to location step: 90f3271003cf25dc6b04d8203b46150c279e74a7 / 84c167ebf43fc950148f7f4017924db3ec63d237. Source committed, runtime unverified.
 - [ ] Add email-only preference with backend validation and verified contact details.
 - [ ] Verify direct-provider service compatibility and consent; preserve final validated review and submission.
-- [ ] Move dashboard entry to Need Someone? and open Concierge first; bring location and final review into conversation.
+- [x] Move dashboard entry to Need Someone? and open Concierge first; bring location and final review into conversation. Founder mobile acceptance Dec 4: all five checks passed after #790 deployment; dog grooming screenshots independently show correct service and tailored questions. Actual submission/automatic exit remains a separate acceptance gate.
 
 ## Concierge build 4
 - [x] Desktop and mobile dashboard Need Someone? entry routes to existing request workspace and automatically opens Concierge: 37e6468631152880902000a7f9b25cde3f26ff51 / ca4ad4c559d34c02b7f287da8f97e8e408e84329 / ab013282d101d16345d95db6da5e2236a34be75a. Runtime and deployment verification pending.
@@ -470,3 +470,5 @@ Release evidence (Dec 4): #782 merge 14738f02ef2ebfab44437eb0fd715f7648ee47d6 Ve
 Dec 4 founder mobile acceptance: HVAC phrase recognized as AC not cooling; thermostat question displayed; service and category survived handoff to review; Sydney centered in dock. Legacy page handoff rejected by owner, inline confirmation #790 candidate CI 47424717537 passed. Mobile safe-area/clipping/dock position and audio remain open. No live request delivery tested.
 
 Dec 4 release evidence: backend #324 merge 20d5fc190707f8f6bfededb09621d7c43ed0112b, 24 smoke tests passed including email syntax/persistence and legacy recovery, Render dep-dc9jqjec6qcc73e7po00 live. Frontend #790 consolidated email/inline review merge 09663ddd36c5b544d239d1e6900634be0c7a6399; CI 47437846157 and preview passed; main source contains inline submission and confirmed automatic exit. Production commit Vercel status: [{"context":"Vercel","state":"success"}]. Authenticated ticket delivery, contact ownership, server idempotency and mobile acceptance remain open.
+
+Dec 4 authenticated founder mobile acceptance after #790: HVAC intent, relevant questions, in-dialog location/contact confirmation, final review in Concierge, no legacy page redirect all passed. Dog grooming screenshots show breed/size and special handling questions and optional notes. No real ticket submission confirmed. Global mobile dock position remains open.
