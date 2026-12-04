@@ -56,7 +56,7 @@ export default function SyncAssistMultiMailboxes(){
  window.history.replaceState(null,"",window.location.pathname+(rest?"?"+rest:"")+window.location.hash);
  },[]);
  const connect=async()=>{setBusy(true);setError("");try{const r=await api.post(BASE+"connect/",form);const url=r.data.authorization_url;if(!url?.startsWith("https://login.microsoftonline.com/"))throw Error("Unexpected authorization destination.");window.location.assign(url)}catch(e){setError(mailboxError(e,"Connecting Outlook"))}finally{setBusy(false)}};
- const openInbox=async account=>{setBusy(true);setError("");setActive(account);setMessages([]);setSarahReport(null);setSelectedFinding(null);setView("inbox");try{const r=await api.get(BASE+encodeURIComponent(account.account_id)+"/inbox/");setMessages(r.data.messages||[])}catch(e){setError(e?.response?.data?.detail||"Unable to open this inbox.")}finally{setBusy(false)}};
+ const openInbox=async account=>{setBusy(true);setError("");setActive(account);setMessages([]);setRuleFolders([]);setRuleInventoryAccount("");setRuleDraft({sender:"",subject_contains:"",folder_id:""});setFilingReceipt(null);setSarahReport(null);setSelectedFinding(null);setView("inbox");try{const r=await api.get(BASE+encodeURIComponent(account.account_id)+"/inbox/");setMessages(r.data.messages||[])}catch(e){setError(e?.response?.data?.detail||"Unable to open this inbox.")}finally{setBusy(false)}};
  const [folderReport,setFolderReport]=useState(null);
  const [newFolderName,setNewFolderName]=useState("");
  const [newFolderParent,setNewFolderParent]=useState("");
@@ -81,6 +81,46 @@ export default function SyncAssistMultiMailboxes(){
    const r=await api.get(BASE+encodeURIComponent(active.account_id)+"/folders/",{timeout:180000});
    setFolderReport(r.data);setView("folders");
   }catch(e){setError(mailboxError(e,"Discovering folders"));}
+  finally{setBusy(false);}
+ };
+ const [ruleFolders,setRuleFolders]=useState([]);
+ const [ruleDraft,setRuleDraft]=useState({sender:"",subject_contains:"",folder_id:""});
+ const [filingReceipt,setFilingReceipt]=useState(null);
+ const [ruleInventoryAccount,setRuleInventoryAccount]=useState("");
+ const loadRuleFolders=async()=>{
+  if(!active||busy)return;
+  setBusy(true);setError("");setRuleFolders([]);setRuleInventoryAccount("");
+  try{
+   const r=await api.get(BASE+encodeURIComponent(active.account_id)+"/folders/",{timeout:180000});
+   setRuleFolders(r.data.folders||[]);setRuleInventoryAccount(active.account_id);
+  }catch(e){setError(mailboxError(e,"Loading filing destinations"));}
+  finally{setBusy(false);}
+ };
+ const saveFilingRules=async(rules)=>{
+  if(!active||busy)return;
+  setBusy(true);setError("");setNotice("");setFilingReceipt(null);
+  try{
+   const r=await api.patch(BASE+encodeURIComponent(active.account_id)+"/route-review/",{filing_rules:rules});
+   setRoutingReport(v=>({...v,filing_rules:r.data.filing_rules||[]}));
+   setRuleDraft({sender:"",subject_contains:"",folder_id:""});
+   setNotice("Filing rules saved. Rescan to refresh the preview before running.");
+  }catch(e){setError(mailboxError(e,"Saving filing rules"));}
+  finally{setBusy(false);}
+ };
+ const addFilingRule=()=>{
+  if(!active||ruleInventoryAccount!==active.account_id)return;
+  const folder=ruleFolders.find(f=>f.id===ruleDraft.folder_id);
+  if(!folder||!ruleDraft.sender.trim()||!ruleDraft.subject_contains.trim())return;
+  void saveFilingRules([...(routingReport?.filing_rules||[]),{sender:ruleDraft.sender.trim(),subject_contains:ruleDraft.subject_contains.trim(),folder:folder.name,folder_id:folder.id}]);
+ };
+ const runSavedFiling=async()=>{
+  if(!active||busy||!active.archive_permission||!(routingReport?.filing_rules||[]).length)return;
+  if(!window.confirm("Run saved filing rules on up to five eligible messages in this Outlook mailbox?"))return;
+  setBusy(true);setError("");setNotice("");setFilingReceipt(null);
+  try{
+   const r=await api.post(BASE+encodeURIComponent(active.account_id)+"/route-review/",{command:"run_saved_rules"},{timeout:180000});
+   setFilingReceipt(r.data);
+  }catch(e){setError(mailboxError(e,"Executing filing")+" Check Outlook before retrying.");}
   finally{setBusy(false);}
  };
  const runRouting=async()=>{
@@ -357,10 +397,25 @@ export default function SyncAssistMultiMailboxes(){
    </div>:view==="routing"&&routingReport?<div className="min-h-0">
   <div className="mb-2 flex items-center justify-between gap-2">
    <button type="button" onClick={()=>setView("inbox")} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">‹ Inbox</button>
-   <strong className="text-sm">Victoria · Inbox routing review</strong>
+   <strong className="text-sm">Christy · SyncInbox routing</strong>
    <button type="button" onClick={runRouting} disabled={busy} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">Rescan</button>
   </div>
-  <p className="text-xs text-slate-300">{routingReport.brief?.summary} No Outlook messages have been moved or archived.</p>
+  <p className="text-xs text-slate-300">{routingReport.brief?.summary} This scan does not move or archive messages.</p>
+  <div className="mt-2 flex flex-wrap gap-2">{Object.entries(routingReport.business_intent_counts||{}).map(([k,v])=><span key={k} className="rounded-md border border-white/15 px-2 py-1 text-xs">{k.replaceAll("_"," ")}: {v}</span>)}</div>
+  <details className="mt-2 rounded-lg border border-white/15 p-3">
+    <summary className="cursor-pointer text-xs font-semibold">Customer filing rules · {(routingReport.filing_rules||[]).length}</summary>
+    <p className="my-2 text-[11px]">Match an exact sender and subject phrase to an existing Outlook folder. Protected correspondence stays visible.</p>
+    {(routingReport.filing_rules||[]).map((rule,i)=><div key={i} className="mb-2 flex items-center justify-between gap-2 text-xs"><span>{rule.sender} · {rule.subject_contains} → {rule.folder}</span><button type="button" disabled={busy} onClick={()=>void saveFilingRules(routingReport.filing_rules.filter((_,j)=>i!==j))} className="rounded-md border border-white/20 p-1">Remove</button></div>)}
+    <button type="button" disabled={busy} onClick={loadRuleFolders} className="rounded-lg border border-white/20 p-2 text-xs">Load Outlook folders</button>
+    <form onSubmit={e=>{e.preventDefault();addFilingRule();}} className="mt-2 grid gap-2">
+      <label className="text-xs">Exact sender<input type="email" required maxLength={254} value={ruleDraft.sender} onChange={e=>setRuleDraft(v=>({...v,sender:e.target.value}))} className="mt-1 w-full rounded-md border border-white/20 bg-black/20 p-2"/></label>
+      <label className="text-xs">Subject contains<input required maxLength={120} value={ruleDraft.subject_contains} onChange={e=>setRuleDraft(v=>({...v,subject_contains:e.target.value}))} className="mt-1 w-full rounded-md border border-white/20 bg-black/20 p-2"/></label>
+      <label className="text-xs">Existing folder<select required value={ruleDraft.folder_id} onChange={e=>setRuleDraft(v=>({...v,folder_id:e.target.value}))} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2"><option value="">Choose folder</option>{ruleInventoryAccount===active?.account_id&&ruleFolders.map(f=><option key={f.id} value={f.id}>{f.parent_id?(ruleFolders.find(p=>p.id===f.parent_id)?.name||"Parent")+" / ":""}{f.name}</option>)}</select></label>
+      <button type="submit" disabled={busy||ruleInventoryAccount!==active?.account_id||!ruleDraft.folder_id||(routingReport.filing_rules||[]).length>=50} className="rounded-lg border border-cyan-300/40 p-2 text-xs">Save new rule</button>
+    </form>
+    <button type="button" onClick={runSavedFiling} disabled={busy||!active?.archive_permission||!(routingReport.filing_rules||[]).length} className="mt-2 rounded-lg border border-cyan-300/40 p-2 text-xs">Run saved rules · up to 5 emails</button>
+    {filingReceipt&&<div className="mt-2 rounded-md border border-white/20 p-2 text-xs"><strong>{filingReceipt.moved??0} confirmed moves · {filingReceipt.status}</strong>{(filingReceipt.items||[]).map((item,i)=><p key={i}>{item.subject} → {item.folder}</p>)}<p>{filingReceipt.reason||filingReceipt.note}</p>{filingReceipt.uncertain&&<p>Check Outlook before another run.</p>}</div>}
+  </details>
   {jobPrefs&&<div className="mt-2 rounded-lg border border-white/15 bg-black/10 p-3">
    <div className="flex items-center justify-between gap-3"><div><strong className="text-xs">Job opportunities</strong><p className="text-[11px] text-slate-300">When paused, recruitment emails are proposed for Personal filing. Existing application and interview updates stay protected.</p></div><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!jobPrefs.job_search_active} onChange={e=>setJobPrefs(v=>({...v,job_search_active:e.target.checked}))}/> Actively looking</label></div>
    {jobPrefs.job_search_active&&<div className="mt-2 flex flex-wrap items-center gap-3">
@@ -381,7 +436,7 @@ export default function SyncAssistMultiMailboxes(){
     <p className="mt-2 text-[11px] text-amber-100">{m.reason} · {m.confidence} confidence · Suggested: {m.filing_action==="KEEP_IN_INBOX"?"Keep in inbox":m.proposed_folder}</p>
    </article>)}
   </div>
-  <p className="mt-2 text-[11px] text-slate-300">Read-only review. Auto filing remains disabled until routing accuracy and Microsoft write permissions are verified.</p>
+  <p className="mt-2 text-[11px] text-slate-300">Review is read-only. The explicit saved-rule pilot is limited to five moves; scheduled filing remains disabled.</p>
  </div>:view==="report"&&sarahReport?<div className="min-h-0">
   <div className="mb-3 flex flex-wrap items-center gap-2">
    <button type="button" onClick={()=>setView("inbox")} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">‹ Inbox</button>
