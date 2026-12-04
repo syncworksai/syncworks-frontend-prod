@@ -314,6 +314,9 @@ export default function UniversalTicketCreator({
   const [marketplaceAgreement, setMarketplaceAgreement] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const submissionLock = useRef(false);
+  const submissionUncertain = useRef(false);
+  const submissionComplete = useRef(false);
   const [submitErr, setSubmitErr] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -571,7 +574,7 @@ export default function UniversalTicketCreator({
     preferredTimeWindow,
     marketplaceAgreement,
     directProvider: routeMode === "SAVED_PROVIDER" ? selectedProvider : null,
-    submitting,
+    submitting: submitting || submissionComplete.current || submissionUncertain.current,
   });
 
   function canGoTo(nextStep) {
@@ -715,7 +718,8 @@ export default function UniversalTicketCreator({
   }
 
   async function handleSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || submissionLock.current || submissionComplete.current || submissionUncertain.current) return;
+    submissionLock.current = true;
 
     setSubmitting(true);
     setSubmitErr("");
@@ -730,6 +734,12 @@ export default function UniversalTicketCreator({
     try {
       const res = await api.post("/service-requests/", payload);
       const createdId = getCreatedId(res.data);
+      if (!createdId) {
+        submissionUncertain.current = true;
+        setSubmitErr("The server response did not confirm a ticket ID. Check your existing requests before starting another request.");
+        return;
+      }
+      submissionComplete.current = true;
 
       if (isBusinessInternal) {
         const businessId = business?.id || business?.business_id || "";
@@ -764,6 +774,11 @@ export default function UniversalTicketCreator({
         onCreated({ id: createdId, data: res.data, payload, structuredIntake });
       }
     } catch (e) {
+      if (submissionComplete.current || !e?.response || e.response.status >= 500) {
+        submissionUncertain.current = true;
+        setSubmitErr("We could not confirm the final result. Check your existing requests before starting another request to avoid duplicates.");
+        return;
+      }
       const data = e?.response?.data;
 
       const msg =
@@ -777,6 +792,7 @@ export default function UniversalTicketCreator({
 
       setSubmitErr(msg);
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
     }
   }
