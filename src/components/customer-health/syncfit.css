@@ -511,3 +511,24 @@ body:has(>.syncfit-plan-today) .sw-role-mobile-nav{visibility:hidden!important;p
 .syncfit-meal-decision-content>div>div[class*="grid-cols-2"]>div{padding:6px!important;min-width:0}
 .syncfit-meal-decision-content>div>div[class*="grid-cols-2"]>div>div:last-child{font-size:18px!important}
 }
+
+/* Nutrition HQ uses the same independent mobile viewport as training. */
+@media(max-width:1023px){
+body>.syncfit-fuel-sheet{position:fixed!important;inset:0!important;height:100dvh!important;max-height:100dvh!important;width:100%!important;z-index:2147482900!important;align-items:stretch!important;padding:0!important;box-sizing:border-box!important;overflow:hidden!important;background:#100d0b!important}
+body>.syncfit-fuel-sheet>section{height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;padding:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background-size:cover!important}
+body>.syncfit-fuel-sheet .syncfit-fuel-header{flex:none!important;position:relative!important;margin:0!important;inset:auto!important;padding:max(10px,env(safe-area-inset-top)) 12px 8px!important;background:#171310!important}
+body>.syncfit-fuel-sheet .syncfit-fuel-header h2{font-size:22px!important;line-height:1.15!important}
+body>.syncfit-fuel-sheet .syncfit-fuel-header p{font-size:12px!important;color:#c5b6ad!important;line-height:1.35!important}
+body>.syncfit-fuel-sheet .syncfit-fuel-actions{flex:none!important;margin:0!important;padding:8px 10px!important;gap:6px}
+body>.syncfit-fuel-sheet .syncfit-fuel-tabs{flex:none!important;margin:0!important;padding:0 10px 8px!important}
+body>.syncfit-fuel-sheet .syncfit-fuel-content{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding:10px 12px max(12px,env(safe-area-inset-bottom))!important;animation:none!important}
+.syncfit-fuel-sheet .syncfit-macro-grid{margin-top:0!important;gap:8px!important}
+.syncfit-fuel-sheet .syncfit-macro-card{min-width:0;padding:9px!important;border-radius:14px!important;background:#171310ed!important}
+.syncfit-macro-card>div:first-child{gap:4px!important;flex-wrap:wrap}
+.syncfit-macro-card>div:first-child>span{font-size:8px!important;letter-spacing:0!important;white-space:nowrap}
+.syncfit-macro-card>div[class*="mt-3"]{margin-top:8px!important;background:#403029!important}
+.syncfit-macro-card [class*="text-slate-500"]{color:#c5b6ad!important}
+.syncfit-macro-card div[class*="rounded-full"][style]{background:#c58f77!important}
+.syncfit-fuel-sheet .syncfit-fuel-jump{min-height:44px}
+}
+body:has(>.syncfit-fuel-sheet) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
