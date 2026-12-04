@@ -26,6 +26,14 @@ const HIDDEN_PREFIXES = [
 ];
 
 export default function SyncAssistantLauncher() {
+  const { user } = useAuth();
+  // Never carry private notification, task, receipt or dialog state across
+  // account changes. Unmount also isolates late responses from the old owner.
+  if (user?.id == null || String(user.id).trim() === "") return null;
+  return <AccountScopedAssistantLauncher key={String(user.id)} />;
+}
+
+function AccountScopedAssistantLauncher() {
   const location = useLocation();
   const [appearance] = useWorkspaceAppearance();
   const navigate = useNavigate();
