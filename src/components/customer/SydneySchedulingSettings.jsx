@@ -30,6 +30,7 @@ function payload(draft) {
 
 export default function SydneySchedulingSettings() {
   const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[serverRevision,setServerRevision]=useState(null),[loadedToken,setLoadedToken]=useState("");
+  const [guided,setGuided]=useState(false),[step,setStep]=useState(0),[selectedAreas,setSelectedAreas]=useState([]);
   const lifecycle=useRef(0);
   const saveLock=useRef(false);
   useEffect(()=>{
@@ -50,7 +51,7 @@ export default function SydneySchedulingSettings() {
       if(loadedToken!==getToken()){
         lifecycle.current++;
         saveLock.current=false;
-        setDraft(null);setLoadedToken("");setServerRevision(null);setSaving(false);
+        setDraft(null);setLoadedToken("");setServerRevision(null);setSaving(false);setGuided(false);setSelectedAreas([]);
         setError("Session changed. Reload preferences before continuing.");
       }
     };
@@ -77,7 +78,27 @@ export default function SydneySchedulingSettings() {
   if(loading)return <p role="status">Loading scheduling preferences…</p>;
   if(!draft)return <div className="space-y-3"><p role="alert">{error}</p><button className={button} onClick={()=>setRevision(v=>v+1)}>Retry</button></div>;
   const total=draft.categories.reduce((n,c)=>n+(Number(c.weight)||0),0);
+  const areas=["Work","Business","Family","Health and fitness","Personal development","Finances","Community and social","Rest"];
+  function beginGuide(){
+    setSelectedAreas(draft.categories.map(c=>c.name));setStep(0);setGuided(true);
+  }
+  function applyGuide(){
+    if(!selectedAreas.length||selectedAreas.length>20)return;
+    const n=selectedAreas.length;
+    change("categories",selectedAreas.map((name,i)=>({name,weight:Math.floor(100/n)+(i<100%n?1:0)})));
+    setGuided(false);setSelectedAreas([]);setNotice("Starting allocation prepared. Review your percentages and daily windows, then save.");
+  }
   return <form onSubmit={save} className="space-y-5">
+    <section className="space-y-3 rounded-xl border border-current/20 p-3">
+      <h3 className="font-semibold">Set up your routine with Sydney</h3>
+      {!guided?<><p className="text-sm opacity-80">Answer a few structured questions or edit the settings directly. No AI usage is required.</p><button type="button" className={button} disabled={saving} onClick={beginGuide}>Start guided setup</button></>:<>
+      <p className="text-xs opacity-80">Step {step+1} of 3</p>
+      {step===0&&<><p className="font-medium">Which responsibilities should we balance?</p>{Array.from(new Set([...areas,...selectedAreas])).map(name=><label className="flex items-center gap-2 text-sm" key={name}><input type="checkbox" checked={selectedAreas.includes(name)} onChange={e=>setSelectedAreas(old=>e.target.checked?[...old,name]:old.filter(n=>n!==name))}/>{name}</label>)}</>}
+      {step===1&&<><p className="font-medium">How often should Sydney balance your responsibilities?</p><select aria-label="Balancing period" className={field} value={draft.horizon} onChange={e=>change("horizon",e.target.value)}>{["daily","weekly","monthly"].map(v=><option key={v}>{v}</option>)}</select><p className="text-xs opacity-80">Weekly is a useful starting point. Automatic execution is not active.</p></>}
+      {step===2&&<><p className="font-medium">When are you available?</p><p className="text-sm">After applying the starting allocation, use the seven-day editor below to mark deep focus, intermittent work, mixed activity and protected time. Saturday and Sunday remain independent. Your existing time blocks will be preserved.</p><p className="text-xs opacity-80">No availability is assumed. Review your routine before saving.</p></>}
+      <div className="flex flex-wrap gap-2"><button type="button" className={button} onClick={()=>{setGuided(false);setSelectedAreas([]);}}>Exit setup</button>{step>0&&<button type="button" className={button} onClick={()=>setStep(v=>v-1)}>Back</button>}{step<2?<button type="button" className={button} disabled={!selectedAreas.length||selectedAreas.length>20} onClick={()=>setStep(v=>v+1)}>Next</button>:<button type="button" className={button} onClick={applyGuide}>Prepare allocation</button>}</div>
+      </>}
+    </section>
     <p className="text-sm opacity-80">Configure your own routine and allocation. Saving preferences does not activate premium automation, move appointments or charge you.</p>
     <fieldset disabled={saving} className="space-y-4">
       <label className="grid gap-1 text-sm">Timezone<input required maxLength={64} className={field} value={draft.timezone} onChange={e=>change("timezone",e.target.value)}/></label>
