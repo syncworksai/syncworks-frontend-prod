@@ -455,3 +455,9 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #316 passed workflows 47386191368, 47386191339, 47386191401; merged b99b79ee8578f32a16f3b23f0b15127d85973a2c. Active-account requirement added without changing founder account or calling paid tools; Render verification pending.
 - [x] Frontend #776 passed workflows 47391078364 and 47391078351; merged 8b8fef2d01d01e861cb51225437282e0e1fb6a09. Account-keyed assistant launcher isolates transient state; deployment and authenticated account-switch acceptance pending.
 - [ ] Verify both production deployments, authenticated account-switch behavior and private historical retrieval; resolve remaining frontend migration and mobile acceptance gates. No new external actions or payments enabled.
+
+## Dec 4 — Account isolation deployment evidence
+- [x] Backend #316 merge b99b79ee8578f32a16f3b23f0b15127d85973a2c confirmed live on Render dep-dc9g2sh5efls738i1fug.
+- [x] Frontend #776 merge 8b8fef2d01d01e861cb51225437282e0e1fb6a09 has successful Vercel status; authenticated acceptance pending.
+- [x] Frontend #777 head 6136cb9940c2dfd9d212f642abfd12c8cba85cd4 scopes mobile dock transient state and notification events to account ID; frontend CI 47396870668 passed. Merge/production acceptance pending.
+- [ ] Verify #777 required checks, deployment and account-switch runtime; private history retrieval and production concurrency remain open.
