@@ -252,8 +252,8 @@ function AccountTasks({accountId}) {
 
   if(!sessionValid||!validSession())return <p role="status">Session changed. Reopen Tasks after signing in.</p>;
   return (
-    <DashboardShell modeBarTitle="To-do" modeBarSubtitle="Personal tasks and reminders" maxWidth="max-w-[1600px]">
-      <div className="space-y-4 pb-24 lg:pb-8 sw-todo-workspace">
+    <DashboardShell locked className="sw-todo-shell-main" modeBarTitle="To-do" modeBarSubtitle="Personal tasks and reminders" maxWidth="max-w-[1600px]">
+      <div className="sw-todo-workspace sw-todo-anchored">
         <section className="rounded-[1.7rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_10%,rgba(139,92,246,.18),transparent_30%),rgba(2,6,23,.94)] p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -295,7 +295,7 @@ function AccountTasks({accountId}) {
               <div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{section === "active" ? "Open" : section === "completed" ? "Completed" : "Archived"} · {syncStatus==="ready"?(section === "active" ? open.length : section === "completed" ? done.length : archived.length):"—"}</div>
               {section === "archive" && <span className="text-[10px] text-slate-400">Restore or permanently delete</span>}
             </div>
-            <div className={`mt-3 grid gap-2 ${view === "grid" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
+            <div className={`sw-todo-scroll mt-3 grid gap-2 ${view === "grid" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
               {(section === "active" ? open : section === "completed" ? done : archived).length
                 ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
                 : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{syncStatus==="loading"?"Loading your account tasks…":syncStatus==="offline"?"Account tasks could not be loaded. Reopen Tasks to retry.":section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
