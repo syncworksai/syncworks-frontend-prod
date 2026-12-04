@@ -4246,6 +4246,7 @@ export default function CustomerHealth() {
           />
 
           <ActiveWorkoutSessionDrawer
+            preferenceOwner={resumeOwner}
             open={
               drawer ===
               "active-workout"
