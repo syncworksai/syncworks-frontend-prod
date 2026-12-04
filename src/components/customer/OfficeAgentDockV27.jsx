@@ -573,6 +573,20 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         if(autoSpeak)void speakText("I've prepared the email. See the draft below.",voiceKey,speakerId);
         return;
       }
+      // Exact, bounded owner command; compound requests remain unsupported.
+      const folderCommand=question.trim().match(/^(?:Christy,\s*|Sydney,\s*(?:please\s+)?(?:have|ask|tell)\s+Christy\s+(?:to\s+)?)(?:please\s+)?create\s+(?:an?\s+)?(?:Outlook\s+)?folder\s+named\s+"([^"\r\n]{1,100})"\s*\.?$/i);
+      if(folderCommand){
+        let answer;
+        try{
+          const {data}=await api.post("https://syncworks-backend-prod.onrender.com/api/v1/sync-ai/assist/pilot/chief/execute/",{command:"christy_create_folder",name:folderCommand[1]},{timeout:90000});
+          answer=data?.status==="CREATED"?"Outlook confirmed that I created the folder "+data.folder.name+". No emails were moved.":data?.status==="EXISTS"?"The Outlook folder "+data.folder.name+" already exists. I did not create a duplicate.":"Folder creation was not confirmed.";
+        }catch(e){answer=(e?.response?.data?.detail||"I could not confirm folder creation.")+" Check Outlook before retrying.";}
+        const voiceKey="christy-folder:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
       const christyConsent=/^(?:sydney[,\s]+)?(?:enable|authorize|connect)\s+christy(?:'s)?\s+(?:outlook\s+)?archive\s+(?:access|permission)$/i.test(normalized);
       const christyArchive=/^(?:sydney[,\s]+)?(?:please\s+)?(?:have|ask|tell)\s+christy\s+(?:to\s+)?archive\s+(?:five|5)\s+(?:verified\s+)?promotional\s+emails\b/i.test(normalized);
       if(id==="executive-female"&&(christyConsent||christyArchive)){
