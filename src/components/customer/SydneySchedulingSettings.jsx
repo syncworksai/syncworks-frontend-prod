@@ -30,7 +30,7 @@ function payload(draft) {
 
 export default function SydneySchedulingSettings() {
   const [draft,setDraft]=useState(null),[day,setDay]=useState("mon"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[serverRevision,setServerRevision]=useState(null),[loadedToken,setLoadedToken]=useState("");
-  const [guided,setGuided]=useState(false),[step,setStep]=useState(0),[selectedAreas,setSelectedAreas]=useState([]);
+  const [guided,setGuided]=useState(false),[step,setStep]=useState(0),[selectedAreas,setSelectedAreas]=useState([]),[guideHorizon,setGuideHorizon]=useState("weekly");
   const lifecycle=useRef(0);
   const saveLock=useRef(false);
   useEffect(()=>{
@@ -65,7 +65,7 @@ export default function SydneySchedulingSettings() {
   const category=(i,key,value)=>change("categories",draft.categories.map((c,j)=>i===j?{...c,[key]:value}:c));
   const windows=rows=>change("availability",{...draft.availability,[day]:rows});
   async function save(e){
-    e.preventDefault();if(saving||saveLock.current||!draft)return;
+    e.preventDefault();if(guided||saving||saveLock.current||!draft)return;
     if(!loadedToken||loadedToken!==getToken()||serverRevision===null){setDraft(null);setError("Session changed. Reload preferences before saving.");return;}
     setError("");setNotice("");
     let body;try{body=payload(draft);}catch(err){setError(err.message);return;}
@@ -80,21 +80,21 @@ export default function SydneySchedulingSettings() {
   const total=draft.categories.reduce((n,c)=>n+(Number(c.weight)||0),0);
   const areas=["Work","Business","Family","Health and fitness","Personal development","Finances","Community and social","Rest"];
   function beginGuide(){
-    setSelectedAreas(draft.categories.map(c=>c.name));setStep(0);setGuided(true);
+    setSelectedAreas(Array.from(new Set(draft.categories.map(c=>c.name.trim()).filter(Boolean))));setGuideHorizon(draft.horizon);setStep(0);setGuided(true);
   }
   function applyGuide(){
     if(!selectedAreas.length||selectedAreas.length>20)return;
     const n=selectedAreas.length;
-    change("categories",selectedAreas.map((name,i)=>({name,weight:Math.floor(100/n)+(i<100%n?1:0)})));
+    setDraft(p=>({...p,horizon:guideHorizon,categories:selectedAreas.map((name,i)=>({name,weight:Math.floor(100/n)+(i<100%n?1:0)}))}));
     setGuided(false);setSelectedAreas([]);setNotice("Starting allocation prepared. Review your percentages and daily windows, then save.");
   }
   return <form onSubmit={save} className="space-y-5">
     <section className="space-y-3 rounded-xl border border-current/20 p-3">
       <h3 className="font-semibold">Set up your routine with Sydney</h3>
       {!guided?<><p className="text-sm opacity-80">Answer a few structured questions or edit the settings directly. No AI usage is required.</p><button type="button" className={button} disabled={saving} onClick={beginGuide}>Start guided setup</button></>:<>
-      <p className="text-xs opacity-80">Step {step+1} of 3</p>
+      <p className="text-xs opacity-80">Step {step+1} of 3 · Review and apply before saving</p>
       {step===0&&<><p className="font-medium">Which responsibilities should we balance?</p>{Array.from(new Set([...areas,...selectedAreas])).map(name=><label className="flex items-center gap-2 text-sm" key={name}><input type="checkbox" checked={selectedAreas.includes(name)} onChange={e=>setSelectedAreas(old=>e.target.checked?[...old,name]:old.filter(n=>n!==name))}/>{name}</label>)}</>}
-      {step===1&&<><p className="font-medium">How often should Sydney balance your responsibilities?</p><select aria-label="Balancing period" className={field} value={draft.horizon} onChange={e=>change("horizon",e.target.value)}>{["daily","weekly","monthly"].map(v=><option key={v}>{v}</option>)}</select><p className="text-xs opacity-80">Weekly is a useful starting point. Automatic execution is not active.</p></>}
+      {step===1&&<><p className="font-medium">How often should Sydney balance your responsibilities?</p><select aria-label="Balancing period" className={field} value={guideHorizon} onChange={e=>setGuideHorizon(e.target.value)}>{["daily","weekly","monthly"].map(v=><option key={v}>{v}</option>)}</select><p className="text-xs opacity-80">Weekly is a useful starting point. Automatic execution is not active.</p></>}
       {step===2&&<><p className="font-medium">When are you available?</p><p className="text-sm">After applying the starting allocation, use the seven-day editor below to mark deep focus, intermittent work, mixed activity and protected time. Saturday and Sunday remain independent. Your existing time blocks will be preserved.</p><p className="text-xs opacity-80">No availability is assumed. Review your routine before saving.</p></>}
       <div className="flex flex-wrap gap-2"><button type="button" className={button} onClick={()=>{setGuided(false);setSelectedAreas([]);}}>Exit setup</button>{step>0&&<button type="button" className={button} onClick={()=>setStep(v=>v-1)}>Back</button>}{step<2?<button type="button" className={button} disabled={!selectedAreas.length||selectedAreas.length>20} onClick={()=>setStep(v=>v+1)}>Next</button>:<button type="button" className={button} onClick={applyGuide}>Prepare allocation</button>}</div>
       </>}
@@ -122,6 +122,6 @@ export default function SydneySchedulingSettings() {
       <p className="text-xs opacity-80">Automation inactive in this sandbox build.</p>
     </fieldset>
     {error&&<div><p role="alert">{error}</p><button type="button" className={button} onClick={()=>setRevision(v=>v+1)}>Reload saved preferences</button></div>}{notice&&<p role="status">{notice}</p>}
-    <button type="submit" className={button+" font-semibold"} disabled={saving||total!==100}>{saving?"Saving…":"Save scheduling preferences"}</button>
+    <button type="submit" className={button+" font-semibold"} disabled={guided||saving||total!==100}>{saving?"Saving…":"Save scheduling preferences"}</button>
   </form>;
 }
