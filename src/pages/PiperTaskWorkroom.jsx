@@ -28,6 +28,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const [savedBrief, setSavedBrief] = useState("");
   const [briefEditorOpen, setBriefEditorOpen] = useState(false);
   const selectedRef = useRef("");
+  const briefEditRevision = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -121,6 +122,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const active = tasks.find(t => t.id === selected) || null;
   useEffect(() => {
     selectedRef.current = selected;
+    briefEditRevision.current += 1;
     let cancelled = false;
     setApprovedBrief(""); setSavedBrief(""); setBriefLoaded(false); setBriefStatus(""); setBriefEditorOpen(false);
     if (!selected) return () => { cancelled = true; };
@@ -132,13 +134,17 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const saveApprovedBrief = async () => {
     if (!selected || !briefLoaded || briefSaving || approvedBrief === savedBrief) return;
     const savingTaskId = selected;
+    const savingRevision = briefEditRevision.current;
     setBriefSaving(true); setBriefStatus("");
     try {
       const { data } = await api.put(ROOT + "piper-tasks/" + savingTaskId + "/approved-brief/", { brief: approvedBrief });
       if (selectedRef.current === savingTaskId) {
-        setApprovedBrief(data.brief || "");
+        // Do not overwrite edits made while the save request was in flight.
+        if (savingRevision === briefEditRevision.current) setApprovedBrief(data.brief || "");
         setSavedBrief(data.brief || "");
-        setBriefStatus("Approved task brief saved. Piper can use it next time you talk about this task.");
+        setBriefStatus(savingRevision === briefEditRevision.current
+          ? "Approved task brief saved. Piper can use it next time you talk about this task."
+          : "Previous version saved. You still have unsaved changes.");
       }
     } catch (e) { if (selectedRef.current === savingTaskId) setBriefStatus(e.response?.data?.detail || "Could not save the approved task brief."); }
     finally { setBriefSaving(false); }
@@ -148,6 +154,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const clearApprovedBrief = () => {
     if (!briefLoaded || briefSaving) return;
     // Only changes the editor. Persisting the clear still requires an explicit save.
+    briefEditRevision.current += 1;
     setApprovedBrief("");
     setBriefStatus("Context cleared in editor. Select Save approved context to apply.");
   };
@@ -235,7 +242,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
           {briefEditorOpen && <div id="piper-memory-editor" className="mb-2 rounded-lg border sw-pipe-line p-2">
             <label htmlFor="piper-approved-brief" className="block text-xs font-semibold">Owner-approved context</label>
             <p className="text-[11px] sw-pipe-muted">Only save information Piper may use again. Never include passwords or client secrets. Clearing stops future use; prior audit entries remain.</p>
-            <textarea id="piper-approved-brief" rows={2} maxLength={1000} value={approvedBrief} onChange={e=>setApprovedBrief(e.target.value)} disabled={!briefLoaded || briefSaving} className="sw-pipe-control mt-1 w-full resize-none rounded-lg border px-2 py-2 text-xs" placeholder={briefLoaded?"Write a short task brief...":"Task memory is not enabled yet."}/>
+            <textarea id="piper-approved-brief" rows={2} maxLength={1000} value={approvedBrief} onChange={e=>{briefEditRevision.current += 1;setApprovedBrief(e.target.value);}} disabled={!briefLoaded || briefSaving} className="sw-pipe-control mt-1 w-full resize-none rounded-lg border px-2 py-2 text-xs" placeholder={briefLoaded?"Write a short task brief...":"Task memory is not enabled yet."}/>
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={saveApprovedBrief} disabled={!briefLoaded || briefSaving || approvedBrief === savedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">{briefSaving?"Saving...":"Save approved context"}</button>
               <button type="button" onClick={clearApprovedBrief} disabled={!briefLoaded || briefSaving || !approvedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">Clear editor</button>
