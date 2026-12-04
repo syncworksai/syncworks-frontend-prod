@@ -2677,11 +2677,29 @@ export default function ActiveWorkoutSessionDrawer({
   setHistory,
   onWorkoutComplete,
   onPauseSaved,
+  preferenceOwner,
 }) {
   const [session, setSession] = useState(null);
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
-  const [workoutView, setWorkoutView] = useState("focus");
+  const [viewPreference, setViewPreference] = useState({ owner: "", mode: "focus" });
+  const workoutView = viewPreference.owner === preferenceOwner ? viewPreference.mode : "focus";
+  useEffect(() => {
+    let mode = "focus";
+    if (preferenceOwner) {
+      try {
+        if (window.localStorage.getItem("syncfit_workout_view_" + preferenceOwner) === "full") mode = "full";
+      } catch {}
+    }
+    setViewPreference({ owner: preferenceOwner, mode });
+  }, [preferenceOwner]);
+  function setWorkoutView(mode) {
+    if (mode !== "focus" && mode !== "full") return;
+    setViewPreference({ owner: preferenceOwner, mode });
+    if (preferenceOwner) {
+      try { window.localStorage.setItem("syncfit_workout_view_" + preferenceOwner, mode); } catch {}
+    }
+  }
   const [reviewMode, setReviewMode] = useState(false);
   const [finishMessage, setFinishMessage] = useState("");
   const [savingWorkout, setSavingWorkout] =
