@@ -74,9 +74,10 @@ export async function saveHealthActiveWorkout({
   return response.data;
 }
 
-export async function clearHealthActiveWorkout() {
+export async function clearHealthActiveWorkout(sessionId) {
   const response = await api.delete(
-    "/customer-health/workout-sessions/active/"
+    "/customer-health/workout-sessions/active/",
+    { params: { session_id: sessionId } }
   );
 
   return response.data;
