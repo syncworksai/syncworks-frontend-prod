@@ -407,7 +407,7 @@ function baseMode(target) {
 
   return target === "recommended"
     ? "recommended"
-    : "strength";
+    : target;
 }
 
 function exerciseText(exercise) {
@@ -430,7 +430,7 @@ const TARGET_PATTERNS = {
   push:
     /chest|pector|tricep|shoulder|front delt|side delt|horizontal press|vertical press|push-up|chest fly/,
   pull:
-    /lat|back|rhomboid|trap|rear shoulder|rear delt|bicep|vertical pull|horizontal pull|row|pulldown|pull-up|curl/,
+    /\b(?:lats?|latissimus|back|rhomboids?|traps?|rear shoulders?|rear delts?|biceps?|vertical pull|horizontal pull|rows?|pulldowns?|pull-ups?|curls?)\b/,
   legs:
     /quad|hamstring|glute|calf|adductor|abductor|leg|squat|lunge|hinge|deadlift|step-up|lower body/,
   core:
@@ -445,7 +445,8 @@ const TARGET_PATTERNS = {
 
 function matchesTarget(exercise, target) {
   if (target === "recommended") return true;
-  return TARGET_PATTERNS[target]?.test(exerciseText(exercise)) || false;
+  const primary = [exercise?.name, exercise?.movement_pattern, ...(exercise?.primary_muscles || [])].filter(Boolean).join(" ").toLowerCase();
+  return TARGET_PATTERNS[target]?.test(["push","pull","legs","core"].includes(target) ? primary : exerciseText(exercise)) || false;
 }
 
 function locationAllowed(exercise, location) {
@@ -637,6 +638,7 @@ function PlanTodayWorkoutContent({
       history,
       snapshot: {
         ...snapshot,
+        training_location: location,
         allow_sore_muscle_override:
           allowSoreOverride,
       },
@@ -667,8 +669,6 @@ function PlanTodayWorkoutContent({
     const finalExercises =
       selected.length > 0
         ? selected
-        : target === "recommended"
-        ? generatedExercises
         : [];
 
     return {
@@ -680,6 +680,7 @@ function PlanTodayWorkoutContent({
               TARGETS.find(([value]) => value === target)?.[1] ||
               "Workout"
             } - ${duration} min`,
+      focus: target === "recommended" ? generated.focus : ({push:"Push",pull:"Pull",legs:"Legs",core:"Core",hiit:"Cardio",cardio:"Cardio",mobility:"Mobility"}[target] || generated.focus),
       exercises: trimForDuration(finalExercises, duration),
       requested_location: location,
       requested_duration_minutes: duration,
