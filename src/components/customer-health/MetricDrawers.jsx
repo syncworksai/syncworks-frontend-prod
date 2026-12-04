@@ -90,7 +90,8 @@ export function StepsDrawer({ open, onClose, snapshot, setSnapshot }) {
 
 export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressLogs, setProgressLogs, history, setHistory }) {
   const [tab,setTab]=useState("measure");
-  useEffect(()=>{if(open)setTab("measure");},[open]);
+  const [saveNotice,setSaveNotice]=useState("");
+  useEffect(()=>{if(open){setTab("measure");setSaveNotice("");}},[open]);
   function addProgressLog() {
     const measurements = {
       waist: snapshot.waist || "",
@@ -120,15 +121,16 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
     };
 
     setProgressLogs((prev) => [log, ...prev].slice(0, 100));
+    setSaveNotice("Progress entry added to history.");
   }
 
   return (
-    <HealthDrawer open={open} onClose={onClose} title="Progress & Measurements" subtitle="Track your training and body metrics." navigation={<div className="syncfit-fuel-tabs">{[["measure","Measurements"],["history","History"]].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>} footer={tab==="measure"?<button type="button" className="syncfit-save-measure" onClick={addProgressLog}>Save progress & measurements</button>:null}>
-      <div key={tab} className="syncfit-progress-content space-y-4">
+    <HealthDrawer viewport open={open} onClose={onClose} title="Progress & Measurements" subtitle="Track your training and body metrics." navigation={<div className="syncfit-fuel-tabs">{[["measure","Measurements"],["history","History"]].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>} footer={tab==="measure"?<><p role="status" className="text-xs text-[#e2b5a0]">{saveNotice}</p><button type="button" className="syncfit-save-measure" onClick={addProgressLog}>Save progress & measurements</button></>:null}>
+      <div key={tab} className="syncfit-progress-content syncfit-measurement-form space-y-4">
         {tab==="measure" && <>
         <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[0.06] p-4">
           <div className="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-200">Progress check-in</div>
-          <p className="mt-1 text-xs leading-5 text-slate-400">For clean comparisons, use the same conditions each time: ideally morning, before food, and the same tape placement.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-400">Measure under consistent conditions and use the same tape placement.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -155,7 +157,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
             <div className="text-sm font-black text-white">Progress Entries</div>
             <div className="mt-3 space-y-3">
-              {progressLogs.slice(0, 8).map((log) => {
+              {progressLogs.filter(log => log.type === "progress" || (!log.type && (log.measurements || log.weight))).slice(0, 8).map((log) => {
                 const measurements = measurementSummary(log.measurements);
                 return (
                   <div key={log.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3">
@@ -174,7 +176,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
                   </div>
                 );
               })}
-              {!progressLogs.length ? <div className="text-sm text-slate-500">No progress logs yet.</div> : null}
+              {!progressLogs.some(log => log.type === "progress" || (!log.type && (log.measurements || log.weight))) ? <div className="text-sm text-slate-500">No progress logs yet.</div> : null}
             </div>
           </div>
 

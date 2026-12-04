@@ -1,5 +1,6 @@
 // src/components/customer-health/HealthDrawer.jsx
 import React from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, X } from "lucide-react";
 import { cx } from "./healthStorage";
 import "./healthSubpageShell.css";
@@ -12,11 +13,12 @@ export default function HealthDrawer({
   children,
   navigation,
   footer,
+  viewport = false,
 }) {
   if (!open) return null;
 
-  return (
-    <div className="syncfit-drawer sw-health-drawer-layer fixed inset-0 z-[1300]">
+  const content = (
+    <div className={cx("syncfit-drawer sw-health-drawer-layer fixed inset-0 z-[1300]", viewport && "syncfit-measurement-viewport")}>
       <button
         type="button"
         aria-label="Back to previous Health screen"
@@ -33,7 +35,7 @@ export default function HealthDrawer({
               aria-label="Back to previous Health screen"
               className={cx(
                 "sw-health-drawer-back grid h-11 w-11 shrink-0 place-items-center rounded-2xl border",
-                "text-white transition hover:bg-cyan-300/10"
+                "text-[#e2b5a0] transition hover:bg-[#241a15]"
               )}
             >
               <ArrowLeft size={19} />
@@ -75,4 +77,5 @@ export default function HealthDrawer({
       </aside>
     </div>
   );
+  return viewport ? createPortal(content, document.body) : content;
 }

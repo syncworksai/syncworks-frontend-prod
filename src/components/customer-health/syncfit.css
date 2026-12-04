@@ -532,3 +532,20 @@ body>.syncfit-fuel-sheet .syncfit-fuel-content{flex:1 1 0!important;min-height:0
 .syncfit-fuel-sheet .syncfit-fuel-jump{min-height:44px}
 }
 body:has(>.syncfit-fuel-sheet) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
+
+/* Progress and measurements: isolated safe-area shell, compact input grid. */
+@media(max-width:1023px){
+body>.syncfit-measurement-viewport{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;z-index:2147483000!important;overflow:hidden!important;box-sizing:border-box!important;animation:none!important}
+body>.syncfit-measurement-viewport>.sw-health-drawer-panel{height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:0!important;background-size:cover,cover!important}
+body>.syncfit-measurement-viewport .sw-health-drawer-header{flex:none!important;padding:max(10px,env(safe-area-inset-top)) 12px 8px!important;margin:0!important}
+body>.syncfit-measurement-viewport .sw-health-drawer-header .sw-health-drawer-back{background:#201813!important;border-color:#805b49!important;color:#e2b5a0!important}
+body>.syncfit-measurement-viewport .sw-health-drawer-body{flex:1 1 0!important;min-height:0!important;padding:10px 12px!important;overflow-y:auto!important}
+body>.syncfit-measurement-viewport .syncfit-fixed-footer{flex:none!important;padding:8px 12px max(8px,env(safe-area-inset-bottom))!important}
+.syncfit-measurement-form{animation:none!important}
+.syncfit-measurement-form>div+div{margin-top:10px!important}
+.syncfit-measurement-form>div:first-child{padding:10px!important;background:#171310ed!important}
+.syncfit-measurement-form label{min-width:0}
+.syncfit-measurement-form label>div{color:#e2b5a0!important;font-size:12px!important}
+.syncfit-measurement-form input{min-width:0;min-height:44px;background:#171310!important;border-color:#805b4980!important;font-size:16px!important}
+}
+body:has(>.syncfit-measurement-viewport) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
