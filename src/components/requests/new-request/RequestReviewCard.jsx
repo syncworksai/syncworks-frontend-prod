@@ -86,7 +86,9 @@ export default function RequestReviewCard({
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">
             {isBusinessInternal
               ? "This will create an internal business-scoped ticket from the customer call-in flow."
-              : "Customers get a simple marketplace experience. SyncWorks creates the structured ticket behind the scenes."}
+              : directProvider?.id
+                ? `Creating this ticket shares your request details and service location with ${directProvider.name || "the selected provider"}. Review the destination before submitting.`
+                : "Creating this ticket submits your request to SyncWorks. Eligible providers may receive request information according to marketplace access rules. Review your details before submitting."}
           </p>
         </div>
       </section>
