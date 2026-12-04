@@ -41,8 +41,12 @@
   }
 
   /* The mobile workout only needs the identity/target row plus finish/exit. */
-  .health-active-workout-header > * {
+  .health-active-workout-header > *:not(.syncfit-view-switch) {
     display: none !important;
+  }
+
+  .health-active-workout-header > .syncfit-view-switch {
+    display: grid !important;
   }
 
   .health-active-workout-header > div:first-child {
@@ -63,7 +67,7 @@
     font-size: .52rem !important;
     line-height: 1.1 !important;
     letter-spacing: .13em !important;
-    color: #67e8f9 !important;
+    color: #e2b5a0 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -99,7 +103,9 @@
   .health-active-workout-main {
     width: 100% !important;
     max-width: none !important;
-    height: calc(100dvh - 4.4rem - env(safe-area-inset-top)) !important;
+    height: auto !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
     overflow-y: auto !important;
     scrollbar-width: none;
     padding: .6rem .6rem calc(5.7rem + env(safe-area-inset-bottom)) !important;
@@ -126,8 +132,17 @@
     display: none !important;
   }
 
-  .health-active-workout-main #health-workout-command-center ~ .health-workout-action-dock {
+  .health-active-workout-main #health-workout-command-center ~ .syncfit-compact-actions {
     display: block !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 30;
+    margin-top: 6px !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    background: #171310 !important;
+  }
+  .health-active-workout-shell:has(.syncfit-compact-actions) > .health-workout-action-dock {
+    display: none !important;
   }
 
   /* Workout sheets must remain above the workout cockpit itself. */
@@ -182,6 +197,9 @@
     left: 0 !important;
     bottom: 0 !important;
     width: 100% !important;
+    max-width: none !important;
+    transform: none !important;
+    translate: none !important;
     padding: .45rem .55rem calc(.45rem + env(safe-area-inset-bottom)) !important;
     background: linear-gradient(180deg,rgba(2,6,23,.08),rgba(2,6,23,.96) 24%,#020617 100%) !important;
     backdrop-filter: blur(18px) !important;
