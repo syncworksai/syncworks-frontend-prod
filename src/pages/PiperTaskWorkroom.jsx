@@ -25,6 +25,7 @@ export default function PiperTaskWorkroom({ compact = false }) {
   const [briefLoaded, setBriefLoaded] = useState(false);
   const [briefStatus, setBriefStatus] = useState("");
   const [briefSaving, setBriefSaving] = useState(false);
+  const [savedBrief, setSavedBrief] = useState("");
   const [briefEditorOpen, setBriefEditorOpen] = useState(false);
   const selectedRef = useRef("");
   const [busy, setBusy] = useState(false);
@@ -121,27 +122,35 @@ export default function PiperTaskWorkroom({ compact = false }) {
   useEffect(() => {
     selectedRef.current = selected;
     let cancelled = false;
-    setApprovedBrief(""); setBriefLoaded(false); setBriefStatus(""); setBriefEditorOpen(false);
+    setApprovedBrief(""); setSavedBrief(""); setBriefLoaded(false); setBriefStatus(""); setBriefEditorOpen(false);
     if (!selected) return () => { cancelled = true; };
     api.get(ROOT + "piper-tasks/" + selected + "/approved-brief/")
-      .then(({ data }) => { if (!cancelled) { setApprovedBrief(data.brief || ""); setBriefLoaded(true); } })
+      .then(({ data }) => { if (!cancelled) { setApprovedBrief(data.brief || ""); setSavedBrief(data.brief || ""); setBriefLoaded(true); } })
       .catch(() => { if (!cancelled) { setBriefLoaded(false); setBriefStatus("Approved task memory is not available on the backend yet."); } });
     return () => { cancelled = true; };
   }, [selected]);
   const saveApprovedBrief = async () => {
-    if (!selected || !briefLoaded || briefSaving) return;
+    if (!selected || !briefLoaded || briefSaving || approvedBrief === savedBrief) return;
     const savingTaskId = selected;
     setBriefSaving(true); setBriefStatus("");
     try {
       const { data } = await api.put(ROOT + "piper-tasks/" + savingTaskId + "/approved-brief/", { brief: approvedBrief });
       if (selectedRef.current === savingTaskId) {
         setApprovedBrief(data.brief || "");
+        setSavedBrief(data.brief || "");
         setBriefStatus("Approved task brief saved. Piper can use it next time you talk about this task.");
       }
     } catch (e) { if (selectedRef.current === savingTaskId) setBriefStatus(e.response?.data?.detail || "Could not save the approved task brief."); }
     finally { setBriefSaving(false); }
   };
 
+
+  const clearApprovedBrief = () => {
+    if (!briefLoaded || briefSaving) return;
+    // Only changes the editor. Persisting the clear still requires an explicit save.
+    setApprovedBrief("");
+    setBriefStatus("Context cleared in editor. Select Save approved context to apply.");
+  };
 
   const load = async () => {
     try {
@@ -222,12 +231,16 @@ export default function PiperTaskWorkroom({ compact = false }) {
           {tasks.slice(0,50).map(t=><option key={t.id} value={t.id}>{t.title} — {t.status}</option>)}
         </select>
         {active && <div className="sw-pipe-control min-h-0 overflow-y-auto rounded-lg border p-2">
-          <button type="button" aria-expanded={briefEditorOpen} aria-controls="piper-memory-editor" onClick={()=>setBriefEditorOpen(open=>!open)} className="sw-pipe-control mb-2 rounded-lg border px-3 py-1 text-xs">Saved task context {approvedBrief ? "• Added" : "• Empty"} · {briefEditorOpen ? "Hide" : "Edit"}</button>
+          <button type="button" aria-expanded={briefEditorOpen} aria-controls="piper-memory-editor" onClick={()=>setBriefEditorOpen(open=>!open)} className="sw-pipe-control mb-2 rounded-lg border px-3 py-1 text-xs">Saved task context {!briefLoaded ? "• Unavailable" : approvedBrief !== savedBrief ? "• Unsaved changes" : approvedBrief ? "• Added" : "• Empty"} · {briefEditorOpen ? "Hide" : "Edit"}</button>
           {briefEditorOpen && <div id="piper-memory-editor" className="mb-2 rounded-lg border sw-pipe-line p-2">
             <label htmlFor="piper-approved-brief" className="block text-xs font-semibold">Owner-approved context</label>
             <p className="text-[11px] sw-pipe-muted">Only save information Piper may use again. Never include passwords or client secrets. Clearing stops future use; prior audit entries remain.</p>
             <textarea id="piper-approved-brief" rows={2} maxLength={1000} value={approvedBrief} onChange={e=>setApprovedBrief(e.target.value)} disabled={!briefLoaded || briefSaving} className="sw-pipe-control mt-1 w-full resize-none rounded-lg border px-2 py-2 text-xs" placeholder={briefLoaded?"Write a short task brief...":"Task memory is not enabled yet."}/>
-            <button type="button" onClick={saveApprovedBrief} disabled={!briefLoaded || briefSaving} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">{briefSaving?"Saving...":"Save approved context"}</button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={saveApprovedBrief} disabled={!briefLoaded || briefSaving || approvedBrief === savedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">{briefSaving?"Saving...":"Save approved context"}</button>
+              <button type="button" onClick={clearApprovedBrief} disabled={!briefLoaded || briefSaving || !approvedBrief} className="sw-pipe-control rounded-lg border px-3 py-1 text-xs disabled:opacity-50">Clear editor</button>
+            </div>
+            {briefLoaded && approvedBrief !== savedBrief && <p role="status" className="text-[11px] sw-pipe-warning">Unsaved changes: saving updates Piper\u0027s future task context. Switching tasks discards unsaved edits.</p>}
           </div>}
           {briefStatus && <p role="status" className="text-[11px] sw-pipe-muted">{briefStatus}</p>}
           <p className="text-xs font-semibold">{active.title}</p>
