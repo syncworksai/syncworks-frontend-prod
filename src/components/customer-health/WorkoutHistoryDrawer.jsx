@@ -1,5 +1,6 @@
 // src/components/customer-health/WorkoutHistoryDrawer.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { saveHealthWorkoutSession } from "../../api/customerHealth";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -913,16 +914,38 @@ export default function WorkoutHistoryDrawer({
     });
   }
 
-  function saveEdits() {
-    if (!draft || !selected) return;
+  const editingSaveRef = useRef(false);
+  const [savingEdits,setSavingEdits] = useState(false);
+  async function saveEdits() {
+    if (!draft || !selected || editingSaveRef.current) return;
 
-    const nextSession = recalcSession({
+    let nextSession = recalcSession({
       ...draft,
       completion_notes:
         draft.completion_notes || "",
       coach_next_recommendation:
         draft.coach_next_recommendation || "",
     });
+
+    if (!nextSession.id && !nextSession.session_id && !nextSession.client_session_id) {
+      setSaveMessage("This legacy workout has no stable session identity. Cloud edit cannot be verified.");
+      return;
+    }
+    editingSaveRef.current = true;
+    setSavingEdits(true);
+    setSaveMessage("Saving workout correction…");
+    try {
+      const identity = row => String(row?.id || row?.session_id || row?.client_session_id || "");
+      const receipt = await saveHealthWorkoutSession(nextSession);
+      if (!receipt?.saved || identity(receipt.session) !== identity(nextSession)) throw new Error("Unverified edit receipt");
+      nextSession = receipt.session;
+    } catch (error) {
+      setSaveMessage("Workout correction not confirmed by cloud. Your draft is retained; retry when connected.");
+      return;
+    } finally {
+      editingSaveRef.current = false;
+      setSavingEdits(false);
+    }
 
     setHistory?.((previous) =>
       (Array.isArray(previous)
@@ -983,7 +1006,7 @@ export default function WorkoutHistoryDrawer({
     setEditing(false);
     setDraft(null);
     setSaveMessage(
-      "Workout updated. Coach statistics recalculated."
+      "Workout correction confirmed by cloud. Coach statistics recalculated."
     );
   }
 
@@ -1391,6 +1414,7 @@ export default function WorkoutHistoryDrawer({
                           <button
                             type="button"
                             onClick={saveEdits}
+                            disabled={savingEdits}
                             className="health-primary-action h-11 rounded-2xl border px-4 text-sm font-black"
                           >
                             Save Changes
@@ -1676,6 +1700,7 @@ export default function WorkoutHistoryDrawer({
                           <button
                             type="button"
                             onClick={saveEdits}
+                            disabled={savingEdits}
                             className="health-primary-action h-12 rounded-2xl border text-sm font-black"
                           >
                             Save Changes
