@@ -417,3 +417,10 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Frontend #756 supersedes #755; merged b024fdeaaaf67f409abdaf3046687c813bda658a after CI and preview success; merge Vercel status successful. Authenticated mobile acceptance pending.
 - [x] Frontend #758 head d1a97266c68934bf13dc730f7495168f55837165 consolidates founder personal mobile launcher into dock, moves Piper/alerts access into Agents and forwards unread counts; both CI workflows and preview passed.
 - [ ] Verify #758 merged deployment, mobile access, unread count isolation on account switch, task dialog and bottom dock behavior; separate SYNCFIT feature work continues independently. No global removal of business/desktop controls.
+
+## Dec 4 — Founder freelance history protection
+- [x] Backend #307 merge 02bcf4932c98c01356e9c3536373e90b8559051e confirmed live on Render dep-dc95kpom7kps73fhpnc0; review-only fee policy, no charges enabled.
+- [x] Frontend #758 merge 89a97e6a89bab3522e27a1988b4b1271a597cc8c successful Vercel build; mobile runtime acceptance pending.
+- [x] Backend #308 head 7bb90e4b38c5b78afff414358a488fc5b3e25129 implements immutable-founder authenticated read-only historical opportunity endpoint, private no-store responses, fail-closed server configuration and two synthetic regression tests. CI/deployment pending; no historical data copied into source.
+- [x] Frontend draft #761 head 1a54196e06faa39c969e9eb6c7f160e9c92cdc1e removes five static historical records from current source candidate, adds authenticated retrieval and account-keyed local preservation. Not deployed; hold until backend and secure historical seed verified.
+- [ ] Securely configure original five records outside source, verify immutable founder ID and authenticated retrieval, test duplicate/local-edit preservation and account switch, then merge/deploy frontend and scan built assets for remaining private data. Historical Git and deployment exposure must be assessed separately; no destructive history rewrites without approval.
