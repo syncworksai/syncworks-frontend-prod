@@ -58,6 +58,22 @@ export default function SyncAssistMultiMailboxes(){
  const connect=async()=>{setBusy(true);setError("");try{const r=await api.post(BASE+"connect/",form);const url=r.data.authorization_url;if(!url?.startsWith("https://login.microsoftonline.com/"))throw Error("Unexpected authorization destination.");window.location.assign(url)}catch(e){setError(mailboxError(e,"Connecting Outlook"))}finally{setBusy(false)}};
  const openInbox=async account=>{setBusy(true);setError("");setActive(account);setMessages([]);setSarahReport(null);setSelectedFinding(null);setView("inbox");try{const r=await api.get(BASE+encodeURIComponent(account.account_id)+"/inbox/");setMessages(r.data.messages||[])}catch(e){setError(e?.response?.data?.detail||"Unable to open this inbox.")}finally{setBusy(false)}};
  const [folderReport,setFolderReport]=useState(null);
+ const [newFolderName,setNewFolderName]=useState("");
+ const [newFolderParent,setNewFolderParent]=useState("");
+ const createFolder=async()=>{
+  if(!active||busy||!newFolderName.trim())return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const endpoint=BASE+encodeURIComponent(active.account_id)+"/folders/";
+   const r=await api.post(endpoint,{name:newFolderName.trim(),parent_id:newFolderParent||null},{timeout:180000});
+   if(!["CREATED","EXISTS"].includes(r.data.status))throw Error("Folder creation not confirmed.");
+   setNotice(r.data.status==="CREATED"?"Outlook confirmed folder creation.":"Matching Outlook folder already exists.");
+   setNewFolderName("");setNewFolderParent("");
+   try{const refreshed=await api.get(endpoint,{timeout:180000});setFolderReport(refreshed.data);}catch{setNotice(v=>v+" Inventory refresh failed; use Refresh before further changes.");}
+  }catch(e){setError(mailboxError(e,"Creating folder")+" Refresh inventory before retrying.");}
+  finally{setBusy(false);}
+ };
+
  const discoverFolders=async()=>{
   if(!active||busy)return;
   setBusy(true);setError("");setFolderReport(null);
@@ -328,7 +344,15 @@ export default function SyncAssistMultiMailboxes(){
     </div>}
    </div>:view==="folders"&&folderReport?<div className="flex min-h-0 flex-col gap-2 overflow-hidden">
     <div className="flex items-center justify-between gap-2"><button type="button" onClick={()=>setView("inbox")} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">‹ Inbox</button><strong className="text-xs">SyncInbox · Folder inventory</strong><button type="button" disabled={busy} onClick={discoverFolders} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">Refresh</button></div>
-    <p className="text-xs">{folderReport.folders?.length||0} folders discovered · {folderReport.complete?"Inventory complete":"Partial inventory"} · No mailbox changes</p>
+    <p className="text-xs">{folderReport.folders?.length||0} folders discovered · {folderReport.complete?"Inventory complete":"Partial inventory"} · Read-only inventory</p>
+    <form className="grid gap-2 rounded-lg border border-white/15 p-2" onSubmit={e=>{e.preventDefault();void createFolder();}}>
+      <strong className="text-xs">Create a real Outlook folder</strong>
+      <label className="text-xs">Folder name<input required maxLength={100} value={newFolderName} onChange={e=>setNewFolderName(e.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-black/20 p-2" placeholder="Folder name"/></label>
+      <label className="text-xs">Parent folder<select value={newFolderParent} onChange={e=>setNewFolderParent(e.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2"><option value="">Mailbox root</option>{(folderReport.folders||[]).map(f=><option key={f.id} value={f.id}>{f.parent_id?(folderReport.folders.find(p=>p.id===f.parent_id)?.name||"Parent")+" / ":""}{f.name}</option>)}</select></label>
+      <button type="submit" disabled={busy||!newFolderName.trim()||!active?.archive_permission} className="rounded-lg border border-cyan-300/40 p-2 text-xs">{busy?"Working…":"Create in Outlook"}</button>
+      {!active?.archive_permission&&<p className="text-xs text-amber-100">Enable Outlook write permission first.</p>}
+      <p className="text-[11px] text-slate-300">Creates only the requested folder. Does not move or delete messages.</p>
+    </form>
     <div className="min-h-0 overflow-y-auto">{(folderReport.folders||[]).map(f=><div key={f.id} className="mb-1 rounded-lg border border-white/15 p-2 text-xs"><strong>{f.name}</strong><p className="text-[11px] text-slate-300">{f.parent_id?(folderReport.folders.find(p=>p.id===f.parent_id)?.name||"Parent folder")+" / ":""}{f.total??"Unknown"} messages · {f.unread??"Unknown"} unread</p></div>)}</div>
    </div>:view==="routing"&&routingReport?<div className="min-h-0">
   <div className="mb-2 flex items-center justify-between gap-2">
