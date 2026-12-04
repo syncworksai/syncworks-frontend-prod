@@ -2926,13 +2926,7 @@ export default function CustomerHealth() {
       week_plan: [
         ...(
           Array.isArray(previous.week_plan)
-            ? previous.week_plan.filter(
-                (item) =>
-                  !(
-                    item?.ymd === todayYmd() &&
-                    item?.status !== "Completed"
-                  )
-              )
+            ? previous.week_plan
             : []
         ),
         plannerItem,
