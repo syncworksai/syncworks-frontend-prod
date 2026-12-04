@@ -1497,6 +1497,8 @@ function FinishReviewPanel({
   const [painLocation, setPainLocation] =
     useState("");
   const [notes, setNotes] = useState("");
+  const [reviewStep, setReviewStep] = useState(0);
+  const reviewSteps = ["Summary", "Check-in", "Cooldown", "Recap"];
 
   const exercises = Array.isArray(session?.exercises)
     ? session.exercises
@@ -1700,8 +1702,12 @@ function FinishReviewPanel({
   }
 
   return (
-    <div className="syncfit-session-review space-y-4">
-      <div className="rounded-[2rem] border border-amber-300/25 bg-amber-300/10 p-4 sm:p-5">
+    <div className="syncfit-session-review syncfit-staged-review">
+      <nav aria-label="Workout review stages" className="syncfit-review-stage-nav">
+        {reviewSteps.map((label,index) => <button key={label} type="button" aria-current={reviewStep === index ? "step" : undefined} disabled={saving || index > reviewStep} onClick={() => setReviewStep(index)}>{index+1}. {label}</button>)}
+      </nav>
+      <div className="syncfit-review-stage-content" key={reviewStep}>
+      <div hidden={reviewStep !== 0} className="rounded-[2rem] border border-amber-300/25 bg-amber-300/10 p-4 sm:p-5">
         <div className="text-xs font-black uppercase tracking-[0.22em] text-amber-100">
           Finish Workout
         </div>
@@ -1754,7 +1760,7 @@ function FinishReviewPanel({
         </div>
       </div>
 
-      {(validation?.missing?.length ||
+      {reviewStep === 0 && (validation?.missing?.length ||
         incompleteSetLogs.length > 0) ? (
         <div className="rounded-[2rem] border border-rose-300/25 bg-rose-300/10 p-4">
           <div className="text-sm font-black text-rose-100">
@@ -1788,7 +1794,7 @@ function FinishReviewPanel({
         </div>
       ) : null}
 
-      <div className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
+      <div hidden={reviewStep !== 2} className="rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
         <div className="text-xs font-black uppercase tracking-[0.18em] text-emerald-100">
           Session Check-In
         </div>
@@ -1923,7 +1929,7 @@ function FinishReviewPanel({
         ) : null}
       </div>
 
-      <div className="rounded-[2rem] border border-fuchsia-300/20 bg-fuchsia-300/[0.06] p-4">
+      <div hidden={reviewStep !== 3} className="rounded-[2rem] border border-fuchsia-300/20 bg-fuchsia-300/[0.06] p-4">
         <div className="text-xs font-black uppercase tracking-[0.18em] text-fuchsia-100">
           Coach Recap
         </div>
@@ -2000,7 +2006,7 @@ function FinishReviewPanel({
         </label>
       </div>
 
-      {validation?.warnings?.length ? (
+      {reviewStep === 0 && validation?.warnings?.length ? (
         <details className="rounded-2xl border border-white/10 bg-black/20">
           <summary className="cursor-pointer px-4 py-3 text-sm font-black text-white">
             Review helpful details
@@ -2019,25 +2025,26 @@ function FinishReviewPanel({
         </details>
       ) : null}
 
+      </div>
       <div className="syncfit-review-actions grid grid-cols-[0.75fr_1.25fr] gap-2">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => reviewStep === 0 ? onBack?.() : setReviewStep(step => step - 1)}
           disabled={saving}
           className="h-12 rounded-2xl border border-white/10 bg-white/[0.04] text-sm font-black text-slate-200 disabled:opacity-40"
         >
-          Go Back
+          {reviewStep === 0 ? "Go Back" : "Previous"}
         </button>
 
         <button
           type="button"
-          onClick={submitWorkout}
+          onClick={() => reviewStep < 3 ? setReviewStep(step => step + 1) : submitWorkout()}
           disabled={saving}
           className="health-primary-action h-12 rounded-2xl border text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving
             ? "Saving Workout..."
-            : "Save Workout and View Recap"}
+            : reviewStep < 3 ? "Continue" : "Save Workout"}
         </button>
       </div>
     </div>
