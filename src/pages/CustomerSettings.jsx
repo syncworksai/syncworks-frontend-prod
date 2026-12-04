@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/client";
+import SydneySchedulingSettings from "../components/customer/SydneySchedulingSettings";
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import Button from "../components/ui/Button";
@@ -283,6 +284,7 @@ export default function CustomerSettings() {
     ["defaults","Addresses","Default location",MapPin],
     ["notifications","Notifications","Email and app alerts",Bell],
     ["calendar","Calendar","Provider and sync",CalendarDays],
+    ["sydneySchedule","Sydney Scheduling","Routine and time allocation",CalendarDays],
     ["payments","Personal Payments","Invoice and payment options",WalletCards],
     ["connections","Connections","Connected services",Network],
     ["employees","AI Employees","Manage your team",Users],
@@ -323,6 +325,7 @@ export default function CustomerSettings() {
           <WorkspaceAppearancePanel settings={workspaceAppearance} update={updateWorkspaceAppearance} />
         </section>)}
             {panel==="usage" && <AIUsagePanel />}
+            {panel==="sydneySchedule" && <SydneySchedulingSettings />}
             {panel==="profile" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
             <div className="font-semibold">Customer Profile</div>
             <div className="text-xs text-slate-400 mt-1">This information appears on your tickets and invoices.</div>
