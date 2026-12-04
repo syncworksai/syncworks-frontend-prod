@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // src/components/customer-health/ActiveWorkoutSessionDrawer.jsx
 import { createHealthCoachTurn } from "../../api/customerHealth";
 import React, {
@@ -4963,7 +4964,7 @@ export default function ActiveWorkoutSessionDrawer({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]">
 <section className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
         <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
@@ -5137,7 +5138,7 @@ export default function ActiveWorkoutSessionDrawer({
               onSave={saveWorkout}
             />
           ) : (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="syncfit-session-content space-y-3 sm:space-y-4">
               {workoutView === "full" && !isCompleted && (
                 <section aria-label="Full workout lineup" className="rounded-2xl border border-[#805b49]/60 bg-[#171310] p-3 text-white">
                   <div className="mb-2 text-xs font-black uppercase tracking-wider text-[#e2b5a0]">Mission lineup</div>
@@ -6186,6 +6187,6 @@ export default function ActiveWorkoutSessionDrawer({
           onSave={saveTimedSet}
         />
       </section>
-    </div>
+    </div>, document.body
   );
 }

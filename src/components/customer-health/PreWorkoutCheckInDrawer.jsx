@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // src/components/customer-health/PreWorkoutCheckInDrawer.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { classifyWorkout } from "./healthTrainingClassification";
@@ -248,7 +249,7 @@ export default function PreWorkoutCheckInDrawer({
     });
   }
 
-  return (
+  return createPortal(
     <div className="syncfit-precheck fixed inset-0 z-[170] flex items-end justify-center bg-black/85 p-3 backdrop-blur-md sm:items-center">
       <button
         type="button"
@@ -578,6 +579,6 @@ export default function PreWorkoutCheckInDrawer({
           </div>
         </div>
       </section>
-    </div>
+    </div>, document.body
   );
 }
