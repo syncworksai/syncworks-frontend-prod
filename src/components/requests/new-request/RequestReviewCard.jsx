@@ -57,6 +57,7 @@ export default function RequestReviewCard({
   accessNotes,
   details,
   bestPhone,
+  customerEmail,
   contactPreference,
   paymentPreference,
   dynamicIntake,
@@ -138,7 +139,7 @@ export default function RequestReviewCard({
           <ReviewRow label="Preferred start" value={preferredStartDate} />
           <ReviewRow label="Preferred end" value={preferredEndDate} />
           <ReviewRow label="Service address" value={fullServiceAddress} />
-          <ReviewRow label="Best phone" value={bestPhone} />
+          {contactPreference === "email" ? <ReviewRow label="Contact email" value={customerEmail} /> : <ReviewRow label="Best phone" value={bestPhone} />}
           <ReviewRow label="Contact" value={contactPreference} />
           <ReviewRow label="Payment" value={paymentPreference} />
         </div>
