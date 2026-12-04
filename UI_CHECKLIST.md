@@ -347,3 +347,19 @@ Functional changes are released to production after applicable CI and security g
 - [x] Combined frontend #747 rebuilt on current main, passed CI and Vercel, merged 07e52006523368fc89bebd61117962eebae17f1a. Retains account-scoped Tasks and Sydney planning editor.
 - [x] Vercel deployment dpl_HXKhbL37GpHvUQbgQ13B6NY2Xi4t verified READY, production target, exact merge SHA and syncworksapp.com alias, no alias error.
 - [ ] Authenticated mobile/web acceptance: Settings scheduling preferences save/reload, task planning metadata save/reload, read-only weekly preview, calendar conflict protection, existing dashboard and Tasks regressions. No automatic task changes, purchases or paid provider calls authorized by these tests. Production deployment readiness is not commercial launch readiness.
+
+## Dec 4–13 accelerated strategy sprint — January 1, 2027 launch target
+Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/blob/main/docs/SYNCWORKS_STRATEGIC_ARCHITECTURE.md . All previous checklist items remain; these strategic gates extend rather than replace them. Latest direction $30/month leads-only, upgrade to full operations, $2 flat eligible transaction fee target; reconcile previous fee and tier conflicts before charging. Preserve production/sandbox separation, no duplicate systems, future Muse/external adapters deferred.
+- [x] Inventory existing sync_ai source and workforce/payment/budget roadmaps; integrate ten named capabilities into canonical architecture, define evidence-based daily sprint gates and stabilization period. Architecture commit 39a29d61347cef2491587b081fab23e4625fd8aa.
+- [x] Mobile fixes #748 passed frontend CI and Vercel preview, merged d2dcf9b779ab53b7cdd538bdbd8ef2e337164f19. Removes duplicate timestamp/autofocus, improves loading/failed saves and compact task summaries. Deployment and authenticated acceptance pending.
+- [ ] Dec 4 SyncGuard and mobile P0: tenant/privacy/entitlement boundary, dock, floating controls, menu clipping, stop controls.
+- [ ] Dec 5 SyncEngine: extend existing durable queue, permissioned execution, receipts, retry/cancel, verified independent worker.
+- [ ] Dec 6 SyncMemory/SyncConnect: consented scoped persistent intelligence and verified connector lifecycle.
+- [ ] Dec 7 SyncGoals: protected appointments, authorized flexible task execution, conflict/duplicate prevention.
+- [ ] Dec 8 SyncNetwork: verified request/lead/direct business lifecycle and upgrade without data loss.
+- [ ] Dec 9 Business automation: scoped assignment, routing, PM and technician workflow, actual receipts.
+- [ ] Dec 10 Commercial: $30 leads-only and $2 transaction versioned policy, test-mode settlement/refunds, durable cost ledger and limits. Reconcile full SBO and cash/group policies; no live charge without gates.
+- [ ] Dec 11 SyncImpact/SyncVoice: evidence-backed results/time estimates and budgeted voice, God Mode evidence.
+- [ ] Dec 12 SyncBrowser/SyncBuilder: bounded capability adapters, workflow validation, isolated sandbox, no arbitrary browser or self-deploy authority.
+- [ ] Dec 13 release candidate: cross-role security, mobile, backup/restore, operational smoke and rollback.
+- [ ] Dec 14–31 stabilization and Jan 1 go/no-go; defer incomplete capabilities, no false SOC 2 or autonomous execution claims.
