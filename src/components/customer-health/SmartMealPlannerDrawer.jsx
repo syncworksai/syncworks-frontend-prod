@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // src/components/customer-health/SmartMealPlannerDrawer.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { patchCustomerHealthProfile } from "../../api/customerHealth";
@@ -399,12 +400,12 @@ export default function SmartMealPlannerDrawer({
     });
   }
 
-  return (
-    <div className="fixed inset-0 z-[142] flex items-end justify-center bg-black/80 p-3 backdrop-blur-xl sm:items-center">
+  return createPortal(
+    <div className="syncfit-meal-decision fixed inset-0 z-[142] flex items-end justify-center bg-black/80 p-3 backdrop-blur-xl sm:items-center">
       <button type="button" aria-label="Close smart meal planner" onClick={onClose} className="absolute inset-0" />
 
-      <section className="relative z-[143] max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-[2rem] border border-lime-300/20 bg-[radial-gradient(circle_at_top_left,rgba(112,255,61,0.10),transparent_28%),radial-gradient(circle_at_top_right,rgba(52,223,255,0.08),transparent_28%),linear-gradient(180deg,#07111f,#040812)] p-4 shadow-[0_28px_90px_rgba(0,0,0,0.72)] sm:p-6">
-        <div className="flex items-start justify-between gap-3">
+      <section className="syncfit-meal-decision-panel relative z-[143] max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-[2rem] border border-lime-300/20 bg-[radial-gradient(circle_at_top_left,rgba(112,255,61,0.10),transparent_28%),radial-gradient(circle_at_top_right,rgba(52,223,255,0.08),transparent_28%),linear-gradient(180deg,#07111f,#040812)] p-4 shadow-[0_28px_90px_rgba(0,0,0,0.72)] sm:p-6">
+        <header className="syncfit-meal-decision-header flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] font-black uppercase tracking-[0.22em] text-lime-200">
               SyncWorks Meal Decision Engine
@@ -418,7 +419,8 @@ export default function SmartMealPlannerDrawer({
           <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] font-black text-white">
             ✕
           </button>
-        </div>
+        </header>
+        <main className="syncfit-meal-decision-content">
 
         <div className="mt-4 rounded-2xl border border-[#805b49] bg-[#171310] p-3">
           <h3 className="font-bold text-white">Seven-day nutrition plan</h3>
@@ -574,7 +576,8 @@ export default function SmartMealPlannerDrawer({
         <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-4 text-xs leading-5 text-slate-400">
           Suggestions are planning estimates. Restaurant recipes and actual portions vary. Confirm nutrition after eating and seek qualified guidance for medical dietary needs.
         </div>
+        </main>
       </section>
-    </div>
+    </div>, document.body
   );
 }
