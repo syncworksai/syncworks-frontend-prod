@@ -3,14 +3,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Archive, CheckCircle2, Circle, Grid3X3, List, Mic, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DashboardShell from "../components/dashboard/DashboardShell";
-import api from "../api/client";
+import api, { getToken } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 
-const STORAGE_KEY = "syncworks.personal.tasks.v1";
+const LEGACY_STORAGE_KEY = "syncworks.personal.tasks.v1";
+const storageKey = id => "syncworks.personal.tasks.v2."+encodeURIComponent(String(id));
 
-function readTasks() {
+function readTasks(key) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -53,8 +55,20 @@ function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pe
 
 
 export default function CustomerTasks() {
+  const {user,isAuthed}=useAuth();
+  const accountId=user?.id;
+  if(!isAuthed||accountId===null||accountId===undefined||!String(accountId).trim())return <p role="status">Verifying your account before opening tasks…</p>;
+  return <AccountTasks key={String(accountId)} accountId={accountId}/>;
+}
+
+function AccountTasks({accountId}) {
   const nav = useNavigate();
-  const [tasks, setTasks] = useState(readTasks);
+  const key=storageKey(accountId);
+  const [token]=useState(()=>getToken());
+  const validSession=()=>Boolean(token)&&token===getToken();
+  const [sessionValid,setSessionValid]=useState(validSession);
+  const [tasks, setTasks] = useState(()=>readTasks(key));
+  const [legacyExists]=useState(()=>{try{return Boolean(localStorage.getItem(LEGACY_STORAGE_KEY));}catch{return false;}});
   const [title, setTitle] = useState("");
   const [remoteTasks, setRemoteTasks] = useState([]);
   const [syncStatus, setSyncStatus] = useState("loading");
@@ -67,15 +81,18 @@ export default function CustomerTasks() {
   const [pendingId, setPendingId] = useState(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  }, [tasks]);
+    if(validSession())try{localStorage.setItem(key, JSON.stringify(tasks));}catch{setActionError("Device storage unavailable; local changes may not persist.");}
+  }, [tasks,key]);
+
+  useEffect(()=>{const verify=()=>{if(!validSession())setSessionValid(false);};window.addEventListener("storage",verify);window.addEventListener("focus",verify);const timer=setInterval(verify,250);return()=>{clearInterval(timer);window.removeEventListener("storage",verify);window.removeEventListener("focus",verify);};},[token]);
 
   useEffect(() => {
     let active = true;
     const reload = async () => {
+      if(!validSession())return;
       try {
         const rows = await fetchPersonalCalendarEvents();
-        if (!active) return;
+        if (!active||!validSession()) return;
         setRemoteTasks(rows.filter(row => String(row?.metadata?.entity_type || "").toUpperCase() === "TASK")
           .map(row => ({ id: "remote:" + row.id, remoteId: row.id, title: row.title, done: String(row.metadata?.task_status || "OPEN").toUpperCase() === "DONE", archived: String(row.metadata?.task_status || "OPEN").toUpperCase() === "ARCHIVED", created_at: row.created_at || row.start_at, raw: row })));
         setSyncStatus("ready");
@@ -95,7 +112,7 @@ export default function CustomerTasks() {
   async function addTask(event) {
     event.preventDefault();
     const value = title.trim();
-    if (!value || busy) return;
+    if (!value || busy || !validSession()) return;
     setBusy(true);
     try {
       const startAt = new Date();
@@ -111,11 +128,13 @@ export default function CustomerTasks() {
         metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: "NORMAL", task_unscheduled: true, fixed: false },
       };
       const saved = await api.post("/personal-calendar/events/", payload);
+      if(!validSession())return;
       if (!saved.data?.id) throw new Error("Missing task ID");
       setRemoteTasks(current => [{ id:"remote:"+saved.data.id, remoteId:saved.data.id, title:value, done:false, raw:saved.data, created_at:startAt.toISOString() }, ...current]);
       setSyncStatus("ready");
       setTitle("");
     } catch {
+      if(!validSession())return;
       // An explicit local fallback keeps the to-do available without claiming cloud sync.
       const id = globalThis.crypto?.randomUUID?.() || String(Date.now());
       setTasks(current => [{ id, title:value, done:false, created_at:new Date().toISOString() }, ...current]);
@@ -126,6 +145,7 @@ export default function CustomerTasks() {
 
   // One mutation path for account-backed and device-local tasks.
   async function updateTask(id, changes) {
+    if(!validSession())return false;
     const remote = remoteTasks.find(row => row.id === id);
     setActionError("");
     setPendingId(id);
@@ -142,6 +162,7 @@ export default function CustomerTasks() {
           },
         };
         const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload);
+        if(!validSession())return false;
         const next = response.data || {};
         setRemoteTasks(current => current.map(row => row.id === id ? {
           ...row,
@@ -197,6 +218,7 @@ export default function CustomerTasks() {
   }
 
   async function remove(id) {
+    if(!validSession())return;
     const task = remoteTasks.find(row => row.id === id);
     setActionError("");
     setPendingId(id);
@@ -205,6 +227,7 @@ export default function CustomerTasks() {
         setTasks(current => current.filter(row => row.id !== id));
       } else {
         await api.delete(`/personal-calendar/events/${task.remoteId}/`);
+        if(!validSession())return;
         setRemoteTasks(current => current.filter(row => row.id !== id));
       }
     } catch {
@@ -215,6 +238,7 @@ export default function CustomerTasks() {
   }
 
   function askSync() {
+    if(!validSession())return;
     const summary = open.length
       ? `I have ${open.length} open personal tasks: ${open.slice(0, 8).map((task) => task.title).join(", ")}. Help me prioritize what to do next and read the plan aloud.`
       : "My personal to-do list is clear. Review my connected day and tell me what I should focus on next.";
@@ -223,6 +247,7 @@ export default function CustomerTasks() {
   }
 
 
+  if(!sessionValid||!validSession())return <p role="status">Session changed. Reopen Tasks after signing in.</p>;
   return (
     <DashboardShell modeBarTitle="To-do" modeBarSubtitle="Personal tasks and reminders" maxWidth="max-w-[1600px]">
       <div className="space-y-4 pb-24 lg:pb-8 sw-todo-workspace">
@@ -248,6 +273,7 @@ export default function CustomerTasks() {
           </form>
         </section>
 
+        {legacyExists&&<p className="text-xs text-slate-300">Older device-only tasks have been preserved but hidden because their account ownership cannot be verified.</p>}
         {actionError ? <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200" role="alert">{actionError}</div> : null}
         <nav className="sw-todo-tabs flex flex-wrap gap-2" aria-label="Task status">
           {[["active", "Open", open.length], ["completed", "Completed", done.length], ["archive", "Archive", archived.length]].map(([key,label,count]) =>
