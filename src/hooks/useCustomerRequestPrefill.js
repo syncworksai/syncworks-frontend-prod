@@ -1,9 +1,11 @@
 // src/hooks/useCustomerRequestPrefill.js
 import { useEffect, useState } from "react";
-import api from "../api/client";
+import api, { getToken } from "../api/client";
 
 let cachedProfile = null;
 let profilePromise = null;
+let sessionToken = null;
+let generation = 0;
 
 function splitAddress(value, fallbackZip = "") {
   const raw = String(value || "").trim();
@@ -70,33 +72,41 @@ async function legacyProfile() {
 }
 
 export async function loadCustomerRequestProfile({ force = false } = {}) {
-  if (force) cachedProfile = null;
+  const token = getToken();
+  if (force || token !== sessionToken) {
+    clearCustomerRequestProfileCache();
+    sessionToken = token;
+  }
+  if (!token) return null;
   if (cachedProfile) return cachedProfile;
   if (!profilePromise) {
+    const requestGeneration = generation;
+    const current = () => getToken() === token && generation === requestGeneration;
     profilePromise = (async () => {
+      let profile;
       try {
         const response = await api.get("/identity/profile/");
-        cachedProfile = fromIdentity(response?.data || {});
-        return cachedProfile;
+        profile = fromIdentity(response?.data || {});
       } catch {
-        // Transition safely while the identity API deploys. Once available it is
-        // authoritative even when the user intentionally has no Home saved.
+        if (!current()) return null;
+        try { profile = await legacyProfile(); }
+        catch { return null; }
       }
-      try {
-        cachedProfile = await legacyProfile();
-        return cachedProfile;
-      } catch {
-        return null;
-      }
+      if (!current()) return null;
+      cachedProfile = profile;
+      return profile;
     })().finally(() => {
-      profilePromise = null;
+      if (current()) profilePromise = null;
     });
   }
   return profilePromise;
 }
 
 export function clearCustomerRequestProfileCache() {
+  generation += 1;
   cachedProfile = null;
+  profilePromise = null;
+  sessionToken = null;
 }
 
 export default function useCustomerRequestPrefill({ enabled = true, onProfile } = {}) {
