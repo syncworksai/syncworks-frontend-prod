@@ -408,3 +408,28 @@ body:has(:is(.syncfit-precheck,.syncfit-location-check,.syncfit-launch-gate)) .s
 .syncfit-warmup-actions button,.syncfit-review-actions button{height:auto!important;min-height:44px!important;white-space:normal!important;padding:8px!important}
 .syncfit-warmup-actions button:disabled,.syncfit-review-actions button:disabled{opacity:.4!important}
 }
+
+/* Single viewport contract for portalled training screens. */
+@media(max-width:1023px){
+body>.syncfit-workout-hud,body>.syncfit-precheck{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;overflow:hidden!important;margin:0!important;transform:none!important}
+body>.syncfit-workout-hud{padding:0!important;background:#100e0d!important}
+body>.syncfit-workout-hud>.health-active-workout-shell{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;min-height:0!important;height:100%!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;margin:0!important;background-size:cover,cover!important}
+body>.syncfit-workout-hud .health-active-workout-header{flex:0 0 auto!important;position:relative!important;inset:auto!important;margin:0!important;padding:max(8px,env(safe-area-inset-top)) 10px 6px!important}
+body>.syncfit-workout-hud .health-active-workout-main{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding:6px 8px 8px!important}
+body>.syncfit-workout-hud .health-active-workout-main>div{animation:none!important;transform:none!important}
+body>.syncfit-workout-hud .syncfit-view-switch{margin-top:5px!important;padding:2px!important}
+body>.syncfit-workout-hud .syncfit-view-switch button{min-height:36px!important}
+body>.syncfit-workout-hud #health-workout-command-center{margin:0!important}
+body>.syncfit-workout-hud .syncfit-current-exercise button:has(>img){height:clamp(76px,14dvh,118px)!important;background:#171310!important}
+body>.syncfit-workout-hud .syncfit-compact-actions{position:sticky!important;bottom:0!important;padding:6px 8px!important;margin:6px 0 0!important;background:#171310!important;border-color:#805b49!important}
+body>.syncfit-workout-hud .syncfit-review-actions{position:sticky!important;bottom:0!important;margin:8px 0 0!important;padding:6px!important;background:#171310!important}
+body>.syncfit-workout-hud .syncfit-review-actions .health-primary-action{background:#c58f77!important;color:#100d0c!important;border-color:#e2b5a0!important}
+body>.syncfit-precheck{display:flex!important;align-items:stretch!important;justify-content:center!important;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important}
+body>.syncfit-precheck>.syncfit-ready-panel{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:100%!important;max-height:100%!important;box-sizing:border-box!important;margin:0!important;overflow:hidden!important}
+body>.syncfit-precheck .syncfit-ready-content{padding:10px!important;min-height:0!important;overflow-y:auto!important}
+body>.syncfit-precheck .syncfit-ready-actions{position:static!important;inset:auto!important;transform:none!important;translate:none!important;width:auto!important;margin:0!important;padding:8px!important;box-sizing:border-box!important;align-self:stretch!important}
+body>.syncfit-precheck .syncfit-ready-content>div{margin-top:8px!important}
+body>.syncfit-precheck .syncfit-ready-content>div:first-child{margin-top:0!important}
+body>.syncfit-precheck .syncfit-ready-content>div[class*="rounded-2xl"]{padding:10px!important}
+body:has(>.syncfit-workout-hud,>.syncfit-precheck) .sw-role-mobile-nav{visibility:hidden!important;pointer-events:none!important}
+}
