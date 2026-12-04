@@ -244,6 +244,12 @@ export default function SmartMealPlannerDrawer({
   const [draftPlan,setDraftPlan]=useState([]);
   const [planStatus,setPlanStatus]=useState("");
   const [savingPlan,setSavingPlan]=useState(false);
+  const [stage,setStage]=useState("meal");
+  const [selectedDay,setSelectedDay]=useState("");
+  const planRows = draftPlan.length ? draftPlan : (Array.isArray(snapshot?.nutrition_week_plan) ? snapshot.nutrition_week_plan : []);
+  const planDays = [...new Set(planRows.map(row => row.ymd).filter(Boolean))].sort();
+  const activeDay = planDays.includes(selectedDay) ? selectedDay : (planDays[0] || "");
+  useEffect(() => { if(open) setStage("meal"); }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -347,7 +353,7 @@ export default function SmartMealPlannerDrawer({
         rows.push({id:"meal-"+ymd+"-"+type,ymd,time,meal_type:type,name:m.name,description:m.description,portion,calories:Math.round(m.calories*portion),protein:Math.round(m.protein*portion),carbs:Math.round(m.carbs*portion),fat:Math.round(m.fat*portion),status:"Planned"});
       }
     }
-    setDraftPlan(rows);setPlanStatus("Review all seven days and meal times before approving. Portions and nutrition values are estimates.");
+    setDraftPlan(rows);setSelectedDay(rows[0]?.ymd || "");setPlanStatus("Review all seven days and meal times before approving. Portions and nutrition values are estimates.");
   }
   async function approveWeek(){
     if(savingPlan||!draftPlan.length)return;
@@ -410,9 +416,9 @@ export default function SmartMealPlannerDrawer({
             <div className="text-[10px] font-black uppercase tracking-[0.22em] text-lime-200">
               SyncWorks Meal Decision Engine
             </div>
-            <h2 className="mt-1 text-3xl font-black text-white">What should I eat next?</h2>
+            <h2 className="mt-1 text-3xl font-black text-white">{stage === "week" ? "Weekly nutrition plan" : stage === "preferences" ? "Food preferences" : stage === "results" ? "Meal suggestions" : "What should I eat next?"}</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-              Suggestions use your remaining macros, meal type, location, preferences, and available ingredients.
+              {stage === "week" ? "Review each day before scheduling." : stage === "preferences" ? "Manage dietary preferences and restrictions." : "Suggestions use your remaining targets and meal preferences."}
             </p>
           </div>
 
@@ -420,16 +426,23 @@ export default function SmartMealPlannerDrawer({
             ✕
           </button>
         </header>
-        <main className="syncfit-meal-decision-content">
+        <nav className="syncfit-meal-stages" aria-label="Nutrition planning sections">
+          {[["meal","Next meal"],["preferences","Preferences"],["week","7-day plan"]].map(([id,label]) => <button key={id} type="button" aria-pressed={stage === id || (id === "meal" && stage === "results")} onClick={() => setStage(id)}>{label}</button>)}
+        </nav>
+        <main key={stage} className="syncfit-meal-decision-content">
+        <div hidden={stage !== "week"}>
 
         <div className="mt-4 rounded-2xl border border-[#805b49] bg-[#171310] p-3">
           <h3 className="font-bold text-white">Seven-day nutrition plan</h3>
           <p className="text-xs text-slate-300">Breakfast, lunch, snack and dinner every day, including rest days. Planned meals are not food logs.</p>
           <button type="button" onClick={prepareWeek} className="mt-3 rounded-xl bg-[#c58f77] px-4 py-3 text-sm font-bold text-black">Prepare week</button>
-          {(draftPlan.length?draftPlan:(snapshot?.nutrition_week_plan||[])).map(m=><div key={m.id} className="mt-2 border-t border-white/10 py-2 text-xs text-white">{m.ymd} · {m.time} · {m.meal_type}<br/>{m.name} · {m.portion} servings · {m.calories} kcal · {m.protein}g protein</div>)}
-          {!!draftPlan.length&&<button type="button" disabled={savingPlan} onClick={approveWeek} className="mt-3 rounded-xl bg-[#c58f77] px-4 py-3 text-sm font-bold text-black">Approve and schedule meals</button>}
+          {planDays.length > 0 && <div className="syncfit-meal-days" aria-label="Meal plan date">{planDays.map(day => <button key={day} type="button" aria-pressed={day===activeDay} onClick={() => setSelectedDay(day)}>{new Date(day+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric"})}</button>)}</div>}
+          {planRows.filter(m => m.ymd === activeDay).map(m=><div key={m.id} className="mt-2 border-t border-white/10 py-2 text-xs text-white">{m.ymd} · {m.time} · {m.meal_type}<br/>{m.name} · {m.portion} servings · {m.calories} kcal · {m.protein}g protein</div>)}
+
           <p role="status" className="mt-2 text-xs text-[#e2b5a0]">{planStatus}</p>
         </div>
+        </div>
+        <div hidden={stage !== "meal" && stage !== "results"}>
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             ["Calories left", Math.round(remaining.calories), ""],
@@ -444,6 +457,8 @@ export default function SmartMealPlannerDrawer({
           ))}
         </div>
 
+        </div>
+        <div hidden={stage !== "meal"}>
         <div className="mt-5 rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-4">
           <div className="grid gap-5 lg:grid-cols-2">
             <ChoiceGroup
@@ -485,6 +500,8 @@ export default function SmartMealPlannerDrawer({
           </label>
         </div>
 
+        </div>
+        <div hidden={stage !== "preferences"}>
         <div className="mt-5 rounded-[1.5rem] border border-fuchsia-300/15 bg-fuchsia-300/[0.05] p-4">
           <div className="text-[10px] font-black uppercase tracking-[0.16em] text-fuchsia-200">Food Preferences</div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -511,6 +528,8 @@ export default function SmartMealPlannerDrawer({
           {saved ? <span className="ml-3 text-xs font-bold text-emerald-200">Saved</span> : null}
         </div>
 
+        </div>
+        <div hidden={stage !== "results"}>
         <div className="mt-5 flex items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-200">Best Matches</div>
@@ -576,7 +595,14 @@ export default function SmartMealPlannerDrawer({
         <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-4 text-xs leading-5 text-slate-400">
           Suggestions are planning estimates. Restaurant recipes and actual portions vary. Confirm nutrition after eating and seek qualified guidance for medical dietary needs.
         </div>
+        </div>
         </main>
+        <footer className="syncfit-meal-footer">
+          {stage === "meal" && <button type="button" onClick={() => setStage("results")}>View meal suggestions</button>}
+          {stage === "results" && <button type="button" onClick={() => setStage("meal")}>Change meal details</button>}
+          {stage === "preferences" && <button type="button" onClick={() => setStage("meal")}>Back to next meal</button>}
+          {stage === "week" && <button type="button" disabled={savingPlan || !draftPlan.length} onClick={approveWeek}>{savingPlan ? "Saving…" : "Approve and schedule meals"}</button>}
+        </footer>
       </section>
     </div>, document.body
   );
