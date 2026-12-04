@@ -368,3 +368,16 @@ body:has(:is(.syncfit-precheck,.syncfit-location-check,.syncfit-launch-gate)) .s
 .sf-chat-status:not(:empty){padding-top:6px}
 @media(max-width:350px){.sf-chat-top{padding:8px}.sf-chat-person{gap:5px}.sf-chat-person>img{width:30px!important;height:30px!important;flex-basis:30px}.sf-chat-actions button{width:34px;min-width:34px}.sf-chat-subtitle{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.sf-chat-sheet{animation:none!important}}
+
+/* Mobile acceptance repair: reserve an independent row for the resume chip. */
+@media(max-width:1023px){
+  .syncfit-lobby-page:has(.syncfit-return-chip) {padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))!important}
+  body:has(.syncfit-lobby-page):has(.syncfit-return-chip) .syncfit-lobby-page {padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))!important}
+  body:has(.syncfit-lobby-page) .syncfit-return-chip {bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;min-height:40px;max-width:calc(100vw - 24px)}
+  .syncfit-workout-hud .health-active-workout-header {padding-top:max(10px,env(safe-area-inset-top))!important;min-height:0!important;height:auto!important}
+  .syncfit-workout-hud .health-active-workout-main {padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+  .syncfit-workout-hud:has(.health-workout-action-dock):not(:has(.syncfit-compact-actions)) .health-active-workout-main {padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+  .syncfit-workout-hud .health-workout-action-dock {background:#171310!important;border-color:#805b49!important}
+  .syncfit-workout-hud .syncfit-current-exercise button:has(>img) {height:clamp(88px,17dvh,140px)!important}
+  .syncfit-workout-hud .health-active-workout-main #health-workout-command-center {border-color:#805b49!important}
+}
