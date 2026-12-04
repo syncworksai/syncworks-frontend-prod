@@ -80,3 +80,21 @@ body:has(.sw-modebar--sports) .sw-modebar:not(.sw-modebar--sports) {
 body:has([data-syncworks-global-header="true"]) .sw-modebar {
   display: none !important;
 }
+
+/* Personal phone home only: anchor the five-button dock to the native safe
+   area once, rather than adding the legacy standalone padding to its offset.
+   Keep the existing positioning on business, Forge and SYNCFIT routes. */
+@media (max-width: 1023px) and (pointer: coarse) {
+  body.sw-customer-home-scroll-locked nav.sw-role-mobile-nav[data-sync-theme]:not([data-syncfit-route]):not([data-forge-route]) {
+    position: fixed;
+    bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    box-sizing: border-box;
+    margin: 0 !important;
+  }
+  body.sw-customer-home-scroll-locked nav.sw-role-mobile-nav[data-sync-theme] .sw-role-mobile-nav-grid > button {
+    min-width: 0;
+    min-height: 44px;
+  }
+}
