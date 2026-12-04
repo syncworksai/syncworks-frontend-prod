@@ -193,6 +193,17 @@ export default function RoleAwareMobileNav() {
     check(); window.addEventListener("syncfit:paused",check); window.addEventListener("storage",check); window.addEventListener("focus",check); return () => { window.removeEventListener("syncfit:paused",check); window.removeEventListener("storage",check); window.removeEventListener("focus",check); };
   }, [user?.id,user?.email,pathname]);
   const [aiTeamOpen, setAiTeamOpen] = useState(false);
+  const [taskDialogOpen,setTaskDialogOpen]=useState(false);
+  const [assistantCounts,setAssistantCounts]=useState({alerts:0,workday:0});
+  useEffect(()=>{
+    const status=e=>{if(String(e.detail?.owner)!==String(user?.id))return;setAssistantCounts({alerts:Number(e.detail.alerts)||0,workday:Number(e.detail.workday)||0});};
+    const dialog=e=>{setTaskDialogOpen(Boolean(e.detail?.open));if(e.detail?.open)setAiTeamOpen(false);};
+    setAssistantCounts({alerts:0,workday:0});
+    window.addEventListener("syncworks:mobile-assistant-counts",status);
+    window.addEventListener("sync-assist:task-dialog",dialog);
+    window.dispatchEvent(new Event("syncworks:request-mobile-assistant-counts"));
+    return()=>{window.removeEventListener("syncworks:mobile-assistant-counts",status);window.removeEventListener("sync-assist:task-dialog",dialog);};
+  },[user?.id]);
   const [mobileAgentId, setMobileAgentId] = useState(null);
   const [mobileAgentPanel,setMobileAgentPanel]=useState("chat");
   // The global dock is rendered outside the themed CustomerWorkspace root.
@@ -262,7 +273,7 @@ export default function RoleAwareMobileNav() {
   const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
-    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : 0 };
+    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
   });
   const openItem = (item) => {
     if(personalPilot&&item.id==="home"){setAiTeamOpen(false);window.dispatchEvent(new Event("sw:dashboards-open"));return;}
@@ -321,6 +332,8 @@ export default function RoleAwareMobileNav() {
                 </button>
               ))}
             </div>
+            <button type="button" className="sw-mobile-ai-team-all" onClick={()=>{setAiTeamOpen(false);window.dispatchEvent(new Event("sync-assistant:open-alerts"));}}>SYNC alerts {assistantCounts.alerts>0?`(${assistantCounts.alerts})`:""}</button>
+            {/^\/(?:customer|calendar|sync|inbox)(?:\/|$)/.test(pathname)&&!/^\/customer\/(?:forge|games|health)(?:\/|$)/.test(pathname)&&<button type="button" className="sw-mobile-ai-team-all" onClick={()=>{setAiTeamOpen(false);window.dispatchEvent(new Event("syncworks:piper-open"));}}>Piper · SyncFreelance</button>}
             <button type="button" className="sw-mobile-ai-team-all" onClick={() => navigateAssistant("/sync/assist/employees")}>Manage AI employees</button>
           </section>
         </div>
@@ -342,12 +355,12 @@ export default function RoleAwareMobileNav() {
         </div>
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
-      <nav className="sw-role-mobile-nav lg:hidden" aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined}>
+      <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
           <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={personalPilot ? "Open Sydney briefing" : healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
             <span className="sw-role-mobile-nav-center-orb">{(personalPilot||healthRoute) ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks-icon-192.png" alt="" />}</span>
-            <span>{center.label}</span>
+            <span>{center.label}</span>{personalPilot&&assistantCounts.workday>0&&<i className="absolute right-1 top-0 rounded-full bg-rose-500 px-1 text-[10px] text-white" aria-label={`${assistantCounts.workday} new workday results`}>{Math.min(99,assistantCounts.workday)}</i>}
           </button>
           {renderedItems.slice(2, 4).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
         </div>
