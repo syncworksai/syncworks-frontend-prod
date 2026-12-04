@@ -461,3 +461,6 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Frontend #776 merge 8b8fef2d01d01e861cb51225437282e0e1fb6a09 has successful Vercel status; authenticated acceptance pending.
 - [x] Frontend #777 head 6136cb9940c2dfd9d212f642abfd12c8cba85cd4 scopes mobile dock transient state and notification events to account ID; frontend CI 47396870668 passed. Merge/production acceptance pending.
 - [ ] Verify #777 required checks, deployment and account-switch runtime; private history retrieval and production concurrency remain open.
+
+
+Release evidence (Dec 4, 2026): Consolidated frontend #782 merged at 14738f02ef2ebfab44437eb0fd715f7648ee47d6 after CI 47405102912 / 47405102816 and successful Vercel preview. Includes fuzzy-match tie rejection, local submission lock and uncertainty guard, required returned ticket ID, provider disclosure and auth-session-scoped profile cache. Server idempotency, email-only contact, mounted form account isolation and authenticated acceptance remain open. #778 merged 33af2934a90f64591b50c7bb1eb8f5152b24c944, Vercel success. Checklist scope remains fixed; evidence is not an additional checkpoint.
