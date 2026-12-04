@@ -186,6 +186,11 @@ export default function SyncAssistantLauncher() {
     return () => window.removeEventListener("sync-assistant:open-alerts", openAlerts);
   }, []);
 
+  useEffect(()=>{
+    const publish=()=>window.dispatchEvent(new CustomEvent("syncworks:mobile-assistant-counts",{detail:{owner:user?.id,alerts:unread,workday:workdayStatus.available?workdayStatus.unread:0}}));
+    publish();window.addEventListener("syncworks:request-mobile-assistant-counts",publish);
+    return()=>window.removeEventListener("syncworks:request-mobile-assistant-counts",publish);
+  },[user?.id,unread,workdayStatus.available,workdayStatus.unread]);
   const hiddenForSports = /^\/connect\/groups\/[^/]+\/sports(?:\/|$)/.test(location.pathname);
   
   useEffect(() => {
@@ -199,7 +204,8 @@ export default function SyncAssistantLauncher() {
 
   const compactWorkroom = location.pathname === "/customer/freelance/workroom" || location.pathname === "/customer/freelance/upwork";
   const isCustomerHome = location.pathname === "/customer";
-  const mobileVisible = isCustomerHome || showChief;
+  const personalDockOwnsLauncher=pilotFounder&&!businessWorkspaceRoute&&/^\/(?:customer|calendar|sync|inbox)(?:\/|$)/.test(location.pathname)&&!/^\/customer\/(?:forge|games|health|store)(?:\/|$)/.test(location.pathname)&&!(/^\/(?:sync|inbox)(?:\/|$)/.test(location.pathname)&&["SBO","PM","EMPLOYEE"].includes(mode))&&!/^\/(?:sync|inbox)(?:\/|$)/.test(location.pathname);
+  const mobileVisible = !personalDockOwnsLauncher&&(isCustomerHome || showChief);
   const settingsRoute = location.pathname === "/customer/settings" || location.pathname === "/settings";
   const protectedFooter = /^\/(?:calendar|customer\/(?:new-request|finance))(?:\/|$)/.test(location.pathname);
   const compactLauncher = !isCustomerHome || compactWorkroom || settingsRoute || protectedFooter;
