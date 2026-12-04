@@ -27,3 +27,18 @@ test("request integrity guards and destination disclosure remain wired", () => {
   assert.match(creator, /submissionComplete\.current = true/);
   assert.match(read("RequestReviewCard.jsx"), /shares your request details and service location/);
 });
+
+
+test("guided Concierge submits in place rather than handing off to legacy review", () => {
+  const source = readFileSync(new URL("../src/components/requests/new-request/MarketplaceSearchPanel.jsx", import.meta.url), "utf8");
+  const finish = source.slice(source.indexOf("function finishIntake()"), source.indexOf("const provider = conciergeProviders.find", source.indexOf("function finishIntake()")));
+  assert.match(finish, /setReview\(true\)/);
+  assert.doesNotMatch(finish, /onConciergeIntake\(|closeConciergeForHandoff\(/);
+  assert.match(source, /api\.post\("\/service-requests\/"/);
+  assert.match(source, /response\?\.data\?\.ticket_id/);
+  assert.match(source, /if \(!validTicketId\)/);
+  assert.match(source, /submitLock\.current \|\| terminal\.current/);
+  assert.match(source, /\["email","Email only"\]/);
+  assert.match(source, /bestPhone:contact === "email" \? "" : contactValue/);
+  assert.match(source, /if \(submitState !== "success" \|\| !receiptId\) return/);
+});
