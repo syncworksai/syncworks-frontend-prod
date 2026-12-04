@@ -411,3 +411,9 @@ Canonical architecture: https://github.com/syncworksai/syncworks-backend-prod/bl
 - [x] Backend #306 head bed21dc12043cb617d3df97c9cdc860ceded8776 extends existing review-only fee policy with approved integer-cent calculation and two regression tests. CI/merge/deployment pending; no checkout changes.
 - [ ] Integrate provider adapter contract with existing invoice, PM and group settlement paths, merchant account linkage, webhook verification, idempotency and refunds; verify fee collection for alternate providers and cash before activation. Stripe only at initial launch unless another provider passes gates.
 - [ ] Rebuild conflicting mobile #755 on current main without reverting other changes; CI and preview passed on old head, merge blocked. Verify menu and SYNCFIT resume on iPhone.
+
+## Dec 4 — Current-main commercial and mobile releases
+- [x] Backend #307 supersedes #306, Business Tester Launch CI 47278970401 passed; merged 02bcf4932c98c01356e9c3536373e90b8559051e. Review-only fee calculator, no checkout changes. Render verification and targeted fee test execution evidence pending.
+- [x] Frontend #756 supersedes #755; merged b024fdeaaaf67f409abdaf3046687c813bda658a after CI and preview success; merge Vercel status successful. Authenticated mobile acceptance pending.
+- [x] Frontend #758 head d1a97266c68934bf13dc730f7495168f55837165 consolidates founder personal mobile launcher into dock, moves Piper/alerts access into Agents and forwards unread counts; both CI workflows and preview passed.
+- [ ] Verify #758 merged deployment, mobile access, unread count isolation on account switch, task dialog and bottom dock behavior; separate SYNCFIT feature work continues independently. No global removal of business/desktop controls.
