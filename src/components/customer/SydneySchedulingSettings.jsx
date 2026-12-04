@@ -97,7 +97,7 @@ export default function SydneySchedulingSettings() {
   }
   const previewReasons={planning_metadata_required:"Add explicit task planning details",area_not_allocated:"No time allocation for this category",no_slot_before_deadline:"No eligible window before deadline",not_authorized_or_dependencies_pending:"Flexibility or dependencies not confirmed",invalid_duration:"Invalid duration"};
   const previewStatuses={unsupported_horizon:"Weekly preview is currently supported. Daily and monthly planning are not yet available.",record_limit:"Too many calendar records for this preview.",recurrence_requires_review:"Recurring commitments need review before a safe preview can be generated.",commitment_duration_requires_review:"A commitment has an unknown or invalid duration."};
-  const formatTime=value=>{try{return new Intl.DateTimeFormat(undefined,{timeZone:draft.timezone,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(value));}catch{return "Time unavailable";}};
+  const formatTime=value=>{try{return new Intl.DateTimeFormat(undefined,{timeZone:preview?.timezone||draft.timezone,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(value));}catch{return "Time unavailable";}};
   const areas=["Work","Business","Family","Health and fitness","Personal development","Finances","Community and social","Rest"];
   function beginGuide(){
     setSelectedAreas(Array.from(new Set(draft.categories.map(c=>c.name.trim()).filter(Boolean))));setGuideHorizon(draft.horizon);setStep(0);setGuided(true);
