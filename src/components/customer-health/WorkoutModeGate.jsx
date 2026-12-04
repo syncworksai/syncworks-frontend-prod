@@ -1,3 +1,4 @@
+import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -41,7 +42,7 @@ function totalsFor(workout = {}) {
       0
     ),
     duration:
-      safeNumber(workout?.duration_minutes || workout?.requested_duration_minutes, 45) || 45,
+      workoutDurationMinutes(workout),
   };
 }
 
@@ -60,7 +61,7 @@ function buildBriefing(workout = {}) {
 
   return [
     `${nameOf(workout)} is ready.`,
-    `${totals.exercises || "Your"} exercises, ${totals.sets || "your planned"} total sets, about ${totals.duration} minutes.`,
+    `${totals.exercises || "Your"} exercises, ${totals.sets || "your planned"} total sets${totals.duration ? `, about ${totals.duration ? `${totals.duration} min` : "Time not set"}utes` : ""}.`,
     plan ? `Here's the plan. ${plan}.` : "",
     "When you're ready, start the trainer session. I'll coach sets, rest, effort and progression, then finish with your workout debrief.",
   ]
@@ -264,7 +265,7 @@ export default function WorkoutModeGate({
               <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-2xl border border-white/10 bg-black/20 p-3"><small className="text-[8px] uppercase text-slate-500">Exercises</small><b className="mt-1 block text-xl">{totals.exercises || "—"}</b></div>
                 <div className="rounded-2xl border border-white/10 bg-black/20 p-3"><small className="text-[8px] uppercase text-slate-500">Sets</small><b className="mt-1 block text-xl">{totals.sets || "—"}</b></div>
-                <div className="rounded-2xl border border-white/10 bg-black/20 p-3"><small className="text-[8px] uppercase text-slate-500">Est.</small><b className="mt-1 block text-xl">{totals.duration}m</b></div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-3"><small className="text-[8px] uppercase text-slate-500">Est.</small><b className="mt-1 block text-xl">{totals.duration ? `${totals.duration}m` : "—"}</b></div>
               </div>
 
               <button type="button" onClick={beginTrainer} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-lime-300/55 bg-lime-300/18 text-base font-black text-lime-100">
