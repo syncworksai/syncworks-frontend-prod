@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Bell, BriefcaseBusiness, CalendarDays, ChevronRight, CloudSun, Clock3, Grid2X2, Inbox, LayoutGrid, MapPin, Plus, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, Bell, BriefcaseBusiness, CalendarDays, ChevronRight, CloudSun, Grid2X2, Inbox, LayoutGrid, MapPin, Plus, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X } from "lucide-react";
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
@@ -80,7 +80,6 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       <div className="sw-mobile-command-brief">
         <div className="sw-mobile-brief-title">
           <span><Sparkles size={15}/> YOUR SYNC BRIEF</span>
-          <time dateTime={now.toISOString()} aria-label="Current date and time"><Clock3 size={13}/> {shortDate(now)} · {shortTime(now)}</time>
         </div>
         <div className="sw-mobile-brief-columns">
           <button className="sw-mobile-live-weather" type="button" onClick={() => open("/customer/weather")} aria-label="Open detailed weather and forecast">
