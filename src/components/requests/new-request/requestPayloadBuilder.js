@@ -132,7 +132,7 @@ export function buildStructuredIntake({
     customer_name: customerName || "",
     customer_email: customerEmail || "",
     intake_source: isBusinessInternal ? String(intakeSource || "PHONE").toUpperCase() : "",
-    best_phone: String(bestPhone || "").trim(),
+    best_phone: contactPreference === "email" ? "" : String(bestPhone || "").trim(),
     contact_preference: contactPreference,
     payment_preference: paymentPreference,
 
@@ -270,6 +270,8 @@ export function getMissingSubmitRequirements({
   preferredTimeWindow,
   marketplaceAgreement,
   directProvider = null,
+  contactPreference,
+  customerEmail,
 }) {
   const isBusinessInternal = mode === MARKETPLACE_MODES.BUSINESS_INTERNAL;
   const cleanZip = normalizeZip(serviceZip);
@@ -289,6 +291,7 @@ export function getMissingSubmitRequirements({
   if (!cleanZip || cleanZip.length < 5) missing.push("ZIP");
 
   if (!String(details || "").trim()) missing.push("description");
+  if (contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customerEmail || "").trim())) missing.push("valid contact email");
 
   if (!isBusinessInternal && !directProvider?.id && !marketplaceAgreement) {
     missing.push("marketplace agreement");
