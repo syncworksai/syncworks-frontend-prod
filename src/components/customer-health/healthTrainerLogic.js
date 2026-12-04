@@ -291,22 +291,9 @@ function recommendedDecrease(
   const increment =
     getWeightIncrement(exercise);
 
-  const percentage =
-    severity === "high"
-      ? 0.15
-      : 0.08;
-
-  const percentageReduction =
-    currentWeight * percentage;
-
-  const reduction = Math.max(
-    increment,
-    percentageReduction
-  );
-
-  return roundLoad(
-    Math.max(0, currentWeight - reduction)
-  );
+  // Do not fabricate a machine setting when the available increment is unknown.
+  if (increment <= 0 || currentWeight <= increment) return "";
+  return roundLoad(currentWeight - increment);
 }
 
 function buildRecommendationBase({
@@ -340,9 +327,7 @@ function buildRecommendationBase({
     confidence: "medium",
 
     recommended_weight:
-      actualWeight ||
-      targetWeight ||
-      "",
+      actualWeight || "",
 
     recommended_reps:
       targetReps ||
@@ -506,9 +491,13 @@ export function buildSetRecommendation({
   const difficulty = String(lastSet.perceived_difficulty || lastSet.effort_label || "").trim().toLowerCase();
   const unit = String(lastSet.weight_unit || exercise.weight_unit || session?.weight_unit || "").toLowerCase();
   const expectedUnit = String(exercise.weight_unit || session?.weight_unit || unit).toLowerCase();
-  const canIncrease = actualWeight > 0 && !!unit && unit === expectedUnit && getWeightIncrement(exercise) > 0 && isGoodForm(formQuality) && String(lastSet.pain_score ?? "").trim() !== "" && safeNumber(lastSet.pain_score, -1) === 0 && pain === 0 && !lastSet.reached_failure && !["too hard","pain"].includes(difficulty);
+  const canIncrease = actualWeight > 0 && !!unit && unit === expectedUnit && getWeightIncrement(exercise) > 0 && isGoodForm(formQuality) && String(lastSet.pain_score ?? "").trim() !== "" && safeNumber(lastSet.pain_score, -1) === 0 && pain === 0 && !lastSet.reached_failure && (rpe === 0 || (rpe > 0 && rpe <= 8)) && !["too hard","pain"].includes(difficulty);
   if (pain > 0 || difficulty === "pain") {
     return {...recommendation, action:"stop_or_swap", tone:"rose", priority:"high", confidence:"high", recommended_weight:"", recommended_reps:"", reason:"Stop the movement that caused pain. Choose a pain-free alternative or end this exercise."};
+  }
+
+  if (unit && expectedUnit && unit !== expectedUnit) {
+    return {...recommendation, action:"hold_weight", tone:"amber", recommended_weight:"", reason:"Confirm the equipment weight unit before choosing the next load."};
   }
 
   if (difficulty === "too hard" || lastSet.reached_failure) {
