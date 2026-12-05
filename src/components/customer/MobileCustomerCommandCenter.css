@@ -477,3 +477,39 @@
  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-command-actions.sw-mobile-actions-three button{min-height:44px}
  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-command-brief{flex-shrink:1}
 }
+
+/* Personal phone agenda: reserve the current single dock, not the retired
+   secondary avatar dock. Keep overflow inside the calendar panel. */
+@media(max-width:767px) {
+  .sw-workspace-root[data-sw-layout="portrait"].sw-customer-mobile-viewport {
+    padding-bottom:calc(5.9rem + env(safe-area-inset-bottom))!important;
+  }
+  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-hourly-rows {
+    display:flex;
+    flex-direction:column;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-hour-row {
+    flex:0 0 auto;
+    min-height:44px;
+    gap:7px;
+  }
+  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-hour-row time {
+    flex:0 0 68px;
+    text-align:left;
+    font-variant-numeric:tabular-nums;
+  }
+  .sw-workspace-root[data-sw-layout="portrait"] .sw-mobile-hour-row.has-event .sw-mobile-hour-events {
+    align-items:flex-start;
+    text-align:left;
+  }
+  .sw-workspace-root[data-sw-layout="portrait"] :is(.sw-mobile-agenda-more,.sw-mobile-agenda-empty) {
+    flex:0 0 auto;
+    min-height:44px;
+    font-size:12px;
+    text-align:center;
+    color:var(--sw-ui-text,#f6faff);
+  }
+}
