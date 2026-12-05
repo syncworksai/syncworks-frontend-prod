@@ -533,6 +533,31 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     setChatHistory(previous => {const turns=previous[id]||[];const last=turns[turns.length-1];return last?.by==="user"&&last.text===question?previous:{...previous,[id]:[...turns,{by:"user",text:question}]};});
     try {
       const normalized=question.trim().replace(/[.!?]+$/,"");
+      // Read-only calendar questions use the authenticated calendar feed, not advisory AI.
+      const calendarRead=/\b(?:calendar|schedule|appointments?|events?)\b/i.test(normalized)&&/\b(?:tomorrow|today|next seven days|next 7 days)\b/i.test(normalized)&&/^(?:(?:hey )?sydney[,\s]+)?(?:please\s+)?(?:what(?:'s| is| are| do)|show|list|check|tell|identify|can you (?:show|check|tell|list))\b/i.test(normalized)&&!/\b(?:move|reschedule|cancel|delete|create|add|book|change|update)\b/i.test(normalized);
+      if(id==="executive-female"&&calendarRead){
+        const start=new Date(now);start.setHours(0,0,0,0);
+        const tomorrow=/\btomorrow\b/i.test(normalized),week=/\bnext (?:seven|7) days\b/i.test(normalized);
+        if(tomorrow)start.setDate(start.getDate()+1);
+        const end=new Date(start);end.setDate(end.getDate()+(week?7:1));
+        let answer;
+        try{
+          const records=await getWorkspaceRecords();
+          const events=records.filter(e=>!["TASK","PROJECT"].includes(itemType(e))&&!e.metadata?.task_unscheduled&&Number.isFinite(Date.parse(e.start_at))&&new Date(e.start_at)>=start&&new Date(e.start_at)<end).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+          const dayLabel=tomorrow?"tomorrow":week?"over the next seven calendar days (including today)":"today";
+          const fmt=new Intl.DateTimeFormat("en-US",{timeZone,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+          const dateFmt=new Intl.DateTimeFormat("en-US",{timeZone,weekday:"short",month:"short",day:"numeric"});
+          const rows=events.slice(0,40).map(e=>(e.all_day?dateFmt.format(new Date(e.start_at))+" · All day":fmt.format(new Date(e.start_at)))+" — "+String(e.title||"Untitled event"));
+          answer=events.length?"You have "+events.length+" recorded calendar "+(events.length===1?"event":"events")+" "+dayLabel+".\n\n"+rows.join("\n")+(events.length>40?"\nOpen Calendar for the remaining events.":""):"I found no recorded calendar events starting "+dayLabel+".";
+          answer+="\n\nThis lists saved event starts; recurring instances not returned by the calendar feed and events already in progress may not be included. I haven't changed your calendar.";
+        }catch{answer="I couldn't load your internal calendar right now. I haven't changed anything. Please try again or open Calendar.";}
+        const voiceKey="calendar-read:"+Date.now();
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
+        void saveConversationTurn(question,answer);
+        if(autoSpeak)void speakText(answer,voiceKey);
+        return;
+      }
+
       // Only strip Sydney's salutation for the explicitly supported growth command.
       const growthObjective=normalized.replace(/^sydney[,\s]+/i,"").trim();
       const isGrowthCommand=id==="executive-female"&&/^(?:please )?(?:run|coordinate|review) (?:our |my |the )?(?:current )?(?:business growth review|business recruitment pipeline|business acquisition pipeline)$/i.test(growthObjective);
