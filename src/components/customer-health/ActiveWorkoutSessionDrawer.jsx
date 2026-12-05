@@ -35,6 +35,7 @@ import {
 import {
   buildNextSetSuggestion,
   adaptiveTargetDecision,
+  adaptiveRestDecision,
   buildTrainerNudge,
 } from "./healthTrainerLogic";
 
@@ -4291,8 +4292,13 @@ export default function ActiveWorkoutSessionDrawer({
       nextSession = applyCoachRecommendationDecision(
         nextSession, completedExercise.id, automaticTarget, "accepted"
       );
-      setFinishMessage("Coach updated your next set target. You can change it at any time.");
     }
+    const automaticRest = adaptiveRestDecision({allowed:adaptiveCoachAllowed,enabled:adaptiveEnabled,timed:isTimedExercise,exercise:completedExercise,session:nextSession,savedSet:enrichedSetLog});
+    if (automaticRest) {
+      nextSession = {...nextSession,rest_target_seconds:automaticRest.rest_target_seconds,rest_remaining_seconds:automaticRest.rest_remaining_seconds};
+    }
+    const adaptationNotice = [automaticTarget ? "Coach updated your next set target. You can change it at any time." : "", automaticRest ? `Added ${automaticRest.extra} seconds of rest after that hard set.` : ""].filter(Boolean).join(" ");
+    if (adaptationNotice) setFinishMessage(adaptationNotice);
 
     persistWorkoutSession(
       nextSession,
@@ -4376,7 +4382,7 @@ export default function ActiveWorkoutSessionDrawer({
 
     playWorkoutCoachMessage({
       text:
-        buildImmediateSetCoachMessage({
+        [adaptationNotice, buildImmediateSetCoachMessage({
           history,
           session,
           timed: isTimedExercise,
@@ -4394,7 +4400,7 @@ export default function ActiveWorkoutSessionDrawer({
                   currentIndex + 1
                 ]?.name || ""
               : "",
-        }),
+        })].filter(Boolean).join(" "),
       audioMode: coachAudioMode,
       voicePreference: coachVoicePreference,
       rate: 1.04,
