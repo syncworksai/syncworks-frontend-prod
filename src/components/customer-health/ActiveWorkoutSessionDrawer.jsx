@@ -34,6 +34,7 @@ import {
 
 import {
   buildNextSetSuggestion,
+  adaptiveTargetDecision,
   buildTrainerNudge,
 } from "./healthTrainerLogic";
 
@@ -4275,6 +4276,24 @@ export default function ActiveWorkoutSessionDrawer({
         : nextSession.last_completed_exercise_name || "",
     };
 
+    const adaptiveSuggestion = completedExercise && !exerciseFinished
+      ? buildNextSetSuggestion(completedExercise, nextSession)
+      : null;
+    const automaticTarget = adaptiveTargetDecision({
+      allowed: adaptiveCoachAllowed,
+      enabled: adaptiveEnabled,
+      timed: isTimedExercise,
+      exercise: completedExercise,
+      session: nextSession,
+      recommendation: adaptiveSuggestion?.recommendation,
+    });
+    if (automaticTarget) {
+      nextSession = applyCoachRecommendationDecision(
+        nextSession, completedExercise.id, automaticTarget, "accepted"
+      );
+      setFinishMessage("Coach updated your next set target. You can change it at any time.");
+    }
+
     persistWorkoutSession(
       nextSession,
       plannerItem
@@ -5619,6 +5638,13 @@ export default function ActiveWorkoutSessionDrawer({
                 </summary>
 
                 <div className="px-3 pb-3">
+                  {adaptiveCoachAllowed && (
+                    <label className="mb-3 flex items-center justify-between gap-3 text-sm font-bold text-white">
+                      Adaptive set targets
+                      <input type="checkbox" checked={adaptiveEnabled}
+                        onChange={event => { const enabled = event.target.checked; setSnapshot?.(previous => ({...previous, adaptive_coaching_enabled: enabled})); }} />
+                    </label>
+                  )}
                   <CoachVoiceSettingsCard
                     audioMode={coachAudioMode}
                     voicePreference={
