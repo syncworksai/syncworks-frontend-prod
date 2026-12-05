@@ -6,15 +6,12 @@ function normalize(value) {
 }
 
 function sessionYmd(session = {}) {
-  return String(
-    session?.completed_ymd ||
-      session?.finished_at ||
-      session?.completed_at ||
-      session?.started_at ||
-      session?.ymd ||
-      session?.scheduled_ymd ||
-      ""
-  ).slice(0, 10);
+  const stamp = session.finished_at || session.completed_at || session.started_at;
+  if (stamp) {
+    const date = new Date(stamp);
+    if (Number.isFinite(date.getTime())) return localYmd(date);
+  }
+  return String(session.completed_ymd || session.ymd || session.scheduled_ymd || "").slice(0,10);
 }
 
 function exerciseNames(workout = {}) {
@@ -53,19 +50,19 @@ export function workoutFocus(workout = {}) {
 
   const result = new Set();
   FOCUS_RULES.forEach(([focus, terms]) => {
-    if (terms.some((term) => text.includes(term))) result.add(focus);
+    if (terms.some(term => (` ${text.replace(/[^a-z0-9]+/g, " ")} `).includes(` ${term.trim().replace(/[^a-z0-9]+/g, " ")} `))) result.add(focus);
   });
 
-  if (text.includes("push")) {
+  if (/\bpush\b/.test(text)) {
     result.add("chest");
     result.add("shoulders");
     result.add("triceps");
   }
-  if (text.includes("pull")) {
+  if (/\bpull\b/.test(text)) {
     result.add("back");
     result.add("biceps");
   }
-  if (text.includes("lower") || text.includes("legs") || text.includes("leg day")) {
+  if (/\b(lower|legs|leg day)\b/.test(text)) {
     result.add("quads");
     result.add("hamstrings");
     result.add("glutes");
@@ -74,13 +71,22 @@ export function workoutFocus(workout = {}) {
   return [...result];
 }
 
+export function actualWorkoutFocus(session = {}) {
+  if (!Array.isArray(session.exercises)) return workoutFocus(session);
+  const performed = session.exercises.filter(exercise => {
+    const logs = Array.isArray(exercise.set_logs) ? exercise.set_logs : [];
+    return logs.some(log => log && log.completed !== false && !["planned","skipped"].includes(log.status) && !["warmup","warm-up"].includes(normalize(log.set_type)) && (Number(log.actual_reps ?? log.reps) > 0 || Number(log.actual_duration_seconds ?? log.duration_seconds ?? log.set_duration_seconds) > 0));
+  });
+  return workoutFocus({exercises:performed});
+}
+
 function completedWorkouts(history, today) {
   return (Array.isArray(history) ? history : [])
     .map(entry => ({ ...entry, ...(entry?.session || {}) }))
     .filter(session => {
       const status = normalize(session.status || session.lifecycle_status);
-      return status.includes("completed") || session.completed === true ||
-        Boolean(session.finished_at || session.completed_at);
+      if (["active","paused","planned","skipped","cancelled","canceled"].includes(status)) return false;
+      return ["completed","partial"].includes(status) || session.completed === true || (!status && Boolean(session.finished_at || session.completed_at));
     })
     .map(session => ({ session, ymd: sessionYmd(session) }))
     .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.ymd) && row.ymd <= today)
@@ -101,7 +107,7 @@ export function evaluateRecentMuscleConflict({
     const age = dayDistance(row.ymd, today);
     return age >= 0 && age <= recoveryWindowDays;
   });
-  const recentFocus = [...new Set(rows.flatMap(row => workoutFocus(row.session)))];
+  const recentFocus = [...new Set(rows.flatMap(row => actualWorkoutFocus(row.session)))];
   const overlap = proposedFocus.filter(focus => recentFocus.includes(focus));
   const recentWorkout = rows[0]?.session || null;
   return {
@@ -137,7 +143,7 @@ export function chooseRecoverySafeWorkout({
     .filter((item) => item?.workout_name || item?.name || item?.title)
     .find((item) => {
       const focus = workoutFocus(item);
-      return !focus.some((muscle) => evaluation.recentFocus.includes(muscle));
+      return focus.length > 0 && !focus.some((muscle) => evaluation.recentFocus.includes(muscle));
     });
 
   const overlapLabel = evaluation.overlap.join(", ");
