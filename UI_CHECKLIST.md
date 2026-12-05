@@ -486,3 +486,6 @@ Dec 4 founder reports successful submission followed by automatic return to Home
 
 
 Dec 4 responsive release evidence: frontend #795 head fe800280bfd27581bd68255c134681167a03a9e9 passed frontend CI 47449127747, Vercel preview reports Ready, and GitHub reports mergeable. Phone-only dock candidate remains draft until responsive acceptance; tablet/laptop behavior unchanged in source by design, not runtime verified. Supersedes #793 candidate; no production merge. SYNCFIT feature work remains separate.
+
+
+Dec 4 founder iPhone screenshot acceptance (responsive preview requested; exact deployed SHA not visible in screenshots): five-button dock and centered Sydney visible; workspace menu, Settings and Appearance visible; theme consistent. Remaining: blank region above/below dock, duplicate close affordances in menu, weather loading state and empty My Day panel require investigation. No tap/audio, authenticated delivery or tablet/laptop runtime acceptance inferred. Founder has iPhone only at present; defer physical tablet/laptop acceptance and continue independent work. Keep fixed checkpoint denominator and SYNCFIT separate.
