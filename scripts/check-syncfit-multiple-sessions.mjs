@@ -29,3 +29,20 @@ import { workoutDurationMinutes } from "../src/components/customer-health/health
 test("requested duration overrides template duration",()=>assert.equal(workoutDurationMinutes({requested_duration_minutes:30,duration_minutes:45}),30));
 test("duration falls back only to a valid stored value",()=>assert.equal(workoutDurationMinutes({requested_duration_minutes:0,duration_minutes:"45 min"}),45));
 test("unknown and invalid durations stay unknown",()=>{assert.equal(workoutDurationMinutes({}),null);assert.equal(workoutDurationMinutes({duration_minutes:"30-45"}),null);assert.equal(workoutDurationMinutes(null),null);});
+
+test("partial session counts actual chest sets, not planned back or warmups",()=>{
+ const session={...morning,status:"partial",workout_name:"Full body",exercises:[
+ {name:"Chest press",set_logs:[{actual_reps:10}]},
+ {name:"Seated row",set_logs:[]},
+ {name:"Biceps curl",set_logs:[{actual_reps:10,set_type:"warmup"}]}
+ ]};
+ const result=evaluateRecentMuscleConflict({proposedWorkout:{workout_name:"Chest"},history:[session],today});
+ assert.equal(result.conflict,true);
+ assert.deepEqual(result.recentFocus,["chest"]);
+ assert.equal(evaluateRecentMuscleConflict({proposedWorkout:{workout_name:"Back"},history:[session],today}).conflict,false);
+});
+test("cancelled sessions and unclassified alternates are not treated as recovery evidence",()=>{
+ assert.equal(evaluateRecentMuscleConflict({proposedWorkout:{workout_name:"Chest"},history:[{...morning,status:"cancelled"}],today}).conflict,false);
+ const result=chooseRecoverySafeWorkout({proposedWorkout:{workout_name:"Chest"},history:[morning],candidates:[{workout_name:"Mystery session"}],today});
+ assert.equal(result.needsRebuild,true);
+});
