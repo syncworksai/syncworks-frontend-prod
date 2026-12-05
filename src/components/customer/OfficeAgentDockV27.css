@@ -312,3 +312,35 @@ body .sw-ai-conversation--sydney:not(.sw-ai-conversation--command){
 .sw-brief-hud-wave.is-speaking span{opacity:.85;animation:sw-brief-wave .8s ease-in-out infinite alternate}
 @keyframes sw-brief-wave{0%{transform:scaleY(.3)}100%{transform:scaleY(1.25)}}
 @media(prefers-reduced-motion:reduce){.sw-brief-hud-wave.is-speaking span{animation:none;transform:scaleY(.8)}}
+
+/* Employee chat: constrain intrinsic widths and keep the send control visible.
+   Scope to the chat portal; leave the dashboard and fitness layouts untouched. */
+@media (max-width:767px), (hover:none) and (pointer:coarse) and (max-height:600px) {
+ body .sw-ai-conversation-overlay:not(.sw-ai-quick-overlay) {
+  position:fixed; inset:0; width:100%; max-width:100vw; min-width:0;
+  box-sizing:border-box; overflow:hidden;
+ }
+ body .sw-ai-conversation-overlay:not(.sw-ai-quick-overlay) > .sw-ai-conversation {
+  box-sizing:border-box; width:100%; max-width:100%; min-width:0; flex:0 1 100%;
+ }
+ body .sw-ai-conversation :is(.sw-ai-conversation-header,.sw-ai-conversation-identity,.sw-ai-conversation-identification,.sw-ai-conversation-toolbar,.sw-ai-chat-audio,.sw-ai-history-strip,.sw-ai-conversation-feed,.sw-ai-conversation-message,.sw-ai-conversation-compose) {
+  min-width:0; max-width:100%; box-sizing:border-box;
+ }
+ body .sw-ai-conversation .sw-ai-conversation-identity {flex:1 1 0;}
+ body .sw-ai-conversation .sw-ai-conversation-photo {flex-shrink:0;}
+ body .sw-ai-conversation .sw-ai-settings-panel {flex-wrap:wrap;}
+ body .sw-ai-conversation .sw-ai-settings-panel label {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+ body .sw-ai-conversation .sw-ai-history-strip button {min-width:0;white-space:normal;overflow-wrap:anywhere;}
+ body .sw-ai-conversation .sw-ai-conversation-feed {overflow-x:hidden;}
+ body .sw-ai-conversation .sw-ai-conversation-message>div {min-width:0;overflow-wrap:anywhere;}
+ body .sw-ai-conversation .sw-ai-conversation-compose {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px;
+  flex:0 0 auto; width:auto; max-width:calc(100% - 16px); margin:0 8px 8px;
+ }
+ body .sw-ai-conversation .sw-ai-conversation-compose textarea {
+  box-sizing:border-box; width:100%; min-width:0; max-width:100%; font-size:16px;
+ }
+ body .sw-ai-conversation .sw-ai-conversation-compose button {
+  box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; justify-self:end;
+ }
+}
