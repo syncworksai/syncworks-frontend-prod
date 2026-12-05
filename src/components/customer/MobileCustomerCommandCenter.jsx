@@ -74,7 +74,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   return (
     <section className="sw-mobile-command" data-mobile-theme={theme} aria-label="Mobile personal command center">
       <div className="sw-mobile-command-top">
-        <div><span className="sw-mobile-kicker">PERSONAL WORKSPACE</span><h1 style={{fontVariantNumeric:"tabular-nums",fontSize:"clamp(30px,9vw,46px)",lineHeight:1.1}}>{shortTime(now)}</h1><small>Hey, {name} · {now.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"})}</small></div>
+        <div><span className="sw-mobile-kicker">PERSONAL WORKSPACE</span><h1 style={{fontVariantNumeric:"tabular-nums",fontSize:"clamp(26px,7vw,36px)",lineHeight:1.1}}>{shortTime(now)}</h1><small>Hey, {name} · {now.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"})}</small></div>
         <div className="sw-mobile-header-tools">{!founderPilot && <button type="button" className="sw-mobile-team-preview" onClick={() => open("/sync/assist/employees")} aria-label="Explore AI employees — coming soon"><Sparkles size={15}/><span>AI team<small>Coming soon</small></span></button>}<button type="button" className="sw-mobile-icon-button" onClick={() => setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={19}/>{attentionItems.length > 0 && <span className="sw-mobile-notification">{attentionItems.length > 9 ? "9+" : attentionItems.length}</span>}</button></div>
       </div>
       <div className="sw-mobile-command-brief">
@@ -101,9 +101,10 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
           <button type="button" onClick={() => open("/calendar")}>Calendar <ChevronRight size={16}/></button>
         </div>
         <div className="sw-mobile-hourly-rows">
-          {dailyRows.slice(0,4).map(event=><button type="button" className="sw-mobile-hour-row has-event" key={event.id} onClick={()=>open(String(event.metadata?.entity_type||"").toUpperCase()==="TASK"?"/customer/tasks":"/calendar")}><time>{event.metadata?.task_unscheduled?"To-do":event.all_day?"All day":shortTime(new Date(event.start_at))}</time><span className="sw-mobile-hour-line"/><span className="sw-mobile-hour-events"><strong>{eventText(event)}</strong></span></button>)}
-          {dailyRows.length>4&&<button type="button" onClick={()=>open("/calendar")}>View all {dailyRows.length} items</button>}
+          {dailyRows.slice(0,8).map(event=><button type="button" className="sw-mobile-hour-row has-event" key={event.id} onClick={()=>open(String(event.metadata?.entity_type||"").toUpperCase()==="TASK"?"/customer/tasks":"/calendar")}><time>{event.metadata?.task_unscheduled?"To-do":event.all_day?"All day":shortTime(new Date(event.start_at))}</time><span className="sw-mobile-hour-line"/><span className="sw-mobile-hour-events"><strong>{eventText(event)}</strong></span></button>)}
+          {!dailyRows.length&&<button type="button" className="sw-mobile-agenda-empty" onClick={()=>open("/calendar")}>Open calendar to view your day</button>}
         </div>
+        {dailyRows.length>0&&<button type="button" className="sw-mobile-agenda-more" onClick={()=>open("/calendar")}>View all {dailyRows.length} items</button>}
       </section>
       <div className="sw-mobile-command-actions sw-mobile-actions-three">
         <button type="button" onClick={() => onOpenWorkspace("office")}><BriefcaseBusiness size={17}/> Office</button>
