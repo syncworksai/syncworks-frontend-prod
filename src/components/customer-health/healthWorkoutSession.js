@@ -322,6 +322,11 @@ function normalizeExercise(
     planned_weight: plannedWeight,
     weight_unit: exercise.weight_unit || "",
     weight_basis: exercise.weight_basis || "",
+    // Retain explicit equipment constraints; unknown increments stay unknown.
+    weight_increment: exercise.weight_increment ?? exercise.load_increment ?? "",
+    load_increment: exercise.load_increment ?? exercise.weight_increment ?? "",
+    is_warmup: exercise.is_warmup === true,
+    category: exercise.category || "",
 
     current_target_weight:
       cleanValue(currentTargetWeight),
