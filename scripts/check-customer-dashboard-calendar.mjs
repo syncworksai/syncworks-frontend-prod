@@ -33,3 +33,20 @@ test("AI banner is theme-aware and does not hardcode blue-purple background",()=
  assert.match(theme,/--sw-workspace-accent/);
  assert.match(theme,/data-workspace-theme="light"/);
 });
+
+test("Sydney uses authenticated records for ordinary read-only date questions",()=>{
+ const source=readFileSync("src/components/customer/OfficeAgentDockV27.jsx","utf8");
+ const rule=source.match(/const calendarRead=(.+);/);
+ assert.ok(rule);
+ // Execute only the checked-in boolean predicate, not the surrounding component.
+ const matches=new Function("normalized","return ("+rule[1]+");");
+ for(const q of ["What's on my calendar tomorrow","Sydney, check my SyncWorks calendar for the next seven days using the existing internal calendar, not an external calendar provider","Show me today's appointments","Can you check my schedule tomorrow"])assert.equal(matches(q),true,q);
+ for(const q of ["Move my appointment tomorrow","Can you reschedule my calendar tomorrow","Show my calendar tomorrow and delete my appointment","What did Sarah complete today","Have Christy organize my bills tomorrow"])assert.equal(matches(q),false,q);
+ const block=source.slice(source.indexOf('if(id==="executive-female"&&calendarRead)'),source.indexOf("// Only strip Sydney"));
+ assert.match(block,/await getWorkspaceRecords\(\)/);
+ assert.match(block,/!\["TASK","PROJECT"\]\.includes\(itemType\(e\)\)/);
+ assert.match(block,/start\.setDate\(start\.getDate\(\)\+1\)/);
+ assert.match(block,/Date\.parse\(a\.start_at\)-Date\.parse\(b\.start_at\)/);
+ assert.match(block,/I couldn't load your internal calendar/);
+ assert.doesNotMatch(block,/api\.(post|patch|delete|put)\(/);
+});
