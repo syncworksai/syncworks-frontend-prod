@@ -13,6 +13,7 @@ import { useAuth } from "../auth/AuthContext";
 
 import {
   getCustomerHealthProfile,
+  getHealthAiStatus,
   patchCustomerHealthProfile,
   redeemHealthAccessCode,
 } from "../api/customerHealth";
@@ -736,7 +737,20 @@ export default function CustomerHealth() {
     !!moduleAccess?.customer_health ||
     !!moduleAccess?.customerHealth;
 
+  const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false});
   const [drawer, setDrawer] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    setAdaptiveAccess({owner:resumeOwner,allowed:false});
+    if (!resumeOwner || !hasHealthAccess) return;
+    getHealthAiStatus().then(status => {
+      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:status?.has_ai_access === true});
+    }).catch(() => {
+      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:false});
+    });
+    return () => { cancelled = true; };
+  }, [resumeOwner,hasHealthAccess,drawer]);
+
   const [healthView, setHealthView] = useState("home");
   const [quickLogType, setQuickLogType] = useState("");
   const [syncStatus, setSyncStatus] =
@@ -4246,6 +4260,7 @@ export default function CustomerHealth() {
           />
 
           <ActiveWorkoutSessionDrawer
+            adaptiveCoachAllowed={adaptiveAccess.owner === resumeOwner && adaptiveAccess.allowed === true}
             preferenceOwner={resumeOwner}
             open={
               drawer ===
