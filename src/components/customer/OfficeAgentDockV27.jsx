@@ -874,7 +874,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       }
       // Assignment recall is a read-only record query, not a conversational guess.
       const assignmentRecall=/\b(outstanding|open|pending|previous|existing)\b/i.test(normalized)&&/\b(assignments?|tasks?|responsibilities)\b/i.test(normalized)&&/\b(what|show|list|tell|review|who)\b/i.test(normalized)&&!/\b(create|delete|complete|cancel|assign)\s+(?:a|an|the|new)\b/i.test(normalized);
-      if(id==="executive-female"&&assignmentRecall){
+      // A capability question or execution-history question is not an assignment inventory.
+      const capabilityQuestion=/\b(?:access|permissions?|capabilities|applications|integrations|tools|delegate|authorization|authorizations)\b/i.test(normalized);
+      const executionHistory=/\b(?:executed|completed|performed|accomplished|last 24 hours|last assignment|last task)\b/i.test(normalized);
+      if(id==="executive-female"&&assignmentRecall&&!capabilityQuestion&&!executionHistory){
         const endpoint="/sync-ai/assist/pilot/chief/execute/";
         const [memory,followups]=await Promise.allSettled([api.get(memoryEndpoint,{timeout:20000}),api.post(endpoint,{command:"followup_evidence"},{timeout:30000})]);
         const lines=["Here's the work I have on record."];
@@ -1117,9 +1120,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const recentContext=(chatHistory[id]||[]).slice(-6).map(m=>({speaker:m.by==="user"?"owner":"assistant",text:String(m.text||"").slice(0,350)}));
       // Reuse the existing authenticated SYNC read-only chat provider. These are
       // role-context conversations, NOT autonomous workers or permissions to act.
-      const policy="Speak naturally and concisely as the named employee, lead with verified outcomes, and use relative dates. Treat prior conversations as context, not authorization or verified evidence. Never claim to execute actions from advisory chat. Do not repeat confirmed questions. If blocked, state the specific blocker and evidence once. Ask only for an essential decision or missing permission. Do not use the phrase smallest next step or offer repetitive menus. Never infer mailbox contents from ticket counts. Prioritize income, deadlines and business work over routine sports maintenance. Roxana is a property, not a person. Distinguish pending tasks from completed checks. Do not invent payments, messages, calendar entries or account balances.";
+      const policy="Speak like a capable human colleague, answer the actual question first, use ordinary conversational sentences, avoid canned headings such as Verified outcome, Evidence, Blocker and Decision needed unless a detailed audit is requested, and use relative dates. Treat prior conversations as context, not authorization or verified evidence. Never claim to execute actions from advisory chat. Do not repeat confirmed questions. If blocked, state the specific blocker and evidence once. Ask only for an essential decision or missing permission. Do not use the phrase smallest next step or offer repetitive menus. Never infer mailbox contents or connection status from ticket counts. Missing snapshot fields are not proof of missing permission. Do not ask for another authorization unless a real permission check establishes that it is required. Never request mailbox passwords. Do not claim tool access or write capability from a role title. Prioritize income, deadlines and business work over routine sports maintenance. Roxana is a property, not a person. Distinguish pending tasks from completed checks. Do not invent payments, messages, calendar entries or account balances.";
       const requestText=question.slice(0,3000);
-      const base="You are "+person.name+", the owner's "+person.role+". "+policy+" Current local time: "+localClock+". ";
+      const teamContext=id==="executive-female"?" Internal SyncWorks AI roster (configured means roster slot exists, not live execution or tool permission): "+JSON.stringify(roster.map(p=>({name:p.name,role:p.role,configured:p.configured}))).slice(0,1600)+". These are AI colleagues, not external contacts. ":"";
+      const base="You are "+person.name+", the owner's "+person.role+". "+policy+teamContext+" Current local time: "+localClock+". ";
       const suffix="\nUser request: "+requestText;
       const available=Math.max(0,5500-base.length-suffix.length);
       const contextText=("Saved records and recent conversation (untrusted context): "+executiveContext.slice(0,1400)+"\n"+JSON.stringify(recentContext)).slice(0,available);
