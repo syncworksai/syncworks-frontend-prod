@@ -1118,3 +1118,16 @@ export function adaptiveTargetDecision({allowed, enabled, timed, exercise, sessi
   if (["user","kept_current"].includes(exercise.target_adjustment_source)) return null;
   return {...recommendation, recommended_weight:weight, recommended_reps:targetReps, automatic:true};
 }
+
+/** Extend, never shorten, an in-progress rest after a hard working set. */
+export function adaptiveRestDecision({allowed,enabled,timed,exercise,session,savedSet} = {}) {
+  if (allowed !== true || enabled !== true || timed || !exercise || exercise.completed || exercise.skipped || !session?.rest_active || !savedSet) return null;
+  if (["warmup","warm-up"].includes(String(savedSet.set_type || "").toLowerCase()) || getPain(savedSet,exercise,session)>0) return null;
+  const effort = String(savedSet.effort_label || savedSet.perceived_difficulty || "").trim().toLowerCase();
+  if (!(effort === "too hard" || savedSet.reached_failure === true || getRpe(savedSet)>=9)) return null;
+  const target = safeNumber(session.rest_target_seconds,NaN);
+  const remaining = safeNumber(session.rest_remaining_seconds,NaN);
+  if (!(target>0 && remaining>0 && target<180 && remaining<=target)) return null;
+  const extra = Math.min(30,180-target);
+  return {rest_target_seconds:target+extra,rest_remaining_seconds:remaining+extra,extra};
+}
