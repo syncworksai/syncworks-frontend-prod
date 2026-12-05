@@ -1,9 +1,9 @@
 // src/components/customer-health/healthTrainerLogic.js
 
 function safeNumber(value, fallback = 0) {
-  const parsed = Number(
-    String(value ?? "").replace(/[^\d.-]/g, "")
-  );
+  const raw = String(value ?? "").trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(raw)) return fallback;
+  const parsed = Number(raw);
 
   return Number.isFinite(parsed)
     ? parsed
@@ -53,7 +53,7 @@ function getSetLogs(exercise = {}) {
     ? exercise.set_logs.filter(
         (setLog) =>
           setLog &&
-          typeof setLog === "object"
+          typeof setLog === "object" && !["warmup","warm-up"].includes(String(setLog.set_type || "").toLowerCase()) && setLog.completed !== false && !["skipped","planned"].includes(setLog.status)
       )
     : [];
 }
@@ -112,8 +112,6 @@ function getActualWeight(setLog = {}) {
   const value =
     safeSetLog.actual_weight ??
     safeSetLog.weight ??
-    safeSetLog.target_weight ??
-    safeSetLog.planned_weight ??
     "";
 
   return safeNumber(value, 0);
@@ -135,14 +133,13 @@ function getTargetReps(
       ? exercise
       : {};
 
-  return safeNumber(
+  return parseRepTarget(
     safeSetLog.target_reps ??
       safeSetLog.planned_reps ??
       safeExercise.current_target_reps ??
       safeExercise.planned_reps ??
-      safeExercise.reps,
-    0
-  );
+      safeExercise.reps
+  ).max;
 }
 
 function getTargetWeight(
@@ -267,18 +264,7 @@ function getWeightIncrement(exercise = {}) {
     return explicitIncrement;
   }
 
-  const equipment = String(
-    exercise.equipment || ""
-  ).toLowerCase();
-
-  if (
-    equipment.includes("dumbbell") ||
-    equipment.includes("machine")
-  ) {
-    return 5;
-  }
-
-  return 5;
+  return 0;
 }
 
 function recommendedIncrease(
@@ -305,22 +291,9 @@ function recommendedDecrease(
   const increment =
     getWeightIncrement(exercise);
 
-  const percentage =
-    severity === "high"
-      ? 0.15
-      : 0.08;
-
-  const percentageReduction =
-    currentWeight * percentage;
-
-  const reduction = Math.max(
-    increment,
-    percentageReduction
-  );
-
-  return roundLoad(
-    Math.max(0, currentWeight - reduction)
-  );
+  // Do not fabricate a machine setting when the available increment is unknown.
+  if (increment <= 0 || currentWeight <= increment) return "";
+  return roundLoad(currentWeight - increment);
 }
 
 function buildRecommendationBase({
@@ -354,9 +327,7 @@ function buildRecommendationBase({
     confidence: "medium",
 
     recommended_weight:
-      actualWeight ||
-      targetWeight ||
-      "",
+      actualWeight || "",
 
     recommended_reps:
       targetReps ||
@@ -517,56 +488,20 @@ export function buildSetRecommendation({
       ? previousReps - actualReps
       : 0;
 
-  if (pain >= 4) {
-    return {
-      ...recommendation,
-      action: "stop_or_swap",
-      tone: "rose",
-      priority: "high",
-      confidence: "high",
-      recommended_weight:
-        recommendedDecrease(
-          actualWeight,
-          exercise,
-          "high"
-        ),
-      recommended_reps:
-        Math.max(
-          1,
-          Math.min(
-            actualReps || plannedReps,
-            plannedReps
-          )
-        ),
-      reason:
-        "High pain was reported. Stop the movement, reduce the load substantially, or substitute the exercise.",
-    };
+  const difficulty = String(lastSet.perceived_difficulty || lastSet.effort_label || "").trim().toLowerCase();
+  const unit = String(lastSet.weight_unit || exercise.weight_unit || session?.weight_unit || "").toLowerCase();
+  const expectedUnit = String(exercise.weight_unit || session?.weight_unit || unit).toLowerCase();
+  const canIncrease = actualWeight > 0 && !!unit && unit === expectedUnit && getWeightIncrement(exercise) > 0 && isGoodForm(formQuality) && String(lastSet.pain_score ?? "").trim() !== "" && safeNumber(lastSet.pain_score, -1) === 0 && pain === 0 && !lastSet.reached_failure && (rpe === 0 || (rpe > 0 && rpe <= 8)) && !["too hard","pain"].includes(difficulty);
+  if (pain > 0 || difficulty === "pain") {
+    return {...recommendation, action:"stop_or_swap", tone:"rose", priority:"high", confidence:"high", recommended_weight:"", recommended_reps:"", reason:"Stop the movement that caused pain. Choose a pain-free alternative or end this exercise."};
   }
 
-  if (pain >= 2) {
-    return {
-      ...recommendation,
-      action: "reduce_weight",
-      tone: "rose",
-      priority: "high",
-      confidence: "high",
-      recommended_weight:
-        recommendedDecrease(
-          actualWeight,
-          exercise,
-          "high"
-        ),
-      recommended_reps:
-        Math.max(
-          target.min,
-          Math.min(
-            actualReps || plannedReps,
-            plannedReps
-          )
-        ),
-      reason:
-        "Pain was reported. Reduce the load and continue only with a comfortable range and clean form.",
-    };
+  if (unit && expectedUnit && unit !== expectedUnit) {
+    return {...recommendation, action:"hold_weight", tone:"amber", recommended_weight:"", reason:"Confirm the equipment weight unit before choosing the next load."};
+  }
+
+  if (difficulty === "too hard" || lastSet.reached_failure) {
+    return {...recommendation, action:"reduce_weight", tone:"amber", priority:"high", recommended_weight:recommendedDecrease(actualWeight,exercise), recommended_reps:target.min, reason:"That set was too hard or reached failure. Rest and use a lighter available load only if you can continue with controlled form."};
   }
 
   if (isPoorForm(formQuality)) {
@@ -704,16 +639,15 @@ export function buildSetRecommendation({
     };
   }
 
-  const difficulty = String(lastSet.perceived_difficulty || lastSet.effort_label || "").toLowerCase();
   if (["too easy","just right","too hard","pain"].includes(difficulty)) {
     const hard = difficulty === "too hard";
-    const easy = difficulty === "too easy" && actualReps >= target.max && isGoodForm(formQuality) && !pain;
+    const easy = difficulty === "too easy" && actualReps >= target.max && canIncrease;
     const painful = difficulty === "pain";
     return {...recommendation,
       action: painful ? "hold_weight" : hard ? "hold_weight" : easy ? "increase_weight" : "hold_weight",
       tone: painful || hard ? "amber" : "emerald",
       confidence:"medium",
-      recommended_weight: easy ? recommendedIncrease(actualWeight || plannedWeight,exercise) : actualWeight || plannedWeight,
+      recommended_weight: easy ? recommendedIncrease(actualWeight || "",exercise) : actualWeight || "",
       recommended_reps: Math.max(target.min,Math.min(actualReps || target.min,target.max)),
       reason: painful ? "Stop this movement and assess pain before continuing." : hard ? "That was too hard. Rest, and consider a lighter load before the next set." : easy ? "You reached the top of the range with good form and reported it was too easy. Consider a small increase if recovered." : "Keep the load steady and focus on clean repetitions."
     };
@@ -733,8 +667,7 @@ export function buildSetRecommendation({
       priority: "normal",
       confidence: "high",
       recommended_weight:
-        actualWeight ||
-        plannedWeight,
+        actualWeight || "",
       recommended_reps:
         Math.max(
           target.min,
@@ -749,7 +682,7 @@ export function buildSetRecommendation({
     actualReps >= target.max &&
     rpe > 0 &&
     rpe <= 6 &&
-    !isPoorForm(formQuality)
+    canIncrease
   ) {
     return {
       ...recommendation,
@@ -762,8 +695,7 @@ export function buildSetRecommendation({
           : "medium",
       recommended_weight:
         recommendedIncrease(
-          actualWeight ||
-            plannedWeight,
+          actualWeight,
           exercise
         ),
       recommended_reps:
@@ -776,7 +708,7 @@ export function buildSetRecommendation({
   if (
     actualReps > target.max &&
     rpe > 0 && rpe <= 7 &&
-    !isPoorForm(formQuality)
+    canIncrease
   ) {
     return {
       ...recommendation,
@@ -786,8 +718,7 @@ export function buildSetRecommendation({
       confidence: "high",
       recommended_weight:
         recommendedIncrease(
-          actualWeight ||
-            plannedWeight,
+          actualWeight,
           exercise
         ),
       recommended_reps:
@@ -810,8 +741,7 @@ export function buildSetRecommendation({
       priority: "normal",
       confidence: "high",
       recommended_weight:
-        actualWeight ||
-        plannedWeight,
+        actualWeight || "",
       recommended_reps:
         Math.max(
           target.min,
@@ -833,8 +763,7 @@ export function buildSetRecommendation({
       priority: "normal",
       confidence: "medium",
       recommended_weight:
-        actualWeight ||
-        plannedWeight,
+        actualWeight || "",
       recommended_reps:
         target.max,
       reason:
