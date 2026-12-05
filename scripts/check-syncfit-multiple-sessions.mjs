@@ -46,3 +46,8 @@ test("cancelled sessions and unclassified alternates are not treated as recovery
  const result=chooseRecoverySafeWorkout({proposedWorkout:{workout_name:"Chest"},history:[morning],candidates:[{workout_name:"Mystery session"}],today});
  assert.equal(result.needsRebuild,true);
 });
+
+test("recovery matching does not confuse cable with abs or narrow with row",()=>{
+ const result=evaluateRecentMuscleConflict({proposedWorkout:{workout_name:"Core"},history:[{...morning,exercises:[{name:"Cable chest fly",set_logs:[{actual_reps:10}]}]}],today});
+ assert.equal(result.conflict,false);assert.deepEqual(result.recentFocus,["chest"]);
+});
