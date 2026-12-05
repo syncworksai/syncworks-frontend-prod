@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buildSetRecommendation} from "../src/components/customer-health/healthTrainerLogic.js";
+const log={actual_weight:30,actual_reps:12,effort_label:"Too Easy",form_quality:"Good",pain_score:0,weight_unit:"lb"};
+const run=(changes={},exerciseChanges={})=>buildSetRecommendation({session:{},exercise:{name:"Cable fly",planned_reps:"8-12",weight_unit:"lb",weight_increment:5,set_logs:[{...log,...changes}],...exerciseChanges}});
+test("easy clean set with known increment progresses",()=>{const r=run();assert.equal(r.action,"increase_weight");assert.equal(Number(r.recommended_weight),35);assert.equal(r.recommended_reps,12)});
+test("pain stops movement without numerical target",()=>{const r=run({pain_score:1});assert.equal(r.action,"stop_or_swap");assert.equal(r.recommended_weight,"")});
+test("hard effort reduces using available increment",()=>{assert.equal(Number(run({effort_label:"Too Hard"}).recommended_weight),25);assert.equal(run({effort_label:"Too Hard"},{weight_increment:0}).recommended_weight,"")});
+test("unknown load or increment, conflicting units and high RPE never increase",()=>{for(const r of [run({actual_weight:""},{planned_weight:30}),run({},{weight_increment:0}),run({weight_unit:"kg"}),run({rpe:10}),run({form_quality:""}),run({pain_score:""})])assert.notEqual(r.action,"increase_weight")});
+test("warm-up does not become working-set progression evidence",()=>{assert.equal(run({set_type:"warmup"}).action,"start")});
