@@ -205,11 +205,13 @@ function getPain(
       ? session
       : {};
 
-  return safeNumber(
-    safeSetLog.pain_score ??
-      safeExercise.pain_score ??
-      safeSession.pain_score,
-    0
+  // A pain-free set does not cancel a separately reported pain warning.
+  return Math.max(
+    0,
+    safeNumber(safeSetLog.pain_score, 0),
+    safeNumber(safeExercise.pain_score, 0),
+    safeNumber(safeSession.pain_score, 0),
+    safeSetLog.movement_pain === true ? 1 : 0
   );
 }
 
