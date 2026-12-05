@@ -41,7 +41,10 @@ export default function CustomerScheduleWidget(){
   const closeRef=useRef(null);
   const refresh=useCallback(async()=>{setLoading(true);setLoadError("");try{setEvents(sortEvents(await fetchPersonalCalendarEvents()));}catch(e){setLoadError(e?.response?.data?.detail||"Schedule could not be loaded.");}finally{setLoading(false);}},[]);
   useEffect(()=>{refresh();const sync=()=>refresh();window.addEventListener("sw:calendar-updated",sync);window.addEventListener("focus",sync);return()=>{window.removeEventListener("sw:calendar-updated",sync);window.removeEventListener("focus",sync);};},[refresh]);
-  useEffect(()=>{if(!open)return;const key=e=>{if(e.key==="Escape"){if(draft)setDraft(null);else setOpen(false);}};window.addEventListener("keydown",key);closeRef.current?.focus();return()=>window.removeEventListener("keydown",key);},[open,draft]);
+  // Focus the drawer once on opening, not on each controlled input change.
+  useEffect(()=>{if(open)closeRef.current?.focus();},[open]);
+  const editorOpen=Boolean(draft);
+  useEffect(()=>{if(!open)return;const key=e=>{if(e.key==="Escape"){if(editorOpen)setDraft(null);else setOpen(false);}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[open,editorOpen]);
   const key=dateKey(selected),today=dateKey(new Date()),todayEvents=events.filter(e=>sameDay(e,today)&&String(e.status||"").toUpperCase()!=="CANCELLED"&&String(e.metadata?.task_status||"").toUpperCase()!=="DONE"&&String(e.metadata?.entity_type||"").toUpperCase()!=="PROJECT");
   const selectedEvents=events.filter(e=>sameDay(e,key));
   const weekStart=startWeek(selected);
