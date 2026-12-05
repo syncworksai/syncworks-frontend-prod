@@ -1096,3 +1096,25 @@ export function explainFailure() {
       "Technical failure is the point where you can no longer complete another repetition with safe, controlled form. True muscular failure is when the repetition will not move. Most users should stop one or two repetitions before true failure unless the plan specifically calls for it.",
   };
 }
+/** Apply only explicit, achievable next-set changes; never modify actual logs. */
+export function adaptiveTargetDecision({allowed, enabled, timed, exercise, session, recommendation} = {}) {
+  if (allowed !== true || enabled !== true || timed || !exercise || exercise.completed || exercise.skipped) return null;
+  const last = getLastLoggedSet(exercise);
+  if (!last || getPain(last, exercise, session) > 0 || last.set_type === "warmup") return null;
+  if (!["increase_weight","reduce_weight"].includes(recommendation?.action)) return null;
+  const actual = safeNumber(last.actual_weight ?? last.weight, NaN);
+  const reps = safeNumber(last.actual_reps ?? last.reps, NaN);
+  const weight = safeNumber(recommendation.recommended_weight, NaN);
+  const targetReps = safeNumber(recommendation.recommended_reps, NaN);
+  const step = getWeightIncrement(exercise);
+  const unit = String(last.weight_unit || "").trim().toLowerCase();
+  const expected = String(exercise.weight_unit || "").trim().toLowerCase();
+  if (!(actual > 0 && reps > 0 && weight > 0 && targetReps > 0 && Number.isInteger(targetReps) && step > 0 && unit && unit === expected)) return null;
+  const delta = weight - actual;
+  if (Math.abs(Math.abs(delta) - step) > 0.000001) return null;
+  if (recommendation.action === "increase_weight" && delta <= 0) return null;
+  if (recommendation.action === "reduce_weight" && delta >= 0) return null;
+  if (String(last.pain_score ?? "").trim() === "" || safeNumber(last.pain_score, -1) !== 0) return null;
+  if (["user","kept_current"].includes(exercise.target_adjustment_source)) return null;
+  return {...recommendation, recommended_weight:weight, recommended_reps:targetReps, automatic:true};
+}
