@@ -50,7 +50,7 @@ export function workoutFocus(workout = {}) {
 
   const result = new Set();
   FOCUS_RULES.forEach(([focus, terms]) => {
-    if (terms.some((term) => new RegExp("(?:^|[^a-z0-9])" + term.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\if (terms.some((term) => text.includes(term)))") + "(?:$|[^a-z0-9])").test(text))) result.add(focus);
+    if (terms.some(term => (` ${text.replace(/[^a-z0-9]+/g, " ")} `).includes(` ${term.trim().replace(/[^a-z0-9]+/g, " ")} `))) result.add(focus);
   });
 
   if (/\bpush\b/.test(text)) {
