@@ -98,12 +98,12 @@ function normalizeSetLog(
   const actualWeight =
     setLog.actual_weight ??
     setLog.weight ??
-    targetWeight;
+    "";
 
   const actualReps =
     setLog.actual_reps ??
     setLog.reps ??
-    targetReps;
+    "";
 
   const rpe =
     setLog.rpe ??
@@ -585,14 +585,14 @@ function createSetRecord({
     cleanValue(
       setLog.actual_weight ??
         setLog.weight ??
-        targetWeight
+        ""
     );
 
   const actualReps =
     cleanValue(
       setLog.actual_reps ??
         setLog.reps ??
-        targetReps
+        ""
     );
 
   const rpe =
