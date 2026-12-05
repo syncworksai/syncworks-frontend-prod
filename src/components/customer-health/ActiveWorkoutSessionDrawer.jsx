@@ -2694,8 +2694,10 @@ export default function ActiveWorkoutSessionDrawer({
   onWorkoutComplete,
   onPauseSaved,
   preferenceOwner,
+  adaptiveCoachAllowed = false,
 }) {
   const [session, setSession] = useState(null);
+  const adaptiveEnabled = adaptiveCoachAllowed === true && snapshot?.adaptive_coaching_enabled !== false;
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
   const [viewPreference, setViewPreference] = useState({ owner: "", mode: "focus" });
