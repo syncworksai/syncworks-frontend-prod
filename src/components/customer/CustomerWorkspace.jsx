@@ -16,15 +16,15 @@ const SETTINGS_KEY = "sw_workspace_appearance_v1";
 const DEFAULTS = { theme: "legacy", motion: true, compact: false };
 export const OFFICE_CATEGORIES = [
   {id:"daily",name:"Daily",description:"Your agenda, tasks, messages and requests",items:[["Calendar","/calendar",CalendarDays],["Tasks","/customer/tasks",ListTodo],["Inbox","/customer/inbox",Inbox],["New service request","/customer/new-request",LayoutGrid]]},
-  {id:"personal",name:"Personal",description:"Money, wellbeing and your groups",items:[["Finance","/customer/finance",Wallet],["Messages","/customer/inbox",Inbox],["Health","/customer/health",Heart],["Groups","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode]]},
+  {id:"personal",name:"Personal",description:"Money, wellbeing and your groups",items:[["Finance","/customer/finance",Wallet],["Messages","/customer/inbox",Inbox],["SYNCFIT","/customer/health",Heart],["Groups","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode]]},
   {id:"business",name:"Business",description:"Work, properties and service operations",items:[["Business","/sbo",BriefcaseBusiness],["Property","/pm",Building2],["Services","/customer/marketplace",LayoutGrid]]},
-  {id:"apps",name:"Apps",description:"Games, local discovery, weather and tools",items:[["Projects","/customer/projects",BriefcaseBusiness],["Games","/customer/games",Spade],["Social","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode],["Shop Assist","/customer/store",ShoppingBag],["Weather","/customer/weather",CloudSun],["Traffic","/customer/traffic",MapPinned],["Local","/customer/discover",MapPinned],["Day Trade","/customer/day-trading-futures",TrendingUp]]},
+  {id:"apps",name:"Apps",description:"All your applications, modules and everyday tools",items:[["Projects","/customer/projects",BriefcaseBusiness],["Games","/customer/games",Spade],["Social","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode],["Shop Assist","/customer/store",ShoppingBag],["Weather","/customer/weather",CloudSun],["Traffic","/customer/traffic",MapPinned],["Local","/customer/discover",MapPinned],["Day Trade","/customer/day-trading-futures",TrendingUp]]},
 ];
 const APPS = [
   ["Calendar", "/calendar", CalendarDays], ["Tasks", "/customer/tasks", ListTodo],
   ["Messages", "/customer/inbox", Inbox], ["Rolodex", "/customer/rolodex", ContactRound], ["My QR", "/customer/my-qr", QrCode], ["Business", "/sbo", BriefcaseBusiness],
   ["Property", "/pm", Building2], ["Finance", "/customer/finance", Wallet],
-  ["Health", "/customer/health", Heart], ["Day Trade", "/customer/day-trading-futures", TrendingUp],
+  ["SYNCFIT", "/customer/health", Heart], ["Day Trade", "/customer/day-trading-futures", TrendingUp],
   ["Games", "/customer/games", Spade], ["Shop Assist", "/customer/store", ShoppingBag],
   ["Social", "/connect", Users], ["Weather", "/customer/weather", CloudSun],
   ["Traffic", "/customer/traffic", MapPinned], ["Settings", "/customer/settings", Settings],
@@ -106,8 +106,11 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     }
   }, [phoneMode, location.pathname, location.search, nav]);
   const activeCategory = OFFICE_CATEGORIES.find((category) => category.id === panel);
+  // Apps is the complete public catalog; Office categories are filtered views.
+  // Deduplicate aliases by destination while retaining the primary app label.
+  const completeApps = [...new Map([...APPS, ...OFFICE_CATEGORIES.flatMap(category => category.items)].reverse().map(item => [item[1], item])).values()].reverse();
   const apps = [
-    ...(activeCategory ? activeCategory.items : APPS).filter(([name]) => dayTradingEnabled || name !== "Day Trade"),
+    ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name]) => dayTradingEnabled || name !== "Day Trade"),
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
   ];
