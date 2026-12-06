@@ -344,3 +344,9 @@ body .sw-ai-conversation--sydney:not(.sw-ai-conversation--command){
   box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; justify-self:end;
  }
 }
+
+/* Compact floating chief-of-staff dock; roster opens on demand. */
+.sw-collapsed-team-control{position:relative;display:flex;align-items:center;justify-content:center}
+.sw-collapsed-team-control>button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:12px;background:var(--sw-ui-surface,#20282f);color:inherit}
+.sw-collapsed-team-control .sw-sydney-team-drawer img{width:32px;height:32px;object-fit:cover;border-radius:50%;flex-shrink:0}
+.sw-collapsed-team-control .sw-sydney-team-drawer{position:absolute;bottom:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 32px));max-height:60dvh}

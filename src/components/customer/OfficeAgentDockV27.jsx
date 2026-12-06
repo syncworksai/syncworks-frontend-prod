@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BriefcaseBusiness, ChevronRight, Grip, MessageCircle, RefreshCw, RotateCcw, Users, Send, X, Sparkles, Maximize2, LoaderCircle, Settings, SquarePen, Headphones } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, ChevronUp, ChevronDown, Grip, MessageCircle, RefreshCw, RotateCcw, Users, Send, X, Sparkles, Maximize2, LoaderCircle, Settings, SquarePen, Headphones } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/client";
+import {readPilotDock, invalidatePilotDock} from "../../api/pilotDockReads";
 import {getWorkspaceRecords,addVictoriaTask,markWorkspaceTask,itemType} from "../../api/syncWorkspaceRecords";
 import {getLiveWeather} from "../../api/liveContext";
 import {getBrowserCurrentLocation} from "../../api/locationContext";
@@ -411,20 +412,20 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   }, [offset.x,offset.y,moveable]);
 
   useEffect(() => {
-    if (!permitted) return;
+    if (!permitted || !visible || !(teamOpen || selected || placement==="office")) return;
     let live = true;
     setFetchState("loading");
-    api.get("/sync-ai/assist/pilot/team/", { timeout: 15000 })
+    readPilotDock("team")
       .then(({ data }) => {
         if (!live) return;
         setEmployees(Array.isArray(data?.employees) ? data.employees : []);
         setFetchState("ready");
       })
       .catch(() => { if (live) setFetchState("unavailable"); });
-    const refresh=()=>setVersion(v=>v+1);
+    const refresh=()=>{invalidatePilotDock();setVersion(v=>v+1);};
     window.addEventListener("sw:assist-team-updated",refresh);
     return () => { live = false; window.removeEventListener("sw:assist-team-updated",refresh); };
-  }, [permitted, version]);
+  }, [permitted, visible, teamOpen, selected, placement, version]);
 
   const roster = useMemo(() => getPilotAgentsForUser(user,AVATARS).map((avatar) => {
     const slotId=avatar.id==="accounting-female"?"finance-manager":avatar.id==="property-female"?"property-manager":avatar.id;
@@ -438,31 +439,36 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     configured: Boolean(employee),
   }}), [employees, user?.email]);
 
-  const [dockStatus,setDockStatus]=useState({});
+  const [assignmentRows,setAssignmentRows]=useState(null);
   useEffect(()=>{
-    if(!permitted)return;
-    let alive=true;
+    if(!permitted||!visible)return;
+    let alive=true, pending=false;
     const refresh=async()=>{
+      if(pending||document.hidden)return;
+      pending=true;
       try {
-        const {data}=await api.get("/sync-ai/assist/pilot/assignments/",{timeout:25000});
+        const {data}=await readPilotDock("assignments");
         if(!Array.isArray(data?.assignments))throw Error("Invalid assignment response");
-        const tasks=data.assignments.filter(item=>item.kind==="TASK"&&!item.ticket_id);
-        if(alive)setDockStatus(Object.fromEntries(roster.filter(p=>p.roleKey).map(p=>{
-          const rows=tasks.filter(item=>item.role===p.roleKey);
-          return [p.id,{pending:rows.filter(item=>item.state==="AWAITING_REVIEW").length,reviewed:rows.some(item=>item.state==="ACKNOWLEDGED")}];
-        })));
-      }catch{if(alive)setDockStatus({});}
+        if(alive)setAssignmentRows(data.assignments.filter(item=>item.kind==="TASK"&&!item.ticket_id));
+      }catch{if(alive)setAssignmentRows(null);}
+      finally{pending=false;}
     };
-    refresh();const timer=window.setInterval(refresh,60000);
-    return()=>{alive=false;window.clearInterval(timer);};
-  },[permitted,roster,version,workRefresh]);
+    // Delay nonessential status traffic so the active department can load first.
+    const initial=window.setTimeout(refresh,1500), timer=window.setInterval(refresh,60000);
+    return()=>{alive=false;window.clearTimeout(initial);window.clearInterval(timer);};
+  },[permitted,visible,version,workRefresh]);
+  const dockStatus=useMemo(()=>Object.fromEntries(roster.filter(p=>p.roleKey).map(p=>{
+    const rows=(assignmentRows||[]).filter(item=>item.role===p.roleKey);
+    return [p.id,{pending:rows.filter(item=>item.state==="AWAITING_REVIEW").length,reviewed:rows.some(item=>item.state==="ACKNOWLEDGED")}];
+  })),[roster,assignmentRows]);
+  const pendingTotal=assignmentRows===null?null:assignmentRows.filter(item=>item.state==="AWAITING_REVIEW").length;
   const office = placement === "office" || placement === "launcher";
   const shown = placement === "launcher" ? roster.filter(person=>!["trading-strategy","market-research","market-intelligence"].includes(person.id)&&!["Bobby","Axe","Charlotte"].includes(person.name)) : office ? roster.filter((person) => person.id === "executive-female") : roster.filter(person=>!["property-female","accounting-female","trading-strategy","market-research","market-intelligence"].includes(person.id)&&!["Bobby","Axe","Charlotte"].includes(person.name));
   const active = roster.find((person) => person.id === selected);
   const messages = active ? (chatHistory[active.id] || []) : [];
   const currentWork = active ? employeeWork[active.id] : null;
   useEffect(() => {
-    if (!permitted || !selected) return;
+    if (!permitted || !visible || !selected) return;
     const person=roster.find(row=>row.id===selected);
     if (!person?.roleKey) return;
     let alive=true;
@@ -477,7 +483,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     refresh();
     const interval=window.setInterval(refresh,30000);
     return ()=>{alive=false;window.clearInterval(interval);};
-  },[permitted,selected,employees,workRefresh]);
+  },[permitted,visible,selected,employees,workRefresh]);
   useEffect(() => {
     if (!selected || !visible) return;
     const onEscape = (event) => { if (event.key === "Escape") {if(placement==="launcher")onDismiss?.();else setSelected(null);} };
@@ -1212,7 +1218,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       </div>}
       {placement==="home"?<div className="sw-sydney-quick">
         {shown.filter(p=>p.id==="executive-female").map(p=><React.Fragment key={p.id}><button className="sw-sydney-identity" type="button" onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>Chief of Staff</small></span></button><button type="button" className="sw-sydney-primary" onClick={()=>selectEmployee(p,"brief")}><Headphones size={19}/><span>Brief</span></button><button type="button" onClick={()=>selectEmployee(p)}><MessageCircle size={19}/><span>Chat</span></button><button type="button" aria-label="Sydney settings" onClick={()=>selectEmployee(p,"settings")}><Settings size={19}/></button></React.Fragment>)}
-        <button type="button" aria-expanded={teamOpen} onClick={()=>setTeamOpen(v=>!v)}><Users size={19}/><span>Team</span></button>
+        <button type="button" aria-label="Expand AI employees" aria-expanded={teamOpen} onClick={()=>setTeamOpen(v=>!v)}>{teamOpen?<ChevronDown size={17}/>:<ChevronUp size={17}/>} {pendingTotal>0&&<span aria-label={`${pendingTotal} assignments awaiting review`}>{pendingTotal}</span>}</button>
         {teamOpen&&<div className="sw-sydney-team-drawer"><header><strong>Your AI team</strong><button type="button" aria-label="Close team" onClick={()=>setTeamOpen(false)}><X size={18}/></button></header><div>{shown.filter(p=>p.id!=="executive-female").map(p=><button type="button" key={p.id} onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span><strong>{p.name}</strong><small>{p.role}</small></span></button>)}</div><button type="button" onClick={()=>{setTeamOpen(false);nav("/sync/assist/employees");}}>Manage AI team</button></div>}
       </div>:<>      {moveable && <div className="sw-office-bubbles-controls">
         <button type="button" className="sw-office-bubbles-grip" aria-label="Drag to move AI team dock" title="Drag to reposition AI team"
@@ -1222,7 +1228,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       </div>}
       <div className="sw-office-agents-content">
         <div className="sw-office-agents-portraits">
-          {shown.map((person) => (
+          {shown.filter(person=>person.id==="executive-female"||(!moveable&&placement!=="launcher")).map((person) => (
             <button key={person.id} type="button" className="sw-office-agent"
               aria-label={`Open ${person.name}, ${person.role}`}
               onClick={() => selectEmployee(person)}>
@@ -1233,10 +1239,11 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
             </button>
           ))}
         </div>
+        {moveable&&<div className="sw-collapsed-team-control"><button type="button" aria-label="Expand AI employees" aria-expanded={teamOpen} onClick={()=>setTeamOpen(v=>!v)}>{teamOpen?<ChevronDown size={17}/>:<ChevronUp size={17}/>} {pendingTotal>0&&<span>{pendingTotal}</span>}</button>{teamOpen&&<div className="sw-sydney-team-drawer"><header><strong>Your AI team</strong><button type="button" aria-label="Close team" onClick={()=>setTeamOpen(false)}><X size={18}/></button></header><div>{shown.filter(p=>p.id!=="executive-female").map(p=><button key={p.id} type="button" onClick={()=>selectEmployee(p)}>{p.photo&&<img src={p.photo} alt=""/>}<span>{p.name}</span>{dockStatus[p.id]?.pending>0&&<span>{dockStatus[p.id].pending}</span>}</button>)}</div><button type="button" onClick={()=>{setTeamOpen(false);nav("/sync/assist/employees");}}>Manage AI team</button></div>}</div>}
         {office && !active && <p className="sw-office-agents-hint">Select Sydney for her workspace and assigned duties.</p>}
-        {!office && <div className="sw-office-agents-actions">
+        {!office && !moveable && <div className="sw-office-agents-actions">
           <button type="button" aria-label="Manage AI team" title="Manage AI team" onClick={() => nav("/sync/assist/employees")}><BriefcaseBusiness size={16}/></button>
-          <button type="button" aria-label="Refresh AI employee configuration" title="Refresh team" onClick={() => setVersion((v) => v + 1)}><RefreshCw size={15}/></button>
+          <button type="button" aria-label="Refresh AI employee configuration" title="Refresh team" onClick={() => {invalidatePilotDock();setVersion((v) => v + 1);}}><RefreshCw size={15}/></button>
         </div>}
       </div></>}
     </section>
@@ -1264,7 +1271,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         </div>
         {active.id==="executive-female"?<div className="sw-ai-history-strip"><button type="button" className="sw-ai-assigned-toggle" disabled={chatBusy} aria-expanded={showAssignedWork} onClick={()=>showAssignedWork?setShowAssignedWork(false):openConversations()}><MessageCircle size={15}/> Previous conversations <ChevronRight size={14}/></button><button type="button" className="sw-ai-history-work" onClick={()=>goAction("/sync/assist/assignments")}>{currentWork?.status==="ready"?currentWork.data.pending_count+" awaiting review":"Assigned work"}</button></div>:<div className={`sw-ai-work-summary ${active.id==="executive-female"&&!showAssignedWork?"sw-ai-work-summary--collapsed":""}`}>
           <div className="sw-ai-work-summary-head">{active.id==="executive-female"?<button type="button" className="sw-ai-assigned-toggle" aria-expanded={showAssignedWork} onClick={()=>setShowAssignedWork(v=>!v)}><BriefcaseBusiness size={14}/> Assigned work <ChevronRight size={13} className={showAssignedWork?"sw-ai-chevron-open":""}/></button>:<strong>Assigned work</strong>}<span>{currentWork?.status==="ready"?`${currentWork.data.pending_count} awaiting review`:"Review-only pilot"}</span>
-            <button type="button" title="Refresh assigned work" aria-label="Refresh employee assignments" onClick={()=>setWorkRefresh(n=>n+1)}><RefreshCw size={13}/></button>
+            <button type="button" title="Refresh assigned work" aria-label="Refresh employee assignments" onClick={()=>{invalidatePilotDock();setWorkRefresh(n=>n+1);}}><RefreshCw size={13}/></button>
           </div>
           {(active.id!=="executive-female"||showAssignedWork)&&(currentWork?.status==="error"?<p role="status">Assigned work unavailable. {currentWork.message}</p>:
            currentWork?.status==="ready"?(currentWork.data.assignments?.length?
