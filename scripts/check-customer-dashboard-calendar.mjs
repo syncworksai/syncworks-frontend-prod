@@ -80,3 +80,25 @@ test("full calendar uses the same feed and does not persist unscoped account eve
  assert.match(full,/sequence !== loadSequence.current \|\| token !== getToken\(\)/);
  assert.match(full,/sw:calendar-updated/);
 });
+
+test("Sydney direct task lookup distinguishes task titles from calendar records",async()=>{
+ const source=readFileSync("src/components/customer/OfficeAgentDockV27.jsx","utf8");
+ const begin=source.indexOf("const taskQuery=");
+ const end=source.indexOf("// Read-only calendar questions",begin);
+ assert.ok(begin>0&&end>begin);
+ const block=source.slice(begin,end);
+ assert.match(block,/itemType\(e\)==="TASK"/);
+ assert.doesNotMatch(block,/api\.(post|patch|put|delete)\(/);
+ const run=new Function("normalized","getWorkspaceRecords","itemType","setChatHistory","saveConversationTurn","speakText","question","timeZone","id","autoSpeak","return (async()=>{"+block+"})()");
+ const records=[{id:294,title:"call tenant",metadata:{entity_type:"EVENT"}},{id:301,title:"call tenant",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"HIGH",task_deadline:"2026-12-06T15:00:00Z"}},{id:302,title:"workout",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"LOW"}},{id:303,title:"finished",metadata:{entity_type:"TASK",task_status:"DONE"}}];
+ const ask=async(q,rows=records)=>{let history={};await run(q,async()=>rows,e=>e.metadata.entity_type,fn=>{history=fn(history)},()=>{},()=>{},q,"America/Chicago","executive-female",false);return history["executive-female"]?.[0]?.text||""};
+ const found=await ask("can you find my call tenant task and confirm its status");
+ assert.match(found,/task #301/);assert.doesNotMatch(found,/#294/);assert.match(found,/HIGH/);
+ const inventory=await ask("list my open tasks");
+ assert.match(inventory,/2 recorded open tasks/);assert.ok(inventory.indexOf("#301")<inventory.indexOf("#302"));assert.doesNotMatch(inventory,/#303/);
+ assert.match(await ask("show my completed tasks"),/#303/);
+ assert.equal(await ask("delete my call tenant task"),"");
+ assert.equal(await ask("show my calendar tomorrow"),"");
+ const many=Array.from({length:43},(_,i)=>({id:i+1,title:"task "+i,metadata:{entity_type:"TASK"}}));
+ assert.match(await ask("list my open tasks",many),/3 additional matching tasks/);
+});
