@@ -559,3 +559,11 @@ Dec 5: Tasks #814 CI 47599517650 and Vercel preview passed; merged f21b4b5ae30f0
 - [ ] Dashboard task pop-out shares canonical state with Tasks route; reserve dock and safe-area space; verify phone/tablet/desktop, keyboard and focus.
 - [ ] Measure initial loading, eliminate redundant fetches, preserve error/retry and stale-response guards; verify ownership, concurrent updates, completion and archive persistence.
 - [ ] Verify CI, deployment SHA and authenticated screenshots before acceptance. Coordinate with ongoing Sydney and dashboard changes; no competing task store.
+
+
+## Long-term household execution architecture — Dec 5 owner direction
+- Future roadmap, outside current fixed launch acceptance denominator: Sydney natural-language orchestration of authorized household tasks, grocery planning and ordering, pantry inventory and smart-home integrations (including compatible refrigerators).
+- Design shared capability contracts for read, plan, preview, approve, execute, verify and audit; provider adapters with scoped consent, household roles, revocation, idempotency and failure handling. No invented device state or order success.
+- Grocery roadmap: manual/shared pantry inventory first, optional supported device feeds, meal-plan and shopping-list reconciliation, retailer cart preparation, explicit purchase approval with total/substitutions/delivery, verified order receipt. Recurring purchase automation only under separately configured limits and consent.
+- Smart-device roadmap: discover supported vendor APIs and permissions; read-only state first, low-risk authorized actions later; sensitive physical controls require appropriate safeguards. Never assume appliance interoperability.
+- Preserve Jan 1 launch focus and existing 267 checkpoint denominator; future integrations do not block current Tasks/Sydney execution foundation. No new vendor commitments or purchases authorized.
