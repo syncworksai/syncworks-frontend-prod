@@ -581,3 +581,11 @@ Dec 5: Tasks #814 CI 47599517650 and Vercel preview passed; merged f21b4b5ae30f0
 - Deferred post-launch: Sydney presents evidence-based household savings plans with room/device-specific actions, no-cost alternatives, compatible replacement products, quantities, total installed cost, estimated savings/payback, and approved Amazon affiliate purchase links. Customer can accept, modify or decline each action; verify execution and actual savings. No fabricated consumption or product compatibility.
 - Reuse affiliate system with verified tracking IDs, conspicuous disclosures, approved surfaces and retailer checkout; review Amazon mobile approval and free-access requirements and restrictions on AI use of program content before implementation (https://affiliate-program.amazon.com/help/operating/policies). No commission-driven ranking or unauthorized purchases.
 - Cross-module principle: optimize customer time, expense, effort and reliability; prefer deterministic low-cost automation for routine actions, AI for reasoning, and scoped approvals for consequential actions. Track actual outcomes and failures. Future scope only; do not expand launch denominator or start household implementation now.
+
+
+## Founder acceptance batch 1 — Dec 5
+- [x] Founder-reported PASS: Tasks create with due date/high priority, refresh persistence, edit priority/due date, completion status.
+- [x] Founder-reported PASS: Calendar loading, event creation with category/time/location, refresh persistence.
+- [x] Founder-reported PASS: Sydney seven-day calendar awareness and employee availability/capability question.
+- [ ] Sydney task awareness not tested. Device/browser, deployed SHA, measured latency, account isolation, clearing deadline, archive, actual delegation receipts and cross-device parity not supplied. Do not infer those passes. Nine scenario passes are evidence, not nine distinct fixed-cohort closures; reconcile against canonical checkpoint IDs before changing 116/267 baseline.
+- Next implementation priority: compact Tasks UI and shared Sydney task read/execute contract; inspect current source and open PRs before changes. Preserve existing working CRUD.
