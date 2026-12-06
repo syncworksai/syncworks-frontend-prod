@@ -327,6 +327,10 @@ function AccountScopedTicketCreator({
 
   const [submitting, setSubmitting] = useState(false);
   const submissionLock = useRef(false);
+  // This key belongs to this mounted, account-scoped intake only. Never reuse
+  // it across a changed payload or account. Keep uncertain submissions blocked
+  // until the backend release and explicit recovery UI are verified.
+  const submissionAttempt = useRef(null);
   const submissionUncertain = useRef(false);
   const submissionComplete = useRef(false);
   const [submitErr, setSubmitErr] = useState("");
@@ -750,7 +754,17 @@ function AccountScopedTicketCreator({
     });
 
     try {
-      const res = await api.post("/service-requests/", payload);
+      const fingerprint = JSON.stringify(payload);
+      if (!submissionAttempt.current || submissionAttempt.current.fingerprint !== fingerprint) {
+        submissionAttempt.current = {
+          fingerprint,
+          key: globalThis.crypto?.randomUUID?.() || null,
+        };
+      }
+      const key = submissionAttempt.current.key;
+      const res = await api.post("/service-requests/", payload, key ? {
+        headers: { "Idempotency-Key": key },
+      } : undefined);
       if (!currentSession()) return;
       const createdId = getCreatedId(res.data);
       if (!createdId) {
