@@ -20,7 +20,13 @@ function readTasks(key) {
   }
 }
 
-function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pendingId, toggle, beginEdit, saveEdit, archiveTask, restoreTask, remove, cancelEdit, planningId, setPlanningId, onPlanSaved }) {
+const priorities = ["LOW","NORMAL","HIGH","URGENT"];
+const localDeadline = value => { const d = new Date(value || ""); return Number.isFinite(d.getTime()) ? new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16) : ""; };
+const taskDeadline = task => task.raw?.metadata?.task_deadline || task.deadline || "";
+const taskPriority = task => task.raw?.metadata?.task_priority || task.priority || "NORMAL";
+function TaskFields({deadline,setDeadline,priority,setPriority}) { return <div className="flex flex-wrap items-center gap-2"><label className="grid gap-1 text-xs">Due date (optional)<input aria-label="Task due date" type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} className="rounded-xl border border-white/20 bg-transparent p-2 text-base"/></label><label className="grid gap-1 text-xs">Priority<select aria-label="Task priority" value={priority} onChange={e=>setPriority(e.target.value)} className="rounded-xl border border-white/20 bg-slate-900 p-2 text-base">{priorities.map(p=><option key={p} value={p}>{p[0]+p.slice(1).toLowerCase()}</option>)}</select></label></div>; }
+
+function TaskRow({ task, editDeadline, setEditDeadline, editPriority, setEditPriority, compact = false, editingId, editTitle, setEditTitle, pendingId, toggle, beginEdit, saveEdit, archiveTask, restoreTask, remove, cancelEdit, planningId, setPlanningId, onPlanSaved }) {
     const isEditing = editingId === task.id;
     const isBusy = pendingId === task.id;
     return (
@@ -28,6 +34,7 @@ function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pe
         {isEditing ? (
           <form onSubmit={(event) => { event.preventDefault(); saveEdit(task.id); }} className="flex w-full min-w-0 flex-wrap items-center gap-2">
             <input autoFocus aria-label="Edit task title" value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="h-10 min-w-0 flex-1 rounded-xl border border-cyan-400/30 bg-slate-950 px-3 text-base text-white" />
+            <TaskFields deadline={editDeadline} setDeadline={setEditDeadline} priority={editPriority} setPriority={setEditPriority}/>
             <button type="submit" disabled={isBusy} className="h-10 rounded-xl bg-cyan-500 px-3 text-xs font-black text-slate-950">Save</button>
             <button type="button" onClick={cancelEdit} className="h-10 rounded-xl border border-white/15 px-3 text-xs">Cancel</button>
           </form>
@@ -36,7 +43,7 @@ function TaskRow({ task, compact = false, editingId, editTitle, setEditTitle, pe
             {!task.archived ? <button type="button" disabled={isBusy} onClick={() => toggle(task.id)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-slate-950/70 text-cyan-200" aria-label={task.done ? "Reopen task" : "Complete task"}>
               {task.done ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Circle className="h-4 w-4" />}
             </button> : <Archive className="h-4 w-4 shrink-0 text-slate-400" />}
-            <div className={`min-w-0 flex-1 text-[12px] font-bold ${task.done ? "text-slate-400 line-through" : "text-white"}`}>{task.title}</div>
+            <div className={`min-w-0 flex-1 text-[12px] font-bold ${task.done ? "text-slate-400 line-through" : "text-white"}`}>{task.title}<div className="mt-1 text-xs font-normal opacity-80">{taskPriority(task)}{taskDeadline(task)&&Number.isFinite(Date.parse(taskDeadline(task)))?" · Due "+new Date(taskDeadline(task)).toLocaleString():""}</div></div>
             <div className="sw-todo-row-actions flex flex-wrap items-center gap-1">
               {task.remoteId && !task.done && !task.archived && task.raw?.metadata?.task_unscheduled===true && task.raw?.metadata?.fixed===false && <button type="button" disabled={isBusy} className="sw-todo-action" onClick={()=>setPlanningId(task.id)}>Plan</button>}
               {!task.archived ? <>
@@ -73,6 +80,8 @@ function AccountTasks({accountId}) {
   const [tasks, setTasks] = useState(()=>readTasks(key));
   const [legacyExists]=useState(()=>{try{return Boolean(localStorage.getItem(LEGACY_STORAGE_KEY));}catch{return false;}});
   const [title, setTitle] = useState("");
+  const [deadline,setDeadline]=useState(""),[priority,setPriority]=useState("NORMAL");
+  const [editDeadline,setEditDeadline]=useState(""),[editPriority,setEditPriority]=useState("NORMAL");
   const [remoteTasks, setRemoteTasks] = useState([]);
   const [syncStatus, setSyncStatus] = useState("loading");
   const [busy, setBusy] = useState(false);
@@ -130,14 +139,15 @@ function AccountTasks({accountId}) {
         end_at: endAt.toISOString(),
         all_day: false,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago",
-        metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: "NORMAL", task_unscheduled: true, fixed: false },
+        metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: priority, ...(deadline ? {task_deadline: new Date(deadline).toISOString()} : {}), task_unscheduled: true, fixed: false },
       };
       const saved = await api.post("/personal-calendar/events/", payload);
       if(!validSession())return;
       if (!saved.data?.id) throw new Error("Missing task ID");
       setRemoteTasks(current => [{ id:"remote:"+saved.data.id, remoteId:saved.data.id, title:value, done:false, raw:saved.data, created_at:startAt.toISOString() }, ...current]);
       setSyncStatus("ready");
-      setTitle("");
+      setTitle("");setDeadline("");setPriority("NORMAL");
+      window.dispatchEvent(new Event("syncworks:tasks-changed"));
     } catch {
       if(!validSession())return;
       // A failed request can have committed on the server. Never create an automatic duplicate.
@@ -161,6 +171,8 @@ function AccountTasks({accountId}) {
             ...(remote.raw?.metadata || {}),
             entity_type: "TASK",
             task_status: nextStatus,
+            ...(changes.priority !== undefined ? {task_priority: changes.priority} : {}),
+            ...(changes.deadline !== undefined ? {task_deadline: changes.deadline || null} : {}),
             ...(changes.archived === true ? { task_archived_at: new Date().toISOString() } : changes.archived === false ? { task_archived_at: null } : {}),
           },
         };
@@ -176,6 +188,7 @@ function AccountTasks({accountId}) {
       } else {
         setTasks(current => current.map(row => row.id === id ? { ...row, ...changes } : row));
       }
+      window.dispatchEvent(new Event("syncworks:tasks-changed"));
       return true;
     } catch {
       setActionError("This task could not be updated. Please retry.");
@@ -194,7 +207,7 @@ function AccountTasks({accountId}) {
 
   function beginEdit(task) {
     setEditingId(task.id);
-    setEditTitle(task.title || "");
+    setEditTitle(task.title || "");setEditDeadline(localDeadline(taskDeadline(task)));setEditPriority(taskPriority(task));
     setActionError("");
   }
 
@@ -204,7 +217,7 @@ function AccountTasks({accountId}) {
       setActionError("Enter a task title.");
       return;
     }
-    if (await updateTask(id, { title: value })) {
+    if (await updateTask(id, { title: value, priority: editPriority, deadline: editDeadline ? new Date(editDeadline).toISOString() : null })) {
       setEditingId(null);
       setEditTitle("");
     }
@@ -270,8 +283,9 @@ function AccountTasks({accountId}) {
               </div>
             </div>
           </div>
-          <form onSubmit={addTask} className="mt-4 flex gap-2">
+          <form onSubmit={addTask} className="mt-4 flex flex-wrap items-end gap-2">
             <input value={title} aria-label="Add a task" onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" />
+            <TaskFields deadline={deadline} setDeadline={setDeadline} priority={priority} setPriority={setPriority}/>
             <button type="submit" disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white"><Plus className="h-4 w-4" />Add</button>
           </form>
         </section>
@@ -297,7 +311,7 @@ function AccountTasks({accountId}) {
             </div>
             <div className={`sw-todo-scroll mt-3 grid gap-2 ${view === "grid" ? "lg:grid-cols-2" : "grid-cols-1"}`}>
               {(section === "active" ? open : section === "completed" ? done : archived).length
-                ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
+                ? (section === "active" ? open : section === "completed" ? done : archived).map(task => <TaskRow key={task.id} task={task} editDeadline={editDeadline} setEditDeadline={setEditDeadline} editPriority={editPriority} setEditPriority={setEditPriority} compact={view === "grid"} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
                 : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{syncStatus==="loading"?"Loading your account tasks…":syncStatus==="offline"?"Account tasks could not be loaded. Reopen Tasks to retry.":section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
             </div>
           </div>
