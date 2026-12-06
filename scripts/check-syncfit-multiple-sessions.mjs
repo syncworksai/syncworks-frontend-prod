@@ -60,3 +60,16 @@ test("partial and cancelled history does not inflate weekly completion",()=>{
  assert.equal(summarizeWeekPlan([{ymd:today,workout_name:"Chest",status:"Planned"}],rows).completed_sessions,2);
  assert.equal(rows.length,6);
 });
+
+import { annotateWorkoutDateLifecycle } from "../src/components/customer-health/healthWorkoutDateLifecycle.js";
+test("saved partial session stays partial even with finish timestamp",()=>{
+ const date=new Date(2026,11,5,12);
+ const result=annotateWorkoutDateLifecycle({status:"partial",finished_at:today+"T18:00:00Z",ymd:today},{ymd:today},date);
+ assert.equal(result.lifecycle_status,"Partial"); assert.equal(result.completed_late,false);
+ const expired=annotateWorkoutDateLifecycle({...result,lifecycle_status:"Expired Partial"},{ymd:today},date);
+ assert.equal(expired.lifecycle_status,"Expired Partial");
+ assert.equal(annotateWorkoutDateLifecycle({status:"completed",ymd:today},{ymd:today},date).lifecycle_status,"Completed Late");
+});
+test("saved partial planner item does not displace a later planned session",()=>{
+ assert.equal(currentDayWorkout([{id:"partial",ymd:today,status:"Partial",workout_name:"Chest"},{id:"next",ymd:today,status:"Planned",workout_name:"Core"}],today).id,"next");
+});
