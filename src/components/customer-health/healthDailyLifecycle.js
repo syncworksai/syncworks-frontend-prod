@@ -200,6 +200,15 @@ export function getLocalWeekBounds(
   };
 }
 
+// Explicitly incomplete sessions remain in history and recovery evidence, but
+// must not inflate completed-workout totals. Keep legacy statusless logs compatible.
+export function isCompletedWorkoutHistory(item = {}) {
+  const session = item?.session || item;
+  const status = normalizeStatus(session?.status || item?.status || "");
+  if (session?.partial === true || session?.plan_fully_completed === false) return false;
+  return !status || status === "completed";
+}
+
 export function countWorkoutsThisWeek(
   history = [],
   date = new Date()
@@ -214,6 +223,7 @@ export function countWorkoutsThisWeek(
       ? history
       : []
   ).filter((item) => {
+    if (!isCompletedWorkoutHistory(item)) return false;
     const ymd =
       getWorkoutCompletedYmd(
         item
@@ -362,6 +372,7 @@ export function summarizeWeekPlan(
         ? history
         : []
     ).filter((item) => {
+      if (!isCompletedWorkoutHistory(item)) return false;
       const ymd =
         getWorkoutCompletedYmd(
           item
