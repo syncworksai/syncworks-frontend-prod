@@ -3499,7 +3499,7 @@ export default function ActiveWorkoutSessionDrawer({
       } else if (!warmupReady) {
         if (["done","warmup done","warm-up done","warm up done"].includes(command)) completePreparation();
       } else if (session?.pending_set_logging) {
-        setSetCheckInOpen(true);
+        setFinishMessage("Finish logging your actual reps and weight in chat, or choose Manual log, before moving on.");
       } else if (session?.set_active && command === "done") {
         requestCompleteSet();
       } else if (!session?.rest_active && !session?.set_active && !currentExercise?.completed && !currentExercise?.skipped && !session?.paused && ["next","ready","start","start set"].includes(command)) {
@@ -3509,7 +3509,11 @@ export default function ActiveWorkoutSessionDrawer({
       return;
     }
     const actionReply=conversationalWorkoutAction(question);
-    if(actionReply?.recordedSet){setAskSyncDraft("");setVoiceError("");return;}
+    if(actionReply?.recordedSet){
+      const stamp = Date.now();
+      setAskSyncMessages(previous => [...previous, {id:`ask-user-${stamp}`,role:"user",text:question}]);
+      setAskSyncDraft("");setVoiceError("");return;
+    }
     let reply = actionReply || coachReplyForQuestion(question);
     if (!actionReply && useAI && !isCoachQuestion(question.toLowerCase())) {
       try {
@@ -4188,10 +4192,11 @@ export default function ActiveWorkoutSessionDrawer({
         pending_set_started_at: new Date().toISOString(),
       };
     });
-    setSetCheckInOpen(true);
+    setSetCheckInOpen(!conversationView);
+    if (conversationView) setFinishMessage("Tell me your actual reps and weight, including pounds or kilograms. Then confirm, or use Manual log.");
 
     playWorkoutCoachMessage({
-      text: buildRestStartPhrase({
+      text: conversationView ? `${buildRestStartPhrase({restSeconds: currentExercise.rest_seconds || 60})} Tell me your actual reps and weight, including units.` : buildRestStartPhrase({
         restSeconds:
           currentExercise.rest_seconds || 60,
       }),
@@ -4473,7 +4478,7 @@ export default function ActiveWorkoutSessionDrawer({
     if (
       !session ||
       session.set_active ||
-      session.rest_active
+      session.rest_active || session.pending_set_logging || savingSet || countdownSeconds > 0
     ) {
       return;
     }
@@ -5224,7 +5229,8 @@ export default function ActiveWorkoutSessionDrawer({
               {finishMessage && <div className="rounded-2xl bg-[#191613] p-3 text-sm">{finishMessage}</div>}
               {(askSyncMessages || []).slice(-12).map((message,i)=><div key={message.id+"-"+i} className={message.role==="user"?"ml-8 rounded-2xl bg-[#46332a] p-3 text-sm":"mr-8 rounded-2xl bg-[#191613] p-3 text-sm"}>{message.text}</div>)}
               <div className="flex flex-wrap gap-2">
-                {!warmupReady ? <button type="button" onClick={completePreparation} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Warm-up done</button> : session.pending_set_logging ? <button type="button" onClick={()=>setSetCheckInOpen(true)} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Log set</button> : session.set_active ? <button type="button" onClick={requestCompleteSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Done</button> : <button type="button" disabled={session.rest_active||session.paused||!currentExercise||currentExercise.completed||currentExercise.skipped||countdownSeconds>0} onClick={startSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black disabled:opacity-40">Start set</button>}
+                {!warmupReady ? <button type="button" onClick={completePreparation} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Warm-up done</button> : session.pending_set_logging ? <button type="button" onClick={()=>setSetCheckInOpen(true)} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Manual log</button> : session.set_active ? <button type="button" onClick={requestCompleteSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Done</button> : <button type="button" disabled={session.rest_active||session.paused||!currentExercise||currentExercise.completed||currentExercise.skipped||countdownSeconds>0} onClick={startSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black disabled:opacity-40">Start set</button>}
+                <button type="button" onClick={()=>openAdaptation("replace")} disabled={!warmupReady||!currentExercise||session.set_active||session.pending_set_logging||session.rest_active||savingSet||countdownSeconds>0||Boolean(currentExercise?.set_logs?.length)} className="min-h-[44px] rounded-xl border border-[#805b49] px-3 text-xs disabled:opacity-40">Exercise library</button>
                 <button type="button" onClick={()=>submitAskSync("Equipment unavailable")} disabled={!warmupReady||session.set_active||session.pending_set_logging||session.rest_active} className="min-h-[44px] rounded-xl border border-[#805b49] px-3 text-xs disabled:opacity-40">Unavailable</button>
                 <button type="button" onClick={()=>setReviewMode(true)} disabled={session.set_active||session.pending_set_logging||savingSet||countdownSeconds>0} className="min-h-[44px] rounded-xl border border-[#805b49] px-3 text-xs disabled:opacity-40">Finish workout</button>
               </div>
