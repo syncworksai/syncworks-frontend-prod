@@ -67,7 +67,7 @@ function requestMusicFriendlyAudioSession() {
     if (typeof navigator !== "undefined" && navigator.audioSession && "type" in navigator.audioSession) {
       // "ambient" is the music-friendly Web Audio Session mode: coach cues may
       // mix with an existing music session instead of claiming exclusive audio.
-      navigator.audioSession.type = "playback";
+      navigator.audioSession.type = "ambient";
     }
   } catch {
     // Audio Session is progressive enhancement; playback still works without it.
