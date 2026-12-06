@@ -550,3 +550,12 @@ Dec 5 continuation: founder-only development briefing backend #328 eaf235d0688de
 Dec 5 founder Tasks acceptance failed: screenshot shows title-only quick creation and account tasks loading; owner cannot assign due date or priority. Existing TaskPlanningEditor requires advanced scheduling preferences and is not sufficient for basic task CRUD. Draft #814 a642e95b17fc5e5c7759a244796bd3e246ce3359 adds optional due datetime/priority to create/edit, row display, task metadata and change events, retains unscheduled semantics and separate advanced planning. Verify server metadata persistence, clear deadline, valid local datetime/DST, mobile fit, account isolation, Sydney visibility and CI before acceptance. No new accepted checkpoint. Tasks drawer and redundant Ask SYNC/Sync Assist controls still outstanding.
 
 Dec 5: Tasks #814 CI 47599517650 and Vercel preview passed; merged f21b4b5ae30f0337a978b4718ed76e46fff0b3c7 after confirming intervening main changes were checklist only. Production verification and authenticated due date/priority persistence, clearing, Sydney visibility and mobile acceptance remain open. #812 and #813 CI/preview passed; #328 both CI workflows passed; specific remaining regression and release gates not waived. 116/267 accepted unchanged.
+
+
+## Tasks and Sydney central orchestration — owner approved Dec 5, 2026
+- [ ] Compact anchored Tasks workspace: neutral theme glass, remove redundant summary cards, single-column grouped rows, inline completion, overflow actions, quick add and edit drawer; preserve existing routes and records.
+- [ ] Sydney central task orchestration using existing authenticated task API; employees contribute scoped assignments, stable source identifiers and idempotent updates. No duplicate daily workout tasks; review existing duplicates without deleting user records automatically.
+- [ ] Group by responsibility, priority, due date and assigned employee; distinguish tasks from explicitly scheduled calendar events. Founder-only Piper visibility enforced server-side.
+- [ ] Dashboard task pop-out shares canonical state with Tasks route; reserve dock and safe-area space; verify phone/tablet/desktop, keyboard and focus.
+- [ ] Measure initial loading, eliminate redundant fetches, preserve error/retry and stale-response guards; verify ownership, concurrent updates, completion and archive persistence.
+- [ ] Verify CI, deployment SHA and authenticated screenshots before acceptance. Coordinate with ongoing Sydney and dashboard changes; no competing task store.
