@@ -58,7 +58,7 @@ test("calendar concurrent reads isolate accounts, reject malformed pages and inv
  const api={defaults:{baseURL:"https://api.example.test/api/v1"},get:async(...args)=>{calls++;return handler(...args);}};
  const fakeWindow={location:{origin:"https://app.example.test"},addEventListener:(name,fn)=>{listeners[name]=fn;}};
  const read=new Function("api","getToken","getActiveBusinessId","window",source+"\nreturn fetchPersonalCalendarEvents;")(api,()=>token,()=>business,fakeWindow);
- handler=()=>new Promise(r=>{resolve=r;});
+ handler=(path,options)=>{assert.equal(options?.params?.page_size,200);return new Promise(r=>{resolve=r;});};
  const one=read(),two=read();assert.equal(calls,1);
  resolve({data:[{id:1,status:"ACTIVE"}]});
  const [a,b]=await Promise.all([one,two]);assert.deepEqual(a,b);assert.notEqual(a,b);

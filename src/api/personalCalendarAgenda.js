@@ -30,7 +30,7 @@ async function readActiveEvents(scope) {
     } else if (!/^\/personal-calendar\/events\/(?:\?.*)?$/.test(next)) {
       throw new Error("Unexpected calendar pagination path.");
     }
-    const response = await api.get(next, page === 0 ? { params: { status: "ACTIVE" } } : undefined);
+    const response = await api.get(next, page === 0 ? { params: { status: "ACTIVE", page_size: 200 } } : undefined);
     if (!scopeMatches(scope)) throw new Error("Calendar account context changed.");
     const data = response.data;
     if (!Array.isArray(data) && !Array.isArray(data?.results)) throw new Error("Calendar returned an unexpected response.");
