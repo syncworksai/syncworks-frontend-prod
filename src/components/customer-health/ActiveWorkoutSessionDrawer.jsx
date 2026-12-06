@@ -34,6 +34,8 @@ import {
 
 import {
   buildNextSetSuggestion,
+  adaptiveTargetDecision,
+  adaptiveRestDecision,
   buildTrainerNudge,
 } from "./healthTrainerLogic";
 
@@ -2700,19 +2702,22 @@ export default function ActiveWorkoutSessionDrawer({
   const adaptiveEnabled = adaptiveCoachAllowed === true && snapshot?.adaptive_coaching_enabled !== false;
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
-  const [viewPreference, setViewPreference] = useState({ owner: "", mode: "focus" });
-  const workoutView = viewPreference.owner === preferenceOwner ? viewPreference.mode : "focus";
+  const [viewPreference, setViewPreference] = useState({ owner: "", mode: "" });
+  const storedView = viewPreference.owner === preferenceOwner ? viewPreference.mode : "";
+  const workoutView = storedView === "full" ? "full" : adaptiveCoachAllowed ? (storedView || "chat") : "focus";
+  const conversationView = workoutView === "chat";
   useEffect(() => {
-    let mode = "focus";
+    let mode = "";
     if (preferenceOwner) {
       try {
-        if (window.localStorage.getItem("syncfit_workout_view_" + preferenceOwner) === "full") mode = "full";
+        const saved = window.localStorage.getItem("syncfit_workout_view_" + preferenceOwner);
+        if (["full","chat","focus"].includes(saved)) mode = saved;
       } catch {}
     }
     setViewPreference({ owner: preferenceOwner, mode });
   }, [preferenceOwner]);
   function setWorkoutView(mode) {
-    if (mode !== "focus" && mode !== "full") return;
+    if (!["focus","full","chat"].includes(mode)) return;
     setViewPreference({ owner: preferenceOwner, mode });
     if (preferenceOwner) {
       try { window.localStorage.setItem("syncfit_workout_view_" + preferenceOwner, mode); } catch {}
@@ -3487,6 +3492,22 @@ export default function ActiveWorkoutSessionDrawer({
   async function submitAskSync(rawQuestion, useAI = true) {
     const question = String(rawQuestion || "").trim();
     if (!question) return;
+    if (conversationView && /^(done|next|ready|start|start set|warmup done|warm-up done|warm up done|finish workout)[.!]?$/i.test(question)) {
+      const command = question.toLowerCase().replace(/[.!]$/,"");
+      if (command === "finish workout") {
+        if (!session?.set_active && !session?.pending_set_logging && !savingSet) setReviewMode(true);
+      } else if (!warmupReady) {
+        if (["done","warmup done","warm-up done","warm up done"].includes(command)) completePreparation();
+      } else if (session?.pending_set_logging) {
+        setSetCheckInOpen(true);
+      } else if (session?.set_active && command === "done") {
+        requestCompleteSet();
+      } else if (!session?.rest_active && !session?.set_active && !currentExercise?.completed && !currentExercise?.skipped && !session?.paused && ["next","ready","start","start set"].includes(command)) {
+        startSet();
+      }
+      setAskSyncDraft("");
+      return;
+    }
     const actionReply=conversationalWorkoutAction(question);
     if(actionReply?.recordedSet){setAskSyncDraft("");setVoiceError("");return;}
     let reply = actionReply || coachReplyForQuestion(question);
@@ -3637,6 +3658,7 @@ export default function ActiveWorkoutSessionDrawer({
       .trim();
 
     setVoiceTranscript(command);
+    if (conversationView && /^(done|next|ready|start|start set|warmup done|warm-up done|warm up done|finish workout)[.!]?$/.test(command)) { submitAskSync(command); return; }
 
     if (!command) {
       setVoiceError("No command was heard. Try again.");
@@ -4275,6 +4297,29 @@ export default function ActiveWorkoutSessionDrawer({
         : nextSession.last_completed_exercise_name || "",
     };
 
+    const adaptiveSuggestion = completedExercise && !exerciseFinished
+      ? buildNextSetSuggestion(completedExercise, nextSession)
+      : null;
+    const automaticTarget = adaptiveTargetDecision({
+      allowed: adaptiveCoachAllowed,
+      enabled: adaptiveEnabled,
+      timed: isTimedExercise,
+      exercise: completedExercise,
+      session: nextSession,
+      recommendation: adaptiveSuggestion?.recommendation,
+    });
+    if (automaticTarget) {
+      nextSession = applyCoachRecommendationDecision(
+        nextSession, completedExercise.id, automaticTarget, "accepted"
+      );
+    }
+    const automaticRest = adaptiveRestDecision({allowed:adaptiveCoachAllowed,enabled:adaptiveEnabled,timed:isTimedExercise,exercise:completedExercise,session:nextSession,savedSet:enrichedSetLog});
+    if (automaticRest) {
+      nextSession = {...nextSession,rest_target_seconds:automaticRest.rest_target_seconds,rest_remaining_seconds:automaticRest.rest_remaining_seconds};
+    }
+    const adaptationNotice = [automaticTarget ? "Coach updated your next set target. You can change it at any time." : "", automaticRest ? `Added ${automaticRest.extra} seconds of rest after that hard set.` : ""].filter(Boolean).join(" ");
+    if (adaptationNotice) setFinishMessage(adaptationNotice);
+
     persistWorkoutSession(
       nextSession,
       plannerItem
@@ -4357,7 +4402,7 @@ export default function ActiveWorkoutSessionDrawer({
 
     playWorkoutCoachMessage({
       text:
-        buildImmediateSetCoachMessage({
+        [adaptationNotice, buildImmediateSetCoachMessage({
           history,
           session,
           timed: isTimedExercise,
@@ -4375,7 +4420,7 @@ export default function ActiveWorkoutSessionDrawer({
                   currentIndex + 1
                 ]?.name || ""
               : "",
-        }),
+        })].filter(Boolean).join(" "),
       audioMode: coachAudioMode,
       voicePreference: coachVoicePreference,
       rate: 1.04,
@@ -5034,19 +5079,19 @@ export default function ActiveWorkoutSessionDrawer({
 
           {session ? (
             <>
-              <PerformanceVolumeHUD session={session} />
+              {!conversationView && <PerformanceVolumeHUD session={session} />}
               {!isCompleted && !reviewMode && (
-                <div role="group" aria-label="Workout viewing mode" className="syncfit-view-switch mt-2 grid grid-cols-2 gap-1 rounded-xl border border-[#805b49]/50 p-1">
-                  {["focus", "full"].map(mode => (
+                <div role="group" aria-label="Workout viewing mode" className={`syncfit-view-switch mt-2 grid ${adaptiveCoachAllowed ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-[#805b49]/50 p-1`}>
+                  {(adaptiveCoachAllowed ? ["chat","focus","full"] : ["focus","full"]).map(mode => (
                     <button key={mode} type="button" aria-pressed={workoutView === mode}
                       onClick={() => setWorkoutView(mode)}
                       className={cx("min-h-[36px] rounded-lg px-2 text-xs font-bold", workoutView === mode ? "bg-[#c58f77] text-black" : "text-white")}>
-                      {mode === "focus" ? "Focus view" : "Full workout"}
+                      {mode === "chat" ? "Trainer chat" : mode === "focus" ? "Focus view" : "Full workout"}
                     </button>
                   ))}
                 </div>
               )}
-              <div className="mt-2 grid grid-cols-4 gap-1 sm:hidden">
+              <div className={conversationView ? "hidden" : "mt-2 grid grid-cols-4 gap-1 sm:hidden"}>
                 <MobileStat
                   label="Total"
                   value={formatSeconds(
@@ -5084,7 +5129,7 @@ export default function ActiveWorkoutSessionDrawer({
                 />
               </div>
 
-              <div className="mt-4 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-6">
+              <div className={conversationView ? "hidden" : "mt-4 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-6"}>
                 <StatTile
                   label="Total"
                   value={formatSeconds(
@@ -5154,6 +5199,36 @@ export default function ActiveWorkoutSessionDrawer({
               onBack={() => setReviewMode(false)}
               onSave={saveWorkout}
             />
+          ) : conversationView && !isCompleted ? (
+            <div className="mx-auto flex w-full max-w-lg flex-col gap-3 text-white">
+              <div className="flex items-center justify-between text-xs text-[#e2b5a0]">
+                <span>{(session.exercises || []).filter(e=>e.completed||e.skipped).length}/{totalExercises} exercises resolved · {session.completed_sets || 0} sets</span>
+                <button type="button" onClick={()=>setQueueOpen(true)} className="min-h-[44px] px-3 font-bold">Workout lineup</button>
+              </div>
+              <section aria-label="Current trainer instruction" className="rounded-2xl border border-[#805b49]/60 bg-[#191613] p-4">
+                <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[#e2b5a0]">SYNCFIT · Your trainer</div>
+                {!warmupReady ? <>
+                  <p className="text-sm">Let's warm up first. Follow these movements, then tell me when you're done.</p>
+                  <div className="mt-2 space-y-1 text-sm">{(session.warmup_plan?.items || []).map((item,i)=><div key={item.id||i}>{item.name || item.title || item.exercise_name || "Warm-up movement"} {item.duration_seconds ? " · "+item.duration_seconds+" sec" : ""}</div>)}</div>
+                </> : currentExercise ? <>
+                  <p className="text-sm">{session.pending_set_logging ? "Nice work. Tell me your actual reps and weight with units, or open the set log." : session.rest_active ? "Recover before your next set. I'll show your next target here." : session.set_active ? "You're working now. Say done when you finish." : currentExercise.completed || currentExercise.skipped ? "This exercise is resolved. Check your lineup for unfinished movements or finish your workout." : "Let's work on this exercise. Tell me if the equipment isn't available."}</p>
+                  <div className="mt-3 rounded-xl bg-black/30 p-3">
+                    <div className="text-lg font-black">{currentExercise.substitute_name || currentExercise.name}</div>
+                    <div className="text-xs text-[#e2b5a0]">{(currentExercise.set_logs || []).length} / {currentExercise.planned_sets || "?"} sets logged</div>
+                    <div className="mt-2 text-2xl font-black text-[#e2b5a0]">{currentExercise.current_target_weight || currentExercise.planned_weight || "Choose load"} {currentExercise.weight_unit || ""} · {currentExercise.current_target_reps || currentExercise.planned_reps || "Confirm reps"}</div>
+                    {countdownSeconds>0 && <div className="text-3xl font-black">{countdownSeconds}</div>}
+                    {session.rest_active && <div className="mt-2 text-3xl font-black tabular-nums">{formatSeconds(session.rest_remaining_seconds)}</div>}
+                  </div>
+                </> : <p>Choose an exercise in your workout lineup.</p>}
+              </section>
+              {finishMessage && <div className="rounded-2xl bg-[#191613] p-3 text-sm">{finishMessage}</div>}
+              {(askSyncMessages || []).slice(-12).map((message,i)=><div key={message.id+"-"+i} className={message.role==="user"?"ml-8 rounded-2xl bg-[#46332a] p-3 text-sm":"mr-8 rounded-2xl bg-[#191613] p-3 text-sm"}>{message.text}</div>)}
+              <div className="flex flex-wrap gap-2">
+                {!warmupReady ? <button type="button" onClick={completePreparation} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Warm-up done</button> : session.pending_set_logging ? <button type="button" onClick={()=>setSetCheckInOpen(true)} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Log set</button> : session.set_active ? <button type="button" onClick={requestCompleteSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black">Done</button> : <button type="button" disabled={session.rest_active||session.paused||!currentExercise||currentExercise.completed||currentExercise.skipped||countdownSeconds>0} onClick={startSet} className="min-h-[44px] rounded-xl bg-[#c58f77] px-4 font-bold text-black disabled:opacity-40">Start set</button>}
+                <button type="button" onClick={()=>submitAskSync("Equipment unavailable")} disabled={!warmupReady||session.set_active||session.pending_set_logging||session.rest_active} className="min-h-[44px] rounded-xl border border-[#805b49] px-3 text-xs disabled:opacity-40">Unavailable</button>
+                <button type="button" onClick={()=>setReviewMode(true)} disabled={session.set_active||session.pending_set_logging||savingSet||countdownSeconds>0} className="min-h-[44px] rounded-xl border border-[#805b49] px-3 text-xs disabled:opacity-40">Finish workout</button>
+              </div>
+            </div>
           ) : (
             <div className="syncfit-session-content space-y-3 sm:space-y-4">
               {workoutView === "full" && !isCompleted && (
@@ -5619,6 +5694,13 @@ export default function ActiveWorkoutSessionDrawer({
                 </summary>
 
                 <div className="px-3 pb-3">
+                  {adaptiveCoachAllowed && (
+                    <label className="mb-3 flex items-center justify-between gap-3 text-sm font-bold text-white">
+                      Adaptive set targets
+                      <input type="checkbox" checked={adaptiveEnabled}
+                        onChange={event => { const enabled = event.target.checked; setSnapshot?.(previous => ({...previous, adaptive_coaching_enabled: enabled})); }} />
+                    </label>
+                  )}
                   <CoachVoiceSettingsCard
                     audioMode={coachAudioMode}
                     voicePreference={
@@ -6093,7 +6175,14 @@ export default function ActiveWorkoutSessionDrawer({
         ) : null}
 
 
-        {!isCompleted && !reviewMode && warmupReady && currentExercise ? (
+        {conversationView && session && !isCompleted && !reviewMode && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#130f0d] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-lg">
+            {voiceError && <p className="mb-2 text-xs text-amber-200">{voiceError}</p>}
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[#e2b5a0]"><button type="button" onClick={toggleCoachAudio}>{coachAudioMode==="off"?"Unmute trainer":"Mute trainer"}</button><label><input type="checkbox" checked={adaptiveEnabled} onChange={event=>{const enabled=event.target.checked;setSnapshot?.(previous=>({...previous,adaptive_coaching_enabled:enabled}));}}/> Adaptive targets</label></div>
+            <form onSubmit={event=>{event.preventDefault();submitAskSync(askSyncDraft);}} className="grid grid-cols-[44px_1fr_44px] gap-2"><button type="button" onClick={voiceListening?finishVoiceListening:startVoiceListening} aria-label="Talk to trainer" className="h-11 rounded-xl border border-[#805b49]">{voiceListening?"■":"🎙️"}</button><input value={askSyncDraft} onChange={event=>setAskSyncDraft(event.target.value)} placeholder="Talk to your trainer…" className="h-11 min-w-0 rounded-xl border border-[#805b49] bg-black/30 px-3 text-base text-white"/><button type="submit" aria-label="Send" className="h-11 rounded-xl bg-[#c58f77] font-black text-black">↑</button></form>
+          </div>
+        </div>}
+        {!conversationView && !isCompleted && !reviewMode && warmupReady && currentExercise ? (
           <div className="health-workout-action-dock fixed bottom-0 left-1/2 z-[145] w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-[1.4rem] border border-[#39ff88]/25 bg-[#020403]/96 p-2 shadow-[0_0_30px_rgba(57,255,136,0.12),0_18px_50px_rgba(0,0,0,0.62)] backdrop-blur-xl lg:bottom-4">
             {countdownSeconds > 0 ? (
               <div className="mb-2 flex h-16 items-center justify-center rounded-2xl border border-[#65ff9a]/45 bg-[#39ff88]/10 text-4xl font-black text-[#8affb4]">
