@@ -70,3 +70,13 @@ test("calendar concurrent reads isolate accounts, reject malformed pages and inv
  let page=0;handler=async()=>++page===1?{data:{results:[{id:4}],next:"https://api.example.test/api/v1/personal-calendar/events/?page=2"}}:{data:{results:[{id:5}],next:null}};
  assert.deepEqual((await read()).map(e=>e.id),[4,5]);
 });
+
+test("full calendar uses the same feed and does not persist unscoped account events",()=>{
+ const full=readFileSync("src/pages/CalendarPageV3.jsx","utf8");
+ assert.match(full,/await fetchPersonalCalendarEvents\(\)/);
+ assert.doesNotMatch(full,/syncworks_calendar_last_good_v3/);
+ assert.doesNotMatch(full,/attempt < 3/);
+ assert.match(full,/key=\{String\(user.id\)\}/);
+ assert.match(full,/sequence !== loadSequence.current \|\| token !== getToken\(\)/);
+ assert.match(full,/sw:calendar-updated/);
+});
