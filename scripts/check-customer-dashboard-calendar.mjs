@@ -90,12 +90,16 @@ test("Sydney direct task lookup distinguishes task titles from calendar records"
  assert.match(block,/itemType\(e\)==="TASK"/);
  assert.doesNotMatch(block,/api\.(post|patch|put|delete)\(/);
  const run=new Function("normalized","getWorkspaceRecords","itemType","setChatHistory","saveConversationTurn","speakText","question","timeZone","id","autoSpeak","return (async()=>{"+block+"})()");
- const records=[{id:294,title:"call tenant",metadata:{entity_type:"EVENT"}},{id:301,title:"call tenant",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"HIGH",task_deadline:"2026-12-06T15:00:00Z"}},{id:302,title:"workout",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"LOW"}},{id:303,title:"finished",metadata:{entity_type:"TASK",task_status:"DONE"}}];
+ const records=[{id:294,title:"call tenant",metadata:{entity_type:"EVENT"}},{id:301,title:"call tenant",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"HIGH",task_deadline:"2026-12-06T15:00:00Z"}},{id:302,title:"workout",metadata:{entity_type:"TASK",task_status:"OPEN",task_priority:"LOW"}},{id:303,title:"finished",metadata:{entity_type:"TASK",task_status:"DONE"}},{id:304,title:"archived",metadata:{entity_type:"TASK",task_status:"ARCHIVED"}}];
  const ask=async(q,rows=records)=>{let history={};await run(q,async()=>rows,e=>e.metadata.entity_type,fn=>{history=fn(history)},()=>{},()=>{},q,"America/Chicago","executive-female",false);return history["executive-female"]?.[0]?.text||""};
  const found=await ask("can you find my call tenant task and confirm its status");
  assert.match(found,/task #301/);assert.doesNotMatch(found,/#294/);assert.match(found,/HIGH/);
  const inventory=await ask("list my open tasks");
  assert.match(inventory,/2 recorded open tasks/);assert.ok(inventory.indexOf("#301")<inventory.indexOf("#302"));assert.doesNotMatch(inventory,/#303/);
+ const explicit=await ask("List all my open tasks in priority order, including their due dates and task IDs");
+ assert.match(explicit,/2 recorded open tasks/);assert.doesNotMatch(explicit,/#303|#304/);assert.match(explicit,/no saved deadline/);
+ assert.match(await ask("list all my tasks"),/4 recorded matching tasks/);
+ assert.match(await ask("show my archived tasks"),/#304/);
  assert.match(await ask("show my completed tasks"),/#303/);
  assert.equal(await ask("delete my call tenant task"),"");
  assert.equal(await ask("show my calendar tomorrow"),"");

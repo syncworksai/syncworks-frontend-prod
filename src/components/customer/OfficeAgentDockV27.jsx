@@ -538,7 +538,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
       const taskInventory=/^(?:what (?:are|tasks do i have)|show|list|check|tell me|can you (?:show|list|check))\b.*\b(?:tasks|to-do list|todos)\b/i.test(taskQuery)&&!/\b(?:calendar|appointments?|events?|delete|cancel|create|add|complete|assign|move|change|update|reschedule)\b/i.test(taskQuery);
       const taskLookup=taskQuery.match(/^(?:can you )?(?:find|check|show|look up) (?:my |the )?(?:task (?:named |called )?["“]?(.+?)["”]?|["“]?(.+?)["”]? task)(?: and (?:confirm|tell me|check)(?: me)? (?:its |the )?status)?$/i);
       if(id==="executive-female"&&(taskInventory||taskLookup)&&!/\b(?:delete|cancel|create|add|complete|assign|move|change|update|reschedule)\b/i.test(taskQuery)){
-        let answer;
+        let answer,voiceSummary;
         try{
           const records=await getWorkspaceRecords();
           const tasks=records.filter(e=>itemType(e)==="TASK");
@@ -546,18 +546,22 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           const status=e=>String(e.metadata?.task_status||"OPEN").toUpperCase();
           const priority=e=>String(e.metadata?.task_priority||"NORMAL").toUpperCase();
           const rank={URGENT:0,HIGH:1,NORMAL:2,LOW:3};
-          const allRequested=/\b(?:all|completed|archived)\b/i.test(taskQuery);
-          const matches=tasks.filter(e=>target?String(e.title||"").trim().toLowerCase()===target:allRequested?(/\bcompleted\b/i.test(taskQuery)?status(e)==="DONE":/\barchived\b/i.test(taskQuery)?status(e)==="ARCHIVED":true):status(e)==="OPEN").sort((a,b)=>(rank[priority(a)]??4)-(rank[priority(b)]??4)||String(a.title||"").localeCompare(String(b.title||"")));
+          const requestedStatus=/\bopen\b/i.test(taskQuery)?"OPEN":/\bcompleted\b/i.test(taskQuery)?"DONE":/\barchived\b/i.test(taskQuery)?"ARCHIVED":/\ball\b/i.test(taskQuery)?null:"OPEN";
+          const allRequested=requestedStatus!=="OPEN";
+          const matches=tasks.filter(e=>target?String(e.title||"").trim().toLowerCase()===target:(requestedStatus===null||status(e)===requestedStatus)).sort((a,b)=>(rank[priority(a)]??4)-(rank[priority(b)]??4)||String(a.title||"").localeCompare(String(b.title||"")));
           const fmt=new Intl.DateTimeFormat("en-US",{timeZone,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-          const rows=matches.slice(0,40).map(e=>{const m=e.metadata||{},due=m.task_deadline||m.planning_deadline;return String(e.title||"Untitled task")+" — "+status(e)+" · "+priority(e)+(due&&Number.isFinite(Date.parse(due))?" · due "+fmt.format(new Date(due)):"")+" · task #"+e.id;});
+          const rows=matches.slice(0,40).map(e=>{const m=e.metadata||{},due=m.task_deadline||m.planning_deadline;return String(e.title||"Untitled task")+" — "+status(e)+" · "+priority(e)+(due&&Number.isFinite(Date.parse(due))?" · due "+fmt.format(new Date(due)):" · no saved deadline")+" · task #"+e.id;});
           answer=matches.length?(target?"I found "+matches.length+" exact task match"+(matches.length===1?"":"es")+".":"I found "+matches.length+" recorded "+(allRequested?"matching":"open")+" task"+(matches.length===1?"":"s")+".")+"\n\n"+rows.join("\n")+(matches.length>40?"\n"+(matches.length-40)+" additional matching tasks are not shown. Open Tasks for the full list.":""):"I found no "+(target?"exact task match for "+target:"matching tasks")+" in your saved task records.";
           if(target&&matches.length>1)answer+="\nThere are multiple records with this title; use the task ID to identify the one you mean.";
           answer+="\n\nThese are saved task records, not calendar events or employee execution receipts. I haven't changed anything.";
+          if(target&&matches.length===1){const e=matches[0],due=e.metadata?.task_deadline||e.metadata?.planning_deadline;voiceSummary=String(e.title||"Task")+" is "+status(e).toLowerCase()+", "+priority(e).toLowerCase()+" priority"+(due&&Number.isFinite(Date.parse(due))?", due "+fmt.format(new Date(due)):"") +".";}
+          else if(matches.length){const urgent=matches.filter(e=>["URGENT","HIGH"].includes(priority(e))).length;voiceSummary="You have "+matches.length+" "+(target?"matching":allRequested?"matching":"open")+" tasks."+(!target&&urgent?" "+urgent+" are high or urgent priority.":"")+" Details are on screen.";}
+          else voiceSummary="No matching tasks found.";
         }catch{answer="I couldn't load your internal tasks right now. I haven't changed anything. Please retry or open Tasks.";}
         const voiceKey="task-read:"+Date.now();
-        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey}]}));
+        setChatHistory(previous=>({...previous,[id]:[...(previous[id]||[]),{by:"assistant",text:answer,voiceKey,voiceSummary:voiceSummary||answer}]}));
         void saveConversationTurn(question,answer);
-        if(autoSpeak)void speakText(answer,voiceKey);
+        if(autoSpeak)void speakText(voiceSummary||answer,voiceKey);
         return;
       }
 
