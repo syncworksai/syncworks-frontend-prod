@@ -28,7 +28,8 @@ import {
   Zap,
 } from "lucide-react";
 
-import api from "../api/client";
+import api, { getToken } from "../api/client";
+import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { useAuth } from "../auth/AuthContext";
 import "./CalendarMobileWorkspace.css";
 import "./CalendarPortalFix.css";
@@ -41,7 +42,6 @@ import CalendarImmersiveCockpit from "../components/calendar/CalendarImmersiveCo
 import PlaceSearchField from "../components/PlaceSearchField";
 import TravelWeatherAssistCard from "../components/TravelWeatherAssistCard";
 
-const CALENDAR_CACHE_KEY = "syncworks_calendar_last_good_v3";
 const HEALTH_OPEN_ACTION_KEY = "syncworks_health_open_action_v1";
 
 // The calendar API limits geospatial DecimalField coordinates to six decimal
@@ -59,9 +59,6 @@ function safeList(value) {
   return [];
 }
 
-function wait(ms) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
 
 function pad(value) {
   return String(value).padStart(2, "0");
@@ -462,6 +459,12 @@ function DayView({ day, events, conflictIds, onCreate, onEdit, onRoute, onServic
 }
 
 export default function CalendarPageV3() {
+  const { user, isAuthed } = useAuth();
+  if (!isAuthed || user?.id == null) return <p role="status">Verifying calendar account…</p>;
+  return <AccountCalendar key={String(user.id)} />;
+}
+
+function AccountCalendar() {
   const navigate = useNavigate();
   useEffect(() => {
     document.documentElement.classList.add("sw-calendar-viewport-locked");
@@ -471,10 +474,7 @@ export default function CalendarPageV3() {
       document.body.classList.remove("sw-calendar-viewport-locked");
     };
   }, []);
-  const [events, setEvents] = useState(() => {
-    try { return safeList(JSON.parse(window.localStorage.getItem(CALENDAR_CACHE_KEY) || "[]")); }
-    catch { return []; }
-  });
+  const [events, setEvents] = useState([]);
   const eventsRef = useRef(events);
   const [connections, setConnections] = useState({ connections: [], providers: {} });
   const [healthProfile, setHealthProfile] = useState(null);
@@ -505,41 +505,25 @@ export default function CalendarPageV3() {
 
   useEffect(() => { eventsRef.current = events; }, [events]);
 
+  const loadSequence = useRef(0);
   const loadEvents = useCallback(async ({ silent = false } = {}) => {
+    const sequence = ++loadSequence.current;
+    const token = getToken();
     if (!silent) setLoading(true);
     setError("");
-    let lastError = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        const collected = [];
-        // The API paginates in ascending start_at order. Fetching only page
-        // one makes newly created appointments disappear on long-lived accounts.
-        for (let page = 1; page <= 40; page += 1) {
-          const response = await api.get("/personal-calendar/events/", { params: { status: "ACTIVE", page } });
-          collected.push(...safeList(response.data));
-          if (!response.data?.next) break;
-          if (page === 40) throw new Error("Calendar has more than 40 pages; narrow the date range.");
-        }
-        const rows = collected;
-        eventsRef.current = rows;
-        setEvents(rows);
-        try { window.localStorage.setItem(CALENDAR_CACHE_KEY, JSON.stringify(rows)); } catch { /* optional */ }
-        setLoading(false);
-        return rows;
-      } catch (loadError) {
-        lastError = loadError;
-        if (Number(loadError?.response?.status || 0) === 401) break;
-        if (attempt < 2) await wait(attempt === 0 ? 450 : 1200);
-      }
+    try {
+      const rows = await fetchPersonalCalendarEvents();
+      if (sequence !== loadSequence.current || token !== getToken()) return [];
+      eventsRef.current = rows;
+      setEvents(rows);
+      return rows;
+    } catch (loadError) {
+      if (sequence !== loadSequence.current || token !== getToken()) return [];
+      setError(loadError?.response?.data?.detail || "Calendar could not reconnect yet. Tap Retry.");
+      return eventsRef.current;
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false);
     }
-    setLoading(false);
-    const cachedRows = eventsRef.current;
-    if (cachedRows.length) {
-      setNotice("Showing your last successful calendar while SyncWorks reconnects. Tap refresh to retry live data.");
-      return cachedRows;
-    }
-    setError(lastError?.response?.data?.detail || "Calendar could not reconnect yet. Tap Retry.");
-    return [];
   }, []);
 
   const loadConnections = useCallback(async () => {
@@ -564,8 +548,9 @@ export default function CalendarPageV3() {
   useEffect(() => {
     const refresh = () => loadEvents({silent:true});
     window.addEventListener("syncworks:tasks-changed",refresh);
+    window.addEventListener("sw:calendar-updated",refresh);
     window.addEventListener("focus",refresh);
-    return () => {window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("focus",refresh);};
+    return () => {window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("sw:calendar-updated",refresh);window.removeEventListener("focus",refresh);};
   }, [loadEvents]);
 
   useEffect(() => {
@@ -671,6 +656,7 @@ export default function CalendarPageV3() {
       });
       setNotice(`Routing address saved for ${routingEvent.title}.`);
       setRoutingEvent(null);
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (routeError) {
       setError(routeError?.response?.data?.detail || "Could not save that routing address.");
@@ -722,6 +708,7 @@ export default function CalendarPageV3() {
       });
       setHealthProfile(updated);
       setNotice(`${moved.workout_name || moved.name || "Workout"} moved to today and added to Calendar.`);
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (healthError) {
       setError(healthError?.response?.data?.detail || "Could not move the next Health workout to today.");
@@ -851,6 +838,7 @@ export default function CalendarPageV3() {
       setNotice(editingEvent ? "Calendar item saved and verified." : "Event saved and verified in SyncWorks.");
       // Don't roll back a successful verified save if the full-calendar
       // refresh later fails; the persisted event stays visible in state.
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (saveError) {
       const body = saveError?.response?.data;
@@ -872,6 +860,7 @@ export default function CalendarPageV3() {
       setShowComposer(false);
       setEditingEvent(null);
       setNotice("Calendar item removed from the active schedule.");
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (removeError) {
       setError(removeError?.response?.data?.detail || "Could not remove this calendar item.");
@@ -885,6 +874,7 @@ export default function CalendarPageV3() {
         note: response === "REQUEST_CHANGE" ? "Customer requested a different time from Calendar." : "",
       });
       setNotice(response === "ACCEPT" ? "Service time accepted." : "The business has been told you need a different time.");
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (responseError) {
       setError(responseError?.response?.data?.detail || "Could not save your service schedule response.");
@@ -900,6 +890,7 @@ export default function CalendarPageV3() {
         metadata: { ...(event.metadata || {}), last_sync_resolution: { action: "MOVE_60_MINUTES", at: new Date().toISOString() } },
       });
       setNotice(`${event.title} moved one hour.`);
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (moveError) {
       setError(moveError?.response?.data?.detail || "Could not move that flexible item.");
@@ -917,6 +908,7 @@ export default function CalendarPageV3() {
           task_completed_at: nextStatus === "DONE" ? new Date().toISOString() : null,
         },
       });
+      window.dispatchEvent(new Event("sw:calendar-updated"));
       await loadEvents({ silent: true });
     } catch (taskError) {
       setError(taskError?.response?.data?.detail || "Could not update that task.");

@@ -50,3 +50,33 @@ test("Sydney uses authenticated records for ordinary read-only date questions",(
  assert.match(block,/I couldn't load your internal calendar/);
  assert.doesNotMatch(block,/api\.(post|patch|delete|put)\(/);
 });
+
+test("calendar concurrent reads isolate accounts, reject malformed pages and invalidate after edits",async()=>{
+ const source=readFileSync("src/api/personalCalendarAgenda.js","utf8").replace(/^import .*;$/m,"").replace("export async function","async function");
+ let token="account-a",business="",calls=0,resolve,handler;
+ const listeners={};
+ const api={defaults:{baseURL:"https://api.example.test/api/v1"},get:async(...args)=>{calls++;return handler(...args);}};
+ const fakeWindow={location:{origin:"https://app.example.test"},addEventListener:(name,fn)=>{listeners[name]=fn;}};
+ const read=new Function("api","getToken","getActiveBusinessId","window",source+"\nreturn fetchPersonalCalendarEvents;")(api,()=>token,()=>business,fakeWindow);
+ handler=()=>new Promise(r=>{resolve=r;});
+ const one=read(),two=read();assert.equal(calls,1);
+ resolve({data:[{id:1,status:"ACTIVE"}]});
+ const [a,b]=await Promise.all([one,two]);assert.deepEqual(a,b);assert.notEqual(a,b);
+ const stale=read();token="account-b";resolve({data:[{id:1}]});await assert.rejects(stale,/context changed/);
+ const outdated=read();listeners["sw:calendar-updated"]();resolve({data:[{id:2}]});await assert.rejects(outdated,/context changed/);
+ handler=async()=>({data:[{id:3}]});assert.equal((await read())[0].id,3);
+ handler=async()=>({data:{unexpected:[]}});await assert.rejects(read(),/unexpected response/);
+ handler=async()=>({data:{results:[],next:"https://foreign.example.test/api/v1/personal-calendar/events/"}});await assert.rejects(read(),/pagination destination/);
+ let page=0;handler=async()=>++page===1?{data:{results:[{id:4}],next:"https://api.example.test/api/v1/personal-calendar/events/?page=2"}}:{data:{results:[{id:5}],next:null}};
+ assert.deepEqual((await read()).map(e=>e.id),[4,5]);
+});
+
+test("full calendar uses the same feed and does not persist unscoped account events",()=>{
+ const full=readFileSync("src/pages/CalendarPageV3.jsx","utf8");
+ assert.match(full,/await fetchPersonalCalendarEvents\(\)/);
+ assert.doesNotMatch(full,/syncworks_calendar_last_good_v3/);
+ assert.doesNotMatch(full,/attempt < 3/);
+ assert.match(full,/key=\{String\(user.id\)\}/);
+ assert.match(full,/sequence !== loadSequence.current \|\| token !== getToken\(\)/);
+ assert.match(full,/sw:calendar-updated/);
+});
