@@ -106,3 +106,26 @@ test("Sydney direct task lookup distinguishes task titles from calendar records"
  const many=Array.from({length:43},(_,i)=>({id:i+1,title:"task "+i,metadata:{entity_type:"TASK"}}));
  assert.match(await ask("list my open tasks",many),/3 additional matching tasks/);
 });
+
+test("pilot dock coalesces reads and rejects stale account context",async()=>{
+ const source=readFileSync("src/api/pilotDockReads.js","utf8").replace(/^import .*;$/m,"").replaceAll("export ","");
+ let token="a",business="",calls=0,resolve;
+ const listeners={};
+ const api={get:()=>{calls++;return new Promise(r=>{resolve=r;});}};
+ const {readPilotDock:read,invalidatePilotDock:invalidate}=new Function("api","getToken","getActiveBusinessId","window",source+"\nreturn {readPilotDock,invalidatePilotDock};")(api,()=>token,()=>business,{addEventListener:(n,f)=>{listeners[n]=f;}});
+ const a=read("team"),b=read("team");
+ assert.equal(calls,1);resolve({data:{employees:[{id:1}]}});
+ const [x,y]=await Promise.all([a,b]);assert.deepEqual(x,y);assert.notEqual(x.data,y.data);
+ await read("team");assert.equal(calls,1);
+ invalidate();const stale=read("team");token="b";resolve({data:{employees:[{id:2}]}});await assert.rejects(stale,/context changed/);
+ const fresh=read("team");resolve({data:{employees:[]}});assert.deepEqual(await fresh,{data:{employees:[]}});
+ const pending=read("assignments");listeners["syncworks:tasks-changed"]();resolve({data:{assignments:[]}});await assert.rejects(pending,/context changed/);
+});
+test("floating employee dock defaults to Sydney with on-demand roster",()=>{
+ const source=readFileSync("src/components/customer/OfficeAgentDockV27.jsx","utf8");
+ assert.match(source,/aria-label="Expand AI employees"/);
+ assert.match(source,/teamOpen\|\| selected|teamOpen \|\| selected/);
+ assert.match(source,/readPilotDock\("assignments"\)/);
+ assert.match(source,/document\.hidden/);
+ assert.match(source,/shown\.filter\(person=>person\.id==="executive-female"/);
+});
