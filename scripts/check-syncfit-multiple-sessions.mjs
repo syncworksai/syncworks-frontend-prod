@@ -51,3 +51,12 @@ test("recovery matching does not confuse cable with abs or narrow with row",()=>
  const result=evaluateRecentMuscleConflict({proposedWorkout:{workout_name:"Core"},history:[{...morning,exercises:[{name:"Cable chest fly",set_logs:[{actual_reps:10}]}]}],today});
  assert.equal(result.conflict,false);assert.deepEqual(result.recentFocus,["chest"]);
 });
+
+import { countWorkoutsThisWeek, summarizeWeekPlan } from "../src/components/customer-health/healthDailyLifecycle.js";
+test("partial and cancelled history does not inflate weekly completion",()=>{
+ const date=new Date(2026,11,4,12);
+ const rows=[{ymd:today,status:"completed"},{ymd:today,session:{status:"partial",ymd:today}},{ymd:today,status:"cancelled"},{ymd:today,type:"cardio"},{ymd:today,session:{status:"completed",partial:true,ymd:today}},{ymd:today,status:"completed",plan_fully_completed:false}];
+ assert.equal(countWorkoutsThisWeek(rows,date),2);
+ assert.equal(summarizeWeekPlan([{ymd:today,workout_name:"Chest",status:"Planned"}],rows).completed_sessions,2);
+ assert.equal(rows.length,6);
+});
