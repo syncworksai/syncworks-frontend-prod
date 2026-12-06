@@ -3,8 +3,15 @@ import api, { getToken, getActiveBusinessId } from "./client";
 // Share only concurrent reads in the same authenticated browser context.
 // No persistent cache and no reuse of completed reads.
 let inFlight = null;
+let generation = 0;
+function invalidateCalendarRead() { generation += 1; inFlight = null; }
+if (typeof window !== 'undefined') {
+  for (const event of ['sw:calendar-updated', 'syncworks:tasks-changed', 'sw:activeBusinessChanged']) {
+    window.addEventListener(event, invalidateCalendarRead);
+  }
+}
 function scopeMatches(scope) {
-  return scope.token === getToken() && scope.business === getActiveBusinessId();
+  return scope.token === getToken() && scope.business === getActiveBusinessId() && scope.generation === generation;
 }
 async function readActiveEvents(scope) {
   const events = [];
@@ -34,7 +41,7 @@ async function readActiveEvents(scope) {
   return events.filter(event => String(event?.status || "ACTIVE").toUpperCase() === "ACTIVE");
 }
 export async function fetchPersonalCalendarEvents() {
-  const scope = {token: getToken(), business: getActiveBusinessId()};
+  const scope = {token: getToken(), business: getActiveBusinessId(), generation};
   if (!scope.token) throw new Error("Sign in to load your calendar.");
   if (inFlight && scopeMatches(inFlight.scope)) {
     const rows = await inFlight.promise;
