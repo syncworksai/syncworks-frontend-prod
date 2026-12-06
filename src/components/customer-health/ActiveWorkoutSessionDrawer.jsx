@@ -3495,7 +3495,8 @@ export default function ActiveWorkoutSessionDrawer({
     if (conversationView && /^(done|next|ready|start|start set|warmup done|warm-up done|warm up done|finish workout)[.!]?$/i.test(question)) {
       const command = question.toLowerCase().replace(/[.!]$/,"");
       if (command === "finish workout") {
-        if (!session?.set_active && !session?.pending_set_logging && !savingSet) setReviewMode(true);
+        if (!session?.set_active && !session?.pending_set_logging && !savingSet && countdownSeconds === 0) setReviewMode(true);
+        else setFinishMessage("Finish the current set or countdown before reviewing your workout.");
       } else if (!warmupReady) {
         if (["done","warmup done","warm-up done","warm up done"].includes(command)) completePreparation();
       } else if (session?.pending_set_logging) {
@@ -3706,6 +3707,9 @@ export default function ActiveWorkoutSessionDrawer({
       command.includes("hold workout")
     ) {
       if (session && !session.paused) {
+        countdownTimerRef.current.forEach(timer => window.clearTimeout(timer));
+        countdownTimerRef.current = [];
+        setCountdownSeconds(0);
         setSession(toggleSessionPause(session));
       }
       setVoiceError("");
@@ -4063,6 +4067,9 @@ export default function ActiveWorkoutSessionDrawer({
       !session ||
       !currentExercise ||
       isCompleted ||
+      !warmupReady ||
+      currentExercise.completed || currentExercise.skipped ||
+      session.set_active || savingSet ||
       session.paused ||
       session.rest_active ||
       session.pending_set_logging ||
@@ -4073,9 +4080,10 @@ export default function ActiveWorkoutSessionDrawer({
 
     const beginSet = () => {
       const activeSession = latestSessionRef.current;
-      if (!activeSession || !currentExercise) return;
-
       setCountdownSeconds(0);
+      const activeExercise = activeSession?.exercises?.[Number(activeSession.current_exercise_index || 0)];
+      if (!activeSession || !currentExercise || activeSession.id !== session.id || activeExercise?.id !== currentExercise.id || activeExercise.completed || activeExercise.skipped || activeSession.status !== "active" || activeSession.paused || activeSession.set_active || activeSession.rest_active || activeSession.pending_set_logging) return;
+
       setSession(startActiveSet(activeSession, currentExercise.id));
       setSetCheckInOpen(false);
 
