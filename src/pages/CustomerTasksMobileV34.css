@@ -57,3 +57,17 @@
 .sw-todo-anchored>.sw-todo-list-layout>div{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
 .sw-todo-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;}
 @media(max-width:767px){.sw-todo-anchored>.sw-todo-summary{display:none!important;}.sw-todo-anchored>section:first-child h1{font-size:16px!important;}.sw-todo-anchored>section:first-child form{margin-top:8px;}.sw-todo-anchored>.sw-todo-list-layout{min-height:140px;}}
+
+/* Compact neutral task workspace; semantic status colors remain distinct. */
+.sw-todo-anchored{color:var(--sw-ui-text,inherit)}
+.sw-todo-panel,.sw-todo-task-row{background:var(--sw-lobby-glass,var(--sw-ui-surface,#17212c));border:1px solid var(--sw-lobby-border,#64748b55);color:var(--sw-ui-text,inherit)}
+.sw-todo-filters{display:flex;gap:6px;min-width:0}
+.sw-todo-filters input,.sw-todo-filters select{min-height:44px;border:1px solid var(--sw-lobby-border,#64748b55);border-radius:8px;background:var(--sw-ui-surface,#17212c);color:var(--sw-ui-text,inherit);padding:6px 10px;font-size:14px}
+.sw-todo-filters input{flex:1;min-width:0}
+.sw-todo-task-row .sw-todo-row-actions{display:flex;align-items:center;flex:0 0 auto;width:auto;border:0;padding:0;gap:4px}
+.sw-todo-overflow{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--sw-lobby-border,#64748b55);color:inherit;background:transparent}
+.sw-todo-action-panel{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sw-todo-task-row .sw-todo-action{background:transparent;color:inherit;border-color:var(--sw-lobby-border,#64748b55)}
+.sw-todo-anchored .sw-todo-scroll{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.sw-todo-header h1{font-size:18px;line-height:1.2}
+@media(max-width:767px){.sw-todo-task-row{padding:6px!important;align-items:center!important}.sw-todo-task-row .sw-todo-row-actions{width:auto;flex:0 0 auto;display:flex;flex-wrap:wrap}.sw-todo-filters input,.sw-todo-filters select{font-size:16px}.sw-todo-action-panel{max-width:100%;flex-wrap:wrap}.sw-todo-header form{display:flex!important;flex-wrap:wrap}.sw-todo-header form>input{min-width:140px}}
