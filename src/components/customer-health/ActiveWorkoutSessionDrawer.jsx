@@ -5000,7 +5000,7 @@ export default function ActiveWorkoutSessionDrawer({
         item?.id === plannerId
           ? {
               ...item,
-              status: "Completed",
+              status: result.editedSession?.status === "partial" ? "Partial" : "Completed",
               completed_at:
                 item.completed_at ||
                 result.editedSession?.finished_at ||
