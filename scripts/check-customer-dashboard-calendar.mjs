@@ -129,3 +129,23 @@ test("floating employee dock defaults to Sydney with on-demand roster",()=>{
  assert.match(source,/document\.hidden/);
  assert.match(source,/shown\.filter\(person=>person\.id==="executive-female"/);
 });
+
+test("global floating launcher groups specialists beneath Sydney",()=>{
+ const source=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");
+ assert.match(source,/aria-label="Expand AI employees"/);
+ assert.match(source,/teamExpanded&&<section/);
+ assert.match(source,/globalTeamAgents\.map/);
+ assert.match(source,/initialAgentId=\{commandAgentId\}/);
+ assert.match(source,/\{showPiper&&<button/);
+ assert.doesNotMatch(source,/showPiper && !piperOpen && <button/);
+ assert.match(source,/pilotFounder\?getPilotAgentsForUser/);
+ assert.match(source,/trading-strategy/);
+});
+test("global polling skips competing workday and task reads on Calendar",()=>{
+ const source=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");
+ assert.ok(source.includes('if(document.hidden || /^\\/calendar'));
+ assert.ok(source.includes('(?:calendar(?:\\/|$)|sync\\/assist'));
+ assert.match(source,/\[showChief, loadWorkday\]/);
+ assert.match(source,/unreadPoll\.current\.inFlight/);
+ assert.match(source,/\[suppressUnread, loadUnread\]/);
+});
