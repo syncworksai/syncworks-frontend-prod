@@ -495,7 +495,7 @@ export default function CoachChatDrawer({
     setInput("");
 
     // Scheduling and plan generation use only persisted planner data and explicit approval.
-    if (isWorkoutPlanningRequest(clean)) {
+    if (isWorkoutPlanningRequest(clean) || localSnapshot?.coach_planning_pending === true) {
       setShowPlan(Boolean(localResult.proposal && localResult.proposal !== localSnapshot?.coach_plan_proposal));
       setProviderNote("No calendar changes made. Review and approve a proposed plan.");
       setSending(false);
