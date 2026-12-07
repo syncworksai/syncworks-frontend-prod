@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, ChevronUp, ChevronDown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { AVATARS, getAvatarPhotoForUser, getAvatarFallbackPhotoForUser } from "./JarvisAvatar";
@@ -12,6 +12,7 @@ import BusinessAssistantDock from "./BusinessAssistantDock";
 import BusinessAgentQuickChat from "./BusinessAgentQuickChat";
 import PiperTaskDock from "./PiperTaskDock";
 import { PIPER_PROFILE } from "../../pages/piperProfile";
+import {getPilotAgentsForUser} from "./pilotAgentRoster";
 
 const HIDDEN_PREFIXES = [
   "/login",
@@ -40,7 +41,10 @@ function AccountScopedAssistantLauncher() {
   const { user, mode, activeBusinessId } = useAuth();
   const [commandOpen,setCommandOpen]=useState(false);
   const [commandSignal,setCommandSignal]=useState(0);
-  const openChief=()=>{setCommandOpen(true);setCommandSignal(v=>v+1);};
+  const [teamExpanded,setTeamExpanded]=useState(false);
+  const [commandAgentId,setCommandAgentId]=useState("executive-female");
+  const openAgent=(id)=>{setTeamExpanded(false);setPiperOpen(false);setBusinessAgentId(null);setCommandAgentId(id);setCommandOpen(true);setCommandSignal(v=>v+1);};
+  const openChief=()=>openAgent("executive-female");
   const [businessAgentId,setBusinessAgentId]=useState(null);
   const [piperOpen,setPiperOpen]=useState(false);
   useEffect(()=>{
@@ -53,7 +57,7 @@ function AccountScopedAssistantLauncher() {
     window.addEventListener("syncworks:business-agent-open",onOpen);
     return()=>window.removeEventListener("syncworks:business-agent-open",onOpen);
   },[]);
-  useEffect(()=>{setBusinessAgentId(null);},[location.pathname]);
+  useEffect(()=>{setBusinessAgentId(null);setTeamExpanded(false);},[location.pathname]);
 
 
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
@@ -84,6 +88,7 @@ function AccountScopedAssistantLauncher() {
   // Keep Victoria on specialist routes including Mail Desk and daily workday.
   const showChief = pilotFounder && eligibleVictoriaRoute && !excludedVictoria;
   const businessTicketRoute = /^\/tickets(?:\/|$)/.test(location.pathname) && Boolean(activeBusinessId) && (mode === "SBO" || new URLSearchParams(location.search).get("workspace") === "business");
+  const globalTeamAgents=pilotFounder?getPilotAgentsForUser(user,AVATARS).filter(agent=>!["executive-female","trading-strategy","market-research","market-intelligence"].includes(agent.id)):[];
   const showPiper = showChief && !taskDialogOpen && !businessTicketRoute && !/^\/(?:sbo|employee)(?:\/|$)/.test(location.pathname);
   useEffect(()=>{const listener=event=>{if(!showChief)return;event.preventDefault();setBusinessAgentId(null);openChief();};window.addEventListener("syncworks:victoria-open",listener);return()=>window.removeEventListener("syncworks:victoria-open",listener);},[showChief]);
   // All SBO subpages share one persistent AI dock. The SBO landing already
@@ -97,6 +102,7 @@ function AccountScopedAssistantLauncher() {
     if(!pilotFounder){setProgress(null);setActiveTaskId(null);return;}
     let alive=true, running=false, queued=false;
     const refresh=async()=>{
+      if(document.hidden || /^\/calendar(?:\/|$)/.test(window.location.pathname))return;
       if(running){queued=true;return;}
       running=true;
       try{
@@ -111,12 +117,12 @@ function AccountScopedAssistantLauncher() {
       finally{running=false;if(queued&&alive){queued=false;refresh();}}
     };
     const select=e=>setActiveTaskId(e.detail?.id??null);
-    refresh();
+    const initial=window.setTimeout(refresh,1800);
     window.addEventListener("syncworks:tasks-changed",refresh);
     window.addEventListener("syncworks:sydney-task",select);
     window.addEventListener("focus",refresh);
     const timer=window.setInterval(refresh,120000);
-    return()=>{alive=false;window.clearInterval(timer);window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("syncworks:sydney-task",select);window.removeEventListener("focus",refresh);};
+    return()=>{alive=false;window.clearTimeout(initial);window.clearInterval(timer);window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("syncworks:sydney-task",select);window.removeEventListener("focus",refresh);};
   },[pilotFounder,user?.id]);
   const currentTask=progress?.open.find(t=>String(t.id)===String(activeTaskId));
   const progressPercent=progress?.total?Math.round(100*progress.completed/progress.total):0;
@@ -126,7 +132,7 @@ function AccountScopedAssistantLauncher() {
   const seenKey = "sync-assist-seen-receipts:" + String(user?.id || user?.email || "anonymous").toLowerCase();
   const workdayPoll = useRef({inFlight:false,lastStart:0});
   const loadWorkday = useCallback(async () => {
-    if (!showChief || document.visibilityState === "hidden" || /^\/sync\/assist\/?$/.test(window.location.pathname)) return;
+    if (!showChief || document.visibilityState === "hidden" || /^\/(?:calendar(?:\/|$)|sync\/assist\/?$)/.test(window.location.pathname)) return;
     const poll=workdayPoll.current;
     if(poll.inFlight || Date.now()-poll.lastStart<10000) return;
     poll.inFlight=true;poll.lastStart=Date.now();
@@ -169,23 +175,27 @@ function AccountScopedAssistantLauncher() {
 
   useEffect(() => {
     if (!showChief) return;
-    loadWorkday();
+    const initial = window.setTimeout(loadWorkday, 2200);
     const interval = window.setInterval(loadWorkday, 60000);
     const onFocus = () => loadWorkday();
     window.addEventListener("focus", onFocus);
     return () => {
+      window.clearTimeout(initial);
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [showChief, loadWorkday, location.pathname]);
+  }, [showChief, loadWorkday]);
 
+  const unreadPoll=useRef({inFlight:false});
   const loadUnread = useCallback(async () => {
+    if(document.hidden||unreadPoll.current.inFlight)return;
+    unreadPoll.current.inFlight=true;
     try {
       const response = await api.get("/me/notifications/unread-count/");
       setUnread(Number(response?.data?.sync_alerts || 0));
     } catch {
       // Retain last verified unread count during transient failures.
-    }
+    } finally {unreadPoll.current.inFlight=false;}
   }, []);
 
   useEffect(() => {
@@ -201,12 +211,13 @@ function AccountScopedAssistantLauncher() {
   },[user?.id,unread,workdayStatus.available,workdayStatus.unread]);
   const hiddenForSports = /^\/connect\/groups\/[^/]+\/sports(?:\/|$)/.test(location.pathname);
   
+  const suppressUnread=hiddenForSports||HIDDEN_PREFIXES.some(prefix=>location.pathname.startsWith(prefix));
   useEffect(() => {
-    if (hiddenForSports || HIDDEN_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return;
-    loadUnread();
+    if (suppressUnread) return;
+    const initial=window.setTimeout(loadUnread,3000);
     const timer = window.setInterval(loadUnread, 60000);
-    return () => window.clearInterval(timer);
-  }, [location.pathname, loadUnread, hiddenForSports]);
+    return () => {window.clearTimeout(initial);window.clearInterval(timer);};
+  }, [suppressUnread, loadUnread]);
 
   if (hiddenForSports || location.pathname === "/customer/store" || HIDDEN_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return null;
 
@@ -235,7 +246,14 @@ function AccountScopedAssistantLauncher() {
             </button>
           </>
         )}
-        {showPiper && !piperOpen && <button type="button" aria-haspopup="dialog" aria-label="Open Piper freelance operations assistant" title="Piper · Freelance Operations" onClick={()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);}} style={launcherStyle} className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border border-cyan-300/45 shadow-[0_0_20px_rgba(34,211,238,.16)] transition hover:scale-105"><img src={PIPER_PROFILE.imageUrl} alt="" className="h-full w-full object-cover object-top"/></button>}
+        {showChief && !showBusinessDock && !commandOpen && !piperOpen && <div className="relative">
+          <button type="button" aria-label="Expand AI employees" aria-expanded={teamExpanded} onClick={()=>setTeamExpanded(v=>!v)} style={launcherStyle} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border">{teamExpanded?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</button>
+          {teamExpanded&&<section aria-label="Your AI employees" style={launcherStyle} className="absolute bottom-full right-0 mb-2 w-[min(320px,calc(100vw-32px))] max-h-[50dvh] overflow-y-auto rounded-xl border p-2 shadow-xl">
+            <div className="mb-2 flex items-center justify-between px-2 text-sm font-semibold"><span>Your AI team</span><button type="button" aria-label="Close AI employees" onClick={()=>setTeamExpanded(false)} className="p-2"><ChevronDown size={17}/></button></div>
+            {globalTeamAgents.map(agent=><button key={agent.id} type="button" onClick={()=>openAgent(agent.id)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-white/10"><img src={agent.photo} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover"/><span className="min-w-0"><strong className="block text-sm">{agent.name}</strong><small className="block opacity-75">{agent.role}</small></span></button>)}
+            {showPiper&&<button type="button" aria-label="Open Piper freelance operations assistant" onClick={()=>{setTeamExpanded(false);setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);}} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-white/10"><img src={PIPER_PROFILE.imageUrl} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover"/><span><strong className="block text-sm">Piper</strong><small className="block opacity-75">Freelance Operations</small></span></button>}
+          </section>}
+        </div>}
         {location.pathname !== "/platform" && <button
           type="button"
           onClick={() => setAlertsOpen(true)}
@@ -251,7 +269,7 @@ function AccountScopedAssistantLauncher() {
       </div>
       {showBusinessDock&&<BusinessAssistantDock user={user} onVictoria={openChief}/>}
       {showChief&&businessAgentId&&!excludedVictoria&&<BusinessAgentQuickChat agentId={businessAgentId} user={user} onClose={()=>setBusinessAgentId(null)}/>}
-      {pilotFounder && <OfficeAgentDock key={String(user.id||user.email)} user={user} placement="launcher" theme={appearance.theme} openSignal={commandSignal} visible={showChief&&commandOpen} onDismiss={()=>setCommandOpen(false)}/>}
+      {pilotFounder && <OfficeAgentDock key={String(user.id||user.email)} user={user} placement="launcher" theme={appearance.theme} openSignal={commandSignal} initialAgentId={commandAgentId} visible={showChief&&commandOpen} onDismiss={()=>setCommandOpen(false)}/>}
       {showPiper && <PiperTaskDock open={piperOpen} onClose={()=>setPiperOpen(false)} theme={appearance.theme}/>}
       <SyncAlertDrawer open={alertsOpen} onClose={() => { setAlertsOpen(false); loadUnread(); }} onCountChange={setUnread} />
     </>
