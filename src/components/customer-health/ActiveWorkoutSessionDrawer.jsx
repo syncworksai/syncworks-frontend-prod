@@ -3515,8 +3515,8 @@ export default function ActiveWorkoutSessionDrawer({
       setAskSyncMessages(previous => [...previous, {id:`ask-user-${stamp}`,role:"user",text:question}]);
       setAskSyncDraft("");setVoiceError("");return;
     }
-    let reply = actionReply || coachReplyForQuestion(question);
-    if (!actionReply && useAI && !isCoachQuestion(question.toLowerCase())) {
+    let reply = actionReply || (conversationView && !isCoachQuestion(question.toLowerCase()) ? (!warmupReady ? "Finish the warm-up shown above, then say warm-up done." : session?.pending_set_logging ? "Tell me your actual reps and weight with units, then confirm." : session?.rest_active ? "Take your rest. Next: " + (currentExercise?.substitute_name || currentExercise?.name || "your next exercise") + "." : session?.set_active ? "Keep going with " + (currentExercise?.substitute_name || currentExercise?.name || "your current exercise") + ". Say done when you finish." : "We are on " + (currentExercise?.substitute_name || currentExercise?.name || session?.workout_name || "your current workout") + ". Say start set when ready, or tell me if equipment is unavailable.") : coachReplyForQuestion(question));
+    if (!conversationView && !actionReply && useAI && adaptiveCoachAllowed && !isCoachQuestion(question.toLowerCase())) {
       try {
         const result = await createHealthCoachTurn({ userText: question, profile: snapshot?.profile || snapshot?.health_profile || {}, snapshot: { workout_name: session?.workout_name, current_exercise: currentExercise ? {name: currentExercise.name, current_target_weight: currentExercise.current_target_weight, current_target_reps: currentExercise.current_target_reps, set_logs: currentExercise.set_logs} : null, previous_training_recap: buildSpokenTrainingMemory(currentExercise, history), rest_active: session?.rest_active, set_active: session?.set_active, readiness: snapshot?.readiness }, history: [] });
         if (String(result?.reply || "").trim()) reply = String(result.reply).trim();
@@ -5222,7 +5222,7 @@ export default function ActiveWorkoutSessionDrawer({
                 <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[#e2b5a0]">SYNCFIT · Your trainer</div>
                 {!warmupReady ? <>
                   <p className="text-sm">Let's warm up first. Follow these movements, then tell me when you're done.</p>
-                  <div className="mt-2 space-y-1 text-sm">{(session.warmup_plan?.items || []).map((item,i)=><div key={item.id||i}>{item.name || item.title || item.exercise_name || "Warm-up movement"} {item.duration_seconds ? " · "+item.duration_seconds+" sec" : ""}</div>)}</div>
+                  <div className="mt-2 space-y-1 text-sm">{(session.warmup_plan?.items || []).map((item,i)=><div key={item.id||i}>{item.label || item.name || item.title || item.exercise_name || "Warm-up movement"} {(item.seconds || item.duration_seconds) ? " · "+(item.seconds || item.duration_seconds)+" sec" : ""}</div>)}</div>
                 </> : currentExercise ? <>
                   <p className="text-sm">{session.pending_set_logging ? "Nice work. Tell me your actual reps and weight with units, or open the set log." : session.rest_active ? "Recover before your next set. I'll show your next target here." : session.set_active ? "You're working now. Say done when you finish." : currentExercise.completed || currentExercise.skipped ? "This exercise is resolved. Check your lineup for unfinished movements or finish your workout." : "Let's work on this exercise. Tell me if the equipment isn't available."}</p>
                   <div className="mt-3 rounded-xl bg-black/30 p-3">
