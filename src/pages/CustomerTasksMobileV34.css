@@ -71,3 +71,21 @@
 .sw-todo-anchored .sw-todo-scroll{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .sw-todo-header h1{font-size:18px;line-height:1.2}
 @media(max-width:767px){.sw-todo-task-row{padding:6px!important;align-items:center!important}.sw-todo-task-row .sw-todo-row-actions{width:auto;flex:0 0 auto;display:flex;flex-wrap:wrap}.sw-todo-filters input,.sw-todo-filters select{font-size:16px}.sw-todo-action-panel{max-width:100%;flex-wrap:wrap}.sw-todo-header form{display:flex!important;flex-wrap:wrap}.sw-todo-header form>input{min-width:140px}}
+
+/* Anchored command center: compact filters and a bounded, paged task body. */
+.sw-todo-anchored{min-height:0;gap:6px!important;overflow:hidden;max-height:100%;padding-bottom:0!important}
+.sw-todo-anchored>.sw-todo-list-layout{min-height:0;overflow:hidden}
+.sw-todo-anchored>.sw-todo-list-layout>div{min-height:0;overflow:hidden;padding:8px}
+.sw-todo-anchored .sw-todo-page-body{min-height:0;flex:1 1 0;padding-bottom:0;grid-auto-rows:max-content;overflow-y:auto}
+.sw-todo-header{padding:8px!important}
+.sw-todo-header h1{margin:0;font-size:16px!important}
+.sw-todo-compact-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--sw-lobby-border,#64748b55);border-radius:7px;padding:3px 9px;min-height:30px;font-size:11px;background:transparent;color:inherit}
+.sw-todo-compact-button:disabled{opacity:.45}
+.sw-todo-pagination{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:6px;padding:5px 0 0;font-size:11px}
+.sw-todo-anchored .sw-todo-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:4px}
+.sw-todo-anchored .sw-todo-filters input,.sw-todo-anchored .sw-todo-filters select{min-height:32px;padding:3px 6px;font-size:12px}
+.sw-todo-tabs button{padding:4px 10px!important;font-size:11px}
+.sw-todo-task-row{min-height:42px;padding:4px 6px!important}
+.sw-todo-overflow{min-height:32px;min-width:32px}
+.sw-todo-add-form{margin-top:5px}
+@media(max-width:767px){.sw-todo-anchored>.sw-todo-list-layout{min-height:0}.sw-todo-compact-button,.sw-todo-overflow,.sw-todo-tabs button{min-height:44px}.sw-todo-anchored .sw-todo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.sw-todo-anchored .sw-todo-filters input{grid-column:1/-1;font-size:16px}.sw-todo-anchored .sw-todo-filters select{min-height:44px;font-size:16px}.sw-todo-pagination{padding-bottom:env(safe-area-inset-bottom,0px)}}
