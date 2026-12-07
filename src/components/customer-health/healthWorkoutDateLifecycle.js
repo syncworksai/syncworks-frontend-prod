@@ -54,10 +54,12 @@ export function annotateWorkoutDateLifecycle(session = {}, plannerItem = {}, now
   const startedYmd = workoutStartedYmd(session) || localYmd(session?.started_at || now) || scheduledYmd;
   const ageDays = Math.max(0, dayDistance(scheduledYmd, today));
   const status = String(session?.status || "active").toLowerCase();
-  const completed = status === "completed" || Boolean(session?.finished_at || session?.completed_at);
+  const partial = status === "partial" || session?.partial === true || session?.plan_fully_completed === false;
+  const completed = !partial && (status === "completed" || Boolean(session?.finished_at || session?.completed_at));
 
   let lifecycleStatus = session?.lifecycle_status || "Active";
-  if (completed) lifecycleStatus = ageDays > 0 ? "Completed Late" : "Completed";
+  if (partial) lifecycleStatus = session?.lifecycle_status === "Expired Partial" ? "Expired Partial" : "Partial";
+  else if (completed) lifecycleStatus = ageDays > 0 ? "Completed Late" : "Completed";
   else if (ageDays === 0) lifecycleStatus = "Active";
   else if (ageDays === 1) lifecycleStatus = "Partial";
   else lifecycleStatus = "Expired Partial";
@@ -93,7 +95,7 @@ export function currentDayWorkout(weekPlan = [], today = localYmd()) {
     (item) =>
       String(item?.ymd || item?.scheduled_ymd || "").slice(0, 10) === today &&
       item?.workout_name &&
-      !["Completed", "Skipped", "Rescheduled"].includes(item?.status)
+      !["Completed", "Partial", "Skipped", "Rescheduled"].includes(item?.status)
   ) || null;
 }
 
