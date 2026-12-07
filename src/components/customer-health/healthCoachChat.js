@@ -1127,13 +1127,18 @@ export function buildCoachReplyAfterUserMessage(profile = {}, proposal = null) {
   );
 }
 
+export function isWorkoutPlanningRequest(input = "") {
+  const text = String(input).toLowerCase();
+  return /\b(?:plan|build|create|make|redo|generate|update|schedule)\b.{0,85}\b(?:plan|routine|workout|program|regimen|regiment|training|week)\b|\b(?:workout|training)\b.{0,60}\b(?:schedule|calendar|next week)\b/.test(text) && !/\b(?:what did|last time|previous|history)\b/.test(text);
+}
+
 export function shouldGeneratePlanFromInput(input, profile = {}) {
   const text = String(input || "").toLowerCase();
   const missing = getMissingCoachProfileFields(profile);
 
   if (missing.length > 0) return false;
 
-  return /\b(?:build|create|make|redo|generate|update)\b.{0,65}\b(?:plan|routine|workout|program)\b/i.test(text) && !/\b(?:what did|last time|previous|history)\b/i.test(text);
+  return isWorkoutPlanningRequest(text);
 }
 
 export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [] }) {
@@ -1171,21 +1176,31 @@ export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [] }
   };
 
   const nextCoachProfile = inferCoachProfileFromText(cleanText, mergedBaseProfile);
+  // Keep planning intent across clarification turns; never save a proposal automatically.
+  const planning = isWorkoutPlanningRequest(cleanText) || (snapshot.coach_planning_pending === true && !/\b(?:cancel|never mind|stop planning)\b/i.test(cleanText));
+  const canPropose = planning && getMissingCoachProfileFields(nextCoachProfile).length === 0;
   const userMessage = createUserMessage(cleanText);
 
   let proposal = snapshot.coach_plan_proposal || null;
 
-  if (shouldGeneratePlanFromInput(cleanText, nextCoachProfile)) {
+  if (canPropose) {
     proposal = buildPlanProposal(nextCoachProfile);
+    if (/\bnext week\b/i.test(cleanText) || snapshot.coach_planning_next_week === true) {
+      const date = new Date();
+      date.setDate(date.getDate() + (7 - (date.getDay() + 6) % 7));
+      proposal.start_ymd = [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+    }
   }
 
-  const coachMessage = shouldGeneratePlanFromInput(cleanText, nextCoachProfile) ? buildCoachReplyAfterUserMessage(nextCoachProfile, proposal) : createCoachMessage("I could not complete that coaching request locally. I will try the conversational coach; no new plan has been created.");
+  const coachMessage = planning ? buildCoachReplyAfterUserMessage(nextCoachProfile, canPropose ? proposal : null) : createCoachMessage("No new plan has been created.");
 
   const nextChat = [...currentChat, userMessage, coachMessage];
 
   const nextSnapshot = {
     ...snapshot,
     coach_profile: nextCoachProfile,
+    coach_planning_pending: planning && !canPropose,
+    coach_planning_next_week: planning && !canPropose && (/\bnext week\b/i.test(cleanText) || snapshot.coach_planning_next_week === true),
     coach_chat: nextChat,
     coach_plan_proposal: proposal,
     last_coach_summary: proposal?.summary || snapshot.last_coach_summary || "",
@@ -1238,7 +1253,7 @@ export function addCoachProposalToPlanner(snapshot = {}, proposal = null) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(preferred||""))) return {snapshot,added:false,message:"Set your preferred workout time in your training profile first."};
   const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
   const plannedWorkouts = safeProposal.workouts.map((workout,index)=>{
-    const date = new Date();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(safeProposal.start_ymd||"") ? new Date(safeProposal.start_ymd+"T12:00:00") : new Date();
     date.setDate(date.getDate()+Math.floor(index*7/safeProposal.workouts.length));
     return {...workout,id:workout.id||safeProposal.id+"-"+index,workout_name:workout.title||workout.name,ymd:localDate(date),time:preferred,status:"Planned",source:"coach_chat"};
   });
