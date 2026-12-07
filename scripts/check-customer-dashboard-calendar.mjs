@@ -129,3 +129,15 @@ test("floating employee dock defaults to Sydney with on-demand roster",()=>{
  assert.match(source,/document\.hidden/);
  assert.match(source,/shown\.filter\(person=>person\.id==="executive-female"/);
 });
+
+test("Tasks compact workspace retains canonical CRUD and adds filtering",()=>{
+ const source=readFileSync("src/pages/CustomerTasks.jsx","utf8");
+ assert.match(source,/aria-label="Search tasks"/);
+ assert.match(source,/aria-label="Filter tasks by priority"/);
+ assert.match(source,/sort\(compareTasks\)/);
+ assert.match(source,/aria-expanded=\{actionsOpen\}/);
+ assert.doesNotMatch(source,/className="sw-todo-summary/);
+ assert.match(source,/fetchPersonalCalendarEvents\(\)/);
+ assert.match(source,/api\.post\("\/personal-calendar\/events\//);
+ assert.match(source,/recurrence==="DAILY"/);
+});
