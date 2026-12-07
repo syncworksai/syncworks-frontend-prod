@@ -2699,6 +2699,14 @@ export default function ActiveWorkoutSessionDrawer({
   adaptiveCoachAllowed = false,
 }) {
   const [session, setSession] = useState(null);
+  const [chatViewport, setChatViewport] = useState(null);
+  useEffect(()=>{
+    if(!open || !window.visualViewport) return;
+    const vv=window.visualViewport;
+    const update=()=>setChatViewport({top:vv.offsetTop,height:vv.height,keyboard:window.innerHeight-vv.height>120});
+    update();vv.addEventListener("resize",update);vv.addEventListener("scroll",update);
+    return()=>{vv.removeEventListener("resize",update);vv.removeEventListener("scroll",update);setChatViewport(null);};
+  },[open]);
   const adaptiveEnabled = adaptiveCoachAllowed === true && snapshot?.adaptive_coaching_enabled !== false;
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
@@ -5040,8 +5048,8 @@ export default function ActiveWorkoutSessionDrawer({
   if (!open) return null;
 
   return createPortal(
-    <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]">
-<section className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
+    <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]" style={conversationView&&chatViewport?.keyboard?{top:chatViewport.top,bottom:"auto",height:chatViewport.height,maxHeight:chatViewport.height}:undefined}>
+<section style={conversationView&&chatViewport?.keyboard?{height:"100%",maxHeight:"100%"}:undefined} className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
         <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
