@@ -2740,7 +2740,7 @@ export function updateCompletedWorkoutSession({
         stopActiveSet(session)
       ),
 
-      status: "completed",
+      status: session.status === "partial" || session.partial === true || session.plan_fully_completed === false ? "partial" : "completed",
 
       edited_after_finish_at:
         nowIso(),
@@ -2760,26 +2760,11 @@ export function updateCompletedWorkoutSession({
   const nextHistory =
     Array.isArray(history)
       ? history.map(
-          (item, index) => {
-            const sameSession =
-              item?.session?.id &&
-              item.session.id ===
-                editedSession.id;
+          (item) => {
+            const sameSession = Boolean(editedSession.id && (item?.session?.id || item?.id) === editedSession.id);
 
-            const samePlanner =
-              item?.planner_item_id &&
-              item.planner_item_id ===
-                editedSession
-                  .planner_item_id;
-
-            if (
-              sameSession ||
-              (
-                !sameSession &&
-                samePlanner &&
-                index === 0
-              )
-            ) {
+            if (sameSession) {
+              if (!item.session) return {...item, ...editedSession, summary};
               return {
                 ...item,
 
