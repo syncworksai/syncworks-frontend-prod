@@ -73,3 +73,29 @@ test("saved partial session stays partial even with finish timestamp",()=>{
 test("saved partial planner item does not displace a later planned session",()=>{
  assert.equal(currentDayWorkout([{id:"partial",ymd:today,status:"Partial",workout_name:"Chest"},{id:"next",ymd:today,status:"Planned",workout_name:"Core"}],today).id,"next");
 });
+
+import { runLocalCoachTurn, addCoachProposalToPlanner, isWorkoutPlanningRequest } from "../src/components/customer-health/healthCoachChat.js";
+test("next-week workout request creates proposal without scheduling until approval",()=>{
+ const snapshot={coach_profile:{goal:"strength",location:"gym",days_per_week:3,time_available_minutes:45,intensity:"balanced"},preferred_workout_time:"11:00",week_plan:[]};
+ assert.equal(isWorkoutPlanningRequest("Build my workout plan for next week"),true);
+ const result=runLocalCoachTurn({snapshot,userText:"Build my workout plan for next week"});
+ assert.equal(result.proposal.status,"proposed");
+ assert.equal(result.proposal.workouts.length,3);
+ assert.equal(result.snapshot.week_plan.length,0);
+ const monday=new Date(result.proposal.start_ymd+"T12:00:00");
+ assert.equal(monday.getDay(),1);
+ const approved=addCoachProposalToPlanner(result.snapshot,result.proposal);
+ assert.equal(approved.added,true);
+ assert.equal(approved.snapshot.week_plan[0].ymd,result.proposal.start_ymd);
+ assert.equal(approved.snapshot.coach_plan_proposal.status,"approved_pending_verification");
+});
+test("missing profile data keeps next-week intent through clarification",()=>{
+ const snapshot={coach_profile:{goal:"strength",location:"gym",days_per_week:3,time_available_minutes:45},week_plan:[]};
+ const first=runLocalCoachTurn({snapshot,userText:"Build my workout plan for next week"});
+ assert.equal(first.snapshot.coach_planning_pending,true);
+ assert.equal(first.proposal,null);
+ const second=runLocalCoachTurn({snapshot:{...first.snapshot,coach_profile:{...first.snapshot.coach_profile,intensity:"balanced"}},userText:"Okay"});
+ assert.equal(second.proposal.status,"proposed");
+ assert.equal(new Date(second.proposal.start_ymd+"T12:00:00").getDay(),1);
+ assert.equal(second.snapshot.week_plan.length,0);
+});
