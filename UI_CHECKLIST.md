@@ -2,6 +2,58 @@
 
 Updated 2026-12-02. This is a working tracker, not a declaration of production readiness.
 
+## Module command center — Dec 7, 2026
+Owner requests individual module percentages and stages, business-first sequencing after compact Tasks, and single-entry connected records. This dashboard supplements rather than replaces original 267 fixed-cohort checkpoints (116/267 = 43.4% recorded baseline); current raw checked items 119/277 = 43.0%, including source-only and partial evidence. Do not call raw checkmarks production acceptance.
+
+### Scoring rules
+For each module or business stage: S1 core data/functionality, S2 complete responsive workflows, S3 cross-module integration/authorized automation, S4 security/reliability/regression, S5 deployed authenticated acceptance. Each contributes 20% only after all its defined requirements pass; partial work is recorded separately. Until module-specific acceptance criteria are mapped and independently verified, readiness is U (unverified), not zero or a guessed percent. Historical section coverage below is measured checked/total, not the S1–S5 score, and never averaged into the fixed cohort. Stages are cumulative only when evidence supports closure; use explicit PR/test/deploy/acceptance references. No new counted original checkboxes.
+
+| Module / area | Historical checklist coverage | S1–S5 readiness | Priority | Next closure requirement |
+|---|---:|---|---|---|
+| B1 Business registration / Leads Only & SBO | Unmapped | U | P0 | Synthetic standard-account signup, profile, entitlement, trial and upgrade preserving business ID |
+| B2 Marketplace / Leads Only | 14/34 (41.2%) | U | P0 | Eligible lead, safe preview, atomic claim, decline, history and cancellation/requeue |
+| B3 SBO CRM / tickets / work orders | Unmapped | U | P0 | Existing customer/lead/ticket IDs reused through estimate, scheduling, dispatch, job completion |
+| B4 Invoicing / payments | 10/30 (33.3%) shared commercial slice | U | P0 | Linked job-to-invoice, test-mode settlement, receipts/refunds/fee reconciliation |
+| B5 Business automation / workforce | 19/27 (70.4%) shared engine slice | U | P0 | Scoped employee assignments, routing, approvals, actual execution receipts |
+| B6 God Mode / business communications | 3/9 (33.3%) demand slice | U | P0 | Account/admin metrics, internal support, permissioned external correspondence, audit |
+| B7 End-to-end business acceptance | Unmapped | U | P0 | Both synthetic business paths, customer-to-payment journey, role/device/security tests |
+| Personal dashboard / Settings / Connect QR | Unmapped | U | P0 | Account/profile/address, QR/invite, shell navigation, free/premium parity |
+| Concierge / Need Someone? | 8/31 (25.8%) | U | P0 | Confirm persisted ticket and actual routing/queue delivery, retry/idempotency |
+| Calendar / Sydney scheduling | 29/44 (65.9%) | U | P0 | Reliable <=2s warm target, shared composer, date range, conflict and recurrence tests |
+| Tasks / Projects | Tasks 0/6 (0% bundled checklist only); Projects unmapped | U | P0 | Compact Tasks, accepted recurring #330, task ownership/project links, shared CRUD |
+| Agents / SyncAssist / Sydney | 19/27 (70.4%) shared engine slice | U | P0 | Global dock #826 CI startup blocker, tool/role permissions and receipts; team chat |
+| SyncInbox / Christy | Unmapped | U | P0 | Scoped email access, verified filing, finance/lead routing, audit and recovery |
+| Finance | Unmapped | U | P0 | Household/business scope, ledger/bills, persistence, connected data, reliable loading |
+| Property management | Unmapped | U | P0 | Property/tenant/lease, split rent ledger, inspections, work orders, tenant portal and receipts |
+| Rolodex | Unmapped | U | P1 | Saved providers, branding/logo fallback, contact and Concierge handoff |
+| SYNCFIT | Unmapped (parallel workstream) | U | P1 | Manual/premium training, workout save/resume, nutrition, voice budget, responsive acceptance |
+| Wallet / subscriptions | 10/30 (33.3%) shared commercial slice | U | P0 | Verified balances and payment state, entitlement/fees, no duplicate charges |
+| Sales OS / Growth OS | Unmapped | U | P1 | Lead pipeline, authorized marketing, follow-up and reporting |
+| Social Groups / events | Unmapped | U | P1 | Member roles, RSVP/calendar, collection ledger and privacy |
+| Sports | Unmapped | U | P1 | Teams, events, reliable imports and reminders |
+| Forge | 2/3 (66.7%) founder route slice | U | Private | Founder-only goals/routine, progress persistence, no public visibility |
+| Piper / Upwork | 4/5 (80%) founder history slice | U | Private | Private operations, verified opportunity/status, approval boundaries, execution |
+| Games | Unmapped | U | P2 | Room/invite/session lifecycle, privacy, device compatibility |
+| Shared security / compliance | 6/19 (31.6%) | U | P0 | Tenant isolation, evidence register, monitoring/recovery, no unsupported attestation |
+| Shared UX / PWA / notifications | Unmapped | U | P0 | Phone/tablet/desktop, reliable auth, safe areas, alert counts, install/update |
+
+Historical coverage mapping: Concierge = priority build, address reliability, concierge-first, adaptive intake, guided intake, builds 3–5. Marketplace = pond requirements, SBO cleanup, security/activity, queue continuation, Dec 3 ticket reliability. Calendar = balanced scheduling through production deployment acceptance (14 relevant sections; excludes commercial and unrelated work). Workforce = SyncGuard transactional boundary, pilot pause, workday control, security/pause evidence, deployment/enrollment, incomplete lease, recovery/pause and active-account protection. Commercial = commercial readiness, early trial, paid pricing, complimentary access, Social payment/top-ups, top-up expiry, founder commercial/settlement, provider portability, current-main commercial. Security = SOC2, compliance spending, founder authorization/account isolation, account isolation deployment. God Mode = shared Concierge/God Mode integration and demand collection. Forge = founder-only route hardening. Piper = freelance history protection. Tasks = Tasks and Sydney central orchestration. Shared slices repeat for visibility, not additive. Recalculate from actual checked lines on each review; do not infer whole-module completion from narrow coverage.
+
+### Stage-specific business acceptance requirements
+| Business phase | S1 core | S2 workflows | S3 connected records | S4 verification | S5 production |
+|---|---|---|---|---|---|
+| B1 | Business/account model | Both signup paths | Profile and entitlement upgrade | Role/trial/retry isolation | Standard user onboarding |
+| B2 | Eligible lead feed | Accept/decline/requeue | Same ticket identity and history | Claim race/privacy | Synthetic sandbox journey |
+| B3 | CRM/ticket/job persistence | Estimate/dispatch/complete | Existing customer, lead, job IDs | Role/duplicate/conflict tests | Business device acceptance |
+| B4 | Estimate/invoice ledger | Approve/send/pay/refund | Job-linked invoice and receipt | Test-mode fee/settlement | Verified test payment journey |
+| B5 | Scoped agent tools | Daily operations/dispatch | Assignment and receipt links | Permission/budget/retry | Actual authorized execution |
+| B6 | Business admin/support records | Internal/external comms | Business ID and audit history | Founder scope/consent | Verified support journey |
+| B7 | Synthetic fixtures | Full workflow | No re-entry/duplicate records | End-to-end cross-role tests | Launch go/no-go |
+
+No new stage is marked complete from historical coverage alone. For future updates, record each module S1–S5 as PASS, PARTIAL, FAIL, or U with specific evidence, and calculate passed/5 × 100% only when all five have been assessed. A verified zero means assessed and none passed; U is not zero. Require a stable record ID or explicit provenance link wherever a workflow transfers information; no duplicate customer, ticket, job or invoice stores. Test Leads Only and Full Business in isolated test database; private founder-visible sandbox only after isolation verified. Existing Render service inventory did not establish a separate sandbox, so no persistent fake business or live payment created. Existing business marketplace test suite can be extended using synthetic users and test DB.
+
+Next: compact Tasks implementation; business B1–B3 audit and synthetic regression journey; keep existing P0 stability and commercial gates. Founder accepted recurring #330, no transcript supplied; do not repeat unless regression. Global dock #826 CI startup failed, retry rejected; no merge. No new application code in this scorecard revision.
+
 ## Design requirements
 - Anchored viewport; no full-page scrolling; bounded internal drawers where necessary.
 - Theme-matched surfaces, readable contrast, compact controls, persistent bottom navigation, Settings in hamburger, Sydney accessible across app.
