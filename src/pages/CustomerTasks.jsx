@@ -315,16 +315,16 @@ function AccountTasks({accountId}) {
 
         <section className="sw-todo-list-layout grid gap-3">
           <div className="sw-todo-panel rounded-xl p-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="sw-todo-list-heading flex flex-wrap items-center justify-between gap-2">
               <div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{section === "active" ? "Open" : section === "completed" ? "Completed" : "Archived"} · {syncStatus==="ready"?(section === "active" ? open.length : section === "completed" ? done.length : archived.length):"—"}</div>
-              {section === "archive" && <span className="text-[10px] text-slate-400">Restore or permanently delete</span>}
+<nav className="sw-todo-pagination" aria-label="Task pages"><button type="button" className="sw-todo-compact-button" disabled={currentPage===0} onClick={()=>{setEditingId(null);setPlanningId(null);setPage(currentPage-1);}}>Previous</button><span aria-live="polite">{visibleTasks.length?currentPage*pageSize+1:0}–{Math.min(visibleTasks.length,(currentPage+1)*pageSize)} of {visibleTasks.length}</span><button type="button" className="sw-todo-compact-button" disabled={currentPage+1>=pageCount} onClick={()=>{setEditingId(null);setPlanningId(null);setPage(currentPage+1);}}>Next</button></nav>
             </div>
             <div className="sw-todo-scroll sw-todo-page-body mt-1 grid grid-cols-1 gap-1">
               {pageTasks.length
                 ? pageTasks.map(task => <TaskRow key={task.id} task={task} editDeadline={editDeadline} setEditDeadline={setEditDeadline} editPriority={editPriority} setEditPriority={setEditPriority} compact={true} editingId={editingId} editTitle={editTitle} setEditTitle={setEditTitle} pendingId={pendingId} toggle={toggle} beginEdit={beginEdit} saveEdit={saveEdit} archiveTask={archiveTask} restoreTask={restoreTask} remove={remove} cancelEdit={() => setEditingId(null)} planningId={planningId} setPlanningId={setPlanningId} onPlanSaved={onPlanSaved} />)
                 : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-xs text-slate-400">{syncStatus==="loading"?"Loading your account tasks…":syncStatus==="offline"?"Account tasks could not be loaded. Reopen Tasks to retry.":search.trim()||priorityFilter!=="ALL"||categoryFilter?"No matching tasks.":section === "active" ? "Nothing waiting on you." : section === "completed" ? "Completed tasks will appear here. Archive them when you want to clear this view." : "Your archive is empty."}</div>}
             </div>
-            <nav className="sw-todo-pagination" aria-label="Task pages"><button type="button" className="sw-todo-compact-button" disabled={currentPage===0} onClick={()=>{setEditingId(null);setPlanningId(null);setPage(currentPage-1);}}>Previous</button><span aria-live="polite">{visibleTasks.length?currentPage*pageSize+1:0}–{Math.min(visibleTasks.length,(currentPage+1)*pageSize)} of {visibleTasks.length}</span><button type="button" className="sw-todo-compact-button" disabled={currentPage+1>=pageCount} onClick={()=>{setEditingId(null);setPlanningId(null);setPage(currentPage+1);}}>Next</button></nav>
+
           </div>
         </section>
       </div>
