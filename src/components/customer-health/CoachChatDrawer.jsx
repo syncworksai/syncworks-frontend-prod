@@ -496,7 +496,7 @@ export default function CoachChatDrawer({
 
     // Scheduling and plan generation use only persisted planner data and explicit approval.
     if (isWorkoutPlanningRequest(clean) || localSnapshot?.coach_planning_pending === true) {
-      setShowPlan(Boolean(localResult.proposal && localResult.proposal !== localSnapshot?.coach_plan_proposal));
+      setShowPlan(false);
       setProviderNote("No calendar changes made. Review and approve a proposed plan.");
       setSending(false);
       return;
@@ -591,7 +591,7 @@ export default function CoachChatDrawer({
   }
 
   async function handleAddToPlanner() {
-    if (sending || !proposal || proposal.status === "added_to_planner") return;
+    if (sending || !proposal || proposal.status !== "proposed") return;
     const result=addCoachProposalToPlanner(localSnapshot || {},proposal);
     if(!result.added){setProviderNote(result.message);return;}
     setSending(true);
@@ -711,6 +711,11 @@ export default function CoachChatDrawer({
           ) : null}
         </div>
 
+        {proposal?.status === "proposed" && !showPlan && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#181310] p-3" aria-label="Workout plan approval">
+          <p className="mb-2 text-xs text-[#e2b5a0]">{proposal.workouts?.length || 0} proposed workouts{proposal.start_ymd ? ` · starting ${proposal.start_ymd}` : ""}. Not scheduled yet.</p>
+          <div className="grid grid-cols-2 gap-2"><button type="button" disabled={sending} onClick={handleAddToPlanner} className="min-h-11 rounded-xl bg-[#c58f77] px-2 text-sm font-bold text-black disabled:opacity-40">Approve &amp; Schedule</button><button type="button" onClick={()=>setShowPlan(true)} className="min-h-11 rounded-xl border border-[#805b49] px-2 text-sm text-white">Review plan</button></div>
+        </div>}
+        {proposal?.status === "approved_pending_verification" && <p role="status" className="shrink-0 px-3 py-2 text-xs text-[#e2b5a0]">Calendar verification pending. Check your planner before retrying.</p>}
         <form
           onSubmit={handleSubmit}
           className="sf-chat-composer" style={{flexShrink:0}}
