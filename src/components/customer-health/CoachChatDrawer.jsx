@@ -17,6 +17,7 @@ import {
   normalizeCoachChat,
   resetCoachChat,
   runLocalCoachTurn,
+  isWorkoutPlanningRequest,
 } from "./healthCoachChat";
 import {
   speakCoachText,
@@ -348,6 +349,17 @@ export default function CoachChatDrawer({
   const [showPlan,setShowPlan] = useState(false);
   useEffect(()=>{if(open){setShowPlan(false);setMenuOpen(false);}},[open]);
   const scrollRef = useRef(null);
+  const [viewport, setViewport] = useState(null);
+  useEffect(() => {
+    if (!open || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const update = () => {
+      setViewport({top:vv.offsetTop,height:vv.height,keyboard:window.innerHeight-vv.height>120});
+      requestAnimationFrame(()=>{const node=scrollRef.current;if(node && document.activeElement?.tagName==='TEXTAREA') node.scrollTop=node.scrollHeight;});
+    };
+    update(); vv.addEventListener('resize',update); vv.addEventListener('scroll',update);
+    return ()=>{vv.removeEventListener('resize',update);vv.removeEventListener('scroll',update);setViewport(null);};
+  },[open]);
   useEffect(()=>{const listener=e=>{setAudioLoading(e.detail==="loading");if(e.detail==="error")setProviderNote("Audio unavailable. Tap Replay latest in coach options.");};window.addEventListener("syncfit:audio-state",listener);return()=>window.removeEventListener("syncfit:audio-state",listener);},[]);
   const previousMessageCountRef = useRef(0);
 
@@ -482,6 +494,22 @@ export default function CoachChatDrawer({
     commitSnapshot(localResult.snapshot);
     setInput("");
 
+    // Scheduling and plan generation use only persisted planner data and explicit approval.
+    if (isWorkoutPlanningRequest(clean)) {
+      setShowPlan(Boolean(localResult.proposal && localResult.proposal !== localSnapshot?.coach_plan_proposal));
+      setProviderNote("No calendar changes made. Review and approve a proposed plan.");
+      setSending(false);
+      return;
+    }
+    if (/\b(?:schedule|calendar|scheduled|tomorrow|next week|planned workout)\b/i.test(clean)) {
+      const rows=(Array.isArray(localSnapshot?.week_plan)?localSnapshot.week_plan:[]).filter(w=>w?.id && w?.ymd && w?.workout_name && !["completed","partial","skipped","rescheduled","cancelled","canceled"].includes(String(w.status||"").toLowerCase()));
+      const now=new Date(); const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+      const upcoming=rows.filter(w=>w.ymd>=today).sort((a,b)=>(a.ymd+" "+(a.time||"")).localeCompare(b.ymd+" "+(b.time||"")));
+      const answer=upcoming.length?"Upcoming workouts recorded in your SYNCFIT planner: "+upcoming.slice(0,7).map(w=>w.ymd+" "+(w.time||"")+" — "+w.workout_name).join("; ")+". No changes made.":"No upcoming workouts are recorded in the available SYNCFIT planner. I can propose a plan for your approval.";
+      const chat=normalizeCoachChat(localResult.snapshot); const last=chat.length-1;
+      if(last>=0) chat[last]={...chat[last],content:answer};
+      commitSnapshot({...localResult.snapshot,coach_chat:chat});setSending(false);return;
+    }
     try {
       const ai = await createHealthCoachTurn({
         userText: clean,
@@ -614,7 +642,7 @@ export default function CoachChatDrawer({
   if (!open) return null;
 
   return (
-    <div className="syncfit-coach-drawer sf-chat-overlay">
+    <div className="syncfit-coach-drawer sf-chat-overlay" style={viewport?.keyboard?{position:"fixed",top:viewport.top,bottom:"auto",height:viewport.height,maxHeight:viewport.height}:undefined}>
       <button
         type="button"
         aria-label="Close coach chat"
@@ -622,7 +650,7 @@ export default function CoachChatDrawer({
         className="sf-chat-backdrop"
       />
 
-      <div className="sf-chat-sheet" role="dialog" aria-modal="true" aria-label="SYNCFIT personal trainer">
+      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label="SYNCFIT personal trainer">
         <div className="sf-chat-top">
           <div className="sf-chat-bar">
             <div className="sf-chat-person">
@@ -658,7 +686,7 @@ export default function CoachChatDrawer({
 
         <div
           ref={scrollRef}
-          className="sf-chat-messages space-y-3"
+          className="sf-chat-messages space-y-3" style={{minHeight:0,flex:"1 1 auto",overflowY:"auto"}}
         >
           {!chat.length && <div className="syncfit-coach-welcome">Ready when you are. Ask me about your workout, technique or recovery.</div>}
           {proposal && <button type="button" className="syncfit-coach-plan-link" onClick={()=>setShowPlan(v=>!v)}>{showPlan?"Hide workout plan":"View workout plan"}</button>}
@@ -685,7 +713,7 @@ export default function CoachChatDrawer({
 
         <form
           onSubmit={handleSubmit}
-          className="sf-chat-composer"
+          className="sf-chat-composer" style={{flexShrink:0}}
         >
           <div className="sf-chat-input-row">
             <textarea
