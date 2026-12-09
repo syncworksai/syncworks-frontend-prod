@@ -473,6 +473,16 @@ export default function CoachChatDrawer({
     const clean = input.trim();
     if (!clean || sending) return;
 
+    // Only explicit scheduling approval is executable; bare yes is ambiguous.
+    if (/^(?:yes[, ]+)?(?:go ahead and )?(?:approve(?: and schedule)?(?: the plan)?|schedule (?:it|the plan|my workouts)|add (?:it|the plan|these workouts) to (?:my |the )?(?:calendar|planner))[.!]?$/i.test(clean)) {
+      if (proposal?.status !== "proposed" || localSnapshot?.coach_planning_pending === true) {
+        setProviderNote("No current proposal ready for approval. Review or build your plan first.");
+        return;
+      }
+      await handleAddToPlanner(clean);
+      return;
+    }
+
     // Launch intent is deterministic; do not send it to the weekly-plan generator.
     if (/^(?:(?:it(?:'s| is) )?(?:time|tim) for (?:a |my )?(?:new |today's )?workout|(?:start|begin|launch)(?: my| today's| a| a new| the)? workout|i(?:'m| am) ready to (?:train|work out)|let'?s (?:train|work out))[.!]?$/i.test(clean) && onStartWorkout) {
       setInput("");
@@ -590,11 +600,13 @@ export default function CoachChatDrawer({
     }
   }
 
-  async function handleAddToPlanner() {
+  async function handleAddToPlanner(approvalText = "") {
     if (sending || !proposal || proposal.status !== "proposed") return;
-    const result=addCoachProposalToPlanner(localSnapshot || {},proposal);
+    const source = typeof approvalText === "string" && approvalText.trim() ? {...localSnapshot,coach_chat:[...normalizeCoachChat(localSnapshot),{id:"approval-"+Date.now(),role:"user",content:approvalText,created_at:new Date().toISOString()}]} : localSnapshot || {};
+    const result=addCoachProposalToPlanner(source,proposal);
     if(!result.added){setProviderNote(result.message);return;}
     setSending(true);
+    setInput("");
     try{
       const saved=await patchCustomerHealthProfile({snapshot_json:result.snapshot});
       const receipt=saved?.execution_receipt;
