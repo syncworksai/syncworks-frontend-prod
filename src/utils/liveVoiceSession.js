@@ -2,7 +2,7 @@
 // No microphone access at construction. Caller supplies authenticated transport.
 // No automatic reconnect: user must explicitly start a new authorized session.
 export function createLiveVoiceSession({ connect, onState = () => {}, onTranscript = () => {} }) {
-  let generation = 0, connection = null, pending = null, disposed = false;
+  let generation = 0, connection = null, pending = null, disposed = false, cleanupFailed = false, ending = null, mutePending = false;
   let state = { status: "idle", muted: false };
   const publish = (patch) => {
     state = { ...state, ...patch };
@@ -11,7 +11,12 @@ export function createLiveVoiceSession({ connect, onState = () => {}, onTranscri
   async function close(handle) {
     if (handle) await handle.end();
   }
-  async function end() {
+  function end() {
+    if (ending) return ending;
+    ending = finish().finally(() => { ending = null; });
+    return ending;
+  }
+  async function finish() {
     ++generation;
     pending?.abort();
     const old = connection;
@@ -22,13 +27,15 @@ export function createLiveVoiceSession({ connect, onState = () => {}, onTranscri
       await close(old);
       // Wait for late connection resolution and its teardown before restart.
       if (pending) await pending.done;
+      if (cleanupFailed) throw new Error("Transport teardown unconfirmed");
       publish({ status: "idle", muted: false });
     } catch {
+      cleanupFailed = true;
       publish({ status: "error", muted: true });
     }
   }
   async function start({ consent = false } = {}) {
-    if (disposed || consent !== true || pending || state.status !== "idle") return false;
+    if (disposed || cleanupFailed || ending || consent !== true || pending || state.status !== "idle") return false;
     const id = ++generation;
     const abort = new AbortController();
     let resolveDone;
@@ -43,7 +50,7 @@ export function createLiveVoiceSession({ connect, onState = () => {}, onTranscri
         },
       });
       if (disposed || id !== generation || abort.signal.aborted) {
-        await close(handle);
+        try { await close(handle); } catch { cleanupFailed = true; }
         return false;
       }
       connection = handle;
@@ -58,8 +65,9 @@ export function createLiveVoiceSession({ connect, onState = () => {}, onTranscri
     }
   }
   async function setMuted(value) {
-    if (state.status !== "connected" || typeof value !== "boolean" || !connection) return false;
+    if (mutePending || state.status !== "connected" || typeof value !== "boolean" || !connection) return false;
     const id = generation, handle = connection;
+    mutePending = true;
     try {
       await handle.setMuted(value);
       if (id !== generation || disposed) return false;
@@ -69,6 +77,8 @@ export function createLiveVoiceSession({ connect, onState = () => {}, onTranscri
       // A failed mute must not leave a potentially active microphone open.
       if (id === generation) await end();
       return false;
+    } finally {
+      mutePending = false;
     }
   }
   return {
