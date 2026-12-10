@@ -4,6 +4,8 @@ import {useAuth} from "../auth/AuthContext";
 import api,{getActiveBusinessId} from "../api/client";
 import {ArrowUpRight,RefreshCw,Inbox,Lock,X} from "lucide-react";
 import "./LeadsOnlyPreview.css";
+import "./ServiceWorkspaceTheme.css";
+import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
 
 const upgrades=[["Scheduling & dispatch","Turn accepted opportunities into scheduled jobs."],["Invoicing & payments","Send invoices and collect payments in one place."],["AI business employees","Explore optional assistants for your growing business."]];
 const rowsOf=d=>Array.isArray(d)?d:Array.isArray(d?.results)?d.results:[];
@@ -12,6 +14,7 @@ const title=l=>l?.title||l?.name||l?.full_name||l?.contact_name||"Customer oppor
 export default function LeadsOnlyPreview(){
  const {user,myBusinesses,activeBusinessId,setActiveBusinessId}=useAuth();
  const navigate=useNavigate();
+ const {theme}=useBusinessWorkspaceTheme();
  const pilot=Boolean(user?.id);
  const [selected,setSelected]=useState("");
  const [data,setData]=useState({key:"",state:"idle",rows:[]});
@@ -47,7 +50,7 @@ export default function LeadsOnlyPreview(){
  const won=rows.filter(l=>/WON|CONVERT/.test(stage(l))).length;
  const fresh=rows.filter(l=>stage(l)==="NEW").length;
  const select=e=>{const id=e.target.value;setOpened(null);setData({key:id,state:"idle",rows:[]});setSelected(id);if(id)setActiveBusinessId?.(id);};
- return <main className="sw-leads-preview" aria-label="Leads Only workspace">
+ return <main className="sw-service-theme sw-leads-preview" data-sw-business-theme={theme} aria-label="Leads Only workspace">
  <header className="lp-head"><div><small>LEADS ONLY · BUSINESS WORKSPACE</small><h1>Lead Command Center</h1></div><button type="button" onClick={()=>setRefresh(v=>v+1)} aria-label="Refresh leads"><RefreshCw size={19}/></button></header>
  <div className="lp-business"><label>Business <select value={valid?businessId:""} onChange={select}><option value="">Select business</option>{businesses.map(m=><option key={m.id} value={String(m.id)}>{m.name||m.business_name||"Business "+m.id}</option>)}</select></label><small>Read-only workspace · No plan changes</small></div>
  <section className="lp-stats" aria-label="Lead totals">{[["New",fresh],["Other",rows.length-fresh-won],["Won",won]].map(([label,value])=><div key={label}><small>{label}</small><strong>{data.state==="ready"&&valid?value:"—"}</strong></div>)}</section>
