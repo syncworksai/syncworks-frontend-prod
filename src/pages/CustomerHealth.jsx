@@ -4293,8 +4293,9 @@ export default function CustomerHealth() {
 
               setSnapshot((previous) => ({
                 ...previous,
-                workout_completed_today: true,
+                workout_completed_today: previous.workout_completed_today || session?.status === "completed",
                 last_mission_complete: {
+                  outcome: session?.status || "unknown",
                   workout_name:
                     session?.scientific_title ||
                     session?.workout_name ||
