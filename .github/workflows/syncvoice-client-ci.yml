@@ -4,6 +4,11 @@ on:
     paths:
       - "src/utils/liveVoiceSession.js"
       - "scripts/check-live-voice-session.mjs"
+      - "scripts/check-coaching-sandbox.mjs"
+      - "src/utils/coachingSandboxGuard.js"
+      - "src/api/coachingCheckpoint.js"
+      - "src/components/customer/SydneyCoachingCheckpoint.jsx"
+      - "src/components/customer/OfficeAgentDockV27.jsx"
       - ".github/workflows/syncvoice-client-ci.yml"
   workflow_dispatch:
 jobs:
@@ -14,4 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test scripts/check-live-voice-session.mjs
+      - run: node --test scripts/check-live-voice-session.mjs scripts/check-coaching-sandbox.mjs
