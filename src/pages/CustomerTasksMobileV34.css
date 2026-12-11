@@ -89,3 +89,7 @@
 .sw-todo-overflow{min-height:32px;min-width:32px}
 .sw-todo-add-form{margin-top:5px}
 @media(max-width:767px){.sw-todo-anchored>.sw-todo-list-layout{min-height:0}.sw-todo-compact-button,.sw-todo-overflow,.sw-todo-tabs button{min-height:44px}.sw-todo-anchored .sw-todo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.sw-todo-anchored .sw-todo-filters input{grid-column:1/-1;font-size:16px}.sw-todo-anchored .sw-todo-filters select{min-height:44px;font-size:16px}.sw-todo-pagination{padding-bottom:env(safe-area-inset-bottom,0px)}}
+
+/* Keep the task workspace clear of the shared phone navigation; desktop uses a compact centered panel. */
+@media(min-width:1024px){.sw-todo-anchored{width:min(100%,1100px);margin-inline:auto;}}
+@media(max-width:767px){body:has(.sw-todo-anchored) .sw-todo-anchored{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}body:has(.sw-todo-anchored) nav.sw-role-mobile-nav:not([data-syncfit-route]):not([data-forge-route]){bottom:env(safe-area-inset-bottom,0px)!important;margin-bottom:0!important;}}
