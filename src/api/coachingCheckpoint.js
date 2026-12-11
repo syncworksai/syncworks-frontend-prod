@@ -1,23 +1,16 @@
 import api from "./client";
+import {isCoachingSandbox} from "../utils/coachingSandboxGuard";
 
 // Default off. Only use the already-configured authenticated sandbox API;
 // never override its origin or fall back to the production host.
 export function coachingSandboxEnabled() {
-  if (import.meta.env.VITE_SYNCCOACH_SANDBOX !== "true") return false;
-  try {
-    const configured = new URL(import.meta.env.VITE_SYNCCOACH_SANDBOX_API_BASE);
-    const active = new URL(api.defaults.baseURL);
-    const host = import.meta.env.VITE_SYNCCOACH_SANDBOX_UI_HOST;
-    return Boolean(host && typeof window !== "undefined" &&
-      window.location.host === host &&
-      configured.protocol === "https:" &&
-      configured.hostname !== "syncworks-backend-prod.onrender.com" &&
-      !configured.username && !configured.password && !configured.search && !configured.hash &&
-      configured.href.replace(/\/$/, "") === active.href.replace(/\/$/, "") &&
-      configured.pathname.replace(/\/$/, "") === "/api/v1");
-  } catch {
-    return false;
-  }
+  return isCoachingSandbox({
+    enabled: import.meta.env.VITE_SYNCCOACH_SANDBOX,
+    sandboxBase: import.meta.env.VITE_SYNCCOACH_SANDBOX_API_BASE,
+    activeBase: api.defaults.baseURL,
+    sandboxHost: import.meta.env.VITE_SYNCCOACH_SANDBOX_UI_HOST,
+    currentHost: typeof window === "undefined" ? null : window.location.host,
+  });
 }
 
 const PATH = "/sync-ai/coach/checkpoint/";
