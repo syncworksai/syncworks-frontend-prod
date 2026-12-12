@@ -10,6 +10,7 @@ import {getBrowserCurrentLocation} from "../../api/locationContext";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import {getPilotAgentsForUser} from "../sync/pilotAgentRoster";
 import "./OfficeAgentDockV27.css";
+import SydneyCoachingCheckpoint from "./SydneyCoachingCheckpoint";
 
 // One source of truth for the private-pilot employees. Membership is NOT live
 // activity or proof that an agent is currently executing a task.
@@ -1327,6 +1328,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         </div>
         {chatError&&<p role="alert" className="sw-ai-conversation-error">{chatError}</p>}
         {active.id==="executive-female"&&(memoryNotice||voiceNotice)&&<div className="sw-ai-compact-status" role="status">{voiceNotice||memoryNotice}</div>}
+        {active.id==="executive-female" && <SydneyCoachingCheckpoint key={String(user?.id)+":"+conversationId}/>}
         <form className="sw-ai-conversation-compose" onSubmit={sendMessage}>
           <label htmlFor="sw-ai-chat-message" className="sr-only">Message {active.name}</label>
           <textarea id="sw-ai-chat-message" ref={chatFieldRef} rows={2} maxLength={4000} value={chatDraft} onChange={event=>setChatDraft(event.target.value)}
