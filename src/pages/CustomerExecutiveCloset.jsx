@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import api, { getToken, getActiveBusinessId } from "../api/client";
+import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
+import { captureTaskPayload, findCaptureTask, CAPTURE_GROUPS } from "./executiveClosetCapture.mjs";
 
-const TABS = ["Today","Wardrobe","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
+const TABS = ["Today","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
 const GUIDES = [
   ["Interview / board meeting","Navy suit, white shirt, burgundy or navy tie, dark brown dress shoes. Check shoulder fit and trouser break."],
   ["Lunch / social event","Sand sport coat, white open-collar shirt, navy trousers, brown loafers."],
@@ -42,19 +45,39 @@ function Closet({ownerKey}){
  const [data,setData]=useState(()=>read(key));const [tab,setTab]=useState("Today");
  const [draft,setDraft]=useState(freshDraft);
  const [error,setError]=useState("");const [fit,setFit]=useState({});
+ const [taskBusy,setTaskBusy]=useState(false);const [taskNotice,setTaskNotice]=useState("");const [captureDue,setCaptureDue]=useState("");
+ const taskLock=React.useRef(false);
  const [outfit,setOutfit]=useState(blankOutfit);const [occasion,setOccasion]=useState(GUIDES[0][0]);const [outfitName,setOutfitName]=useState("");
  function change(next){setData(next);try{localStorage.setItem(key,JSON.stringify(next));setError("");}catch{setError("Could not save on this device. Changes are temporary.");}}
  function add(e,kind){e.preventDefault();if(!draft.name.trim())return;if(kind==="reminders"&&!draft.date)return;if(kind==="shopping"&&draft.url&&!safeUrl(draft.url)){setError("Enter a valid HTTPS store link.");return;}const row={...draft,name:draft.name.trim(),id:uid(),status:"Needed",done:false};change({...data,[kind]:[...data[kind],row]});setDraft(freshDraft());}
  function patch(kind,id,values){change({...data,[kind]:data[kind].map(x=>x.id===id?{...x,...values}:x)});}
  function remove(kind,id){change({...data,[kind]:data[kind].filter(x=>x.id!==id),...(kind==="wardrobe"?{outfits:(data.outfits||[]).map(o=>({...o,items:Object.fromEntries(Object.entries(o.items).filter(([,v])=>v!==id))}))}:{})});}
  function saveOutfit(e){e.preventDefault();const items=Object.fromEntries(Object.entries(outfit).filter(([slot,id])=>data.wardrobe.some(x=>x.id===id&&x.slot===slot&&x.action!=="Donate or sell")));if(!items.Top||!items.Bottom||!items.Shoes)return;change({...data,outfits:[...(data.outfits||[]),{id:uid(),name:outfitName.trim()||occasion,occasion,items}]});setOutfit(blankOutfit());setOutfitName("");}
+ async function createCaptureReminder(e){
+ e.preventDefault();if(taskLock.current||!captureDue)return;
+ const token=getToken(),business=getActiveBusinessId();if(!token){setTaskNotice("Sign in again before saving a task.");return;}
+ const valid=()=>token===getToken()&&business===getActiveBusinessId();
+ taskLock.current=true;setTaskBusy(true);setTaskNotice("");
+ try{
+ const rows=await fetchPersonalCalendarEvents();if(!valid())return;
+ const existing=findCaptureTask(rows);
+ if(existing){setTaskNotice("A wardrobe photography task already exists. Open Tasks to view or change its due date.");return;}
+ const payload=captureTaskPayload(captureDue,new Date(),Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Chicago");
+ const saved=await api.post("/personal-calendar/events/",payload);if(!valid())return;
+ if(!saved.data?.id)throw new Error("Missing task ID");
+ window.dispatchEvent(new Event("syncworks:tasks-changed"));
+ setTaskNotice("Wardrobe photography reminder saved to Personal Tasks.");
+ }catch{if(valid())setTaskNotice("Task save could not be confirmed. Check Personal Tasks before retrying.");}
+ finally{taskLock.current=false;setTaskBusy(false);}
+ }
  const due=data.reminders.filter(x=>!x.done&&x.date<=today());
  const input=(name,placeholder,type="text")=><input className={field} aria-label={placeholder} placeholder={placeholder} type={type} value={draft[name]} onChange={e=>setDraft({...draft,[name]:e.target.value})} required={name==="name"||name==="date"}/>;
  return <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 space-y-4" data-executive-closet="pilot">
- <header className="space-y-1"><Link className="text-sm underline" to="/customer">Back to Personal</Link><h1 className="text-2xl font-bold">Executive Closet</h1><p className="text-sm">Private founder pilot · Executive Playbook</p><p className="text-xs opacity-80">This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements below are temporary. Reminders appear here only; no notifications or orders are sent.</p></header>
+ <header className="space-y-1"><Link className="text-sm underline" to="/customer">Back to Personal</Link><h1 className="text-2xl font-bold">Executive Closet</h1><p className="text-sm">Private founder pilot · Executive Playbook</p><p className="text-xs opacity-80">This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements below are temporary. Local reminders appear here only; the photo checklist can create a dated task in Personal Tasks. No push notifications or orders are sent.</p></header>
  <nav aria-label="Executive Closet sections" className="flex flex-wrap gap-2">{TABS.map(t=><button type="button" className={button+(tab===t?" font-bold ring-2 ring-current":"")} aria-pressed={tab===t} key={t} onClick={()=>{setTab(t);setDraft(freshDraft());}}>{t}</button>)}</nav>
  {error&&<p role="alert">{error}</p>}
- {tab==="Today"&&<><section className={panel}><h2 className="font-semibold">Executive readiness</h2><p>Build your personal style over time: use what you own, restyle or repair it, tailor where worthwhile, then shop only for genuine gaps.</p><p>{data.wardrobe.length} wardrobe items · {data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length} open purchases · {due.length} due reminders</p></section><section className={panel}><h2 className="font-semibold">Shop your own closet first</h2><p>Review fit and condition, clean or steam pieces, try new combinations, and compare tailoring costs before replacing anything.</p><button className={button} onClick={()=>setTab("Wardrobe")}>Review wardrobe</button> <button className={button} onClick={()=>setTab("Outfit builder")}>Build an outfit</button></section><Guide items={GUIDES.slice(0,3)}/></>}
+ {tab==="Today"&&<><section className={panel}><h2 className="font-semibold">Executive readiness</h2><p>Build your personal style over time: use what you own, restyle or repair it, tailor where worthwhile, then shop only for genuine gaps.</p><p>{data.wardrobe.length} wardrobe items · {data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length} open purchases · {due.length} due reminders</p></section><section className={panel}><h2 className="font-semibold">Shop your own closet first</h2><p>Review fit and condition, clean or steam pieces, try new combinations, and compare tailoring costs before replacing anything.</p><button className={button} onClick={()=>setTab("Photo checklist")}>Photograph your closet</button> <button className={button} onClick={()=>setTab("Wardrobe")}>Review wardrobe</button> <button className={button} onClick={()=>setTab("Outfit builder")}>Build an outfit</button></section><Guide items={GUIDES.slice(0,3)}/></>}
+ {tab==="Photo checklist"&&<><section className={panel}><h2 className="font-semibold">Wardrobe photo preparation</h2><p>Start with what you own. Photograph one garment at a time in neutral light, include the front and any size label, and note fit or damage. Avoid faces, addresses and other private details in the background.</p><p className="text-sm">Private photo upload is not enabled in this pilot. This checklist tracks preparation only; keep photos on your own device for now.</p><p>{CAPTURE_GROUPS.filter(g=>data.captureDone?.[g]).length} of {CAPTURE_GROUPS.length} categories prepared</p>{CAPTURE_GROUPS.map(g=><label key={g} className="flex items-center gap-2"><input type="checkbox" checked={!!data.captureDone?.[g]} onChange={e=>change({...data,captureDone:{...(data.captureDone||{}),[g]:e.target.checked}})}/>{g}</label>)}</section><form className={panel} onSubmit={createCaptureReminder}><h2 className="font-semibold">Remind me to photograph my wardrobe</h2><label className="block">Task due date and time<input className={field} type="datetime-local" value={captureDue} onChange={e=>setCaptureDue(e.target.value)} required/></label><button className={button} disabled={taskBusy||!captureDue}>{taskBusy?"Saving…":"Add to Personal Tasks"}</button><p role="status">{taskNotice}</p><Link className="underline block" to="/customer/tasks">Open Personal Tasks</Link></form></>}
  {tab==="Grooming"&&<Guide items={GROOMING}/>}
  {tab==="Style playbook"&&<Guide items={GUIDES}/>}
  {tab==="Athletic wear"&&<Guide items={ATHLETIC}/>}
