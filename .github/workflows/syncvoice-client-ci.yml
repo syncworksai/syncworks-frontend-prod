@@ -23,3 +23,15 @@ jobs:
         with:
           node-version: "22"
       - run: node --test scripts/check-live-voice-session.mjs scripts/check-coaching-sandbox.mjs scripts/check-elevenlabs-voice-transport.mjs
+  sdk-bundle-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      # Ephemeral CI install only. Do not mutate the app manifest/lockfile.
+      - run: npm install --no-save --package-lock=false --ignore-scripts @elevenlabs/client@1.42.0
+      - run: ./node_modules/.bin/esbuild scripts/elevenlabs-sdk-smoke-entry.js --bundle --platform=browser --format=esm --outfile=/tmp/syncvoice-sdk-smoke.js
