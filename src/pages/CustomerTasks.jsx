@@ -147,6 +147,10 @@ function AccountTasks({accountId}) {
     event.preventDefault();
     const value = title.trim();
     if (!value || busy || !validSession()) return;
+    if(mutationLock.current)return;
+    mutationLock.current=true;
+    readVersion.current++;
+    setActionError("");
     setBusy(true);
     try {
       const startAt = new Date();
@@ -161,7 +165,7 @@ function AccountTasks({accountId}) {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago",
         metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: priority, ...(deadline ? {task_deadline: new Date(deadline).toISOString()} : {}), task_unscheduled: true, fixed: false },
       };
-      const saved = await api.post("/personal-calendar/events/", payload);
+      const saved = await api.post("/personal-calendar/events/", payload, {timeout:45000});
       if(!validSession())return;
       if (!saved.data?.id) throw new Error("Missing task ID");
       setRemoteTasks(current => [{ id:"remote:"+saved.data.id, remoteId:saved.data.id, title:value, done:false, raw:saved.data, created_at:startAt.toISOString() }, ...current]);
@@ -173,7 +177,7 @@ function AccountTasks({accountId}) {
       // A failed request can have committed on the server. Never create an automatic duplicate.
       setActionError("Task save could not be confirmed. Your text is preserved. Check your task list before retrying.");
       setSyncStatus("offline");
-    } finally { setBusy(false); }
+    } finally { mutationLock.current=false; setBusy(false); }
   }
 
   // One mutation path for account-backed and device-local tasks.
@@ -198,7 +202,7 @@ function AccountTasks({accountId}) {
             ...(changes.archived === true ? { task_archived_at: new Date().toISOString() } : changes.archived === false ? { task_archived_at: null } : {}),
           },
         };
-        const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload);
+        const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload, {timeout:45000});
         if(!validSession())return false;
         const next = response.data || {};
         if(String(next.id)!==String(remote.remoteId)||next.metadata?.task_status!==nextStatus)throw new Error("Task status not confirmed");
