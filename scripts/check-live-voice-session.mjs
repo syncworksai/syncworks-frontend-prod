@@ -68,3 +68,32 @@ test("uncertain teardown blocks another session",async()=>{
   assert.equal(s.getState().status,"error");
   assert.equal(await s.start({consent:true}),false);
 });
+
+test("provider termination returns lifecycle to idle; mode and correction callbacks are scoped", async()=>{
+  let callbacks, ended=0;
+  const modes=[], corrections=[];
+  const s=createLiveVoiceSession({onMode:m=>modes.push(m),onCorrection:c=>corrections.push(c),
+    connect:async opts=>{callbacks=opts;return {end:async()=>{ended++},setMuted:async()=>{}}}});
+  await s.start({consent:true});
+  callbacks.onMode("speaking");callbacks.onCorrection({original:"old",corrected:"new"});
+  callbacks.onTerminal("ended");
+  await s.end();
+  callbacks.onMode("listening");
+  assert.equal(s.getState().status,"idle");
+  assert.equal(ended,1);
+  assert.deepEqual(modes,["speaking"]);
+  assert.deepEqual(corrections,[{original:"old",corrected:"new"}]);
+});
+
+test("explicit text turn mutes microphone before delivery",async()=>{
+  const events=[];
+  const s=createLiveVoiceSession({connect:async()=>({
+    end:async()=>{},setMuted:async x=>events.push(["mute",x]),
+    sendText:async x=>events.push(["text",x]),
+  })});
+  await s.start({consent:true});
+  assert.equal(await s.sendText("  typed answer  "),true);
+  assert.equal(s.getState().muted,true);
+  assert.deepEqual(events,[["mute",true],["text","typed answer"]]);
+  await s.end();
+});
