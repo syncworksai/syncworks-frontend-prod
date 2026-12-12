@@ -43,8 +43,10 @@ function AccountScopedAssistantLauncher() {
   const openChief=()=>{setCommandOpen(true);setCommandSignal(v=>v+1);};
   const [businessAgentId,setBusinessAgentId]=useState(null);
   const [piperOpen,setPiperOpen]=useState(false);
+  const isPMRoute=/^\/pm(?:\/|$)/.test(location.pathname);
+  useEffect(()=>{if(isPMRoute)setPiperOpen(false)},[isPMRoute]);
   useEffect(()=>{
-    const onOpen=()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);};
+    const onOpen=()=>{if(/^\/pm(?:\/|$)/.test(window.location.pathname))return;setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);};
     window.addEventListener("syncworks:piper-open",onOpen);
     return()=>window.removeEventListener("syncworks:piper-open",onOpen);
   },[]);
@@ -84,7 +86,7 @@ function AccountScopedAssistantLauncher() {
   // Keep Victoria on specialist routes including Mail Desk and daily workday.
   const showChief = pilotFounder && eligibleVictoriaRoute && !excludedVictoria;
   const businessTicketRoute = /^\/tickets(?:\/|$)/.test(location.pathname) && Boolean(activeBusinessId) && (mode === "SBO" || new URLSearchParams(location.search).get("workspace") === "business");
-  const showPiper = showChief && !taskDialogOpen && !businessTicketRoute && !/^\/(?:sbo|employee)(?:\/|$)/.test(location.pathname);
+  const showPiper = !isPMRoute && showChief && !taskDialogOpen && !businessTicketRoute && !/^\/(?:sbo|employee)(?:\/|$)/.test(location.pathname);
   useEffect(()=>{const listener=event=>{if(!showChief)return;event.preventDefault();setBusinessAgentId(null);openChief();};window.addEventListener("syncworks:victoria-open",listener);return()=>window.removeEventListener("syncworks:victoria-open",listener);},[showChief]);
   // All SBO subpages share one persistent AI dock. The SBO landing already
   // has its header and mobile portrait row, so do not render duplicates there.
