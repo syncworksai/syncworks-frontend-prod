@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - "src/utils/liveVoiceSession.js"
+      - "src/utils/elevenLabsVoiceTransport.js"
+      - "scripts/check-elevenlabs-voice-transport.mjs"
+      - "scripts/elevenlabs-sdk-smoke-entry.js"
       - "scripts/check-live-voice-session.mjs"
       - "scripts/check-coaching-sandbox.mjs"
       - "src/utils/coachingSandboxGuard.js"
@@ -19,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test scripts/check-live-voice-session.mjs scripts/check-coaching-sandbox.mjs
+      - run: node --test scripts/check-live-voice-session.mjs scripts/check-coaching-sandbox.mjs scripts/check-elevenlabs-voice-transport.mjs
