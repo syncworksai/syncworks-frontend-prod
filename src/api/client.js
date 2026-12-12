@@ -245,6 +245,8 @@ function isMeScopedRequest(config) {
   return (
     path === "/me" ||
     path.startsWith("/me/") ||
+    path === "/personal-calendar" ||
+    path.startsWith("/personal-calendar/") ||
     path === "/customer-health" ||
     path.startsWith("/customer-health/")
   );
