@@ -1,4 +1,6 @@
 import "./CustomerMarketplaceAvailability.css";
+import "./ServiceWorkspaceTheme.css";
+import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
 import MarketplaceDirectoryDrawer from "../components/requests/MarketplaceDirectoryDrawer";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, LoaderCircle, MapPin, Search, ShieldCheck, UsersRound } from "lucide-react";
@@ -22,6 +24,7 @@ function formatSlot(value) {
 
 export default function CustomerMarketplaceAvailability() {
   const nav = useNavigate();
+  const {theme}=useBusinessWorkspaceTheme();
   const routeLocation = useLocation();
   const prefill = routeLocation.state?.requestPrefill || {};
   const [categories, setCategories] = useState([]);
@@ -148,15 +151,15 @@ export default function CustomerMarketplaceAvailability() {
   }
 
   return (
-    <DashboardShell modeBarTitle="Personal" modeBarSubtitle="Marketplace availability">
-      <div className="sw-marketplace-anchored mx-auto max-w-6xl">
+    <DashboardShell modeBarTitle="Personal" modeBarSubtitle="Manual service request">
+      <div className="sw-service-theme sw-marketplace-anchored mx-auto max-w-6xl" data-sw-business-theme={theme}>
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_8%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <button type="button" onClick={() => nav("/customer/new-request")} className="inline-flex items-center gap-2 text-xs font-black text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" />Back to requests</button>
           <div className="flex flex-wrap gap-2 mt-2"><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>nav("/customer/rolodex")}>My Rolodex</button><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>setDirectoryOpen(true)}>Browse local businesses</button></div>
           <div className="mt-4 flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><CalendarClock className="h-6 w-6" /></div>
             <div>
-              <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SyncWorks Marketplace</div>
+              <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SyncWorks · Manual request</div>
               <h1 className="mt-1 text-3xl font-black text-white">Find local service businesses.</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Check real appointment availability or submit a request for providers to respond.</p>
             </div>
@@ -193,7 +196,7 @@ export default function CustomerMarketplaceAvailability() {
               <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Short description for the business" className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-slate-900 px-3 text-sm text-white" />
             </label>
           </div>
-          <button type="button" onClick={searchAvailability} disabled={loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 px-5 text-sm font-black text-white disabled:opacity-50 sm:w-auto">
+          <button type="button" onClick={searchAvailability} disabled={loading} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl sw-marketplace-primary px-5 text-sm font-black text-white disabled:opacity-50 sm:w-auto">
             {loading ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}Check real availability
           </button>
         </section>
@@ -241,7 +244,7 @@ export default function CustomerMarketplaceAvailability() {
           </section>
         ) : null}
       </div>
-    {directoryOpen && <MarketplaceDirectoryDrawer onClose={()=>setDirectoryOpen(false)} categories={categories} initialCategory={selectedCategory?.name||""} />}
+    {directoryOpen && <MarketplaceDirectoryDrawer onClose={()=>setDirectoryOpen(false)} theme={theme} categories={categories} initialCategory={selectedCategory?.name||""} />}
     </DashboardShell>
   );
 }
