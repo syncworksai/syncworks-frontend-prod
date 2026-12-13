@@ -142,13 +142,16 @@ export default function PropertyManagerDashboard() {
   const [showDetailedWork,setShowDetailedWork] = useState(false);
   const [propertySearch,setPropertySearch] = useState("");
   const [allProperties,setAllProperties] = useState([]);
+  const [propertyStatus,setPropertyStatus]=useState("loading");
+  const [propertyRefresh,setPropertyRefresh]=useState(0);
+  const [lastRefresh,setLastRefresh]=useState(null);
   const [ledgerAlerts, setLedgerAlerts] = useState({ missing: [], unlinkedTenants: 0 });
   async function load() {
-    setLoading(true); setError("");
-    try { setData((await api.get("/pm-hub/dashboard/command-center/")).data); }
+    setLoading(true); setError(""); setData(null); setLastRefresh(null); setAllProperties([]); setPropertyStatus("loading"); setPropertyRefresh(n=>n+1);
+    try { setData((await api.get("/pm-hub/dashboard/command-center/")).data); setLastRefresh(new Date()); }
     catch (caught) {
       if (caught?.response?.status === 404) {
-        try { setData(await loadLegacyCommandCenter()); }
+        try { setData(await loadLegacyCommandCenter()); setLastRefresh(new Date()); }
         catch (fallbackError) { setError(fallbackError?.response?.data?.detail || "Could not load the portfolio command center."); }
       } else setError(caught?.response?.data?.detail || "Could not load the portfolio command center.");
     }
@@ -156,17 +159,24 @@ export default function PropertyManagerDashboard() {
   }
   useEffect(() => { load(); }, []);
   useEffect(() => {
-    if (!data?.workspace?.id) return undefined;
     let active=true;
-    const timer=window.setTimeout(()=>{
-      api.get("/pm-hub/properties/search/",{
-        headers:{"X-PM-Workspace-ID":String(data.workspace.id)},
-        params:{q:propertySearch.trim()},
-      }).then(r=>{if(active)setAllProperties(r.data.matches||[]);})
-        .catch(()=>{if(active)setAllProperties([]);});
+    setPropertyStatus("loading");
+    setAllProperties([]);
+    const timer=window.setTimeout(async()=>{
+      try {
+        // Resolve the authorized current workspace independently of dashboard health.
+        const workspace=(await api.get("/pm-hub/workspaces/current/")).data;
+        if(!active)return;
+        if(!workspace?.id)throw new Error("No current workspace");
+        const r=await api.get("/pm-hub/properties/search/",{
+          headers:{"X-PM-Workspace-ID":String(workspace.id)},
+          params:{q:propertySearch.trim()},
+        });
+        if(active){setAllProperties(r.data.matches||[]);setPropertyStatus("ready");}
+      }catch{if(active){setAllProperties([]);setPropertyStatus("error");}}
     },propertySearch?180:0);
     return ()=>{active=false;window.clearTimeout(timer);};
-  },[data?.workspace?.id,propertySearch]);
+  },[propertySearch,propertyRefresh]);
 
 
   // Property records and tenant-account names are separate entities; never invent a property record.
@@ -232,7 +242,7 @@ export default function PropertyManagerDashboard() {
       <div className="pm-v3-intro">
         <div><div className="pm-v3-eyebrow">PROPERTY MANAGEMENT / COMMAND CENTER</div>
           <h1>{data?.workspace?.name || "My Portfolio"}</h1>
-          <p>Portfolio health <strong>{data?.health?.score ?? "—"}</strong> · {loading ? "Updating live data" : "Your properties at a glance"}</p>
+          <p>Portfolio health <strong>{data?.health?.score ?? "—"}</strong> · {loading ? "Updating live data" : lastRefresh ? "Updated "+lastRefresh.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "Dashboard data unavailable"}</p>
         </div>
         <button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button>
       </div>
@@ -262,9 +272,9 @@ export default function PropertyManagerDashboard() {
           <div className="pm-v3-section">
             <div className="pm-v3-section-head"><div><span>YOUR PORTFOLIO</span><h2>Find a property</h2></div><button type="button" onClick={()=>nav("/pm/properties")}>All <ChevronRight size={16}/></button></div>
             <input type="search" aria-label="Search portfolio properties" value={propertySearch} onChange={event=>setPropertySearch(event.target.value)} placeholder="Property name, street, or city"/>
-            <div className="pm-v3-property-list">
+            {propertyStatus==="error"?<button type="button" className="pm-v3-refresh" aria-label="Retry property search" onClick={()=>setPropertyRefresh(n=>n+1)}><RefreshCw size={16}/></button>:null}<div className="pm-v3-property-list">
               {matchingProperties.slice(0,propertySearch?7:5).map(p=><button type="button" key={p.id} onClick={()=>nav(`/pm/properties/${p.id}`)}><div><strong>{p.name}</strong><small>{p.address}</small></div><ChevronRight size={19}/></button>)}
-              {!matchingProperties.length ? <p className="pm-v3-empty">{error||!data?"Property records unavailable.":propertySearch?"No matching properties.":"No properties found."}</p> : null}
+              {!matchingProperties.length ? <p className="pm-v3-empty">{propertyStatus==="loading"?"Loading properties…":propertyStatus==="error"?"Property records unavailable. Use Retry to reconnect.":propertySearch?"No matching properties.":"No properties found."}</p> : null}
             </div>
           </div>
           <button type="button" className="pm-v3-primary" onClick={()=>nav("/pm/properties/new")}><Plus size={18}/> Add Property</button>
