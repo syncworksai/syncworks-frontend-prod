@@ -165,9 +165,9 @@ export default function TenantDashboard() {
   const management = accountData?.management || {};
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div className="min-h-screen text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
       <ModeBar />
-      <main className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(10rem+var(--sw-ios-safe-bottom))] pt-6">
+      <main className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.22em] text-blue-400">SYNCWORKS PROPERTY MANAGEMENT</div>
@@ -184,7 +184,9 @@ export default function TenantDashboard() {
         {error ? <div className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">{error}</div> : null}
         {notice ? <div className="mt-5 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-sm text-cyan-100">{notice}</div> : null}
 
-        {!loading && !linked ? (
+        {loading ? <section role="status" aria-live="polite" className="mt-4 rounded-xl border p-4" style={{background:"var(--sw-unified-panel, #151d25)",borderColor:"var(--sw-unified-border, #45525c)"}}>Connecting to your tenant account…</section> : null}
+        {!loading && !accountData && error ? <Button onClick={loadAll} tone="slate">Retry connection</Button> : null}
+        {!loading && !linked && accountData ? (
           <div className="mt-6 rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-6">
             <Pill>Secure connection required</Pill>
             <h2 className="mt-4 text-2xl font-black text-white">Connect your tenant account</h2>
