@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import api, {getToken} from "../api/client";
 import FreelanceJobsPage from "./FreelanceJobsPage";
 import FreelanceOverviewDashboard from "./FreelanceOverviewDashboard";
 import FreelanceUpworkDesk from "./FreelanceUpworkDeskV2";
@@ -19,53 +20,13 @@ const SECTIONS = [
 const STATUSES = ["Saved","Proposal drafted","Applied","Interview","Contracted","In progress","Submitted","Paid","Declined"];
 const storageKey = (userId) => `sw_freelance_pilot_v1_${userId}`;
 const money = (n) => Number(n || 0).toLocaleString("en-US",{style:"currency",currency:"USD"});
-// Imported once from the founder's confirmed Upwork proposal, NOT a live Upwork sync.
-// Keep contracted and paid revenue at zero until verified independently.
-const VERIFIED_FIRST_PROPOSAL = Object.freeze({
-  id:"upwork-proposal-2124993311948001281",
-  title:"Manual Amazon Product Research and Spreadsheet Curation",
-  platform:"Upwork",
-  url:"https://www.upwork.com/jobs/~022124978383444007582",
-  type:"Fixed price",
-  budget:30,
-  status:"Applied",
-  proposalId:"2124993311948001281",
-  upworkJobId:"2124978383444007582",
-  connectsSpent:8,
-  submittedAt:"2026-11-23T22:27:40.691Z",
-  source:"Upwork submission verified in ChatGPT on 2026-11-23; snapshot, not live status",
-});
-// Confirmed in the user's Upwork account on 2026-11-25. Dated status,
- // not an Upwork sync. Hourly proposals do not establish any revenue.
-const VERIFIED_INVITATION = Object.freeze({
- id:"upwork-proposal-2125302184257974793",
- title:"AI Research Assistant (Remote, Part-Time) — UpForward",
- platform:"Upwork",url:"https://www.upwork.com/jobs/~022125160830223473195",
- type:"Hourly",budget:0,status:"Applied",
- proposalId:"2125302184257974793",upworkJobId:"2125160830223473195",
- hourlyBid:30,connectsSpent:0,submittedAt:"2026-11-25T17:22:43.945Z",
- notes:"Invitation accepted, not hired. Client had not viewed at last check. Terms include scheduled 15% raise every 3 months; review before accepting any future contract.",
- source:"Upwork invitation accepted; verified in ChatGPT 2026-11-25. Static snapshot, not live status"
-});
-// Saved in the founder's connected Upwork account on November 28, 2026.
-// These entries are fixed verification snapshots, not live API synchronization.
-const VERIFIED_SAVED_JOBS = Object.freeze([
- {id:"upwork-saved-2126259811823525088",title:"Home Services Phone Research & Quality Assurance Assistant",platform:"Upwork",url:"https://www.upwork.com/jobs/~022126259811823525088",type:"Hourly",budget:0,hourlyMin:15,hourlyMax:55,status:"Saved",upworkJobId:"2126259811823525088",notes:"Requires real outbound business calls and reports; confirm client still hiring (one hire shown).",source:"Upwork saved confirmation 2026-11-28, not live"},
- {id:"upwork-saved-2126260564929740205",title:"Home Services Market Research & Lead Qualification Assistant",platform:"Upwork",url:"https://www.upwork.com/jobs/~022126260564929740205",type:"Hourly",budget:0,hourlyMin:10,hourlyMax:55,status:"Saved",upworkJobId:"2126260564929740205",notes:"Requires outbound calls and customer-service research. Client had no completed contracts at last check.",source:"Upwork saved confirmation 2026-11-28, not live"},
- {id:"upwork-saved-2126716851987611053",title:"Etsy Store helper data entry",platform:"Upwork",url:"https://www.upwork.com/jobs/~022126716851987611053",type:"Fixed price",budget:100,status:"Saved",upworkJobId:"2126716851987611053",notes:"Listing uploads and customer support messages. Confirm number of listings and expected hours.",source:"Upwork saved confirmation 2026-11-28, not live"}
-]);
+// Historical opportunity records are retrieved from the authenticated backend.
 function initialState(){ return { opportunities: [], updatedAt: null, firstProposalImported: false }; }
 function loadState(userId) {
- const pinned=[VERIFIED_FIRST_PROPOSAL,VERIFIED_INVITATION,...VERIFIED_SAVED_JOBS];
  try {
   const saved=JSON.parse(window.localStorage.getItem(storageKey(userId))||"null");
-  const state=saved&&Array.isArray(saved.opportunities)?saved:initialState();
-  const existing=Array.isArray(state.opportunities)?state.opportunities:[];
-  const missing=pinned.filter(p=>!existing.some(j=>j.proposalId===p.proposalId||j.upworkJobId===p.upworkJobId));
-  return {...state,firstProposalImported:true,opportunities:[...missing,...existing]};
- } catch {
-  return {...initialState(),firstProposalImported:true,opportunities:pinned};
- }
+  return saved&&Array.isArray(saved.opportunities)?saved:initialState();
+ } catch { return initialState(); }
 }
 const panelClass = "rounded-2xl border border-white/10 bg-slate-900/80 p-5";
 const inputClass = "w-full min-w-0 rounded-xl border border-white/20 bg-slate-950/90 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none";
@@ -98,13 +59,36 @@ function JobForm({onAdd}) {
  <button type="submit" className={buttonClass}>Save locally</button></form>}</div>;
 }
 export default function FreelanceWorkCenter(){
- const {user}=useAuth(), nav=useNavigate(), {section="overview"}=useParams();
- const email=String(user?.email||"").trim().toLowerCase();
- const enabled=email===PILOT_EMAIL;
- const key=String(user?.id||email);
+ const {user,isAuthed}=useAuth();
+ const enabled=isAuthed&&String(user?.email||"").trim().toLowerCase()===PILOT_EMAIL&&Boolean(user?.id);
+ if(!enabled)return <Navigate to="/customer" replace/>;
+ return <FounderFreelanceWorkspace key={String(user.id)} ownerId={String(user.id)}/>;
+}
+function FounderFreelanceWorkspace({ownerId:key}){
+ const nav=useNavigate(), {section="overview"}=useParams();
+ const enabled=true;
  const [data,setData]=useState(()=>loadState(key));
- useEffect(()=>{if(enabled)setData(loadState(key));},[enabled,key]);
- useEffect(()=>{if(enabled){try{window.localStorage.setItem(storageKey(key),JSON.stringify(data));}catch{/* storage unavailable */}}},[enabled,key,data]);
+ const [historyState,setHistoryState]=useState("loading");
+ const [historyRetry,setHistoryRetry]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  const token=getToken();
+  const controller=new AbortController();
+  setHistoryState("loading");
+  api.get("/sync-ai/freelance/pilot/historical-opportunities/",{signal:controller.signal,timeout:15000})
+   .then(({data:result})=>{
+    if(!active||!token||getToken()!==token)return;
+    if(String(result?.account_id)!==key||result?.historical_only!==true||!Array.isArray(result.opportunities))throw Error("Historical records not confirmed");
+    setData(current=>{
+      const existing=current.opportunities||[];
+      const missing=result.opportunities.filter(record=>!existing.some(item=>item.id===record.id||(record.proposalId&&item.proposalId===record.proposalId)||(record.upworkJobId&&item.upworkJobId===record.upworkJobId)));
+      return {...current,firstProposalImported:true,opportunities:[...missing,...existing]};
+    });
+    setHistoryState("ready");
+   }).catch(()=>{if(active)setHistoryState("unavailable");});
+  return()=>{active=false;controller.abort();};
+ },[key,historyRetry]);
+ useEffect(()=>{try{window.localStorage.setItem(storageKey(key),JSON.stringify(data));}catch{/* storage unavailable */}},[key,data]);
  const items=data.opportunities||[];
  const addJob=form=>{const id=crypto.randomUUID();setData(d=>({...d,updatedAt:new Date().toISOString(),opportunities:[{...form,id,budget:Math.max(0,Number(form.budget)||0),status:form.status||"Saved"},...d.opportunities]}));return id;};
  const updateJob=(id,changes)=>setData(d=>({...d,updatedAt:new Date().toISOString(),opportunities:d.opportunities.map(j=>j.id===id?{...j,...changes}:j)}));
@@ -113,9 +97,9 @@ export default function FreelanceWorkCenter(){
  if(!enabled) return <Navigate to="/customer" replace/>;
  if(!SECTIONS.some(([id])=>id===section))return <Navigate to="/customer/freelance/overview" replace/>;
  const byStatus=(statuses)=>items.filter(j=>statuses.includes(j.status));
- if(section==="upwork")return <FreelanceUpworkDesk items={items} addJob={addJob} updateJob={updateJob}/>;
  if(section==="workroom")return <FreelanceContractWorkroom/>;
- return <FreelanceWorkspaceShell section={section} items={items} totals={totals} addJob={addJob} updateJob={updateJob} deleteJob={deleteJob} updatedAt={data.updatedAt}/>;
+ const notice=historyState==="unavailable"?<div role="status" className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-current/25 p-2 text-xs">Historical records unavailable. Existing device records are preserved.<button type="button" className="min-h-11 rounded-lg border border-current/30 px-3" onClick={()=>setHistoryRetry(v=>v+1)}>Retry</button></div>:historyState==="loading"?<p role="status" className="text-xs">Checking historical records…</p>:null;
+ return <>{notice}{section==="upwork"?<FreelanceUpworkDesk items={items} addJob={addJob} updateJob={updateJob}/>:<FreelanceWorkspaceShell section={section} items={items} totals={totals} addJob={addJob} updateJob={updateJob} deleteJob={deleteJob} updatedAt={data.updatedAt}/>}</>;
  /* Kept for reference during rollout; all active sections now render in the new shell. */
  return <main className="min-h-dvh bg-[#060d19] px-4 pb-16 pt-6 text-slate-100 sm:px-7" data-sw-feature="freelance-pilot">
  <div className="mx-auto max-w-6xl">
