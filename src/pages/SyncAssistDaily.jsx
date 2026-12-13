@@ -32,10 +32,21 @@ export default function SyncAssistDaily() {
   async function refresh() {
     setLoading(true);setError("");
     try {const r=await api.get(ENDPOINT,{timeout:20000});setData(r.data);}
-    catch(e) {setError(e?.response?.data?.detail || "Daily briefing is unavailable. Try again.");}
+    catch(e) {
+      const status=e?.response?.status;
+      const timedOut=e?.code==="ECONNABORTED"||e?.code==="ETIMEDOUT";
+      setError(timedOut?"Daily briefing timed out. Saved employee work is available separately.":status===401||status===403?"Daily briefing access could not be verified. Sign in again if needed.":status?"Daily briefing request failed (HTTP "+status+"). Try again.":"Daily briefing connection failed. Try again.");
+    }
     finally {setLoading(false);}
   }
-  useEffect(()=>{if(authorized) {refresh();api.get("/sync-ai/assist/pilot/outlook/status/").then(r=>setOutlookStatus(r.data)).catch(()=>setOutlookStatus(null));}},[authorized]);
+  useEffect(()=>{if(authorized) refresh();},[authorized]);
+  useEffect(()=>{
+    if(!authorized||activeDrawer!=="connections")return;
+    let active=true;
+    setOutlookStatus(null);
+    api.get("/sync-ai/assist/pilot/outlook/status/").then(r=>{if(active)setOutlookStatus(r.data);}).catch(()=>{if(active)setOutlookStatus({unavailable:true});});
+    return ()=>{active=false;};
+  },[authorized,activeDrawer]);
   async function showPropertyBrief(){
     setActiveDrawer("property-brief");setPropertyBriefError("");
     try{
@@ -69,6 +80,7 @@ export default function SyncAssistDaily() {
           {[["Needs action",data?.summary?.open],["Important",data?.summary?.high_priority],["Completed",data?.summary?.done]].map(([label,value])=><div key={label} className="rounded-xl border border-white/15 bg-slate-950/50 p-3 text-center"><div className="text-2xl font-black">{value??"–"}</div><div className="mt-1 text-[11px] text-slate-300">{label}</div></div>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={()=>navigate("/sync/assist")} className="sw-daily-neutral-action flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold"><ListTodo size={16}/> Employee work</button>
           <button type="button" disabled={loading} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-950/40 px-4 text-sm font-bold"><RefreshCw size={16}/> {loading?"Loading…":"Refresh"}</button>
           <button type="button" onClick={()=>{setAdding(true);setActiveDrawer("add");}} className="sw-daily-neutral-action flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold"><Plus size={16}/> Add to-do</button>
         </div>
@@ -92,7 +104,7 @@ export default function SyncAssistDaily() {
       <button type="button" onClick={()=>window.dispatchEvent(new Event("syncworks:victoria-open"))} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border border-purple-400/30 bg-gradient-to-r from-purple-500/15 to-cyan-500/15 p-4 text-left font-black text-cyan-100"><span>Chief of Staff briefing<span className="block text-xs font-normal text-slate-400">Priorities · Unresolved issues · Business & property snapshot</span></span><span aria-hidden="true">→</span></button>
       <button type="button" onClick={showPropertyBrief} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border p-3 text-left font-black text-cyan-100"><span>Sarah · Property Briefing<span className="block text-xs font-normal text-slate-400">Portfolio correspondence · Outstanding reviews · Property timelines</span></span><span aria-hidden="true">→</span></button>
       <button type="button" onClick={()=>navigate("/sync/assist/email")} className="sw-daily-link sw-assist-panel flex min-h-14 w-full items-center justify-between rounded-2xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/15 to-violet-600/15 p-4 text-left font-black text-cyan-100"><span>SYNC Mail Desk<span className="block text-xs font-normal text-slate-400">Connect Outlook · Read inbox · Draft · Send with approval</span></span><span aria-hidden="true">→</span></button>
-      <div className="sw-daily-actions"><button type="button" onClick={()=>navigate("/sync/assist")}><ListTodo size={17}/> Employee work</button><button type="button" onClick={()=>setActiveDrawer("tasks")}><ListTodo size={17}/> View priorities</button><button type="button" onClick={()=>setActiveDrawer("connections")}><Settings2 size={17}/> Connections</button></div>
+      <div className="sw-daily-actions"><button type="button" onClick={()=>setActiveDrawer("tasks")}><ListTodo size={17}/> View priorities</button><button type="button" onClick={()=>setActiveDrawer("connections")}><Settings2 size={17}/> Connections</button></div>
       <section className="sw-daily-property-brief mt-3 rounded-xl border p-3">
         <div className="sw-daily-drawer-heading"><strong>Sarah → Sydney · Property Briefing</strong><button type="button" onClick={()=>setActiveDrawer(null)} aria-label="Close property briefing"><X size={18}/></button></div>
         {propertyBriefError&&<p role="alert" className="text-xs text-amber-200">{propertyBriefError}</p>}
@@ -113,8 +125,8 @@ export default function SyncAssistDaily() {
       </section>
       <section className="sw-daily-connections mt-4 rounded-2xl border border-amber-400/20 bg-slate-900/50 p-3">
         <div className="sw-daily-drawer-heading"><strong>Connections</strong><button type="button" aria-label="Close connections" onClick={()=>setActiveDrawer(null)}><X size={19}/></button></div>
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Mail size={18}/> {outlookStatus?.connected ? "Outlook connected to SYNC Mail Desk" : outlookStatus?.configured ? "Outlook ready to connect" : "Outlook not linked inside SyncWorks"}</div>
-        <p className="mt-1 text-xs leading-5 text-slate-400">{outlookStatus?.connected ? "Outlook can be viewed on demand in Mail Desk. Automated daily email classification and scheduled brief delivery are not enabled yet." : "Outlook is available in ChatGPT, but the app needs its own authorized Microsoft connection before SYNC Assist can read your mailbox. Email and automatic brief delivery are not active here."}</p>
+        <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Mail size={18}/> {!outlookStatus ? "Checking Outlook connection…" : outlookStatus.unavailable ? "Outlook status unavailable" : outlookStatus?.connected ? "Outlook connected to SYNC Mail Desk" : outlookStatus?.configured ? "Outlook ready to connect" : "Outlook not linked inside SyncWorks"}</div>
+        <p className="mt-1 text-xs leading-5 text-slate-400">{!outlookStatus||outlookStatus.unavailable ? "Connection status is not yet verified." : outlookStatus?.connected ? "Outlook can be viewed on demand in Mail Desk. Automated daily email classification and scheduled brief delivery are not enabled yet." : "Outlook is available in ChatGPT, but the app needs its own authorized Microsoft connection before SYNC Assist can read your mailbox. Email and automatic brief delivery are not active here."}</p>
       </section>
 
       {data?.summary?.open===0 && <section className="sw-daily-diagnostics mt-4 rounded-2xl border border-cyan-400/25 bg-[#0a1830] p-4">
