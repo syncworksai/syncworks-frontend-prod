@@ -23,7 +23,7 @@ const emptyMaintenance = {
 
 function Card({ title, subtitle, right, children }) {
   return (
-    <section className="min-w-0 overflow-hidden rounded-[28px] border border-blue-500/20 bg-[#07111f]/90 p-4 shadow-[0_18px_70px_rgba(0,89,255,0.09)] backdrop-blur-xl sm:p-5">
+    <section className="portal-card min-w-0 overflow-hidden rounded-[28px] border border-blue-500/20 bg-[#07111f]/90 p-4 shadow-[0_18px_70px_rgba(0,89,255,0.09)] backdrop-blur-xl sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-100">{title}</h2>
@@ -80,6 +80,10 @@ function requestTenantPortalData() {
 export default function TenantDashboard() {
   const nav = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [view,setView]=useState("rent");
+  const [page,setPage]=useState(0);
+  const changeView=value=>{setView(value);setPage(0)};
+  const pager=(count)=><nav className="portal-pager" aria-label="Record pages"><button disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</button><span>{Math.min(page+1,Math.max(1,count))} / {Math.max(1,count)}</span><button disabled={page+1>=count} onClick={()=>setPage(p=>p+1)}>Next</button></nav>;
   const [accountData, setAccountData] = useState(null);
   const [portal, setPortal] = useState(emptyPortal);
   const [error, setError] = useState("");
@@ -165,9 +169,9 @@ export default function TenantDashboard() {
   const management = accountData?.management || {};
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
-      <ModeBar />
-      <main className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(10rem+var(--sw-ios-safe-bottom))] pt-6">
+    <div className="sw-property-portal text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
+      <ModeBar /><style>{`.sw-property-portal{min-height:0;color:var(--sw-unified-ink,#edf3f6)}.sw-property-portal main{padding:10px 12px 16px!important}.sw-property-portal [hidden]{display:none!important}.sw-property-portal .portal-tabs,.sw-property-portal .portal-pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-block:8px}.sw-property-portal .portal-pager{justify-content:space-between}.sw-property-portal .portal-tabs button,.sw-property-portal .portal-pager button{min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--sw-unified-border,#45525c);background:var(--sw-unified-panel,#151d25);font-size:13px}.sw-property-portal button[aria-pressed=true]{border-color:var(--sw-unified-accent,#aac5ce)}.sw-property-portal button:disabled{opacity:.45}.sw-property-portal .portal-card{background:var(--sw-unified-panel,#151d25)!important;border:1px solid var(--sw-unified-border,#45525c)!important;box-shadow:none!important;padding:12px!important;border-radius:14px!important}.sw-property-portal h1{font-size:22px!important}.sw-property-portal .portal-card h2{font-size:16px}.sw-property-portal .portal-card article{padding:8px!important}.sw-property-portal .portal-card>div:last-child{margin-top:8px}.sw-property-portal .portal-view{margin-top:8px!important}`}</style>
+      <main className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.22em] text-blue-400">SYNCWORKS PROPERTY MANAGEMENT</div>
@@ -184,7 +188,9 @@ export default function TenantDashboard() {
         {error ? <div className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">{error}</div> : null}
         {notice ? <div className="mt-5 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-sm text-cyan-100">{notice}</div> : null}
 
-        {!loading && !linked ? (
+        {loading ? <section role="status" aria-live="polite" className="mt-4 rounded-xl border p-4" style={{background:"var(--sw-unified-panel, #151d25)",borderColor:"var(--sw-unified-border, #45525c)"}}>Connecting to your tenant account…</section> : null}
+        {!loading && !accountData && error ? <Button onClick={loadAll} tone="slate">Retry connection</Button> : null}
+        {!loading && !linked && accountData ? (
           <div className="mt-6 rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-6">
             <Pill>Secure connection required</Pill>
             <h2 className="mt-4 text-2xl font-black text-white">Connect your tenant account</h2>
@@ -194,9 +200,9 @@ export default function TenantDashboard() {
         ) : null}
 
         {linked ? (
-          <>
-            <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
+          <><nav className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
+            <div className="portal-view" hidden={!["rent","home","messages","maintenance"].includes(view)}>
+              <div hidden={view!=="rent"}><Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
                 <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Amount due</div>
@@ -216,9 +222,9 @@ export default function TenantDashboard() {
                     <div className="mt-1 text-[11px] text-slate-500">{fmtDate(account.last_payment_date)}</div>
                   </div>
                 </div>
-              </Card>
+              </Card></div>
 
-              <Card title="Home & Lease" subtitle={management.name || "Property management"} right={<Pill>{label(lease.status || "Connected")}</Pill>}>
+              <div hidden={view!=="home"}><Card title="Home & Lease" subtitle={management.name || "Property management"} right={<Pill>{label(lease.status || "Connected")}</Pill>}>
                 <div className="space-y-3 text-sm">
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Property</span><span className="text-right font-bold text-white">{accountData.property_name || "—"}</span></div>
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Unit</span><span className="text-right font-bold text-white">{accountData.unit_label || "—"}</span></div>
@@ -226,9 +232,9 @@ export default function TenantDashboard() {
                   <div className="flex items-start justify-between gap-4"><span className="text-slate-500">Monthly rent</span><span className="text-right font-bold text-white">{money(lease.monthly_rent)}</span></div>
                   {management.email || management.phone ? <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs text-cyan-100">Management contact: {management.email || management.phone}</div> : null}
                 </div>
-              </Card>
+              </Card></div>
 
-              <Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{portal.conversations?.length || 0}</Pill>}>
+              <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{portal.conversations?.length || 0}</Pill>}>
                 <div className="space-y-3">
                   <Button tone="cyan" onClick={() => setMessageOpen(true)}>New Message</Button>
                   {portal.conversations?.slice(0, 3).map((thread) => (
@@ -239,9 +245,9 @@ export default function TenantDashboard() {
                   ))}
                   {!portal.conversations?.length ? <div className="text-sm text-slate-500">No conversations yet.</div> : null}
                 </div>
-              </Card>
+              </Card></div>
 
-              <Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{portal.maintenance?.length || 0}</Pill>}>
+              <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{portal.maintenance?.length || 0}</Pill>}>
                 <div className="space-y-3">
                   <Button tone="cyan" onClick={() => setMaintenanceOpen(true)} disabled={!portal.occupancy}>New Request</Button>
                   {portal.maintenance?.slice(0, 3).map((item) => (
@@ -252,9 +258,9 @@ export default function TenantDashboard() {
                   ))}
                   {!portal.maintenance?.length ? <div className="text-sm text-slate-500">No maintenance requests.</div> : null}
                 </div>
-              </Card>
+              </Card></div>
             </div>
-
+            <div hidden={view!=="actions"}>
             {unsignedPackets.length ? <section role="status" className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4">
               <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">Action required · Unsigned paperwork</div>
               <h2 className="mt-1 text-base font-black text-white">{unsignedPackets.length} document{unsignedPackets.length === 1 ? "" : "s"} awaiting signature</h2>
@@ -273,9 +279,9 @@ export default function TenantDashboard() {
               {!documentActions.some(x=>!["VERIFIED","CANCELED"].includes(x.status))?<p className="text-xs text-emerald-200">No open document requests.</p>:null}
               <p className="mt-3 text-[10px] text-slate-500">For an official signature, request the approved secure signing method from property management. The portal does not yet capture electronic signatures.</p>
             </Card> : null}
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_.65fr]">
+            </div><div className="portal-view" hidden={!["ledger","documents"].includes(view)}><div hidden={view!=="ledger"}>
               <Card title="Tenant Ledger" subtitle="Charges, payments, credits, and adjustments recorded by management" right={<Pill>{ledger.length} entries</Pill>}>
-                {ledger.length ? <div className="space-y-3">{ledger.map((entry) => {
+                {ledger.length ? <div className="space-y-3">{ledger.slice(Math.min(page,Math.max(0,ledger.length-1)),Math.min(page,Math.max(0,ledger.length-1))+1).map((entry) => {
                   const reducesBalance = ["PAYMENT", "CREDIT"].includes(String(entry.entry_type).toUpperCase());
                   return (
                     <article key={entry.id} className="grid gap-3 rounded-2xl border border-slate-800 bg-black/25 p-4 sm:grid-cols-[auto_1fr_auto] sm:items-center">
@@ -288,16 +294,16 @@ export default function TenantDashboard() {
                     </article>
                   );
                 })}</div> : <div className="text-sm text-slate-500">No ledger entries yet.</div>}
-              </Card>
+              {pager(ledger.length)}</Card></div>
 
-              <Card title="Documents" subtitle="Lease and onboarding records shared by management" right={<Pill>{documents.length}</Pill>}>
-                {documents.length ? <div className="space-y-3">{documents.map((document) => (
+              <div hidden={view!=="documents"}><Card title="Documents" subtitle="Lease and onboarding records shared by management" right={<Pill>{documents.length}</Pill>}>
+                {documents.length ? <div className="space-y-3">{documents.slice(Math.min(page,Math.max(0,documents.length-1)),Math.min(page,Math.max(0,documents.length-1))+1).map((document) => (
                   <article key={document.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="font-bold text-white">{document.template_name || label(document.packet_type)}</div>
                     <div className="mt-2 flex items-center justify-between gap-3 text-xs"><span className="text-slate-500">Updated {fmtDate(document.updated_at)}</span><Pill tone={document.status === "COMPLETED" ? "green" : "blue"}>{label(document.status)}</Pill></div>
                   </article>
                 ))}</div> : <div className="text-sm text-slate-500">No documents have been shared.</div>}
-              </Card>
+              {pager(documents.length)}</Card></div>
             </div>
           </>
         ) : null}
