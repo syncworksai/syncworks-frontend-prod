@@ -30,7 +30,7 @@ function Pill({ children, tone = "slate" }) {
 
 function Card({ title, subtitle, right, children }) {
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-5">
+    <div className="investor-portal-card rounded-xl border p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-semibold text-slate-100">{title}</div>
@@ -46,6 +46,8 @@ function Card({ title, subtitle, right, children }) {
 export default function InvestorDashboard() {
   const nav = useNavigate();
 
+  const [view,setView]=useState("overview");
+  const [page,setPage]=useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [data, setData] = useState(null);
@@ -69,7 +71,7 @@ export default function InvestorDashboard() {
   }, []);
 
   return (
-    <div className="min-h-screen text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
+    <div className="sw-investor-workspace text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
       <ModeBar
         title="Property Owner / Partner"
         subtitle="Your portfolio view • Updates • PM Inbox"
@@ -86,31 +88,7 @@ export default function InvestorDashboard() {
         }
       />
 
-      <main className="max-w-6xl mx-auto px-4 py-3 space-y-3"><div className="flex flex-wrap gap-2 md:hidden"><Button tone="slate" onClick={()=>nav("/investor/properties")}>Properties &amp; payouts</Button><Button tone="slate" onClick={()=>nav("/investor/settings")}>Settings</Button><Button tone="slate" onClick={loadDashboard} disabled={loading}>Refresh</Button></div>
-        {/* hero */}
-        <div className="rounded-[28px] border border-slate-800 bg-slate-950/35 p-6 overflow-hidden relative">
-          <div className="pointer-events-none absolute inset-0 opacity-70">
-            <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
-            <div className="absolute -left-24 -bottom-24 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl" />
-          </div>
-
-          <div className="relative flex items-center justify-between gap-4 flex-wrap">
-            <div className="min-w-[260px]">
-              <div className="text-xs text-slate-400 tracking-widest">INVESTOR PORTAL</div>
-              <div className="text-2xl font-extrabold">Portfolio Hub</div>
-              <div className="text-sm text-slate-300 mt-1">
-                See what matters: property performance, updates, and direct messages with your PM.
-              </div>
-            </div>
-
-            <div className="flex gap-2 flex-wrap">
-              <Pill tone="cyan">One login • Role-based access</Pill>
-              <Pill tone="purple">Inbox inside dashboard</Pill>
-              <Pill tone="emerald">Professional view</Pill>
-            </div>
-          </div>
-        </div>
-
+      <main className="max-w-6xl mx-auto px-3 py-2 space-y-2"><style>{`.sw-investor-workspace{min-height:0;color:var(--sw-unified-ink,#edf3f6)}.sw-investor-workspace [hidden]{display:none!important}.sw-investor-workspace .investor-portal-card{background:var(--sw-unified-panel,#151d25);border-color:var(--sw-unified-border,#45525c);padding:12px}.investor-tabs,.investor-pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.investor-pager{justify-content:space-between}.investor-tabs button,.investor-pager button{min-height:44px;border:1px solid var(--sw-unified-border,#45525c);border-radius:9px;padding:6px 10px;background:var(--sw-unified-panel,#151d25);font-size:13px}.investor-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#aac5ce)}.investor-pager button:disabled{opacity:.45}`}</style><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-bold">Owner portfolio</h1><Button tone="slate" onClick={loadDashboard} disabled={loading}>Refresh</Button></div><nav className="investor-tabs" aria-label="Investor workspace">{[["overview","Overview"],["properties","Properties"],["inbox","Messages"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>{setView(id);setPage(0)}}>{label}</button>)}<button type="button" onClick={()=>nav("/investor/properties")}>Payouts &amp; statements</button><button type="button" onClick={()=>nav("/customer")}>Personal</button></nav>
         {err ? (
           <div className="text-sm text-red-300 bg-red-900/20 border border-red-800 rounded-2xl p-3">
             {err}
@@ -121,7 +99,7 @@ export default function InvestorDashboard() {
         ) : null}
 
         {/* quick stats */}
-        <div className="grid md:grid-cols-3 gap-3">
+        <div hidden={view!=="overview"} className="grid grid-cols-2 md:grid-cols-3 gap-2">
           <Card title="Properties Linked" subtitle="Properties assigned to you by a PM" right={<Pill tone="cyan">Live</Pill>}>
             <div className="text-3xl font-semibold">
               {data?.properties ? String(data.properties.length) : loading ? "…" : "—"}
@@ -141,19 +119,19 @@ export default function InvestorDashboard() {
         </div>
 
         {/* inbox (core build) */}
-        <InvestorInbox />
+        <div hidden={view!=="inbox"}><InvestorInbox /></div>
 
         {/* properties list (light + clean) */}
-        <Card title="Your Properties" subtitle="Read-only portfolio list from your property management records">
+        <div hidden={view!=="properties"}><Card title="Your Properties" subtitle="Read-only portfolio list from your property management records">
           {loading ? (
             <div className="text-sm text-slate-400">Loading…</div>
-          ) : (data?.properties || []).length === 0 ? (
+          ) : err ? <p>Property records unavailable. Refresh to retry.</p> : (data?.properties || []).length === 0 ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 text-sm text-slate-300">
               No properties linked yet. Once the PM links you to a property, it shows here and a thread appears in the Inbox.
             </div>
           ) : (
             <div className="space-y-2">
-              {data.properties.map((p) => (
+              {data.properties.slice(Math.min(page,Math.max(0,data.properties.length-1)),Math.min(page,Math.max(0,data.properties.length-1))+1).map((p) => (
                 <div
                   key={p.id}
                   className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 flex items-center justify-between gap-3"
@@ -171,7 +149,7 @@ export default function InvestorDashboard() {
               ))}
             </div>
           )}
-        </Card>
+        <nav className="investor-pager" aria-label="Property pages"><button disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</button><span>{Math.min(page+1,Math.max(1,data?.properties?.length||0))} / {Math.max(1,data?.properties?.length||0)}</span><button disabled={page+1>=(data?.properties?.length||0)} onClick={()=>setPage(p=>p+1)}>Next</button></nav></Card></div>
 
         <div className="text-[11px] text-slate-500">
           Property Owner / Partner access is separate from PM company administration. Only authorized records are available here.
