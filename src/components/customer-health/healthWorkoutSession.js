@@ -2538,7 +2538,8 @@ export function buildWorkoutSummary(
 
 function updatePlannerItemStatus(
   weekPlan = [],
-  plannerItemId = ""
+  plannerItemId = "",
+  outcome = "completed"
 ) {
   if (!Array.isArray(weekPlan)) {
     return [];
@@ -2552,7 +2553,7 @@ function updatePlannerItemStatus(
             ...item,
 
             status:
-              "Completed",
+              outcome === "completed" ? "Completed" : "Partial",
 
             completed_at:
               nowIso(),
@@ -2572,13 +2573,17 @@ export function finishWorkoutSession({
   snapshot = {},
   history = [],
 }) {
+  const working = (Array.isArray(session.exercises) ? session.exercises : []).filter(exercise => !exercise.is_warmup && !/^(warm-up|warmup)$/i.test(exercise.category || ""));
+  const fullyCompleted = working.length > 0 && working.every(exercise => exercise.completed === true && !exercise.skipped);
+  const outcome = fullyCompleted ? "completed" : "partial";
   const finishedSession =
     recalcSessionStats({
       ...stopRestTimer(
         stopActiveSet(session)
       ),
 
-      status: "completed",
+      status: outcome,
+      plan_fully_completed: fullyCompleted,
 
       finished_at:
         session.finished_at ||
@@ -2692,7 +2697,8 @@ export function finishWorkoutSession({
       updatePlannerItemStatus(
         snapshot.week_plan,
         finishedSession
-          .planner_item_id
+          .planner_item_id,
+        outcome
       ),
 
     last_completed_workout:
@@ -2709,12 +2715,12 @@ export function finishWorkoutSession({
       finishedSession,
 
     weekly_completed:
-      nextHistory.length,
+      nextHistory.filter(row => (row.session || row).status === "completed").length,
 
     completed_workouts:
       safeNumber(
         snapshot.completed_workouts
-      ) + 1,
+      ) + (fullyCompleted ? 1 : 0),
 
     updated_at:
       nowIso(),
