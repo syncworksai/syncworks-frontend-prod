@@ -69,7 +69,7 @@ export default function InvestorDashboard() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div className="min-h-screen text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
       <ModeBar
         title="Property Owner / Partner"
         subtitle="Your portfolio view • Updates • PM Inbox"
@@ -86,7 +86,7 @@ export default function InvestorDashboard() {
         }
       />
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-6xl mx-auto px-4 py-3 space-y-3"><div className="flex flex-wrap gap-2 md:hidden"><Button tone="slate" onClick={()=>nav("/investor/properties")}>Properties &amp; payouts</Button><Button tone="slate" onClick={()=>nav("/investor/settings")}>Settings</Button><Button tone="slate" onClick={loadDashboard} disabled={loading}>Refresh</Button></div>
         {/* hero */}
         <div className="rounded-[28px] border border-slate-800 bg-slate-950/35 p-6 overflow-hidden relative">
           <div className="pointer-events-none absolute inset-0 opacity-70">
@@ -124,7 +124,7 @@ export default function InvestorDashboard() {
         <div className="grid md:grid-cols-3 gap-3">
           <Card title="Properties Linked" subtitle="Properties assigned to you by a PM" right={<Pill tone="cyan">Live</Pill>}>
             <div className="text-3xl font-semibold">
-              {data?.properties ? String(data.properties.length) : loading ? "…" : "0"}
+              {data?.properties ? String(data.properties.length) : loading ? "…" : "—"}
             </div>
             <div className="text-xs text-slate-500 mt-1">This comes from /investor/dashboard/</div>
           </Card>
