@@ -244,7 +244,7 @@ export default function PropertyManagerDashboard() {
           <h1>{data?.workspace?.name || "My Portfolio"}</h1>
           <p>Portfolio health <strong>{data?.health?.score ?? "—"}</strong> · {loading ? "Updating live data" : lastRefresh ? "Updated "+lastRefresh.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "Dashboard data unavailable"}</p>
         </div>
-        <button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button>
+        <div className="flex shrink-0 items-center gap-1"><button type="button" className="pm-v3-refresh xl:hidden" aria-label="Open Property Management navigation" onClick={()=>window.dispatchEvent(new Event("sw:pm-menu-open"))}><ClipboardList size={18}/></button><button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button></div>
       </div>
       <div className="pm-v3-tabs" role="group" aria-label="Property dashboard views">
         {[[ "overview", "Overview" ], [ "properties", "Properties" ], [ "more", "Operations" ]].map(([id,label]) => <button key={id} type="button" aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>)}
