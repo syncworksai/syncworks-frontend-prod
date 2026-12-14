@@ -778,3 +778,9 @@ Business #331: normalized mergeable=false disagrees with raw GitHub mergeable=tr
 
 - Backend #338 run 49216983486: isolated runtime PASS; authenticated PostgreSQL FAIL HTTP 500. Diagnostic logs identify test settings mismatch: script forced syncworksv7.settings while WSGI defaults to settings_pm, which registers PMWorkspace and other apps. Corrected test settings at 14ee98390d90bcff170ef7346acd7eab6bded014; new CI required. No production settings modified. Production timeout root cause remains unconfirmed.
 - No original acceptance checkpoints closed; no founder test requested. Forge hold and private access requirements unchanged.
+
+
+### Dec 14 — Authenticated concurrency gate passed
+
+- Backend #338 head 14ee98390d90bcff170ef7346acd7eab6bded014: run 49307546699 both jobs PASS. Authenticated PostgreSQL log confirms 16 concurrent reads and cross-account detail denial; isolated median 18ms/max 29ms, not production latency.
+- Read-only Render capacity snapshot: both available PostgreSQL instances report 103 max connections, 3 superuser reserved, 1 observed client/active connection (includes diagnostic query). Point-in-time only; production service mapping, peak memory/connection usage and thread-safety review remain required. PR normalized mergeable=false; verify raw status before release. No production merge or founder acceptance requested. No original checkpoint closed.
