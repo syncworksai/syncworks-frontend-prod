@@ -1,3 +1,4 @@
+import { useAppearance } from "../components/appearance/useAppearance";
 import "../components/customer/OfficeAgendaV32.css";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -156,6 +157,7 @@ function SectionCard({ eyebrow, title, action, onAction, children, className = "
 export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
+  const { saved: appearance } = useAppearance();
   const inOffice = workspaceTheme !== "legacy" && searchParams.get("view") === "office";
   const { user, profiles, myBusinesses, moduleAccess } = useAuth();
   const [tickets, setTickets] = useState([]);
@@ -318,6 +320,11 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
         </aside>
 
         <main className="min-w-0 space-y-5">
+          {appearance.look === "classic" && !inOffice && <section className="cl-agenda">
+            <h2>Today’s schedule</h2>
+            {!snapshotReady.calendar ? <button type="button" onClick={() => nav("/calendar")}>Open Calendar</button> :
+              <ClassicRows events={todayEvents} open={() => nav("/calendar")} />}
+          </section>}
           {workspaceTheme !== "legacy" && !inOffice ? <ImmersiveWorkspaceHome snapshot={{requests:snapshotReady.tickets?openTickets.length:null,payments:snapshotReady.invoices?dueInvoices.length:null,agenda:snapshotReady.calendar?todayEvents.filter(e=>String(e.status||"").toUpperCase()!=="CANCELLED"&&String(e.metadata?.task_status||"").toUpperCase()!=="DONE"&&String(e.metadata?.entity_type||"").toUpperCase()!=="PROJECT").length:null}} displayName={firstName(user)} theme={workspaceTheme} onOpenLauncher={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "apps" }))} onOpenAppearance={() => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: "appearance" }))} /> : null}
           
           {inOffice && <section id="sw-office-workdesk" className="sw-office-workdesk" aria-label="Today's office">
@@ -418,4 +425,15 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
       {workspaceTheme !== "legacy" && <div className="sw-desktop-office-team-dock" aria-label="AI employee tools">{String(user?.email||"").toLowerCase()==="jacoblord7@outlook.com" ? <OfficeAgentDock user={user} placement="home" theme={workspaceTheme} /> : <AutomationDiscoverCTA compact />}</div>}
     </DashboardShell>
   );
+}
+
+function ClassicRows({ events, open }) {
+  const active = events.filter(event => String(event.status).toUpperCase() !== "CANCELLED");
+  if (!active.length) return <p>No events today</p>;
+  return active.map(event => (
+    <button type="button" className="cl-line" key={event.id} onClick={open}>
+      <time>{event.all_day ? "All day" : new Date(event.start_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+      <span>{event.title || "Calendar event"}</span>
+    </button>
+  ));
 }
