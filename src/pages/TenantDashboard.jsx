@@ -67,6 +67,7 @@ function label(value) {
 }
 
 function apiMessage(error, fallback) {
+  if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") return "The connection took too long. Retry to reconnect.";
   return error?.response?.data?.detail || error?.message || fallback;
 }
 
@@ -97,6 +98,10 @@ export default function TenantDashboard() {
   const applyPortalResults = useCallback(([accountResult, portalResult]) => {
     if (accountResult.status === "fulfilled") {
       setAccountData(accountResult.value);
+    } else if (accountResult.reason?.response?.status === 404 && accountResult.reason?.response?.data?.detail === "No connected tenant account was found.") {
+      // This is the explicit backend no-link response, not a generic 404.
+      setAccountData({});
+      setError("");
     } else {
       setAccountData(null);
       setError(apiMessage(accountResult.reason, "Unable to load your tenant account."));

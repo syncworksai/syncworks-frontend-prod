@@ -326,6 +326,7 @@ function shouldExcludeBusinessContext(config) {
     isPlatformRequest(config) ||
     isTenantRequest(config) ||
     isInvestorRequest(config) ||
+    /^\/pm-hub\/(?:billing\/my-account|tenant-portal\/communications|tenant-invitations\/accept|document-requests\/my|access\/investors\/(?:portfolio|messages|accept|upload|files\/[^/]+))\/?$/.test(normalizedPath(config)) ||
     isMeScopedRequest(config) ||
     normalizedPath(config).startsWith("/sync-ai/freelance/pilot/") ||
     isUserScopedAuthRequest(config) ||
