@@ -130,3 +130,6 @@ body:has([data-pm-anchored="true"]){overflow:hidden!important}
  [data-pm-command-shell] :is(.pm-v3-primary,.pm-v3-quick button,.pm-v3-tabs button,.pm-v3-tools button,.pm-v3-property-list button){min-height:44px;background:var(--sw-unified-panel,var(--pm-ui-surface))!important;border:1px solid var(--sw-unified-border,var(--pm-ui-border))!important;color:var(--pm-ui-ink)!important;box-shadow:none!important}
  [data-pm-command-shell] .pm-v3-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,var(--pm-ui-accent))!important}
 }
+
+/* #841 screenshot acceptance: remove redundant PM home masthead on mobile. */
+@media(max-width:767px){[data-pm-command-shell][data-pm-route="/pm"] .pm-theme-portfolio-header{display:none!important}[data-pm-command-shell][data-pm-route="/pm"] .pm-shell-workspace{padding-top:0!important;margin-top:0!important}}

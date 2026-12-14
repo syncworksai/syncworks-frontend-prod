@@ -6,16 +6,16 @@ const cash=v=>Number(v||0).toLocaleString("en-US",{style:"currency",currency:"US
 const input="min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm";
 const Panel=({title,children,sub})=><section className="rounded-xl border border-cyan-500/20 bg-[#07111f] p-3 sm:p-4"><h2 className="text-sm font-black">{title}</h2>{sub?<p className="mt-1 text-xs text-slate-400">{sub}</p>:null}<div className="mt-3">{children}</div></section>;
 export default function PMInvestorPortfolio(){
- const nav=useNavigate();const [portfolios,setPortfolios]=useState([]),[code,setCode]=useState(""),[messages,setMessages]=useState([]),[err,setErr]=useState(""),[notice,setNotice]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
+ const nav=useNavigate();const [portfolios,setPortfolios]=useState([]),[code,setCode]=useState(""),[messages,setMessages]=useState([]),[err,setErr]=useState(""),[notice,setNotice]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[portfolioReady,setPortfolioReady]=useState(false);
  const [form,setForm]=useState({grant_id:"",property_id:"",subject:"",body:""});
  const [upload,setUpload]=useState({grant_id:"",property_id:"",category:"OTHER",title:"",file:null});
  async function load(){
-  setLoading(true);
+  setLoading(true);setErr("");setPortfolioReady(false);setPortfolios([]);setMessages([]);
   try{
-   const [p,m]=await Promise.all([api.get("/pm-hub/access/investors/portfolio/"),api.get("/pm-hub/access/investors/messages/")]);
-   setPortfolios(p.data.portfolios||[]);setMessages(m.data.messages||[]);
-  }catch(e){setErr(e?.response?.data?.detail||"Unable to load your property-owner portal.");}
-  finally{setLoading(false);}
+   const [p,m]=await Promise.allSettled([api.get("/pm-hub/access/investors/portfolio/",{timeout:15000}),api.get("/pm-hub/access/investors/messages/",{timeout:15000})]);
+   if(p.status==="fulfilled"){setPortfolios(p.value.data.portfolios||[]);setPortfolioReady(true);}else setErr("Unable to load your ownership records. Retry to reconnect.");
+   if(m.status==="fulfilled")setMessages(m.value.data.messages||[]);else if(p.status==="fulfilled")setErr("Ownership records loaded; messages unavailable. Retry to reconnect.");
+  }finally{setLoading(false);}
  }
  useEffect(()=>{load();},[]);
  async function accept(e){e.preventDefault();setBusy(true);setErr("");try{
@@ -32,13 +32,13 @@ export default function PMInvestorPortfolio(){
   setNotice("Document uploaded for property manager review. It is not yet approved or shared.");
  }catch(e){setErr(e?.response?.data?.detail||"Unable to upload document.");}finally{setBusy(false);}}
  const all=portfolios.flatMap(p=>p.properties.map(property=>({...property,grant_id:p.grant_id,company:p.company})));
- return <div className="min-h-screen bg-[#040914] text-slate-100"><ModeBar/><main className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-28 sm:px-5">
+ return <div className="sw-owner-portfolio min-h-screen text-slate-100" style={{background:"var(--sw-unified-panel,#111820)"}}><ModeBar/><style>{`.sw-owner-portfolio :is(section,article,input,select,textarea,div)[class*="bg-[#07111f]"],.sw-owner-portfolio :is(input,select,textarea){background:var(--sw-unified-panel,#151d25)!important;border-color:var(--sw-unified-border,#45525c)!important}.sw-owner-portfolio button:is([class*="bg-fuchsia-400"],[class*="bg-cyan-400"]){background:var(--sw-unified-panel,#151d25)!important;border:1px solid var(--sw-unified-accent,#aac5ce);color:var(--sw-unified-ink,#edf3f6)!important}.sw-owner-portfolio .text-fuchsia-300{color:var(--sw-unified-accent,#aac5ce)!important}`}</style><main className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-28 sm:px-5">
   <div className="flex items-start justify-between gap-2"><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-fuchsia-300">My ownership</div><h1 className="text-xl font-black">Property Owner / Partner Portal</h1><p className="mt-1 text-xs text-slate-400">Property health, manager updates, shared documents, and owner payouts.</p></div><button type="button" onClick={()=>nav("/investor")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs">Investor home</button></div>
   {err?<p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-500/10 p-3 text-xs">{err}</p>:null}{notice?<p role="status" className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 p-3 text-xs">{notice}</p>:null}
-  {loading?<p className="text-xs text-slate-400">Loading your portfolios…</p>:null}
+  {loading?<p role="status" className="text-xs text-slate-400">Loading your portfolios…</p>:<button type="button" onClick={load} className="rounded-lg border border-slate-700 px-3 py-2 text-xs">Refresh portfolio</button>}
   <Panel title="Connect to a management company" sub="Enter the one-time code sent privately by your property management company. The signed-in email must match the invitation."><form onSubmit={accept} className="flex gap-2"><input required className={input+" min-w-0 flex-1"} placeholder="Investor invitation code" value={code} onChange={e=>setCode(e.target.value)}/><button disabled={busy} className="rounded-lg bg-fuchsia-400 px-3 text-xs font-black text-slate-950 disabled:opacity-40">Connect</button></form></Panel>
-  <div className="grid grid-cols-3 gap-2">{[["Properties",all.length],["Companies",portfolios.length],["Open maintenance",all.reduce((sum,x)=>sum+Number(x.open_work_orders||0),0)]].map(([name,n])=><div key={name} className="rounded-xl border border-slate-700 bg-[#07111f] p-2.5"><div className="text-[10px] text-slate-400">{name}</div><div className="mt-1 text-xl font-black">{n}</div></div>)}</div>
-  {!loading&&!portfolios.length?<Panel title="No managed properties linked"><p className="text-xs text-slate-400">Ask your manager to link your ownership record and send a portfolio invitation. No other owner's properties are visible.</p></Panel>:null}
+  <div className="grid grid-cols-3 gap-2">{[["Properties",all.length],["Companies",portfolios.length],["Open maintenance",all.reduce((sum,x)=>sum+Number(x.open_work_orders||0),0)]].map(([name,n])=><div key={name} className="rounded-xl border border-slate-700 bg-[#07111f] p-2.5"><div className="text-[10px] text-slate-400">{name}</div><div className="mt-1 text-xl font-black">{portfolioReady?n:"—"}</div></div>)}</div>
+  {!loading&&portfolioReady&&!portfolios.length?<Panel title="No managed properties linked"><p className="text-xs text-slate-400">Ask your manager to link your ownership record and send a portfolio invitation. No other owner's properties are visible.</p></Panel>:null}
   {portfolios.map(portfolio=><div key={portfolio.grant_id} className="space-y-3">
    <Panel title={portfolio.company} sub={"Owner record: "+portfolio.owner_name}>
     <div className="grid gap-2 sm:grid-cols-2">{portfolio.properties.map(p=><article key={p.id} className="rounded-lg border border-slate-700 bg-black/20 p-3"><div className="flex justify-between gap-2"><div className="text-sm font-black">{p.name}</div><span className="text-[10px] text-cyan-200">{p.health.replaceAll("_"," ")}</span></div><p className="mt-1 text-[11px] text-slate-400">{p.address}</p><div className="mt-2 grid grid-cols-2 gap-2 text-xs"><div>Occupancy <strong>{p.occupied}/{p.units}</strong></div><div>Open repairs <strong>{p.open_work_orders}</strong></div></div></article>)}</div>
