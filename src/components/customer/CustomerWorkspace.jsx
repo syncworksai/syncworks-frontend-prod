@@ -1,3 +1,4 @@
+import AppearanceEditor from "../appearance/AppearanceEditor";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ export function useWorkspaceAppearance() {
   return [settings, update];
 }
 export function WorkspaceAppearancePanel({ settings, update }) {
-  return <div className="sw-workspace-preferences">
+  return <AppearanceEditor><div className="sw-workspace-preferences">
     <p>Pick the atmosphere you prefer. Your selection applies instantly and your original layout remains available.</p>
     <div className="sw-workspace-theme-grid">{[
       ["legacy", "Original", "Current SyncWorks interface"],
@@ -68,7 +69,7 @@ export function WorkspaceAppearancePanel({ settings, update }) {
     <label className="sw-workspace-option"><input type="checkbox" checked={settings.compact} onChange={e => update({compact:e.target.checked})}/> Compact dashboard spacing</label>
     <button type="button" className="sw-workspace-reset" onClick={() => update(DEFAULTS)}><RotateCcw size={15}/> Restore original appearance</button>
     <small>Preferences are saved on this device. Account-wide syncing can be added when a preferences API is available.</small>
-  </div>;
+  </div></AppearanceEditor>;
 }
 export default function CustomerWorkspace({ settings, update, phoneMode = false, dayTradingEnabled = false }) {
   const nav = useNavigate();
