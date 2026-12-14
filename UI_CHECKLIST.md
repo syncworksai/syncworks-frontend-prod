@@ -772,3 +772,9 @@ Business #331: normalized mergeable=false disagrees with raw GitHub mergeable=tr
 - Backend #331: CI 47916002306 and 47916002570 passed at existing head; actual registration path and current base require review.
 - Frontend #835: existing CI passed, merge conflict remains. #838 merged, CI passed; founder acceptance still blocked by stability gate.
 - No original acceptance checkpoints closed in this batch. No founder test requested. No production runtime changes.
+
+
+### Dec 14 — Morning stability follow-up
+
+- Backend #338 run 49216983486: isolated runtime PASS; authenticated PostgreSQL FAIL HTTP 500. Diagnostic logs identify test settings mismatch: script forced syncworksv7.settings while WSGI defaults to settings_pm, which registers PMWorkspace and other apps. Corrected test settings at 14ee98390d90bcff170ef7346acd7eab6bded014; new CI required. No production settings modified. Production timeout root cause remains unconfirmed.
+- No original acceptance checkpoints closed; no founder test requested. Forge hold and private access requirements unchanged.
