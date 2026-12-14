@@ -784,3 +784,9 @@ Business #331: normalized mergeable=false disagrees with raw GitHub mergeable=tr
 
 - Backend #338 head 14ee98390d90bcff170ef7346acd7eab6bded014: run 49307546699 both jobs PASS. Authenticated PostgreSQL log confirms 16 concurrent reads and cross-account detail denial; isolated median 18ms/max 29ms, not production latency.
 - Read-only Render capacity snapshot: both available PostgreSQL instances report 103 max connections, 3 superuser reserved, 1 observed client/active connection (includes diagnostic query). Point-in-time only; production service mapping, peak memory/connection usage and thread-safety review remain required. PR normalized mergeable=false; verify raw status before release. No production merge or founder acceptance requested. No original checkpoint closed.
+
+
+### Dec 14 — Sydney deployment and release-base reconciliation
+
+- Direct GitHub REST PR status #338/#339 reports mergeable=true, clean; normalized status differed. Actual backend main now 9aca2fd9034d473c8d4fb60000a2a1bf31804040, Render live dep-dcfvmah5efls73fbg4fg. Sydney #341/#342/#343 merged; #343 head da76b08e09e49f9bcb7a662d75c4a8747023ae1a CI 49224175666/49224175712/49224175690 PASS. This verifies API deployment, not cron execution or founder acceptance.
+- #338 tested head diverges from actual main (3 main commits, 8 branch commits); new main changes cron, worker readiness and isolated execution. Require integration CI on current base before release; do not force merge. No new acceptance closure or production change initiated in this batch.
