@@ -1,0 +1,37 @@
+name: SyncVoice client lifecycle checks
+on:
+  pull_request:
+    paths:
+      - "src/utils/liveVoiceSession.js"
+      - "src/utils/elevenLabsVoiceTransport.js"
+      - "scripts/check-elevenlabs-voice-transport.mjs"
+      - "scripts/elevenlabs-sdk-smoke-entry.js"
+      - "scripts/check-live-voice-session.mjs"
+      - "scripts/check-coaching-sandbox.mjs"
+      - "src/utils/coachingSandboxGuard.js"
+      - "src/api/coachingCheckpoint.js"
+      - "src/components/customer/SydneyCoachingCheckpoint.jsx"
+      - "src/components/customer/OfficeAgentDockV27.jsx"
+      - ".github/workflows/syncvoice-client-ci.yml"
+  workflow_dispatch:
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/check-live-voice-session.mjs scripts/check-coaching-sandbox.mjs scripts/check-elevenlabs-voice-transport.mjs
+  sdk-bundle-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      # Ephemeral CI install only. Do not mutate the app manifest/lockfile.
+      - run: npm install --no-save --package-lock=false --ignore-scripts @elevenlabs/client@1.42.0
+      - run: ./node_modules/.bin/esbuild scripts/elevenlabs-sdk-smoke-entry.js --bundle --platform=browser --format=esm --outfile=/tmp/syncvoice-sdk-smoke.js
