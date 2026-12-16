@@ -152,6 +152,7 @@ function PrivateCollectionPreview(){
 
 // Visual-only room preview. No asset requests, secrets, personal records or assistant calls.
 const ROOM_THEMES = ["light","dark","future"];
+const COLLECTION_IDLE_MS = 120000; // Sample-only UI timeout, never an authorization boundary.
 function ClosetRoomScene({scene,theme}){
  return <div className="closet-room-scene" key={scene+":"+theme} aria-hidden="true"><div className="closet-room-layer closet-room-architecture"/><div className="closet-room-layer closet-room-cabinetry"/><div className="closet-room-layer closet-room-floor"/><div className="closet-room-layer closet-room-light"/></div>;
 }
@@ -166,6 +167,22 @@ function Closet({ownerKey}){
  const [executiveTheme,setExecutiveTheme]=useState("dark");
  const [collectionTheme,setCollectionTheme]=useState("dark");
  const collectionPreview=tab==="Personal Balance";
+ const [previewNotice,setPreviewNotice]=useState("");
+ React.useEffect(()=>{
+   if(!collectionPreview)return;
+   let timer;let deadline=Date.now()+COLLECTION_IDLE_MS;let closed=false;
+   const close=()=>{if(closed)return;closed=true;window.clearTimeout(timer);setPreviewNotice("Sample room closed. Reopen to start a new preview.");setTab("Today");};
+   const expire=()=>{if(Date.now()>=deadline){close();return true;}return false;};
+   const schedule=()=>{window.clearTimeout(timer);timer=window.setTimeout(()=>{if(!expire())schedule();},Math.max(1,deadline-Date.now()));};
+   const activity=event=>{if(closed||expire()||!event.isTrusted||document.hidden)return;deadline=Date.now()+COLLECTION_IDLE_MS;schedule();};
+   const visibility=()=>{if(document.hidden)close();else expire();};
+   const root=anchorRef.current;
+   if(document.hidden){close();return;}
+   schedule();
+   for(const name of ["pointerdown","keydown","input","touchstart","wheel"])root?.addEventListener(name,activity,{passive:true});
+   document.addEventListener("visibilitychange",visibility);window.addEventListener("pagehide",close);
+   return()=>{closed=true;window.clearTimeout(timer);for(const name of ["pointerdown","keydown","input","touchstart","wheel"])root?.removeEventListener(name,activity);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",close);};
+ },[collectionPreview]);
  const roomTheme=collectionPreview?collectionTheme:executiveTheme;
  const anchorRef=React.useRef(null);
  React.useLayoutEffect(()=>{
@@ -187,7 +204,7 @@ function Closet({ownerKey}){
    window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);window.visualViewport?.addEventListener('scroll',measure);
    return()=>{window.cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('scroll',measure);};
  },[]);
- function openSection(next){setTab(next);setDraft(freshDraft());setError("");}
+ function openSection(next){setTab(next==="Personal Balance"?"Collection access":next);setDraft(freshDraft());setError("");setPreviewNotice("");}
 
  const [error,setError]=useState("");const [fit,setFit]=useState({});
  const [taskBusy,setTaskBusy]=useState(false);const [taskNotice,setTaskNotice]=useState("");const [captureDue,setCaptureDue]=useState("");
@@ -225,11 +242,13 @@ function Closet({ownerKey}){
  {tab==="Today"?<div className="closet-home">
  <div className="closet-home-summary" aria-label="Wardrobe summary"><button type="button" className={button} onClick={()=>openSection("Wardrobe")}><strong>{data.wardrobe.length}</strong><span>Wardrobe</span></button><button type="button" className={button} onClick={()=>openSection("Shopping")}><strong>{data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length}</strong><span>Shopping</span></button><button type="button" className={button} onClick={()=>openSection("Reminders")}><strong>{due.length}</strong><span>Due today</span></button></div>
  <nav aria-label="Executive Closet sections" className="closet-sections">{TABS.filter(t=>t!=="Today").map(t=><button type="button" className={button} key={t} onClick={()=>openSection(t)}>{t}</button>)}<button type="button" className={button} onClick={()=>openSection("Privacy & help")}>Privacy &amp; help</button></nav>
+ {previewNotice&&<p role="status" className="closet-privacy">{previewNotice}</p>}
  <p className="closet-privacy">Device-only pilot. Do not enter sensitive data. Private photo upload and push notifications are not available.</p>
  </div>:<div className="closet-drawer" aria-label={tab+" drawer"}><div className="closet-drawer-head"><h2>{tab}</h2><button className={button} type="button" onClick={()=>openSection("Today")} aria-label="Close section">Close ×</button></div><div className="closet-drawer-body" key={tab}>
  {error&&<p role="alert">{error}</p>}
  {tab==="Privacy & help"&&<section className={panel}><h3>Executive readiness</h3><p>Use what you own, restyle or repair, tailor where worthwhile, then shop only for genuine gaps.</p><p>This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements are temporary. Local reminders appear here only; the photo checklist can create a dated task in Personal Tasks. No push notifications or orders are sent.</p><Guide items={GUIDES.slice(0,3)}/></section>}
  {tab==="Photo checklist"&&<><section className={panel}><h2 className="font-semibold">Wardrobe photo preparation</h2><p>Start with what you own. Photograph one garment at a time in neutral light, include the front and any size label, and note fit or damage. Avoid faces, addresses and other private details in the background.</p><p className="text-sm">Private photo upload is not enabled in this pilot. This checklist tracks preparation only; keep photos on your own device for now.</p><p>{CAPTURE_GROUPS.filter(g=>data.captureDone?.[g]).length} of {CAPTURE_GROUPS.length} categories prepared</p>{CAPTURE_GROUPS.map(g=><label key={g} className="flex items-center gap-2"><input type="checkbox" checked={!!data.captureDone?.[g]} onChange={e=>change({...data,captureDone:{...(data.captureDone||{}),[g]:e.target.checked}})}/>{g}</label>)}</section><form className={panel} onSubmit={createCaptureReminder}><h2 className="font-semibold">Remind me to photograph my wardrobe</h2><label className="block">Task due date and time<input className={field} type="datetime-local" value={captureDue} onChange={e=>setCaptureDue(e.target.value)} required/></label><button className={button} disabled={taskBusy||!captureDue}>{taskBusy?"Saving…":"Add to Personal Tasks"}</button><p role="status">{taskNotice}</p><Link className="underline block" to="/customer/tasks">Open Personal Tasks</Link></form></>}
+ {tab==="Collection access"&&<section className={panel}><h3>Collection access</h3><p>Only a sample room is available. Secure account verification is not connected; do not enter a PIN or any personal information.</p><p>The sample closes after two minutes without interaction, when the app is hidden, or when you leave it. A new preview must be opened each time.</p><button type="button" className={button+" w-full"} onClick={()=>{setPreviewNotice("");setTab("Personal Balance");}}>Open sample room</button><button type="button" className={button+" w-full"} disabled>Secure access not available</button></section>}
  {tab==="Personal Balance"&&<PrivateCollectionPreview/>}
  {tab==="Grooming"&&<Guide items={GROOMING}/>}
  {tab==="Style playbook"&&<Guide items={GUIDES}/>}
