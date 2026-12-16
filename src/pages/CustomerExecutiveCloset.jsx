@@ -5,6 +5,54 @@ import api, { getToken, getActiveBusinessId } from "../api/client";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { captureTaskPayload, findCaptureTask, CAPTURE_GROUPS } from "./executiveClosetCapture.mjs";
 
+// Scoped to this pilot; the global application palette is not modified.
+const CLOSET_CONTRAST_CSS = `
+[data-executive-closet="pilot"] { color: #e2e8f0 !important; background: #111c28; color-scheme: dark; border-radius: 16px; }
+[data-executive-closet="pilot"] :is(h1,h2,h3,strong,label,p,small,span,button,a,input,select,option) { color: inherit; }
+[data-executive-closet="pilot"] :is(h1,h2,h3,strong) { color: #f8fafc !important; }
+[data-executive-closet="pilot"] :is(p,small,label,span) { color: #dbe5ef !important; }
+[data-executive-closet="pilot"] :is(article,section,form) { background: #182633; border-color: #526575; }
+[data-executive-closet="pilot"] button { background: #223444; color: #f1f5f9 !important; border-color: #617689; font-size: .875rem; min-height: 44px; }
+[data-executive-closet="pilot"] button[aria-pressed="true"] { background: #214759; border-color: #7dd3fc; color: #fff !important; }
+[data-executive-closet="pilot"] button:disabled { opacity: .65; }
+[data-executive-closet="pilot"] :is(input:not([type="checkbox"]):not([type="range"]),select,option) { background: #0f1a25; color: #f8fafc !important; border-color: #617689; }
+[data-executive-closet="pilot"] input::placeholder { color: #a7bacb; opacity: 1; }
+[data-executive-closet="pilot"] a { color: #a5e4ff !important; }
+[data-executive-closet="pilot"] :is(button,a,input,select):focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+[data-executive-closet="pilot"] input:is([type="checkbox"],[type="range"]) { accent-color: #67c9ed; }
+[data-executive-closet="pilot"] nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+[data-executive-closet="pilot"] nav button { padding: 7px 4px; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 360px) { [data-executive-closet="pilot"] nav { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+/* Fixed workspace between the existing application header and bottom navigation. */
+html:has([data-closet-anchor="true"]), body:has([data-closet-anchor="true"]) { overflow: hidden !important; overscroll-behavior: none; }
+[data-executive-closet="pilot"][data-closet-anchor="true"] {
+ position: fixed; top: var(--closet-top,65px); bottom: var(--closet-bottom,12px); left: 12px; right: 12px; margin: 0 auto;
+ width: auto; max-width: 820px; padding: 10px !important; display: flex; flex-direction: column; gap: 8px;
+ overflow: hidden; box-sizing: border-box; z-index: 30;
+}
+[data-closet-anchor="true"] > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+[data-closet-anchor="true"] .closet-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; flex:none; }
+[data-closet-anchor="true"] .closet-heading h1 { font-size:clamp(1.1rem,4.4vw,1.5rem); line-height:1.15; margin:0; }
+[data-closet-anchor="true"] .closet-heading p { font-size:.72rem; margin:2px 0 0; }
+[data-closet-anchor="true"] .closet-home { display:flex; flex-direction:column; flex:1; min-height:0; justify-content:space-between; gap:8px; }
+[data-closet-anchor="true"] .closet-home-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; flex:none; }
+[data-closet-anchor="true"] .closet-home-summary button { min-height:48px; padding:5px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+[data-closet-anchor="true"] .closet-home-summary strong { font-size:1.15rem; line-height:1; }
+[data-closet-anchor="true"] .closet-home-summary span { font-size:.68rem; }
+[data-closet-anchor="true"] nav.closet-sections { grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); flex:1; min-height:0; align-content:stretch; gap:6px; }
+[data-closet-anchor="true"] nav.closet-sections button { min-height:0; padding:5px 3px; font-size:clamp(.68rem,3.1vw,.9rem); line-height:1.15; overflow-wrap:anywhere; }
+[data-closet-anchor="true"] nav.closet-sections button:first-child { background:#214759; border-color:#7dd3fc; }
+[data-closet-anchor="true"] .closet-privacy { font-size:.7rem; line-height:1.25; flex:none; margin:0; }
+[data-closet-anchor="true"] .closet-drawer { min-height:0; flex:1; display:flex; flex-direction:column; border:1px solid #526575; border-radius:12px; overflow:hidden; }
+[data-closet-anchor="true"] .closet-drawer-head { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-bottom:1px solid #526575; }
+[data-closet-anchor="true"] .closet-drawer-head h2 { margin:0; font-size:1rem; }
+[data-closet-anchor="true"] .closet-drawer-body { min-height:0; flex:1; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:9px; display:flex; flex-direction:column; gap:10px; }
+[data-closet-anchor="true"] .closet-drawer-body > * { flex-shrink:0; }
+@media(max-height:480px) { [data-closet-anchor="true"] .closet-heading p, [data-closet-anchor="true"] .closet-home-summary { display:none; } }
+@media(max-width:639px) { [data-executive-closet="pilot"][data-closet-anchor="true"] { top:var(--closet-top,123px); bottom:var(--closet-bottom,calc(90px + env(safe-area-inset-bottom))); left:8px; right:8px; } }
+
+`;
+
 const TABS = ["Today","Personal Balance","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
 const GUIDES = [
   ["Interview / board meeting","Navy suit, white shirt, burgundy or navy tie, dark brown dress shoes. Check shoulder fit and trouser break."],
@@ -73,6 +121,28 @@ function Closet({ownerKey}){
  const key="sw-executive-closet-pilot-v1:"+ownerKey;
  const [data,setData]=useState(()=>read(key));const [tab,setTab]=useState("Today");
  const [draft,setDraft]=useState(freshDraft);
+ const anchorRef=React.useRef(null);
+ React.useLayoutEffect(()=>{
+   const root=anchorRef.current;if(!root)return;
+   const header=document.querySelector('[data-syncworks-global-header="true"]');
+   const nav=document.querySelector('nav.sw-role-mobile-nav');
+   const measure=()=>{
+     const h=header?.getBoundingClientRect(),n=nav?.getBoundingClientRect();
+     const viewport=window.visualViewport;
+     const visibleBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+     const top=h&&h.height>0?h.bottom+8:8;
+     const bottom=n&&n.height>0&&n.top>top?Math.max(window.innerHeight-n.top+8,window.innerHeight-visibleBottom+8):Math.max(8,window.innerHeight-visibleBottom+8);
+     root.style.setProperty('--closet-top',Math.max(8,top)+'px');
+     root.style.setProperty('--closet-bottom',bottom+'px');
+   };
+   measure();const frame=window.requestAnimationFrame(measure);
+   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(measure):null;
+   if(header)observer?.observe(header);if(nav)observer?.observe(nav);
+   window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);window.visualViewport?.addEventListener('scroll',measure);
+   return()=>{window.cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('scroll',measure);};
+ },[]);
+ function openSection(next){setTab(next);setDraft(freshDraft());setError("");}
+
  const [error,setError]=useState("");const [fit,setFit]=useState({});
  const [taskBusy,setTaskBusy]=useState(false);const [taskNotice,setTaskNotice]=useState("");const [captureDue,setCaptureDue]=useState("");
  const taskLock=React.useRef(false);
@@ -101,11 +171,16 @@ function Closet({ownerKey}){
  }
  const due=data.reminders.filter(x=>!x.done&&x.date<=today());
  const input=(name,placeholder,type="text")=><input className={field} aria-label={placeholder} placeholder={placeholder} type={type} value={draft[name]} onChange={e=>setDraft({...draft,[name]:e.target.value})} required={name==="name"||name==="date"}/>;
- return <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 space-y-4" data-executive-closet="pilot">
- <header className="space-y-1"><Link className="text-sm underline" to="/customer">Back to Personal</Link><h1 className="text-2xl font-bold">Executive Closet</h1><p className="text-sm">Private founder pilot · Executive Playbook</p><p className="text-xs opacity-80">This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements below are temporary. Local reminders appear here only; the photo checklist can create a dated task in Personal Tasks. No push notifications or orders are sent.</p></header>
- <nav aria-label="Executive Closet sections" className="flex flex-wrap gap-2">{TABS.map(t=><button type="button" className={button+(tab===t?" font-bold ring-2 ring-current":"")} aria-pressed={tab===t} key={t} onClick={()=>{setTab(t);setDraft(freshDraft());}}>{t}</button>)}</nav>
+ return <main ref={anchorRef} data-closet-anchor="true" data-executive-closet="pilot">
+ <style>{CLOSET_CONTRAST_CSS}</style>
+ <header className="closet-heading"><div><h1>Executive Closet</h1><p>Private founder pilot · Executive Playbook</p></div><Link className="text-xs underline" to="/customer">Back to Personal</Link></header>
+ {tab==="Today"?<div className="closet-home">
+ <div className="closet-home-summary" aria-label="Wardrobe summary"><button type="button" className={button} onClick={()=>openSection("Wardrobe")}><strong>{data.wardrobe.length}</strong><span>Wardrobe</span></button><button type="button" className={button} onClick={()=>openSection("Shopping")}><strong>{data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length}</strong><span>Shopping</span></button><button type="button" className={button} onClick={()=>openSection("Reminders")}><strong>{due.length}</strong><span>Due today</span></button></div>
+ <nav aria-label="Executive Closet sections" className="closet-sections">{TABS.filter(t=>t!=="Today").map(t=><button type="button" className={button} key={t} onClick={()=>openSection(t)}>{t}</button>)}<button type="button" className={button} onClick={()=>openSection("Privacy & help")}>Privacy &amp; help</button></nav>
+ <p className="closet-privacy">Device-only pilot. Do not enter sensitive data. Private photo upload and push notifications are not available.</p>
+ </div>:<div className="closet-drawer" aria-label={tab+" drawer"}><div className="closet-drawer-head"><h2>{tab}</h2><button className={button} type="button" onClick={()=>openSection("Today")} aria-label="Close section">Close ×</button></div><div className="closet-drawer-body" key={tab}>
  {error&&<p role="alert">{error}</p>}
- {tab==="Today"&&<><section className={panel}><h2 className="font-semibold">Executive readiness</h2><p>Build your personal style over time: use what you own, restyle or repair it, tailor where worthwhile, then shop only for genuine gaps.</p><p>{data.wardrobe.length} wardrobe items · {data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length} open purchases · {due.length} due reminders</p></section><section className={panel}><h2 className="font-semibold">Shop your own closet first</h2><p>Review fit and condition, clean or steam pieces, try new combinations, and compare tailoring costs before replacing anything.</p><button className={button} onClick={()=>setTab("Photo checklist")}>Photograph your closet</button> <button className={button} onClick={()=>setTab("Wardrobe")}>Review wardrobe</button> <button className={button} onClick={()=>setTab("Outfit builder")}>Build an outfit</button></section><Guide items={GUIDES.slice(0,3)}/></>}
+ {tab==="Privacy & help"&&<section className={panel}><h3>Executive readiness</h3><p>Use what you own, restyle or repair, tailor where worthwhile, then shop only for genuine gaps.</p><p>This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements are temporary. Local reminders appear here only; the photo checklist can create a dated task in Personal Tasks. No push notifications or orders are sent.</p><Guide items={GUIDES.slice(0,3)}/></section>}
  {tab==="Photo checklist"&&<><section className={panel}><h2 className="font-semibold">Wardrobe photo preparation</h2><p>Start with what you own. Photograph one garment at a time in neutral light, include the front and any size label, and note fit or damage. Avoid faces, addresses and other private details in the background.</p><p className="text-sm">Private photo upload is not enabled in this pilot. This checklist tracks preparation only; keep photos on your own device for now.</p><p>{CAPTURE_GROUPS.filter(g=>data.captureDone?.[g]).length} of {CAPTURE_GROUPS.length} categories prepared</p>{CAPTURE_GROUPS.map(g=><label key={g} className="flex items-center gap-2"><input type="checkbox" checked={!!data.captureDone?.[g]} onChange={e=>change({...data,captureDone:{...(data.captureDone||{}),[g]:e.target.checked}})}/>{g}</label>)}</section><form className={panel} onSubmit={createCaptureReminder}><h2 className="font-semibold">Remind me to photograph my wardrobe</h2><label className="block">Task due date and time<input className={field} type="datetime-local" value={captureDue} onChange={e=>setCaptureDue(e.target.value)} required/></label><button className={button} disabled={taskBusy||!captureDue}>{taskBusy?"Saving…":"Add to Personal Tasks"}</button><p role="status">{taskNotice}</p><Link className="underline block" to="/customer/tasks">Open Personal Tasks</Link></form></>}
  {tab==="Personal Balance"&&<PrivateCollectionPreview/>}
  {tab==="Grooming"&&<Guide items={GROOMING}/>}
@@ -116,6 +191,7 @@ function Closet({ownerKey}){
  {tab==="Shopping"&&<><form className={panel} onSubmit={e=>add(e,"shopping")}><h2 className="font-semibold">Add to shopping list</h2><p className="text-sm">Check owned alternatives, repair and tailoring first. A missing item is not automatically a purchase.</p>{input("name","Item")}{input("category","Category")}{input("price","Estimated price")}{input("url","HTTPS product link","url")}<button className={button}>Save item</button></form>{data.shopping.map(x=><article key={x.id} className={panel}><strong>{x.name}</strong><p>{x.category} {x.price&&"· "+x.price}</p><select className={field} aria-label={"Purchase status for "+x.name} value={x.status} onChange={e=>patch("shopping",x.id,{status:e.target.value})}>{["Needed","Saved","In cart (manual)","Purchased","Received"].map(s=><option key={s}>{s}</option>)}</select>{safeUrl(x.url)&&<a className="underline block" href={safeUrl(x.url)} target="_blank" rel="noopener noreferrer">Open retailer</a>}<button className={button} onClick={()=>remove("shopping",x.id)}>Remove</button></article>)}</>}
  {tab==="Measurements"&&<><p className="text-sm">Use a flexible tape. Take measurements over light clothing; compare with each brand’s size guide. Values are not saved in this preview.</p>{FIT.map(([name,tip])=><label key={name} className={panel+" block"}><strong>{name}</strong><p className="text-sm">{tip}</p><input className={field} placeholder="Value and unit" value={fit[name]||""} onChange={e=>setFit({...fit,[name]:e.target.value})}/></label>)}</>}
  {tab==="Reminders"&&<><form className={panel} onSubmit={e=>add(e,"reminders")}><h2 className="font-semibold">Add an in-app reminder</h2>{input("name","Reminder")}{input("date","Due date","date")}<button className={button}>Save reminder</button></form>{data.reminders.map(x=><article className={panel} key={x.id}><label className="flex gap-2 items-center"><input type="checkbox" checked={x.done} onChange={e=>patch("reminders",x.id,{done:e.target.checked})}/><strong>{x.name}</strong></label><p>{x.date} {!x.done&&x.date<=today()?"· Due":""}</p><button className={button} onClick={()=>remove("reminders",x.id)}>Remove</button></article>)}</>}
+ </div></div>}
  </main>;
 }
 export default function CustomerExecutiveCloset(){const {user}=useAuth();const email=String(user?.email||"").trim().toLowerCase();if(email!=="jacoblord7@outlook.com")return null;return <Closet key={email} ownerKey={email}/>;}
