@@ -1,5 +1,5 @@
 import "./CustomerTasksMobileV34.css";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, CheckCircle2, Circle, Mic, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DashboardShell from "../components/dashboard/DashboardShell";
@@ -25,7 +25,7 @@ const localDeadline = value => { const d = new Date(value || ""); return Number.
 const taskDeadline = task => task.raw?.metadata?.task_deadline || task.deadline || "";
 const taskPriority = task => task.raw?.metadata?.task_priority || task.priority || "NORMAL";
 const displayDue = task => {const value=taskDeadline(task);if(value&&Number.isFinite(Date.parse(value)))return new Date(value).toLocaleString();const date=task.raw?.metadata?.due_date;return /^\d{4}-\d{2}-\d{2}$/.test(date||"")?date:"";};
-const taskCategory = task => {const m=task.raw?.metadata||{};const explicit=m.task_category||m.planning_category||m.category||task.category;if(typeof explicit==="string"&&explicit.trim())return explicit.trim().replace(/_/g," ");const url=String(m.action_url||"");return url.startsWith("/customer/health")?"Health":url.startsWith("/customer/finance")?"Finance":/^(?:\/pm(?:\/|$)|\/customer\/property(?:\/|$))/.test(url)?"Property":m.project_id?"Projects":"Uncategorized";};
+const taskCategory = task => {const m=task.raw?.metadata||{};const explicit=m.task_category||m.planning_category||m.category||task.category;if(typeof explicit==="string"&&explicit.trim()){const label=explicit.trim().replace(/_/g," ");return ({finance:"Finance",property:"Property",health:"Health",projects:"Projects"})[label.toLowerCase()]||label;}const url=String(m.action_url||"");return url.startsWith("/customer/health")?"Health":url.startsWith("/customer/finance")?"Finance":/^(?:\/pm(?:\/|$)|\/customer\/property(?:\/|$))/.test(url)?"Property":m.project_id?"Projects":"Uncategorized";};
 const priorityRank = {URGENT:0,HIGH:1,NORMAL:2,LOW:3};
 const compareTasks=(a,b)=>(priorityRank[taskPriority(a)]??2)-(priorityRank[taskPriority(b)]??2)||(Date.parse(taskDeadline(a)||a.raw?.metadata?.due_date||"")||Infinity)-(Date.parse(taskDeadline(b)||b.raw?.metadata?.due_date||"")||Infinity)||String(a.title||"").localeCompare(String(b.title||""));
 function TaskFields({deadline,setDeadline,priority,setPriority}) { return <div className="flex flex-wrap items-center gap-2"><label className="grid gap-1 text-xs">Due date (optional)<input aria-label="Task due date" type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} className="rounded-xl border border-white/20 bg-transparent p-2 text-base"/></label><label className="grid gap-1 text-xs">Priority<select aria-label="Task priority" value={priority} onChange={e=>setPriority(e.target.value)} className="rounded-xl border border-white/20 bg-slate-900 p-2 text-base">{priorities.map(p=><option key={p} value={p}>{p[0]+p.slice(1).toLowerCase()}</option>)}</select></label></div>; }
@@ -45,8 +45,8 @@ function TaskRow({ task, editDeadline, setEditDeadline, editPriority, setEditPri
           </form>
         ) : (
           <>
-            {!task.archived ? <button type="button" disabled={isBusy} onClick={() => toggle(task.id)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-slate-950/70 text-cyan-200" aria-label={task.done ? "Reopen task" : "Complete task"}>
-              {task.done ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Circle className="h-4 w-4" />}
+            {!task.archived ? <button type="button" disabled={isBusy} onClick={() => toggle(task.id)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-slate-950/70 text-cyan-200" aria-busy={isBusy} aria-label={task.done ? "Reopen task" : "Complete task"}>
+              {isBusy ? <span className="text-[9px]">Saving</span> : task.done ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Circle className="h-4 w-4" />}
             </button> : <Archive className="h-4 w-4 shrink-0 text-slate-400" />}
             <div className={`min-w-0 flex-1 text-[12px] font-bold ${task.done ? "text-slate-400 line-through" : "text-white"}`}>{task.title}<div className="mt-1 text-xs font-normal opacity-80">{taskCategory(task)} · {taskPriority(task)}{displayDue(task)?" · Due "+displayDue(task):""}{task.raw?.metadata?.recurrence==="DAILY"?" · Daily":""}</div></div>
             <div className="sw-todo-row-actions"><button type="button" aria-label={`Actions for ${task.title}`} aria-expanded={actionsOpen} onClick={()=>setActionsOpen(v=>!v)} className="sw-todo-overflow"><MoreHorizontal size={19}/></button>
@@ -100,6 +100,8 @@ function AccountTasks({accountId}) {
   const [editTitle, setEditTitle] = useState("");
   const [actionError, setActionError] = useState("");
   const [pendingId, setPendingId] = useState(null);
+  const mutationLock=useRef(false);
+  const readVersion=useRef(0);
   const [planningId,setPlanningId]=useState(null);
   function onPlanSaved(id,data){if(!validSession())return;setRemoteTasks(rows=>rows.map(row=>row.id===id?{...row,raw:{...row.raw,...data}}:row));setPlanningId(null);}
 
@@ -112,15 +114,16 @@ function AccountTasks({accountId}) {
   useEffect(() => {
     let active = true;
     const reload = async () => {
-      if(!validSession())return;
+      if(!validSession()||mutationLock.current)return;
+      const version=++readVersion.current;
       try {
         const rows = await fetchPersonalCalendarEvents();
-        if (!active||!validSession()) return;
+        if (!active||!validSession()||version!==readVersion.current) return;
         setRemoteTasks(rows.filter(row => String(row?.metadata?.entity_type || "").toUpperCase() === "TASK")
           .map(row => ({ id: "remote:" + row.id, remoteId: row.id, title: row.title, done: String(row.metadata?.task_status || "OPEN").toUpperCase() === "DONE", archived: String(row.metadata?.task_status || "OPEN").toUpperCase() === "ARCHIVED", created_at: row.created_at || row.start_at, raw: row })));
         setSyncStatus("ready");
       } catch {
-        if (active) setSyncStatus("offline");
+        if (active&&version===readVersion.current) setSyncStatus("offline");
       }
     };
     reload();
@@ -144,6 +147,10 @@ function AccountTasks({accountId}) {
     event.preventDefault();
     const value = title.trim();
     if (!value || busy || !validSession()) return;
+    if(mutationLock.current)return;
+    mutationLock.current=true;
+    readVersion.current++;
+    setActionError("");
     setBusy(true);
     try {
       const startAt = new Date();
@@ -158,24 +165,26 @@ function AccountTasks({accountId}) {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago",
         metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: priority, ...(deadline ? {task_deadline: new Date(deadline).toISOString()} : {}), task_unscheduled: true, fixed: false },
       };
-      const saved = await api.post("/personal-calendar/events/", payload);
+      const saved = await api.post("/personal-calendar/events/", payload, {timeout:45000});
       if(!validSession())return;
       if (!saved.data?.id) throw new Error("Missing task ID");
       setRemoteTasks(current => [{ id:"remote:"+saved.data.id, remoteId:saved.data.id, title:value, done:false, raw:saved.data, created_at:startAt.toISOString() }, ...current]);
       setSyncStatus("ready");
-      setTitle("");setDeadline("");setPriority("NORMAL");setAddOpen(false);setSection("active");setPage(0);
+      setTitle("");setDeadline("");setPriority("NORMAL");setAddOpen(false);setSection("active");setCategoryFilter("");setPriorityFilter("ALL");setSearch("");setPage(0);
       window.dispatchEvent(new Event("syncworks:tasks-changed"));
     } catch {
       if(!validSession())return;
       // A failed request can have committed on the server. Never create an automatic duplicate.
       setActionError("Task save could not be confirmed. Your text is preserved. Check your task list before retrying.");
       setSyncStatus("offline");
-    } finally { setBusy(false); }
+    } finally { mutationLock.current=false; setBusy(false); }
   }
 
   // One mutation path for account-backed and device-local tasks.
   async function updateTask(id, changes) {
-    if(!validSession())return false;
+    if(!validSession()||mutationLock.current)return false;
+    mutationLock.current=true;
+    readVersion.current++;
     const remote = remoteTasks.find(row => row.id === id);
     setActionError("");
     setPendingId(id);
@@ -193,9 +202,10 @@ function AccountTasks({accountId}) {
             ...(changes.archived === true ? { task_archived_at: new Date().toISOString() } : changes.archived === false ? { task_archived_at: null } : {}),
           },
         };
-        const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload);
+        const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload, {timeout:45000});
         if(!validSession())return false;
         const next = response.data || {};
+        if(String(next.id)!==String(remote.remoteId)||next.metadata?.task_status!==nextStatus)throw new Error("Task status not confirmed");
         setRemoteTasks(current => current.map(row => row.id === id ? {
           ...row,
           ...changes,
@@ -208,10 +218,11 @@ function AccountTasks({accountId}) {
       window.dispatchEvent(new Event("syncworks:tasks-changed"));
       return true;
     } catch {
-      setActionError("This task could not be updated. Please retry.");
+      setActionError("Task update could not be confirmed. Reopen Tasks to check the saved status before retrying.");
       setSyncStatus("offline");
       return false;
     } finally {
+      mutationLock.current=false;
       setPendingId(null);
     }
   }

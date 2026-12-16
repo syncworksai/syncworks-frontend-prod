@@ -106,3 +106,30 @@ body:has([data-pm-anchored="true"]){overflow:hidden!important}
 @media(min-width:1280px){[data-pm-command-shell] .pm-category-nav{padding-bottom:88px}[data-pm-anchored="true"] .pm-command-content{padding-bottom:12px!important}}
 [data-pm-command-shell][data-pm-route="/pm/work-orders"] .pm-theme-portfolio-header,[data-pm-command-shell][data-pm-route="/pm/add-ons"] .pm-theme-portfolio-header{display:none!important}
 .pm-work-order-dialog{position:fixed;inset:0 0 0 auto;margin:auto 0 auto auto;width:min(800px,96vw);max-height:88dvh;overflow:auto;background:var(--sw-unified-panel,#151d19);border:1px solid var(--sw-unified-border,#45524c);border-radius:16px;padding:14px;color:var(--pm-ui-ink,#edf3ee)}.pm-work-order-dialog::backdrop{background:#0009}.pm-work-order-dialog header{position:sticky;top:0;background:var(--sw-unified-panel,#151d19);z-index:2;display:flex;justify-content:space-between;padding:8px}.pm-work-order-dialog header button,.pm-order-page button,.pm-addon-tabs button{border:1px solid var(--sw-unified-border,#45524c);border-radius:9px;padding:7px 12px}.pm-order-page,.pm-addon-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.pm-addon-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#a8c5b5)}.pm-addon-page [hidden]{display:none!important}.pm-addon-page{min-height:0!important;padding:12px!important}.pm-work-order-page{padding:12px!important}.pm-work-order-page>section{padding:12px!important}.pm-work-order-page>section:first-child p{font-size:12px;line-height:1.4}.pm-work-order-page>div.grid>div{padding:10px!important}.pm-work-order-page>div.grid>div>div:last-child{font-size:22px}.pm-work-order-page>section:last-of-type article{padding:10px!important}.pm-work-order-page>section:last-of-type article p{max-height:3em;overflow:hidden}.pm-work-order-page>section:last-of-type article p:focus{max-height:none}
+
+/* #841: compact mobile cockpit. Keep overflow accessible until all viewport tests pass. */
+@media(max-width:767px){
+ [data-pm-command-shell][data-pm-route="/pm"]{height:calc(100dvh - var(--pm-shell-top,0px));min-height:0!important;padding-top:var(--pm-header-overlap,0px)!important;box-sizing:border-box}
+ [data-pm-command-shell][data-pm-route="/pm"] main.pm-dashboard-main{padding:6px 10px calc(154px + env(safe-area-inset-bottom,0px))!important;gap:0}
+ [data-pm-command-shell] .pm-v3-cockpit{gap:6px}
+ [data-pm-command-shell] .pm-v3-intro{padding:2px 0;gap:6px}
+ [data-pm-command-shell] .pm-v3-intro h1{font-size:23px;line-height:1.1;margin:2px 0}
+ [data-pm-command-shell] .pm-v3-tabs{gap:3px;padding:2px}
+ [data-pm-command-shell] .pm-v3-pane{gap:6px;padding:0 0 4px}
+ [data-pm-command-shell] .pm-v3-kpis{gap:5px}
+ [data-pm-command-shell] .pm-v3-kpis button{min-height:58px;padding:5px 9px;gap:2px}
+ [data-pm-command-shell] .pm-v3-kpis button svg{width:16px;height:16px}
+ [data-pm-command-shell] .pm-v3-kpis button strong{font-size:19px}
+ [data-pm-command-shell] .pm-v3-section{padding:8px;border-radius:12px}
+ [data-pm-command-shell] .pm-v3-section-head h2{font-size:15px}
+ [data-pm-command-shell] .pm-v3-empty{padding:4px 0}
+ [data-pm-command-shell] .pm-v3-tools{gap:5px;margin-top:4px}
+ [data-pm-command-shell] .pm-v3-tools button{min-height:44px;padding:6px}
+ [data-pm-command-shell] .pm-v3-property-list button{min-height:44px;padding:6px 8px}
+ [data-pm-command-shell] .pm-v3-section input[type=search]{min-height:44px;margin:4px 0}
+ [data-pm-command-shell] :is(.pm-v3-primary,.pm-v3-quick button,.pm-v3-tabs button,.pm-v3-tools button,.pm-v3-property-list button){min-height:44px;background:var(--sw-unified-panel,var(--pm-ui-surface))!important;border:1px solid var(--sw-unified-border,var(--pm-ui-border))!important;color:var(--pm-ui-ink)!important;box-shadow:none!important}
+ [data-pm-command-shell] .pm-v3-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,var(--pm-ui-accent))!important}
+}
+
+/* #841 screenshot acceptance: remove redundant PM home masthead on mobile. */
+@media(max-width:767px){[data-pm-command-shell][data-pm-route="/pm"] .pm-theme-portfolio-header{display:none!important}[data-pm-command-shell][data-pm-route="/pm"] .pm-shell-workspace{padding-top:0!important;margin-top:0!important}}

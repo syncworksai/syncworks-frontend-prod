@@ -97,7 +97,7 @@ function PMRootShell({ children }) {
   const [workspaceName, setWorkspaceName] = useState("Property Management");
   const shellRef=useRef(null);
   const anchored=["/pm","/pm/tenants","/pm/properties","/pm/investors","/pm/work-orders","/pm/add-ons"].includes(pathname);
-  useEffect(()=>{if(!anchored)return;const el=shellRef.current;if(!el)return;const measure=()=>el.style.setProperty("--pm-shell-top",`${Math.max(0,el.getBoundingClientRect().top)}px`);measure();window.addEventListener("resize",measure);const observer=new ResizeObserver(measure);observer.observe(el);return()=>{window.removeEventListener("resize",measure);observer.disconnect()}},[anchored]);
+  useEffect(()=>{if(!anchored)return;const el=shellRef.current;if(!el)return;const measure=()=>{const top=Math.max(0,el.getBoundingClientRect().top);const bar=document.querySelector(".sw-modebar");const barBottom=bar?Math.max(0,bar.getBoundingClientRect().bottom):0;el.style.setProperty("--pm-shell-top",`${top}px`);el.style.setProperty("--pm-header-overlap",`${Math.max(0,barBottom-top)}px`)};measure();window.addEventListener("resize",measure);const observer=new ResizeObserver(measure);observer.observe(el);return()=>{window.removeEventListener("resize",measure);observer.disconnect()}},[anchored]);
   const propertyProfile = /^\/pm\/properties\/\d+$/.test(pathname);
   const view = new URLSearchParams(location.search).get("view");
   const specialView = pathname === "/pm/settings" && ["messages", "leads", "make-ready"].includes(view);

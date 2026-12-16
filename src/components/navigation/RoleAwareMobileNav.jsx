@@ -95,6 +95,8 @@ function routeMatches(pathname, target) {
 }
 
 function navModeFromPath(pathname, fallbackMode, search = "") {
+  // External property portals use their own actions, never personal or PM shortcuts.
+  if (/^\/(?:tenant|investor)(?:\/|$)/.test(pathname)) return null;
   // Platform founders have a dedicated compact navigation dock, never Customer shortcuts.
   if (pathname === "/platform" || pathname === "/god-mode") return null;
   if (pathname.startsWith("/customer") || pathname === "/calendar") return "CUSTOMER";
