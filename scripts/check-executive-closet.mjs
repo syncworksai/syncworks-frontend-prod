@@ -29,3 +29,18 @@ test("founder route and personal drawer stay restricted",()=>{
  assert.match(page,/const existing=findCaptureTask\(rows\)/);
  assert.doesNotMatch(page,/YMCA/i);
 });
+
+test("sample collection entry and inactivity concealment stay separate from authorization",()=>{
+ const page=read("src/pages/CustomerExecutiveCloset.jsx");
+ assert.match(page,/const COLLECTION_IDLE_MS = 120000/);
+ assert.ok(page.includes('next==="Personal Balance"?"Collection access":next'));
+ assert.ok(page.includes('Secure access not available'));
+ assert.ok(page.includes('do not enter a PIN or any personal information'));
+ assert.ok(page.includes('if(document.hidden)close()'));
+ assert.ok(page.includes('window.addEventListener("pagehide",close)'));
+ assert.ok(page.includes('window.removeEventListener("pagehide",close)'));
+ assert.ok(page.includes('Date.now()>=deadline'));
+ assert.ok(page.includes('!event.isTrusted'));
+ assert.ok(page.includes('window.clearTimeout(timer)'));
+ assert.ok(page.includes('setTab("Today")'));
+});
