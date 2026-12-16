@@ -113,6 +113,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name]) => dayTradingEnabled || name !== "Day Trade"),
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
+    ...(privateExecutivePilot && panel === "personal" ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
   ];
   const appsPerPage=narrowApps?6:9;
   const appsPages=Math.max(1,Math.ceil(apps.length/appsPerPage));

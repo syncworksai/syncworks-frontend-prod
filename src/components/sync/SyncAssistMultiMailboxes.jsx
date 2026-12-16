@@ -113,6 +113,17 @@ export default function SyncAssistMultiMailboxes(){
   if(!folder||!ruleDraft.sender.trim()||!ruleDraft.subject_contains.trim())return;
   void saveFilingRules([...(routingReport?.filing_rules||[]),{sender:ruleDraft.sender.trim(),subject_contains:ruleDraft.subject_contains.trim(),folder:folder.name,folder_id:folder.id}]);
  };
+ const setBackgroundPreview=async(enabled)=>{
+  if(!active||busy)return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const r=await api.patch(BASE+encodeURIComponent(active.account_id)+"/route-review/",{background_preview_enabled:enabled});
+   if(typeof r.data?.background_preview?.enabled!=="boolean"||r.data.background_preview.enabled!==enabled)throw Error("Preference not confirmed.");
+   setRoutingReport(v=>v?({...v,background_preview:r.data.background_preview}):v);
+   setNotice(enabled?"Preview preference saved. Scheduled execution is confirmed only by a recorded run.":"Background preview paused. An already-started read may finish.");
+  }catch(e){setError(mailboxError(e,"Updating background preview"));}
+  finally{setBusy(false);}
+ };
  const runSavedFiling=async()=>{
   if(!active||busy||!active.archive_permission||!(routingReport?.filing_rules||[]).length)return;
   if(!window.confirm("Run saved filing rules on up to five eligible messages in this Outlook mailbox?"))return;
@@ -401,6 +412,19 @@ export default function SyncAssistMultiMailboxes(){
    <button type="button" onClick={runRouting} disabled={busy} className="rounded-lg border border-white/20 px-2 py-1.5 text-xs">Rescan</button>
   </div>
   <p className="text-xs text-slate-300">{routingReport.brief?.summary} This scan does not move or archive messages.</p>
+  <section className="mt-2 rounded-lg border border-white/15 p-3">
+   <div className="flex flex-wrap items-center justify-between gap-2">
+    <strong className="text-xs">Christy · Background processing</strong>
+    <span className="text-xs">{routingReport.background_preview? (routingReport.background_preview.enabled?"Preview requested":"Paused"):"Status unavailable"}</span>
+   </div>
+   <p className="my-2 text-[11px] text-slate-300">Read-only checks, at most every 15 minutes when the scheduler is enabled. Automatic moves are disabled.</p>
+   {routingReport.background_preview?.last_checked_at?<p className="text-xs">Last recorded check: {new Date(routingReport.background_preview.last_checked_at).toLocaleString()} · {routingReport.background_preview.last_result?.status||"Unknown"}</p>:<p className="text-xs">No scheduled check recorded yet.</p>}
+   {routingReport.background_preview?.last_result&&<p className="mt-1 text-[11px]">{routingReport.background_preview.last_result.eligible===1?"At least one eligible match. ":routingReport.background_preview.last_result.eligible===0?"No eligible match in sampled messages. ":""}{routingReport.background_preview.last_result.reason}</p>}
+   <div className="mt-2 flex flex-wrap gap-2">
+    <button type="button" disabled={busy||!routingReport.background_preview||(!routingReport.background_preview.enabled&&(!active?.archive_permission||!(routingReport.filing_rules||[]).length))} onClick={()=>void setBackgroundPreview(!routingReport.background_preview.enabled)} className="rounded-lg border border-cyan-300/40 px-3 py-2 text-xs">{routingReport.background_preview?.enabled?"Pause preview":"Enable preview"}</button>
+    <button type="button" disabled={busy} onClick={runRouting} className="rounded-lg border border-white/20 px-3 py-2 text-xs">Refresh status</button>
+   </div>
+  </section>
   <div className="mt-2 flex flex-wrap gap-2">{Object.entries(routingReport.business_intent_counts||{}).map(([k,v])=><span key={k} className="rounded-md border border-white/15 px-2 py-1 text-xs">{k.replaceAll("_"," ")}: {v}</span>)}</div>
   <details className="mt-2 rounded-lg border border-white/15 p-3">
     <summary className="cursor-pointer text-xs font-semibold">Customer filing rules · {(routingReport.filing_rules||[]).length}</summary>
