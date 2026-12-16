@@ -29,11 +29,11 @@ function LoadingScreen({ message = "Loading SyncWorks...", showRecovery = false,
           <span className="sw-startup__orbit sw-startup__orbit--one" />
           <span className="sw-startup__orbit sw-startup__orbit--two" />
           <span className="sw-startup__holo-beam" />
-          <img src="/brands/syncworks-cube-s.svg" alt="" className="sw-startup__logo" />
+          <img src="/brand/syncworks-startup-mark.svg" alt="" className="sw-startup__logo" />
         </div>
         <div className="sw-startup__brand">SYNC<span>WORKS</span></div>
         <p className="sw-startup__tagline">YOUR WORLD. CONNECTED.</p>
-        <div className="sw-startup__progress" aria-hidden="true"><span /></div>
+        <div className="sw-startup__progress" role="progressbar" aria-label="Loading SyncWorks"><span /></div>
         <p className="sw-startup__status">
           {showRecovery ? "Connection is taking longer than expected" : message}
         </p>
