@@ -93,8 +93,8 @@ export default function CustomerInvoices() {
 
   useEffect(() => {
     load();
-    if (searchParams.get("paid") === "1") setNotice("Payment received. Your invoice status will refresh automatically.");
-    if (searchParams.get("cancelled") === "1") setNotice("Payment was cancelled. No charge was completed.");
+    if (searchParams.get("paid") === "1") setNotice("Checkout returned. Payment is pending confirmation until your invoice shows Paid. Refresh to check the latest status.");
+    if (searchParams.get("cancelled") === "1") setNotice("Checkout was cancelled. Refresh your invoice to verify its current payment status.");
   }, []);
 
   useEffect(() => { if (requestedInvoiceId) openInvoice(requestedInvoiceId); }, [requestedInvoiceId]);
