@@ -5,6 +5,26 @@ import api, { getToken, getActiveBusinessId } from "../api/client";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { captureTaskPayload, findCaptureTask, CAPTURE_GROUPS } from "./executiveClosetCapture.mjs";
 
+// Scoped to this pilot; the global application palette is not modified.
+const CLOSET_CONTRAST_CSS = `
+[data-executive-closet="pilot"] { color: #e2e8f0 !important; background: #111c28; color-scheme: dark; border-radius: 16px; }
+[data-executive-closet="pilot"] :is(h1,h2,h3,strong,label,p,small,span,button,a,input,select,option) { color: inherit; }
+[data-executive-closet="pilot"] :is(h1,h2,h3,strong) { color: #f8fafc !important; }
+[data-executive-closet="pilot"] :is(p,small,label,span) { color: #dbe5ef !important; }
+[data-executive-closet="pilot"] :is(article,section,form) { background: #182633; border-color: #526575; }
+[data-executive-closet="pilot"] button { background: #223444; color: #f1f5f9 !important; border-color: #617689; font-size: .875rem; min-height: 44px; }
+[data-executive-closet="pilot"] button[aria-pressed="true"] { background: #214759; border-color: #7dd3fc; color: #fff !important; }
+[data-executive-closet="pilot"] button:disabled { opacity: .65; }
+[data-executive-closet="pilot"] :is(input:not([type="checkbox"]):not([type="range"]),select,option) { background: #0f1a25; color: #f8fafc !important; border-color: #617689; }
+[data-executive-closet="pilot"] input::placeholder { color: #a7bacb; opacity: 1; }
+[data-executive-closet="pilot"] a { color: #a5e4ff !important; }
+[data-executive-closet="pilot"] :is(button,a,input,select):focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+[data-executive-closet="pilot"] input:is([type="checkbox"],[type="range"]) { accent-color: #67c9ed; }
+[data-executive-closet="pilot"] nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+[data-executive-closet="pilot"] nav button { padding: 7px 4px; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 360px) { [data-executive-closet="pilot"] nav { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+`;
+
 const TABS = ["Today","Personal Balance","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
 const GUIDES = [
   ["Interview / board meeting","Navy suit, white shirt, burgundy or navy tie, dark brown dress shoes. Check shoulder fit and trouser break."],
@@ -102,6 +122,7 @@ function Closet({ownerKey}){
  const due=data.reminders.filter(x=>!x.done&&x.date<=today());
  const input=(name,placeholder,type="text")=><input className={field} aria-label={placeholder} placeholder={placeholder} type={type} value={draft[name]} onChange={e=>setDraft({...draft,[name]:e.target.value})} required={name==="name"||name==="date"}/>;
  return <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 space-y-4" data-executive-closet="pilot">
+ <style>{CLOSET_CONTRAST_CSS}</style>
  <header className="space-y-1"><Link className="text-sm underline" to="/customer">Back to Personal</Link><h1 className="text-2xl font-bold">Executive Closet</h1><p className="text-sm">Private founder pilot · Executive Playbook</p><p className="text-xs opacity-80">This preview stores lists on this browser only, not in your SyncWorks account. Avoid entering sensitive data or using a shared device. Measurements below are temporary. Local reminders appear here only; the photo checklist can create a dated task in Personal Tasks. No push notifications or orders are sent.</p></header>
  <nav aria-label="Executive Closet sections" className="flex flex-wrap gap-2">{TABS.map(t=><button type="button" className={button+(tab===t?" font-bold ring-2 ring-current":"")} aria-pressed={tab===t} key={t} onClick={()=>{setTab(t);setDraft(freshDraft());}}>{t}</button>)}</nav>
  {error&&<p role="alert">{error}</p>}
