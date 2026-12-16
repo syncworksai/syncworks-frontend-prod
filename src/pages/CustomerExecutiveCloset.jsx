@@ -51,6 +51,39 @@ html:has([data-closet-anchor="true"]), body:has([data-closet-anchor="true"]) { o
 @media(max-height:480px) { [data-closet-anchor="true"] .closet-heading p, [data-closet-anchor="true"] .closet-home-summary { display:none; } }
 @media(max-width:639px) { [data-executive-closet="pilot"][data-closet-anchor="true"] { top:var(--closet-top,123px); bottom:var(--closet-bottom,calc(90px + env(safe-area-inset-bottom))); left:8px; right:8px; } }
 
+/* Room artwork is intentionally absent until reviewed assets and private delivery are ready. */
+[data-closet-anchor="true"] { isolation:isolate; --room-wall:#192834; --room-floor:#111b24; --room-glow:#83b4ce; --room-ink:#f1f5f9; --room-muted:#dbe5ef; --room-glass:rgba(23,40,54,.83); --room-field:#14222f; --room-border:#8199aa; --room-active:#284b61; --room-link:#c0eaff; --room-image:none; color:var(--room-ink)!important; background:var(--room-wall)!important; }
+[data-closet-anchor="true"][data-room-theme="light"] { --room-wall:#e5dfd1; --room-floor:#b7a78e; --room-glow:#fff5dc; --room-ink:#241f19; --room-muted:#3e352b; --room-glass:rgba(255,251,241,.88); --room-field:#fffaf1; --room-border:#8a7659; --room-active:#e5cfaa; --room-link:#164e63; color-scheme:light; }
+[data-closet-anchor="true"][data-room-theme="future"] { --room-wall:#131d36; --room-floor:#0d1529; --room-glow:#5ed4ff; --room-glass:rgba(15,30,51,.86); --room-border:#689cbb; --room-active:#1c4761; --room-link:#b9eeff; }
+[data-closet-anchor="true"][data-room-scene="collection"][data-room-theme="dark"] { --room-wall:#312530; --room-floor:#1b1520; --room-glow:#d8a888; --room-glass:rgba(49,36,48,.86); --room-field:#211a25; --room-border:#ae8f9b; --room-active:#634451; --room-link:#f6d8b9; }
+[data-closet-anchor="true"][data-room-scene="collection"][data-room-theme="light"] { --room-wall:#e9dbca; --room-floor:#baa08c; --room-glow:#fff0da; --room-glass:rgba(255,248,238,.89); --room-field:#fff9f2; --room-border:#9e796c; --room-active:#e9cfc5; --room-link:#684333; }
+[data-closet-anchor="true"][data-room-scene="collection"][data-room-theme="future"] { --room-wall:#261e38; --room-floor:#171326; --room-glow:#e1a2cb; --room-glass:rgba(44,29,61,.86); --room-field:#251b34; --room-border:#bb91bc; --room-active:#62466b; --room-link:#f3cfe8; }
+[data-closet-anchor="true"] .closet-room-scene { position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden; border-radius:inherit; }
+[data-closet-anchor="true"] .closet-room-layer { position:absolute; inset:0; }
+[data-closet-anchor="true"] .closet-room-architecture { background:var(--room-image),linear-gradient(112deg,var(--room-floor),transparent 35%,transparent 65%,var(--room-floor)),var(--room-wall); background-size:cover; background-position:center; }
+[data-closet-anchor="true"] .closet-room-cabinetry { inset:8% 7% 24%; border:1px solid var(--room-border); opacity:.40; background:repeating-linear-gradient(90deg,transparent 0%,transparent 23%,var(--room-border) 23.4%,transparent 24%); box-shadow:inset 0 0 38px var(--room-floor); }
+[data-closet-anchor="true"] .closet-room-floor { top:70%; background:linear-gradient(180deg,var(--room-wall),var(--room-floor)); clip-path:polygon(25% 0,75% 0,100% 100%,0 100%); opacity:.88; }
+[data-closet-anchor="true"] .closet-room-light { background:radial-gradient(ellipse at 50% 8%,var(--room-glow),transparent 56%); opacity:.24; }
+[data-closet-anchor="true"] .closet-room-scene { animation:closet-room-enter .48s cubic-bezier(.2,.75,.3,1) both; }
+@keyframes closet-room-enter { from { opacity:.45; transform:scale(1.055); } to { opacity:1; transform:scale(1); } }
+[data-closet-anchor="true"] .closet-drawer { animation:closet-room-drawer .22s ease-out both; }
+@keyframes closet-room-drawer { from { opacity:.5; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+[data-closet-anchor="true"] :is(h1,h2,h3,strong,button,input,select,option) { color:var(--room-ink)!important; }
+[data-closet-anchor="true"] :is(p,small,label,span) { color:var(--room-muted)!important; }
+[data-closet-anchor="true"] :is(article,section,form,.closet-drawer) { background:var(--room-glass); border-color:var(--room-border); }
+[data-closet-anchor="true"] :is(button,.closet-drawer) { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+[data-closet-anchor="true"] button { background:var(--room-glass); border-color:var(--room-border); box-shadow:inset 0 1px 0 rgba(255,255,255,.10); }
+[data-closet-anchor="true"] :is(button[aria-pressed="true"],nav.closet-sections button:first-child) { background:var(--room-active); border-color:var(--room-border); color:var(--room-ink)!important; }
+[data-closet-anchor="true"] :is(input:not([type="checkbox"]):not([type="range"]),select,option) { background:var(--room-field); border-color:var(--room-border); color:var(--room-ink)!important; }
+[data-closet-anchor="true"] input::placeholder { color:var(--room-muted); }
+[data-closet-anchor="true"] a { color:var(--room-link)!important; }
+[data-closet-anchor="true"] .closet-drawer-head { border-color:var(--room-border); }
+[data-closet-anchor="true"] .closet-theme-controls { display:flex; align-items:center; gap:4px; flex:none; }
+[data-closet-anchor="true"] .closet-theme-controls button { flex:1; min-height:32px; font-size:.72rem; padding:4px; }
+[data-closet-anchor="true"] .closet-theme-controls span { font-size:.68rem; }
+@media(prefers-reduced-motion:reduce) { [data-closet-anchor="true"] :is(.closet-room-scene,.closet-drawer) { animation:none; } }
+@media(max-height:400px) { [data-closet-anchor="true"] .closet-theme-controls span { display:none; } }
+
 `;
 
 const TABS = ["Today","Personal Balance","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
@@ -107,7 +140,7 @@ function PrivateCollectionPreview(){
  const [sample,setSample]=useState("");
  const reset=()=>{setDrawer("");setLevel(5);setChecks({});setActivity("Everyday");setSample("");};
  return <section className={panel} data-private-collection-demo="true">
-  <header><h2 className="text-lg font-semibold">Personal Balance</h2><p className="text-sm">Layout preview only · sample items · changes reset when you leave this section. Real inventory, private notes, assistant access and reminders are disabled until secure storage and authorization are verified.</p></header>
+  <header><h2 className="text-lg font-semibold">Personal Balance</h2><p className="text-sm">Room design preview only · sample items · changes reset when you leave this section. Independent appearance is temporary. Private PIN access is not enabled. Real inventory, private notes, assistant access and reminders are disabled until secure storage and authorization are verified.</p></header>
   <div className="grid grid-cols-2 gap-2" aria-label="Sample collection drawers">{COLLECTION_DEMO_DRAWERS.map(([name])=><button type="button" className={button+(drawer===name?" ring-2 ring-current":"")} aria-pressed={drawer===name} key={name} onClick={()=>{setDrawer(drawer===name?"":name);setSample("");}}>{name}</button>)}</div>
   {drawer&&<section className={panel}><h3 className="font-semibold">{drawer} — sample drawer</h3>{COLLECTION_DEMO_DRAWERS.find(([name])=>name===drawer)?.[1].map(name=><button type="button" key={name} className={button+" block w-full text-left"+(sample===name?" ring-2 ring-current":"")} aria-pressed={sample===name} onClick={()=>setSample(name)}>{name}</button>)}</section>}
   <section className={panel}><h3 className="font-semibold">Daily style level</h3><label className="block">Activity<select className={field} value={activity} onChange={e=>setActivity(e.target.value)}>{["Everyday","Work","Gym","Home","Rest"].map(v=><option key={v}>{v}</option>)}</select></label><p>Level {level}/10 · {COLLECTION_DEMO_LEVELS[level-1]}</p><input aria-label="Sample daily style level" className="w-full" type="range" min="1" max="10" step="1" value={level} onChange={e=>setLevel(Number(e.target.value))}/><p className="text-sm">Choose freely; comfort and activity take priority over any style target.</p>{activity==="Gym"&&<p className="text-sm">Choose breathable clothing that allows full movement.</p>}</section>
@@ -117,10 +150,23 @@ function PrivateCollectionPreview(){
  </section>;
 }
 
+// Visual-only room preview. No asset requests, secrets, personal records or assistant calls.
+const ROOM_THEMES = ["light","dark","future"];
+function ClosetRoomScene({scene,theme}){
+ return <div className="closet-room-scene" key={scene+":"+theme} aria-hidden="true"><div className="closet-room-layer closet-room-architecture"/><div className="closet-room-layer closet-room-cabinetry"/><div className="closet-room-layer closet-room-floor"/><div className="closet-room-layer closet-room-light"/></div>;
+}
+function ClosetThemeControls({theme,onChange}){
+ return <div className="closet-theme-controls" role="group" aria-label="Room appearance"><span>Appearance</span>{ROOM_THEMES.map(value=><button type="button" key={value} className={button} aria-pressed={theme===value} onClick={()=>onChange(value)}>{value[0].toUpperCase()+value.slice(1)}</button>)}</div>;
+}
+
 function Closet({ownerKey}){
  const key="sw-executive-closet-pilot-v1:"+ownerKey;
  const [data,setData]=useState(()=>read(key));const [tab,setTab]=useState("Today");
  const [draft,setDraft]=useState(freshDraft);
+ const [executiveTheme,setExecutiveTheme]=useState("dark");
+ const [collectionTheme,setCollectionTheme]=useState("dark");
+ const collectionPreview=tab==="Personal Balance";
+ const roomTheme=collectionPreview?collectionTheme:executiveTheme;
  const anchorRef=React.useRef(null);
  React.useLayoutEffect(()=>{
    const root=anchorRef.current;if(!root)return;
@@ -171,9 +217,11 @@ function Closet({ownerKey}){
  }
  const due=data.reminders.filter(x=>!x.done&&x.date<=today());
  const input=(name,placeholder,type="text")=><input className={field} aria-label={placeholder} placeholder={placeholder} type={type} value={draft[name]} onChange={e=>setDraft({...draft,[name]:e.target.value})} required={name==="name"||name==="date"}/>;
- return <main ref={anchorRef} data-closet-anchor="true" data-executive-closet="pilot">
+ return <main ref={anchorRef} data-closet-anchor="true" data-executive-closet="pilot" data-room-theme={roomTheme} data-room-scene={collectionPreview?"collection":"executive"}>
  <style>{CLOSET_CONTRAST_CSS}</style>
+ <ClosetRoomScene key={(collectionPreview?"collection":"executive")+":"+roomTheme} scene={collectionPreview?"collection":"executive"} theme={roomTheme}/>
  <header className="closet-heading"><div><h1>Executive Closet</h1><p>Private founder pilot · Executive Playbook</p></div><Link className="text-xs underline" to="/customer">Back to Personal</Link></header>
+ <ClosetThemeControls theme={roomTheme} onChange={collectionPreview?setCollectionTheme:setExecutiveTheme}/>
  {tab==="Today"?<div className="closet-home">
  <div className="closet-home-summary" aria-label="Wardrobe summary"><button type="button" className={button} onClick={()=>openSection("Wardrobe")}><strong>{data.wardrobe.length}</strong><span>Wardrobe</span></button><button type="button" className={button} onClick={()=>openSection("Shopping")}><strong>{data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length}</strong><span>Shopping</span></button><button type="button" className={button} onClick={()=>openSection("Reminders")}><strong>{due.length}</strong><span>Due today</span></button></div>
  <nav aria-label="Executive Closet sections" className="closet-sections">{TABS.filter(t=>t!=="Today").map(t=><button type="button" className={button} key={t} onClick={()=>openSection(t)}>{t}</button>)}<button type="button" className={button} onClick={()=>openSection("Privacy & help")}>Privacy &amp; help</button></nav>
