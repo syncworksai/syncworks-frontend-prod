@@ -5,7 +5,7 @@ import api, { getToken, getActiveBusinessId } from "../api/client";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { captureTaskPayload, findCaptureTask, CAPTURE_GROUPS } from "./executiveClosetCapture.mjs";
 
-const TABS = ["Today","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
+const TABS = ["Today","Personal Balance","Wardrobe","Photo checklist","Outfit builder","Grooming","Style playbook","Shopping","Measurements","Athletic wear","Reminders"];
 const GUIDES = [
   ["Interview / board meeting","Navy suit, white shirt, burgundy or navy tie, dark brown dress shoes. Check shoulder fit and trouser break."],
   ["Lunch / social event","Sand sport coat, white open-collar shirt, navy trousers, brown loafers."],
@@ -40,6 +40,35 @@ const field="w-full rounded-lg border border-slate-400/50 bg-transparent px-3 py
 const button="rounded-lg border border-slate-400/50 px-3 py-2";
 const safeUrl = value => {try {const u=new URL(value);return u.protocol==="https:"?u.href:null;}catch{return null;}};
 function Guide({items}){return <div className="space-y-3">{items.map(([title,detail])=><article className={panel} key={title}><h3 className="font-semibold">{title}</h3><p className="text-sm">{detail}</p></article>)}</div>;}
+// Demonstration only: fixed sample choices, no real inventory, persistence, network or notifications.
+const COLLECTION_DEMO_DRAWERS = [
+ ["Basics",["Plain cotton top","Neutral socks"]],
+ ["Layers",["Smooth base layer","Light cardigan"]],
+ ["Athletic",["Training shorts","Breathable shirt"]],
+ ["Evening",["Soft lounge set","Light robe"]],
+ ["Care",["Laundry bag","Garment brush"]],
+ ["Wishlist",["Replacement basics","Storage organizer"]]
+];
+const COLLECTION_DEMO_TASKS = ["Choose an activity-appropriate outfit","Check fit and comfort","Set aside laundry","Prepare tomorrow's clothing"];
+const COLLECTION_DEMO_LEVELS = ["Minimal","Simple","Discreet","Athletic","Coordinated","Layered","Styled","Refined","Complete","Full presentation"];
+function PrivateCollectionPreview(){
+ const [drawer,setDrawer]=useState("");
+ const [level,setLevel]=useState(5);
+ const [checks,setChecks]=useState({});
+ const [activity,setActivity]=useState("Everyday");
+ const [sample,setSample]=useState("");
+ const reset=()=>{setDrawer("");setLevel(5);setChecks({});setActivity("Everyday");setSample("");};
+ return <section className={panel} data-private-collection-demo="true">
+  <header><h2 className="text-lg font-semibold">Personal Balance</h2><p className="text-sm">Layout preview only · sample items · changes reset when you leave this section. Real inventory, private notes, assistant access and reminders are disabled until secure storage and authorization are verified.</p></header>
+  <div className="grid grid-cols-2 gap-2" aria-label="Sample collection drawers">{COLLECTION_DEMO_DRAWERS.map(([name])=><button type="button" className={button+(drawer===name?" ring-2 ring-current":"")} aria-pressed={drawer===name} key={name} onClick={()=>{setDrawer(drawer===name?"":name);setSample("");}}>{name}</button>)}</div>
+  {drawer&&<section className={panel}><h3 className="font-semibold">{drawer} — sample drawer</h3>{COLLECTION_DEMO_DRAWERS.find(([name])=>name===drawer)?.[1].map(name=><button type="button" key={name} className={button+" block w-full text-left"+(sample===name?" ring-2 ring-current":"")} aria-pressed={sample===name} onClick={()=>setSample(name)}>{name}</button>)}</section>}
+  <section className={panel}><h3 className="font-semibold">Daily style level</h3><label className="block">Activity<select className={field} value={activity} onChange={e=>setActivity(e.target.value)}>{["Everyday","Work","Gym","Home","Rest"].map(v=><option key={v}>{v}</option>)}</select></label><p>Level {level}/10 · {COLLECTION_DEMO_LEVELS[level-1]}</p><input aria-label="Sample daily style level" className="w-full" type="range" min="1" max="10" step="1" value={level} onChange={e=>setLevel(Number(e.target.value))}/><p className="text-sm">Choose freely; comfort and activity take priority over any style target.</p>{activity==="Gym"&&<p className="text-sm">Choose breathable clothing that allows full movement.</p>}</section>
+  <section className={panel}><h3 className="font-semibold">Sample daily routine</h3><p>{COLLECTION_DEMO_TASKS.filter(t=>checks[t]).length}/{COLLECTION_DEMO_TASKS.length} complete</p>{COLLECTION_DEMO_TASKS.map(t=><label className="flex items-center gap-2" key={t}><input type="checkbox" checked={!!checks[t]} onChange={e=>setChecks(prev=>({...prev,[t]:e.target.checked}))}/>{t}</label>)}</section>
+  <section className={panel}><h3 className="font-semibold">Personal-care coaching</h3><p className="text-sm">Planned: opt-in personal reflection and wardrobe coaching. Not connected to Sydney in this preview.</p></section>
+  <button type="button" className={button} onClick={reset}>Reset sample preview</button>
+ </section>;
+}
+
 function Closet({ownerKey}){
  const key="sw-executive-closet-pilot-v1:"+ownerKey;
  const [data,setData]=useState(()=>read(key));const [tab,setTab]=useState("Today");
@@ -78,6 +107,7 @@ function Closet({ownerKey}){
  {error&&<p role="alert">{error}</p>}
  {tab==="Today"&&<><section className={panel}><h2 className="font-semibold">Executive readiness</h2><p>Build your personal style over time: use what you own, restyle or repair it, tailor where worthwhile, then shop only for genuine gaps.</p><p>{data.wardrobe.length} wardrobe items · {data.shopping.filter(x=>!["Purchased","Received"].includes(x.status)).length} open purchases · {due.length} due reminders</p></section><section className={panel}><h2 className="font-semibold">Shop your own closet first</h2><p>Review fit and condition, clean or steam pieces, try new combinations, and compare tailoring costs before replacing anything.</p><button className={button} onClick={()=>setTab("Photo checklist")}>Photograph your closet</button> <button className={button} onClick={()=>setTab("Wardrobe")}>Review wardrobe</button> <button className={button} onClick={()=>setTab("Outfit builder")}>Build an outfit</button></section><Guide items={GUIDES.slice(0,3)}/></>}
  {tab==="Photo checklist"&&<><section className={panel}><h2 className="font-semibold">Wardrobe photo preparation</h2><p>Start with what you own. Photograph one garment at a time in neutral light, include the front and any size label, and note fit or damage. Avoid faces, addresses and other private details in the background.</p><p className="text-sm">Private photo upload is not enabled in this pilot. This checklist tracks preparation only; keep photos on your own device for now.</p><p>{CAPTURE_GROUPS.filter(g=>data.captureDone?.[g]).length} of {CAPTURE_GROUPS.length} categories prepared</p>{CAPTURE_GROUPS.map(g=><label key={g} className="flex items-center gap-2"><input type="checkbox" checked={!!data.captureDone?.[g]} onChange={e=>change({...data,captureDone:{...(data.captureDone||{}),[g]:e.target.checked}})}/>{g}</label>)}</section><form className={panel} onSubmit={createCaptureReminder}><h2 className="font-semibold">Remind me to photograph my wardrobe</h2><label className="block">Task due date and time<input className={field} type="datetime-local" value={captureDue} onChange={e=>setCaptureDue(e.target.value)} required/></label><button className={button} disabled={taskBusy||!captureDue}>{taskBusy?"Saving…":"Add to Personal Tasks"}</button><p role="status">{taskNotice}</p><Link className="underline block" to="/customer/tasks">Open Personal Tasks</Link></form></>}
+ {tab==="Personal Balance"&&<PrivateCollectionPreview/>}
  {tab==="Grooming"&&<Guide items={GROOMING}/>}
  {tab==="Style playbook"&&<Guide items={GUIDES}/>}
  {tab==="Athletic wear"&&<Guide items={ATHLETIC}/>}
