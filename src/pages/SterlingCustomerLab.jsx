@@ -1,6 +1,7 @@
 import React, {useEffect,useRef,useState} from "react";
 import {ArrowLeft,CalendarDays,ClipboardList,Inbox,Lamp,Settings2,Sparkles,Wallet,X} from "lucide-react";
 import "./SterlingCustomerLab.css";
+import coastalDocument from "./coastal-office-v4.html?raw";
 
 const periods=["Morning","Afternoon","Evening","Night"];
 const palette={Morning:["#f6ca98","#91bad3","#e9b575"],Afternoon:["#b1d9ec","#5d9cce","#dbe9e8"],Evening:["#f2a06a","#565e91","#f5a15b"],Night:["#101b37","#283a59","#e7b875"]};
@@ -77,7 +78,7 @@ function Room({period,weather,lamp}){
   <g data-layer="furniture"><rect x="38" y="102" width="156" height="256" rx="5" fill="#694a36" stroke="#ac8968" strokeWidth="3"/>{[164,226,288].map(y=><path key={y} d={`M42 ${y}H190`} stroke="#b49070" strokeWidth="5"/>)}{[0,1,2,3,4].map(i=><rect key={i} x={52+i*22} y="115" width="17" height="46" fill={i%2?"#56717b":"#b09b7c"}/>)}<rect x="625" y="225" width="140" height="151" rx="5" fill="#70523e" stroke="#b08e6a" strokeWidth="3"/>{[268,314,354].map(y=><g key={y}><path d={`M626 ${y}H764`} stroke="#3a2b25" strokeWidth="2"/><rect x="679" y={y-20} width="31" height="5" rx="2" fill="#d5ba90"/></g>)}<path d="M226 344L262 299H538L574 344Z" fill="#ae8763"/><rect x="226" y="344" width="348" height="17" rx="3" fill="#634531"/><path d="M242 361V447M558 361V447" stroke="#634531" strokeWidth="18"/><rect x="342" y="232" width="116" height="68" rx="5" fill="#16222c" stroke="#abb8c0" strokeWidth="3"/><rect x="350" y="240" width="100" height="52" fill="#476579"/><path d="M400 300V315M374 315H426" stroke="#bbc1c4" strokeWidth="5"/><path d="M290 301V256L310 242" stroke="#c8a676" strokeWidth="5" fill="none"/><path d="M294 240H326L335 257H285Z" fill={lamp?"#ffe4ad":"#8b7b65"}/></g>
  </svg>;
 }
-export default function SterlingCustomerLab({onExit}){
+function LegacyCustomerLab({onExit,onCoastal}){
  const [period,setPeriod]=useState("Afternoon"),[weather,setWeather]=useState(false),[lamp,setLamp]=useState(true),[motion,setMotion]=useState(true),[style,setStyle]=useState("Photo 2.5D"),[panel,setPanel]=useState(null),[done,setDone]=useState([]),[theme,setTheme]=useState("classic-office");
  const closeRef=useRef(null), lastTrigger=useRef(null);
  const open=(id,e)=>{lastTrigger.current=e.currentTarget;setPanel(id);};
@@ -85,7 +86,7 @@ export default function SterlingCustomerLab({onExit}){
  useEffect(()=>{if(panel){closeRef.current?.focus();const handle=e=>{if(e.key==="Escape"){setPanel(null);requestAnimationFrame(()=>lastTrigger.current?.focus());}};window.addEventListener("keydown",handle);return()=>window.removeEventListener("keydown",handle);}},[panel]);
  const reset=()=>{setPeriod("Afternoon");setWeather(false);setLamp(true);setMotion(true);setStyle("Photo 2.5D");setTheme("classic-office");setDone([]);};
  return <main className="scl" data-motion={motion?"on":"off"} aria-label="Sterling customer environment lab">
- <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={17}/> Sterling</button><div><small>PRIVATE SHOWCASE · SIMULATED</small><h1>Customer Experience Lab</h1></div><button type="button" onClick={e=>open("appearance",e)}><Settings2 size={17}/> Appearance</button></header>
+ <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={17}/> Sterling</button><div><small>PRIVATE SHOWCASE · SIMULATED</small><h1>Customer Experience Lab</h1></div><div style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" onClick={onCoastal}>Coastal V4</button><button type="button" onClick={e=>open("appearance",e)}><Settings2 size={17}/> Appearance</button></div></header>
  <div className="scl-summary"><div><small>YOUR SAMPLE DASHBOARD</small><strong>Welcome, demo customer</strong></div><span>{initialTasks.length-done.length} tasks remaining</span></div>
  <section className="scl-stage" aria-label="Interactive office">
  {style==="Photo 2.5D"?(theme==="classic-office"?<PhotoRoom period={period} weather={weather} lamp={lamp} onOpen={open}/>:<AlternatePhotoRoom key={theme} theme={theme} period={period} weather={weather} lamp={lamp} onOpen={open}/>):style==="Layered"?<Room period={period} weather={weather} lamp={lamp}/>:<div className="scl-original" aria-hidden="true"/>}
@@ -97,5 +98,18 @@ export default function SterlingCustomerLab({onExit}){
  </section>
  <nav className="scl-nav" aria-label="Sample customer shortcuts">{modules.map(([id,label,Icon])=><button key={id} type="button" onClick={e=>open(id,e)} aria-pressed={panel===id}><Icon size={19}/><span>{label}</span></button>)}</nav>
  <footer>Fictional data · No external actions · Original dashboard unchanged</footer>
+ </main>;
+}
+
+// This isolated art-and-interaction lab is mounted only after PrivateShowcase's owner gate.
+// The frame deliberately has an opaque origin, cannot access app storage, and cannot navigate its parent.
+export default function SterlingCustomerLab({onExit}){
+ const [coastal,setCoastal]=useState(true);
+ const srcDoc=useMemo(()=>coastalDocument.replace("img-src data: https: http:;","img-src data: "+window.location.origin+";"),[]);
+ if(!coastal)return <LegacyCustomerLab onExit={onExit} onCoastal={()=>setCoastal(true)}/>;
+ return <main className="scl" aria-label="Sterling coastal customer lab" style={{gap:6,padding:8}}>
+ <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={16}/> Sterling</button><div><small>PRIVATE · SIMULATED</small><h1>Customer Lab</h1></div><button type="button" onClick={()=>setCoastal(false)}>Other offices</button></header>
+ <iframe title="Coastal Office V4 interactive demo" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} style={{width:"100%",flex:"1 1 0",minHeight:0,border:"1px solid #9bafbd55",borderRadius:12,background:"#131a21"}}/>
+ <footer>Sample links only · Original dashboard unchanged</footer>
  </main>;
 }
