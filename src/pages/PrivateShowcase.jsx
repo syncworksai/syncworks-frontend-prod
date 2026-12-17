@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Bell, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Download, FileText, Filter, LayoutDashboard, Mail, Menu, RotateCcw, Settings2, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet, X } from "lucide-react";
@@ -33,7 +33,9 @@ export default function PrivateShowcase(){
  const {isAuthed,user}=useAuth();
  const [appearance]=useWorkspaceAppearance();
  const owner=String(user?.email||"").trim().toLowerCase()===PILOT_EMAIL;
- const [section,setSection]=useState(()=>{const t=new URLSearchParams(window.location.search).get("tab");return sections.some(x=>x[0]===t)?t:"overview";});
+ const [searchParams,setSearchParams]=useSearchParams();
+ const tab=searchParams.get("tab");
+ const section=sections.some(x=>x[0]===tab)?tab:"overview";
  const [drawer,setDrawer]=useState(null);
  const [selectedBot,setSelectedBot]=useState("Victoria");
  const [overviewFocus,setOverviewFocus]=useState("dispatch");
@@ -45,7 +47,7 @@ export default function PrivateShowcase(){
  const [activeReport,setActiveReport]=useState("Job & Dispatch Report");
  const kpi=useMemo(()=>summarize(jobs,demoInvoices),[jobs]);
  const roster=useMemo(()=>rosterSnapshot(jobs,hr.state.clockEvents),[jobs,hr.state.clockEvents]);
- const showSection=s=>{setSection(s);setDrawer(null);setFilter("");const u=new URL(window.location.href);u.searchParams.set("tab",s);window.history.replaceState(null,"",u.pathname+u.search);};
+ const showSection=s=>{setDrawer(null);setFilter("");setSearchParams(prev=>{const next=new URLSearchParams(prev);next.set("tab",s);return next;},{replace:true});};
  const updateJob=(jobId,next)=>{setJobs(old=>{const updated=old.map(j=>j.id===jobId?{...j,status:next}:j);try{localStorage.setItem(STORAGE,JSON.stringify(updated));}catch{/* in-memory works */}return updated;});setActivity(a=>[{jobId,next,date:new Date().toLocaleTimeString()},...a].slice(0,12));setNotice(jobId+" moved to "+rawStatus(next)+" in this private simulation.");setDrawer(null);};
  const reset=()=>{try{localStorage.removeItem(STORAGE)}catch{/* in memory */}hr.reset();setJobs(demoJobs);setActivity([]);setNotice("Sterling presentation restored. No live data was changed.");setDrawer(null);};
  const open=(kind,data)=>setDrawer({kind,data});
