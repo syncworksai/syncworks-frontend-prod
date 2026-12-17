@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../src/pages/coastal-office-v4.html',import.meta.url),'utf8');
+assert.match(html,/\.effects\{[^}]*z-index:1;mask-mode:luminance/);
+assert.match(html,/\.foreground\{[^}]*z-index:2/);
+assert.doesNotMatch(html,/repeating-linear-gradient\(107deg/);
+const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+let callbacks=new Map(),frameId=0,draws=[],observer,change,visibility;
+const ctx={clearRect(){draws=[]},setTransform(){},beginPath(){},createLinearGradient(){return {addColorStop(){}}},moveTo(x,y){this.start=[x,y]},lineTo(x,y){this.end=[x,y]},stroke(){draws.push(['rain',...this.start,...this.end,this.lineWidth])},ellipse(x,y,r){this.circle=[x,y,r]},fill(){draws.push(['snow',...this.circle])}};
+const canvas={getContext:()=>ctx},stage={getBoundingClientRect:()=>({width:390,height:219.375})},effects={dataset:{weather:'clear'}},motion={checked:true,addEventListener(k,f){change=f}};
+const reduced={matches:false,addEventListener(){}},document={hidden:false,getElementById:id=>({'weather-canvas':canvas,stage,effects,motion}[id]),addEventListener(k,f){visibility=f}};
+vm.runInNewContext(script,{document,window:{matchMedia:()=>reduced,devicePixelRatio:3},MutationObserver:class{constructor(f){observer=f}observe(){}},ResizeObserver:class{constructor(){}observe(){}},requestAnimationFrame:f=>{callbacks.set(++frameId,f);return frameId},cancelAnimationFrame:id=>callbacks.delete(id)});
+assert.equal(canvas.width,780);assert.equal(callbacks.size,0);
+effects.dataset.weather='storm';observer();assert.equal(draws.length,260);assert.equal(callbacks.size,1);assert.ok(new Set(draws.map(d=>d[5])).size>20);
+function frame(t){const [id,cb]=callbacks.entries().next().value;callbacks.delete(id);cb(t)}
+frame(100);const before=JSON.stringify(draws);frame(132);assert.notEqual(JSON.stringify(draws),before);
+effects.dataset.weather='snow';observer();assert.equal(draws.length,145);assert.ok(draws.every(d=>d[0]==='snow'));
+motion.checked=false;change();assert.equal(callbacks.size,0);
+motion.checked=true;document.hidden=true;visibility();assert.equal(callbacks.size,0);
+document.hidden=false;reduced.matches=true;visibility();assert.equal(callbacks.size,0);
+effects.dataset.weather='clear';observer();assert.equal(draws.length,0);
+console.log('Coastal weather canvas: depth variation, motion, clipping contract and pause checks passed.');
