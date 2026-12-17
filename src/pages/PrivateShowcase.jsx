@@ -9,6 +9,7 @@ import "./PrivateSterlingOneScreen.css";
 import "./SterlingSboParity.css";
 import {useSterlingHR,WorkforceDemo,ExecutiveBotsDemo,rosterSnapshot} from "./SterlingWorkforceDemo";
 import SterlingSboOverview from "./SterlingSboOverview";
+import SterlingCustomerLab from "./SterlingCustomerLab";
 import "./SterlingWorkforceDemo.css";
 
 const PILOT_EMAIL="jacoblord7@outlook.com";
@@ -17,7 +18,7 @@ const sections=[
  ["overview","Overview",LayoutDashboard],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
  ["team","Team",Users],["hr","HR & Timeclock",Clock3],["schedule","Schedule",CalendarDays],["leads","Leads",TrendingUp],
  ["finance","Finance",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
- ["reports","Reports",FileText],["ai","AI Employees",Sparkles]
+ ["reports","Reports",FileText],["ai","AI Employees",Sparkles],["customer-lab","Customer Experience Lab",LayoutDashboard]
 ];
 const dateLabel=(offset,hour,minute)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+offset);d.setHours(hour,minute,0,0);return d.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});};
 const rawStatus=value=>String(value||"NEW").replace(/_/g," ");
@@ -60,6 +61,7 @@ export default function PrivateShowcase(){
   setNotice("Downloaded a CSV of fictional Sterling records. Accounting and tax integrations are not active.");
  };
  if(!isAuthed||!owner)return <Navigate to="/customer" replace/>;
+ if(section==="customer-lab")return <SterlingCustomerLab onExit={()=>showSection("overview")}/>;
  const visibleJobs=jobs.filter(j=>(j.customer+" "+j.service+" "+j.id+" "+j.status).toLowerCase().includes(filter.toLowerCase()));
  const panelTitle=sections.find(x=>x[0]===section)?.[1]||"Overview";
  const openJob=j=>open("job",j);

@@ -26,6 +26,7 @@ export default function SterlingSboOverview({jobs,kpi,roster,user,onOpen,onSecti
          {AVATARS.map(person=><button type="button" title={person.name+" · "+person.role} aria-label={"Open "+person.name+" AI employee"} key={person.id} onClick={()=>onBot(person.name)}><img alt="" src={getAvatarPhotoForUser(person,user)}/><span>{person.name}</span></button>)}
          <button type="button" title="View AI team" aria-label="View all AI employees" onClick={()=>onSection("ai")} className="sterling-sbo-bot-team"><Users size={18}/><span>Team</span></button>
        </div>
+       <button type="button" className="sterling-sbo-return" onClick={()=>onSection("customer-lab")}>Customer Lab <ArrowRight size={14}/></button>
        <Link to="/customer" className="sterling-sbo-return" title="Return to your customer dashboard">My Dashboard <ArrowRight size={14}/></Link>
      </div>
    </header>
