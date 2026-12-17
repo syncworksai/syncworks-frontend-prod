@@ -1,4 +1,4 @@
-import React, {useEffect,useRef,useState} from "react";
+import React, {useEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,CalendarDays,ClipboardList,Inbox,Lamp,Settings2,Sparkles,Wallet,X} from "lucide-react";
 import "./SterlingCustomerLab.css";
 import coastalDocument from "./coastal-office-v4.html?raw";
