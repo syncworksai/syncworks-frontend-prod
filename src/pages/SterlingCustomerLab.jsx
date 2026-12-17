@@ -2,6 +2,8 @@ import React, {useEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,CalendarDays,ClipboardList,Inbox,Lamp,Settings2,Sparkles,Wallet,X} from "lucide-react";
 import "./SterlingCustomerLab.css";
 import coastalDocument from "./coastal-office-v4.html?raw";
+import {getBrowserCurrentLocation} from "../api/locationContext";
+import {getLiveWeather} from "../api/liveContext";
 
 const periods=["Morning","Afternoon","Evening","Night"];
 const palette={Morning:["#f6ca98","#91bad3","#e9b575"],Afternoon:["#b1d9ec","#5d9cce","#dbe9e8"],Evening:["#f2a06a","#565e91","#f5a15b"],Night:["#101b37","#283a59","#e7b875"]};
@@ -105,11 +107,51 @@ function LegacyCustomerLab({onExit,onCoastal}){
 // The frame deliberately has an opaque origin, cannot access app storage, and cannot navigate its parent.
 export default function SterlingCustomerLab({onExit}){
  const [coastal,setCoastal]=useState(true);
+ const [liveEnabled,setLiveEnabled]=useState(false);
+ const frameRef=useRef(null);
+ useEffect(()=>{
+  if(!coastal)return;
+  const receive=e=>{
+   if(e.source!==frameRef.current?.contentWindow||e.origin!=="null"||e.data?.type!=="coastal-weather-toggle"||typeof e.data.enabled!=="boolean")return;
+   setLiveEnabled(e.data.enabled);
+  };
+  window.addEventListener("message",receive);
+  return()=>window.removeEventListener("message",receive);
+ },[coastal]);
+ useEffect(()=>{
+  if(!coastal||!liveEnabled)return;
+  let active=true,busy=false,lastAttempt=0;
+  const send=payload=>{if(active)frameRef.current?.contentWindow?.postMessage({type:"coastal-weather-result",...payload},"*");};
+  async function refresh(){
+   if(!active||busy||document.hidden||Date.now()-lastAttempt<30*60*1000)return;
+   busy=true;lastAttempt=Date.now();send({status:"loading"});
+   try{
+    const location=await getBrowserCurrentLocation({enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+    if(!active)return;
+    const result=await getLiveWeather(location);
+    const current=result?.current||{};
+    const label=String(current.description||current.condition||"").trim().slice(0,120);
+    const condition=(label+" "+String(current.condition||"")).toLowerCase();
+    let weather=null;
+    if(/thunder|lightning|storm/.test(condition))weather="storm";
+    if(/snow|sleet|flurr/.test(condition))weather="snow";
+    else if(weather!=="storm"&&/rain|drizzle|shower/.test(condition))weather="rain";
+    else if(!weather&&/clear|sunny|cloud|overcast|fog|mist|haze|fair|smoke|dust/.test(condition))weather="clear";
+    if(!weather||!label){send({status:"unavailable"});return;}
+    send({status:"ready",weather,label,receivedAt:Date.now()});
+   }catch{send({status:"unavailable"});}
+   finally{busy=false;}
+  }
+  refresh();
+  const timer=window.setInterval(refresh,30*60*1000);
+  document.addEventListener("visibilitychange",refresh);
+  return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
+ },[coastal,liveEnabled]);
  const srcDoc=useMemo(()=>coastalDocument.replace("img-src data: https: http:;","img-src data: "+window.location.origin+";"),[]);
  if(!coastal)return <LegacyCustomerLab onExit={onExit} onCoastal={()=>setCoastal(true)}/>;
  return <main className="scl" aria-label="Sterling coastal customer lab" style={{gap:6,padding:8}}>
- <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={16}/> Sterling</button><div><small>PRIVATE · SIMULATED</small><h1>Customer Lab</h1></div><button type="button" onClick={()=>setCoastal(false)}>Other offices</button></header>
- <iframe title="Coastal Office V4 interactive demo" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} style={{width:"100%",flex:"1 1 0",minHeight:0,border:"1px solid #9bafbd55",borderRadius:12,background:"#131a21"}}/>
- <footer>Sample links only · Original dashboard unchanged</footer>
+ <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={16}/> Sterling</button><div><small>PRIVATE · SIMULATED</small><h1>Customer Lab</h1></div><button type="button" onClick={()=>{setLiveEnabled(false);setCoastal(false);}}>Other offices</button></header>
+ <iframe ref={frameRef} title="Coastal Office interactive demo" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} style={{width:"100%",flex:"1 1 0",minHeight:0,border:"1px solid #9bafbd55",borderRadius:12,background:"#131a21"}}/>
+ <footer>Sample links only · Weather opt-in · Original dashboard unchanged</footer>
  </main>;
 }
