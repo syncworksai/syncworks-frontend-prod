@@ -45,20 +45,21 @@ function FounderPilotSimulation(){
   setStage(next);
  }
  function resetPilot(){try{localStorage.removeItem(key);}catch{}setStage(0);setRole("customer");setNotice("");}
- return <Card title="Founder business pilot simulation">
-  <p className="sterling-muted">DEMO ONLY · No real request, invoice, payment or external message. This is a usability simulation, not a live integration test.</p>
-  <div className="sterling-section-actions">
-   <button type="button" aria-pressed={role==="customer"} onClick={()=>setRole("customer")}>Customer view</button>
-   <button type="button" aria-pressed={role==="business"} onClick={()=>setRole("business")}>Business view</button>
+ return <Card title="Founder business pilot">
+  <div style={{display:"grid",gap:8,fontSize:14,lineHeight:1.35}}>
+   <p className="sterling-muted" style={{margin:0}}>Simulation only · No real payments or messages.</p>
+   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+    {["customer","business"].map(v=><button key={v} type="button" aria-pressed={role===v} onClick={()=>setRole(v)} style={{minHeight:44,borderRadius:12,border:"1px solid "+(role===v?"#67e8f9":"#64748b"),background:role===v?"#164e63":"transparent",color:"inherit",fontWeight:700}}>{v==="customer"?"Customer":"Business"}</button>)}
+   </div>
+   <div role="status" style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong>{PILOT_STAGES[stage]}</strong><span>Step {stage}/6</span></div>
+   <progress aria-label="Pilot progress" max={6} value={stage} style={{width:"100%",height:6,accentColor:"#22d3ee"}}/>
+   <p style={{margin:0}}>DEMO-001 · HVAC inspection</p>
+   {stage>=5&&<div style={{display:"grid",gap:3}}><span>Invoice $100.00 · Fee $1.00</span><strong>Total $101.00</strong><small>Before processing · {stage===6?"Paid (simulated)":"Awaiting payment"}</small></div>}
+   {stage<6&&<button type="button" onClick={role===required?advance:()=>setRole(required)} style={{minHeight:46,borderRadius:12,background:"#0891b2",color:"#fff",fontWeight:700,padding:"8px 12px"}}>{role===required?PILOT_ACTIONS[stage]:"Switch to "+required+" view"}</button>}
+   {stage===6&&<strong>Paid in both demo views. No funds moved.</strong>}
+   <button type="button" onClick={resetPilot} style={{minHeight:44,border:"1px solid #64748b",borderRadius:12,color:"inherit",background:"transparent"}}>Reset demo</button>
+   {notice&&<p role="alert">{notice}</p>}
   </div>
-  <h3>{role==="customer"?"Demo customer":"Sterling demo business"}</h3>
-  <p role="status">Request DEMO-001 · {PILOT_STAGES[stage]}</p>
-  <p>Sample service: HVAC inspection</p>
-  {stage>=5&&<><p>Invoice DEMO-001: $100.00</p><p>Platform fee: $1.00</p><p>Total before processing: $101.00</p><p>Processing fees not simulated. {stage===6?"Paid (simulated)":"Awaiting simulated payment"}</p></>}
-  {stage<6&&<><p>Next: {PILOT_ACTIONS[stage]} · {required} view</p><button type="button" disabled={role!==required} onClick={advance}>{PILOT_ACTIONS[stage]}</button></>}
-  {stage===6&&<p>Both demo views show Paid. No funds moved.</p>}
-  <button type="button" onClick={resetPilot}>Reset demo only</button>
-  {notice&&<p role="alert">{notice}</p>}
  </Card>;
 }
 
@@ -116,7 +117,7 @@ export default function PrivateShowcase(){
     </aside>
     {section==="overview" && <SterlingSboOverview jobs={jobs} kpi={kpi} roster={roster} user={user} onSection={showSection} onOpen={open} onBot={openBot} onReset={reset}/>} 
     {section!=="overview" && <div className="sterling-main" data-focus={overviewFocus}>
-     <div className="sterling-section-top"><div><span className="sterling-eyebrow">{section==="overview"?"TODAY AT A GLANCE":"STERLING OPERATIONS"}</span><h2>{section==="overview"?"Business overview":panelTitle}</h2></div><div className="sterling-section-actions"><Chip tone="good">Operating · Demo</Chip><button type="button" onClick={()=>open("briefing")} aria-label="Open briefing"><Bell size={16}/><span>Needs attention</span></button></div></div>
+     <div className="sterling-section-top" style={section==="pilot"?{display:"none"}:undefined}><div><span className="sterling-eyebrow">{section==="overview"?"TODAY AT A GLANCE":"STERLING OPERATIONS"}</span><h2>{section==="overview"?"Business overview":panelTitle}</h2></div><div className="sterling-section-actions"><Chip tone="good">Operating · Demo</Chip><button type="button" onClick={()=>open("briefing")} aria-label="Open briefing"><Bell size={16}/><span>Needs attention</span></button></div></div>
      {section==="pilot" && <FounderPilotSimulation/>}
      {section==="tickets" && <Card title="Service requests & lifecycle" action={<span>{visibleJobs.length} records</span>}><input className="sterling-search" placeholder="Search ticket, customer, service or status" value={filter} onChange={e=>setFilter(e.target.value)}/>{jobRows(visibleJobs,42)}</Card>}
      {section==="dispatch" && <><div className="sterling-stats"><Tile title="Assigned technicians" value="18" detail="Four specialist teams" onClick={()=>showSection("team")}/><Tile title="Open service jobs" value={kpi.active} detail="Sample operating queue" onClick={()=>showSection("tickets")}/><Tile title="Completed jobs" value={kpi.completed} detail="Demo work-order dataset" onClick={()=>showSection("tickets")}/><Tile title="Average travel" value={Math.round(demoPeople.reduce((s,t)=>s+t.travel,0)/demoPeople.length)+" min"} detail="Illustrative technician logs" onClick={()=>showSection("team")}/></div><Card title="Dispatch & field activity">{jobRows(jobs,42)}</Card></>}
