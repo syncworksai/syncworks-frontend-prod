@@ -1,9 +1,10 @@
-import React, {useEffect,useMemo,useRef,useState} from "react";
+import React, {lazy,Suspense,useEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,CalendarDays,ClipboardList,Inbox,Lamp,Settings2,Sparkles,Wallet,X} from "lucide-react";
 import "./SterlingCustomerLab.css";
 import coastalDocument from "./coastal-office-v4.html?raw";
 import {getBrowserCurrentLocation} from "../api/locationContext";
 import {getLiveWeather} from "../api/liveContext";
+const CoastalOceanLab=lazy(()=>import("./CoastalOceanLab"));
 
 const periods=["Morning","Afternoon","Evening","Night"];
 const palette={Morning:["#f6ca98","#91bad3","#e9b575"],Afternoon:["#b1d9ec","#5d9cce","#dbe9e8"],Evening:["#f2a06a","#565e91","#f5a15b"],Night:["#101b37","#283a59","#e7b875"]};
@@ -107,6 +108,7 @@ function LegacyCustomerLab({onExit,onCoastal}){
 // The frame deliberately has an opaque origin, cannot access app storage, and cannot navigate its parent.
 export default function SterlingCustomerLab({onExit}){
  const [coastal,setCoastal]=useState(true);
+ const [ocean3d,setOcean3d]=useState(false);
  const [liveEnabled,setLiveEnabled]=useState(false);
  const frameRef=useRef(null);
  useEffect(()=>{
@@ -119,7 +121,7 @@ export default function SterlingCustomerLab({onExit}){
   return()=>window.removeEventListener("message",receive);
  },[coastal]);
  useEffect(()=>{
-  if(!coastal||!liveEnabled)return;
+  if(!coastal||ocean3d||!liveEnabled)return;
   let active=true,busy=false,lastAttempt=0;
   const send=payload=>{if(active)frameRef.current?.contentWindow?.postMessage({type:"coastal-weather-result",...payload},"*");};
   async function refresh(){
@@ -146,12 +148,12 @@ export default function SterlingCustomerLab({onExit}){
   const timer=window.setInterval(refresh,30*60*1000);
   document.addEventListener("visibilitychange",refresh);
   return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
- },[coastal,liveEnabled]);
+ },[coastal,ocean3d,liveEnabled]);
  const srcDoc=useMemo(()=>coastalDocument.replace("img-src data: https: http:;","img-src data: "+window.location.origin+";"),[]);
  if(!coastal)return <LegacyCustomerLab onExit={onExit} onCoastal={()=>setCoastal(true)}/>;
  return <main className="scl" aria-label="Sterling coastal customer lab" style={{gap:6,padding:8}}>
- <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={16}/> Sterling</button><div><small>PRIVATE · SIMULATED</small><h1>Customer Lab</h1></div><button type="button" onClick={()=>{setLiveEnabled(false);setCoastal(false);}}>Other offices</button></header>
- <iframe ref={frameRef} title="Coastal Office interactive demo" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} style={{width:"100%",flex:"1 1 0",minHeight:0,border:"1px solid #9bafbd55",borderRadius:12,background:"#131a21"}}/>
+ <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={16}/> Sterling</button><div><small>PRIVATE · SIMULATED</small><h1>Customer Lab</h1></div><div style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" onClick={()=>{setLiveEnabled(false);setOcean3d(v=>!v);}}>{ocean3d?"Coastal 2.5D":"3D ocean"}</button><button type="button" onClick={()=>{setLiveEnabled(false);setOcean3d(false);setCoastal(false);}}>Other offices</button></div></header>
+ {ocean3d?<Suspense fallback={<p role="status">Loading 3D ocean…</p>}><CoastalOceanLab/></Suspense>:<iframe ref={frameRef} title="Coastal Office interactive demo" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} style={{width:"100%",flex:"1 1 0",minHeight:0,border:"1px solid #9bafbd55",borderRadius:12,background:"#131a21"}}/>}
  <footer>Sample links only · Weather opt-in · Original dashboard unchanged</footer>
  </main>;
 }
