@@ -16,12 +16,19 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 void main(){
  vec3 p=position;
- float a=p.x*.43+p.y*.71+uTime*1.25;
- float b=p.x*1.03-p.y*.37+uTime*1.7;
- float c=p.x*1.8+p.y*1.25+uTime*2.1;
- p.z=.32*sin(a)+.13*sin(b)+.045*sin(c);
- float dx=.32*.43*cos(a)+.13*1.03*cos(b)+.045*1.8*cos(c);
- float dy=.32*.71*cos(a)-.13*.37*cos(b)+.045*1.25*cos(c);
+ float dx=0.,dy=0.;
+ // Broad directional spectrum: deep-water dispersion and irregular phases.
+ for(int i=0;i<12;i++){
+  float j=float(i);
+  float k=.34*pow(1.24,j);
+  float angle=1.05+sin(j*2.39996)*.88;
+  vec2 dir=vec2(cos(angle),sin(angle));
+  float amp=.19*pow(.79,j);
+  float phase=k*dot(dir,p.xy)-sqrt(9.81*k)*uTime*.65+j*j*1.618;
+  p.z+=amp*sin(phase);
+  vec2 slope=amp*k*dir*cos(phase);
+  dx+=slope.x;dy+=slope.y;
+ }
  vNormal=normalize(mat3(modelMatrix)*vec3(-dx,-dy,1.));
  vWorld=(modelMatrix*vec4(p,1.)).xyz;
  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
@@ -35,14 +42,26 @@ uniform float uTime;
 varying vec3 vWorld;
 varying vec3 vNormal;
 void main(){
- vec3 n=normalize(vNormal+vec3(.035*sin(vWorld.x*4.+vWorld.z*3.+uTime*2.),0.,.035*cos(vWorld.z*5.-uTime)));
+ vec2 q=vWorld.xz;
+ float dist=length(cameraPosition-vWorld);
+ float detail=1.-smoothstep(12.,90.,dist);
+ vec2 ripple=vec2(0.);
+ for(int i=0;i<5;i++){
+  float j=float(i);
+  vec2 d=vec2(cos(j*2.39996),sin(j*2.39996));
+  float k=3.1+j*1.73;
+  ripple+=d*cos(dot(q,d)*k-uTime*sqrt(9.81*k)*.65+j*j)*.018;
+ }
+ vec3 n=normalize(vNormal+vec3(ripple.x,0.,ripple.y)*detail);
  vec3 v=normalize(cameraPosition-vWorld);
- float fresnel=.04+.82*pow(1.-max(dot(n,v),0.),4.);
- vec3 color=mix(uDeep,uSky,fresnel);
+ float fresnel=.02+.98*pow(1.-clamp(dot(n,v),0.,1.),5.);
+ vec3 reflected=reflect(-v,n);
+ vec3 reflectedSky=mix(uSky,uSky*.55,smoothstep(0.,.8,max(reflected.y,0.)));
+ vec3 color=mix(uDeep,reflectedSky,fresnel);
  vec3 halfway=normalize(normalize(uSun)+v);
- float gleam=pow(max(dot(n,halfway),0.),70.);
+ float gleam=pow(max(dot(n,halfway),0.),110.);
  float broad=pow(max(dot(n,halfway),0.),10.);
- color+=uLight*(gleam*.75+broad*.045);
+ color+=uLight*(gleam*.65+broad*.035);
  float distanceToEye=length(cameraPosition-vWorld);
  color=mix(color,uSky,smoothstep(65.,165.,distanceToEye)*.85);
  gl_FragColor=vec4(color,1.);
