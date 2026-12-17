@@ -37,6 +37,36 @@ function PhotoRoom({period,weather,lamp,onOpen}){
  </div>;
 }
 
+// Each original has a different perspective and intrinsic aspect ratio.
+// Paths cover visible glass only; avoid furniture and foreground occlusions.
+const photoThemes={
+ "classic-office":{label:"Classic Office"},
+ "syncworks-future":{label:"SyncWorks Future",size:[1400,764],glass:"M274 35L480 64V420L274 440ZM508 69L655 91V379L508 402ZM675 96L794 114V382L675 377Z",light:[905,246,150,220,"#66b9ff"],points:[[53,72],[42,56],[12,25],[87,32],[65,30],[27,82]]},
+ "modern-dark":{label:"Modern Dark",size:[1799,1200],glass:"M1578 56L1621 20V179L1578 207ZM1666 0H1724V119L1666 156ZM1748 0H1799V75L1748 108ZM1578 243L1621 219V444L1578 456ZM1666 192L1724 158V417L1666 434ZM1748 142L1799 111V396L1748 411ZM1578 478L1621 466V668L1578 665ZM1666 455L1724 439V676L1666 672ZM1748 431L1799 417V680L1748 678ZM1578 688L1621 695V916L1578 900ZM1666 701L1724 704V961L1666 940ZM1748 705L1799 710V983L1748 972Z",light:[943,167,340,275,"#fff0ce"],points:[[35,75],[48,58],[19,40],[72,59],[52,18],[58,82]]},
+ "clean-light":{label:"Clean Light",size:[900,600],glass:"M238 185H292V327H238ZM311 185H372V316H311ZM238 333H292V392H238ZM311 332H365V395H311ZM577 200H628V286H577ZM643 200H699V351H643ZM657 358H699V420H657ZM826 189L891 157V518L826 483Z",bars:"M263 185V392M238 251H292M238 322H292M341 185V395M311 251H372M311 322H365M602 200V286M577 255H628M672 200V420M643 255H699M643 316H699M856 173V500M826 285L891 271M826 394L891 407",light:[205,224,140,175,"#ffe2b2"],points:[[29,77],[37,69],[12,37],[74,77],[23,35],[84,66]]}
+};
+function AlternatePhotoRoom({theme,period,weather,lamp,onOpen}){
+ const scene=photoThemes[theme], [w,h]=scene.size, [cx,cy,rx,ry,accent]=scene.light;
+ const [windowColor,windowOpacity,roomColor,roomOpacity]=photoTints[period];
+ return <div className="scl-photo-scene" style={{aspectRatio:w+"/"+h,width:`min(100cqw, ${100*w/h}cqh)`}}>
+ <svg className="scl-photo-art" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+ <defs>
+ <clipPath id="scl-alt-glass"><path d={scene.glass}/></clipPath>
+ <mask id="scl-alt-bars"><rect width={w} height={h} fill="white"/>{scene.bars&&<path d={scene.bars} stroke="black" strokeWidth="3"/>}</mask>
+ <radialGradient id="scl-alt-light"><stop stopColor={accent} stopOpacity=".42"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient>
+ </defs>
+ <image data-layer="original-architecture-and-furniture" href={"/office-themes/"+theme+".webp"} width={w} height={h}/>
+ <rect data-layer="ambient-light" width={w} height={h} fill={roomColor} opacity={roomOpacity}/>
+ <g data-layer="window-effects" clipPath="url(#scl-alt-glass)" mask="url(#scl-alt-bars)">
+ <rect width={w} height={h} fill={windowColor} opacity={windowOpacity}/>
+ {weather&&<g className="scl-photo-rain" stroke="#d7edff" strokeWidth={Math.max(1.2,w/800)} opacity=".5">{Array.from({length:100},(_,i)=><path key={i} d={`M${(i*137)%w} ${(i*79)%(h+50)-25}l-8 30`}/>)}</g>}
+ </g>
+ {lamp&&<ellipse data-layer="accent-light" cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#scl-alt-light)"/>}
+ </svg>
+ <div className="scl-photo-hotspots">{modules.map(([id,label,Icon],i)=><button key={id} type="button" className="scl-hotspot scl-photo-hotspot" style={{left:scene.points[i][0]+"%",top:scene.points[i][1]+"%"}} onClick={e=>onOpen(id,e)} aria-label={"Open "+label}><Icon size={20}/><span>{label}</span></button>)}</div>
+ </div>;
+}
+
 function Room({period,weather,lamp}){
  const [sky,horizon,glow]=palette[period];
  return <svg className="scl-room" viewBox="0 0 800 480" preserveAspectRatio="none" aria-hidden="true">
@@ -48,21 +78,21 @@ function Room({period,weather,lamp}){
  </svg>;
 }
 export default function SterlingCustomerLab({onExit}){
- const [period,setPeriod]=useState("Afternoon"),[weather,setWeather]=useState(false),[lamp,setLamp]=useState(true),[motion,setMotion]=useState(true),[style,setStyle]=useState("Photo 2.5D"),[panel,setPanel]=useState(null),[done,setDone]=useState([]);
+ const [period,setPeriod]=useState("Afternoon"),[weather,setWeather]=useState(false),[lamp,setLamp]=useState(true),[motion,setMotion]=useState(true),[style,setStyle]=useState("Photo 2.5D"),[panel,setPanel]=useState(null),[done,setDone]=useState([]),[theme,setTheme]=useState("classic-office");
  const closeRef=useRef(null), lastTrigger=useRef(null);
  const open=(id,e)=>{lastTrigger.current=e.currentTarget;setPanel(id);};
  const close=()=>{setPanel(null);requestAnimationFrame(()=>lastTrigger.current?.focus());};
  useEffect(()=>{if(panel){closeRef.current?.focus();const handle=e=>{if(e.key==="Escape"){setPanel(null);requestAnimationFrame(()=>lastTrigger.current?.focus());}};window.addEventListener("keydown",handle);return()=>window.removeEventListener("keydown",handle);}},[panel]);
- const reset=()=>{setPeriod("Afternoon");setWeather(false);setLamp(true);setMotion(true);setStyle("Photo 2.5D");setDone([]);};
+ const reset=()=>{setPeriod("Afternoon");setWeather(false);setLamp(true);setMotion(true);setStyle("Photo 2.5D");setTheme("classic-office");setDone([]);};
  return <main className="scl" data-motion={motion?"on":"off"} aria-label="Sterling customer environment lab">
  <header className="scl-header"><button type="button" onClick={onExit}><ArrowLeft size={17}/> Sterling</button><div><small>PRIVATE SHOWCASE · SIMULATED</small><h1>Customer Experience Lab</h1></div><button type="button" onClick={e=>open("appearance",e)}><Settings2 size={17}/> Appearance</button></header>
  <div className="scl-summary"><div><small>YOUR SAMPLE DASHBOARD</small><strong>Welcome, demo customer</strong></div><span>{initialTasks.length-done.length} tasks remaining</span></div>
  <section className="scl-stage" aria-label="Interactive office">
- {style==="Photo 2.5D"?<PhotoRoom period={period} weather={weather} lamp={lamp} onOpen={open}/>:style==="Layered"?<Room period={period} weather={weather} lamp={lamp}/>:<div className="scl-original" aria-hidden="true"/>}
+ {style==="Photo 2.5D"?(theme==="classic-office"?<PhotoRoom period={period} weather={weather} lamp={lamp} onOpen={open}/>:<AlternatePhotoRoom key={theme} theme={theme} period={period} weather={weather} lamp={lamp} onOpen={open}/>):style==="Layered"?<Room period={period} weather={weather} lamp={lamp}/>:<div className="scl-original" aria-hidden="true"/>}
  {style==="Layered"&&modules.map(([id,label,Icon,x,y])=><button key={id} type="button" className="scl-hotspot" style={{left:x+"%",top:y+"%"}} onClick={e=>open(id,e)} aria-label={"Open "+label}><Icon size={20}/><span>{label}</span></button>)}
  {style==="Classic"&&<div className="scl-classic">{modules.map(([id,label,Icon])=><button key={id} type="button" onClick={e=>open(id,e)}><Icon size={23}/>{label}</button>)}</div>}
  {panel&&<aside className="scl-drawer" role="region" aria-label={panel+" demo panel"}><header><strong>{panel==="appearance"?"Appearance":modules.find(m=>m[0]===panel)?.[1]}</strong><button type="button" ref={closeRef} onClick={close} aria-label="Close panel"><X size={22}/></button></header>
- {panel==="appearance"?<div className="scl-options"><label>Layout<select value={style} onChange={e=>setStyle(e.target.value)}><option>Photo 2.5D</option><option value="Layered">Illustrated prototype</option><option>Classic</option></select></label><label>Time of day<select value={period} onChange={e=>setPeriod(e.target.value)}>{periods.map(p=><option key={p}>{p}</option>)}</select></label><label><input type="checkbox" checked={weather} onChange={e=>setWeather(e.target.checked)}/> Simulated rain</label><label><input type="checkbox" checked={lamp} onChange={e=>setLamp(e.target.checked)}/> Desk lamp</label><label><input type="checkbox" checked={motion} onChange={e=>setMotion(e.target.checked)}/> Motion</label><button type="button" onClick={reset}>Reset lab</button><small>Local session only. Photo 2.5D uses the original Classic Office with independent light and window effects. Furniture is still baked into the photo; lighting is a simulation. Classic is a comparison preview, not the live dashboard.</small></div>:panel==="tasks"?<div className="scl-options">{initialTasks.map(t=><label key={t}><input type="checkbox" checked={done.includes(t)} onChange={e=>setDone(old=>e.target.checked?[...old,t]:old.filter(x=>x!==t))}/>{t}</label>)}</div>:<ul>{(details[panel]||[]).map(item=><li key={item}>{item}</li>)}</ul>}
+ {panel==="appearance"?<div className="scl-options"><label>Layout<select value={style} onChange={e=>setStyle(e.target.value)}><option>Photo 2.5D</option><option value="Layered">Illustrated prototype</option><option>Classic</option></select></label>{style==="Photo 2.5D"&&<label>Office environment<select value={theme} onChange={e=>setTheme(e.target.value)}>{Object.entries(photoThemes).map(([id,t])=><option key={id} value={id}>{t.label}</option>)}</select></label>}<label>Time of day<select value={period} onChange={e=>setPeriod(e.target.value)}>{periods.map(p=><option key={p}>{p}</option>)}</select></label><label><input type="checkbox" checked={weather} onChange={e=>setWeather(e.target.checked)}/> Simulated rain</label><label><input type="checkbox" checked={lamp} onChange={e=>setLamp(e.target.checked)}/> {theme==="classic-office"||style!=="Photo 2.5D"?"Desk lamp":"Accent light"}</label><label><input type="checkbox" checked={motion} onChange={e=>setMotion(e.target.checked)}/> Motion</label><button type="button" onClick={reset}>Reset lab</button><small>Local session only. Photo 2.5D uses the original office artwork with independent light and window effects. Furniture is still baked into the photos; lighting is a simulation. Classic is a comparison preview, not the live dashboard.</small></div>:panel==="tasks"?<div className="scl-options">{initialTasks.map(t=><label key={t}><input type="checkbox" checked={done.includes(t)} onChange={e=>setDone(old=>e.target.checked?[...old,t]:old.filter(x=>x!==t))}/>{t}</label>)}</div>:<ul>{(details[panel]||[]).map(item=><li key={item}>{item}</li>)}</ul>}
  </aside>}
  </section>
  <nav className="scl-nav" aria-label="Sample customer shortcuts">{modules.map(([id,label,Icon])=><button key={id} type="button" onClick={e=>open(id,e)} aria-pressed={panel===id}><Icon size={19}/><span>{label}</span></button>)}</nav>
