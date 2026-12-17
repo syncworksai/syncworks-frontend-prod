@@ -16,8 +16,8 @@ function applyEnvironment(){
  else if(weatherMode.checked&&liveWeather){liveStatus.textContent='Weather unavailable or stale; showing time-based scenery.'}
 }
 function stopLive(){if(weatherMode.checked){weatherMode.checked=false;parent.postMessage({type:'coastal-weather-toggle',enabled:false},'*')}liveWeather=null;weatherSelect.disabled=false;liveStatus.textContent='Manual weather'}
-for(const k of ['morning','afternoon','sunset','night','storm','snow']){const b=document.createElement('button');b.textContent=k[0].toUpperCase()+k.slice(1);b.dataset.scene=k;b.onclick=()=>{stopLive();if(k==='storm'||k==='snow'){weatherSelect.value=k}else{clockMode.value='manual';manualScene=k;manualTime.disabled=false;manualTime.value={morning:'08:00',afternoon:'13:00',sunset:'18:00',night:'22:00'}[k];weatherSelect.value='clear'}applyEnvironment()};buttons.append(b)}
-clockMode.onchange=()=>{manualScene=null;manualTime.disabled=clockMode.value==='auto';applyEnvironment()};
+for(const k of ['morning','afternoon','sunset','night','storm','snow']){const b=document.createElement('button');b.textContent=k[0].toUpperCase()+k.slice(1);b.dataset.scene=k;b.onclick=()=>{if(k==='storm'||k==='snow'){stopLive();weatherSelect.value=k}else{clockMode.value='manual';manualScene=k;manualTime.disabled=false;manualTime.value={morning:'08:00',afternoon:'13:00',sunset:'18:00',night:'22:00'}[k]}applyEnvironment()};buttons.append(b)}
+clockMode.onchange=()=>{manualScene=null;manualTime.disabled=clockMode.value==='auto';if(clockMode.value==='manual'){const n=new Date();manualTime.value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}applyEnvironment()};
 manualTime.onchange=()=>{manualScene=null;clockMode.value='manual';applyEnvironment()};
 weatherSelect.onchange=()=>{stopLive();applyEnvironment()};
 weatherMode.onchange=()=>{liveWeather=null;weatherSelect.disabled=weatherMode.checked;liveStatus.textContent=weatherMode.checked?'Requesting local weather…':'Manual weather';parent.postMessage({type:'coastal-weather-toggle',enabled:weatherMode.checked},'*');applyEnvironment()};
