@@ -24,6 +24,8 @@ jobs:
         run: npm run check:navigation
       - name: Coastal environment regression
         run: node scripts/check-coastal-environment.mjs
+      - name: Coastal weather renderer regression
+        run: node scripts/check-coastal-weather-render.mjs
       - name: Build
         shell: bash
         run: |
