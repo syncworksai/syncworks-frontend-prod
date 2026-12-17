@@ -15,7 +15,7 @@ import "./SterlingWorkforceDemo.css";
 const PILOT_EMAIL="jacoblord7@outlook.com";
 const STORAGE="sw-private-sterling-jobs-v2";
 const sections=[
- ["overview","Overview",LayoutDashboard],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
+ ["overview","Overview",LayoutDashboard],["pilot","Pilot test",ClipboardList],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
  ["team","Team",Users],["hr","HR & Timeclock",Clock3],["schedule","Schedule",CalendarDays],["leads","Leads",TrendingUp],
  ["finance","Finance",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
  ["reports","Reports",FileText],["ai","AI Employees",Sparkles],["customer-lab","Customer Experience Lab",LayoutDashboard]
@@ -29,6 +29,39 @@ function Tile({title,value,detail,onClick}){return <button className="sterling-s
 function Row({children,onClick}){return <button className="sterling-data-row" onClick={onClick} type="button">{children}<ChevronRight size={15}/></button>;}
 function Empty(){return <p className="sterling-muted">No results for this filter.</p>;}
 function PanelGroup({items,onSelect}){return <div className="sterling-module-grid">{items.map(([id,label,Icon])=><button type="button" key={id} onClick={()=>onSelect(id)}><Icon size={19}/><span>{label}</span><ChevronRight size={14}/></button>)}</div>;}
+// Isolated founder walkthrough: no API, checkout, external messages or real records.
+const PILOT_STAGES=["Not submitted","Requested","Accepted","In progress","Completed","Invoice sent","Paid (simulated)"];
+const PILOT_ACTIONS=["Submit demo Concierge request","Accept request","Start job","Complete job","Send demo invoice","Simulate payment"];
+function FounderPilotSimulation(){
+ const key="sw-sterling-pilot-simulation-v1";
+ const [stage,setStage]=useState(()=>{try{const n=Number(localStorage.getItem(key));return Number.isInteger(n)&&n>=0&&n<=6?n:0;}catch{return 0;}});
+ const [role,setRole]=useState("customer");
+ const [notice,setNotice]=useState("");
+ const required=stage===0||stage===5?"customer":"business";
+ function advance(){
+  if(stage>=6||role!==required)return;
+  const next=stage+1;
+  try{localStorage.setItem(key,String(next));}catch{setNotice("Browser storage unavailable; refresh will reset this demo.");}
+  setStage(next);
+ }
+ function resetPilot(){try{localStorage.removeItem(key);}catch{}setStage(0);setRole("customer");setNotice("");}
+ return <Card title="Founder business pilot simulation">
+  <p className="sterling-muted">DEMO ONLY · No real request, invoice, payment or external message. This is a usability simulation, not a live integration test.</p>
+  <div className="sterling-section-actions">
+   <button type="button" aria-pressed={role==="customer"} onClick={()=>setRole("customer")}>Customer view</button>
+   <button type="button" aria-pressed={role==="business"} onClick={()=>setRole("business")}>Business view</button>
+  </div>
+  <h3>{role==="customer"?"Demo customer":"Sterling demo business"}</h3>
+  <p role="status">Request DEMO-001 · {PILOT_STAGES[stage]}</p>
+  <p>Sample service: HVAC inspection</p>
+  {stage>=5&&<><p>Invoice DEMO-001: $100.00</p><p>Platform fee: $1.00</p><p>Total before processing: $101.00</p><p>Processing fees not simulated. {stage===6?"Paid (simulated)":"Awaiting simulated payment"}</p></>}
+  {stage<6&&<><p>Next: {PILOT_ACTIONS[stage]} · {required} view</p><button type="button" disabled={role!==required} onClick={advance}>{PILOT_ACTIONS[stage]}</button></>}
+  {stage===6&&<p>Both demo views show Paid. No funds moved.</p>}
+  <button type="button" onClick={resetPilot}>Reset demo only</button>
+  {notice&&<p role="alert">{notice}</p>}
+ </Card>;
+}
+
 export default function PrivateShowcase(){
  const {isAuthed,user}=useAuth();
  const [appearance]=useWorkspaceAppearance();
@@ -78,12 +111,13 @@ export default function PrivateShowcase(){
    <div className={"sterling-workspace-content "+(section==="overview"?"sterling-workspace-content--office":"")}>
     <aside className="sterling-sidebar" aria-label="Sterling navigation">
      <div className="sterling-sidebar-title"><BriefcaseBusiness size={18}/> <span>STERLING GROUP</span></div>
-     <nav>{sections.filter(([id])=>["overview","tickets","dispatch","team","hr","schedule","finance"].includes(id)).map(([id,label,Icon])=><button type="button" key={id} className={section===id?"is-current":""} onClick={()=>showSection(id)}><Icon size={17}/><span>{label}</span></button>)}<button type="button" className={["leads","property","ceo","reports","ai"].includes(section)?"is-current":""} onClick={()=>open("workspaces")}><LayoutDashboard size={17}/><span>More workspaces</span><ChevronRight size={14}/></button></nav>
+     <nav>{sections.filter(([id])=>["overview","pilot","tickets","dispatch","team","hr","schedule","finance"].includes(id)).map(([id,label,Icon])=><button type="button" key={id} className={section===id?"is-current":""} onClick={()=>showSection(id)}><Icon size={17}/><span>{label}</span></button>)}<button type="button" className={["leads","property","ceo","reports","ai"].includes(section)?"is-current":""} onClick={()=>open("workspaces")}><LayoutDashboard size={17}/><span>More workspaces</span><ChevronRight size={14}/></button></nav>
      <div className="sterling-sidebar-bottom"><ShieldCheck size={16}/> Private presentation data <button type="button" onClick={()=>open("reset")}>Reset demo</button></div>
     </aside>
     {section==="overview" && <SterlingSboOverview jobs={jobs} kpi={kpi} roster={roster} user={user} onSection={showSection} onOpen={open} onBot={openBot} onReset={reset}/>} 
     {section!=="overview" && <div className="sterling-main" data-focus={overviewFocus}>
      <div className="sterling-section-top"><div><span className="sterling-eyebrow">{section==="overview"?"TODAY AT A GLANCE":"STERLING OPERATIONS"}</span><h2>{section==="overview"?"Business overview":panelTitle}</h2></div><div className="sterling-section-actions"><Chip tone="good">Operating · Demo</Chip><button type="button" onClick={()=>open("briefing")} aria-label="Open briefing"><Bell size={16}/><span>Needs attention</span></button></div></div>
+     {section==="pilot" && <FounderPilotSimulation/>}
      {section==="tickets" && <Card title="Service requests & lifecycle" action={<span>{visibleJobs.length} records</span>}><input className="sterling-search" placeholder="Search ticket, customer, service or status" value={filter} onChange={e=>setFilter(e.target.value)}/>{jobRows(visibleJobs,42)}</Card>}
      {section==="dispatch" && <><div className="sterling-stats"><Tile title="Assigned technicians" value="18" detail="Four specialist teams" onClick={()=>showSection("team")}/><Tile title="Open service jobs" value={kpi.active} detail="Sample operating queue" onClick={()=>showSection("tickets")}/><Tile title="Completed jobs" value={kpi.completed} detail="Demo work-order dataset" onClick={()=>showSection("tickets")}/><Tile title="Average travel" value={Math.round(demoPeople.reduce((s,t)=>s+t.travel,0)/demoPeople.length)+" min"} detail="Illustrative technician logs" onClick={()=>showSection("team")}/></div><Card title="Dispatch & field activity">{jobRows(jobs,42)}</Card></>}
      {section==="team" && <Card title="18 field technicians" action={<Chip tone="good">4 crews</Chip>}><div className="sterling-team-grid">{demoPeople.map(t=><button key={t.id} onClick={()=>open("person",t)}><span className="sterling-avatar">{t.name.split(" ").map(x=>x[0]).join("")}</span><strong>{t.name}</strong><small>{t.trade} · {t.status}</small><span>SLA {t.sla}% · {t.completed} jobs</span></button>)}</div></Card>}
