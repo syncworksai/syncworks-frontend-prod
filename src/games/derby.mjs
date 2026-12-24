@@ -1,3 +1,4 @@
+import { ballPosition } from './softballFlight.mjs';
 import { editor, editorMarkup } from './softballPlayer.mjs';
 import { park, players } from './softballPark.mjs';
 import { hit, standings } from './softball.mjs';
@@ -11,6 +12,8 @@ const layout = `
 </div>
 <div class="sb-field">
   <canvas width="1200" height="1000" aria-label="Sunset softball park with a 300-foot fence"></canvas>
+  <canvas class="sb-depth" hidden aria-label="3D softball park"></canvas>
+  <button id="depth" type="button">Play 3D</button>
   <button id="camera">Batter ▾</button>
   <div id="call" aria-live="polite"></div>
 </div>
@@ -45,6 +48,47 @@ export function mountDerby(root,userId) {
   const $=s=>root.querySelector(s);
   const canvas=$('canvas'), ctx=canvas.getContext('2d');
   ctx.scale(2,2);
+  const depth=$('#depth'), surface=$('.sb-depth');
+  let stadium=null, active=false, disposed=false, loading=false;
+  function showDepth(value){
+    active=value;
+    canvas.hidden=value;
+    surface.hidden=!value;
+    depth.textContent=value?'Use 2D':'Play 3D';
+  }
+  function fallback(){
+    showDepth(false);
+    stadium?.dispose();
+    stadium=null;
+    depth.textContent='Retry 3D';
+    $('#hint').textContent='3D unavailable · 2D is active';
+  }
+  surface.onwebglcontextlost=event=>{
+    event.preventDefault();
+    if(!disposed)fallback();
+  };
+  depth.onclick=async()=>{
+    if(loading || depth.disabled)return;
+    if(!stadium){
+      loading=true;
+      locked(true);
+      action.disabled=true;
+      depth.textContent='Loading…';
+      try{
+        const {createStadium}=await import('./softball3d.mjs');
+        if(disposed)return;
+        stadium=createStadium(surface);
+      }catch{
+        if(!disposed)fallback();
+        return;
+      }finally{
+        loading=false;
+        if(!disposed){locked(false);action.disabled=false;}
+      }
+    }
+    showDepth(!active);
+    draw(0);
+  };
   const action=$('#action'), dialog=$('dialog'), mode=$('#mode');
   for(const team of ['Rockets','Heat']){
     const label=document.createElement('label');
@@ -109,29 +153,28 @@ export function mountDerby(root,userId) {
   }
   function draw(now){
     const p=phase==='pitch'?(now-start)/duration:0;
-    ctx.drawImage(field.bg,0,0,600,500);
-    players(ctx,field,p,swingAt===null?0:Math.min(1,(now-swingAt)/410),view,current());
-    if(phase!=='pitch' && phase!=='flight') return;
-    let x,y,r;
-    if(phase==='pitch'){
-      const z=Math.max(-4,50*(1-p));
-      [x,y]=field.project(-1.5*(1-p)+location*p,z,3+23*p*(1-p));
-      r=Math.min(19,4+10*p**4);
-      $('.sb-meter b').style.left=Math.min(100,p*80)+'%';
-    } else {
-      const t=Math.min(1,(now-flightAt)/1150);
-      const angle=result.angle*Math.PI/180;
-      const d=result.feet*t;
-      const height=(1-t)*3+result.feet*(style==='Cut'?.44:.59)*t*(1-t);
-      [x,y]=field.project(location*(1-t)+Math.sin(angle)*d,Math.cos(angle)*d,height);
-      r=4+10*(1-t)**4;
+    const swing=phase==='flight'?Math.min(1,(now-swingAt)/410):0;
+    const t=phase==='flight'?Math.max(0,Math.min(1,(now-flightAt-145)/1150)):0;
+    const position=ballPosition({phase,p,location,result,t,style});
+    if(phase==='pitch')$('.sb-meter b').style.left=Math.min(100,p*80)+'%';
+    if(active){
+      try{
+        stadium.render({view,player:current(),phase,p,swing,t,position});
+        return;
+      }catch{fallback();}
     }
+    ctx.drawImage(field.bg,0,0,600,500);
+    players(ctx,field,p,swing,view,current());
+    if(!position)return;
+    const [x,y]=field.project(position[0],-position[2],position[1]);
+    const r=phase==='pitch'?Math.min(19,4+10*p**4):4+10*(1-t)**4;
     ctx.fillStyle='#efff35'; ctx.strokeStyle='#4d4612'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle='#d37721';
     ctx.beginPath(); ctx.arc(x+r,y,r,2.2,4.1); ctx.stroke();
   }
   function locked(value){
+    depth.disabled=value;
     $('#edit').disabled=value;
     $('#setup').disabled=value;
     $('#camera').disabled=value;
@@ -164,13 +207,10 @@ export function mountDerby(root,userId) {
       result={feet:0,label:'Taken'};
       finish(); return;
     }
-    if(phase==='flight' && now-flightAt>=(result.feet?1150:410)){
+    if(phase==='flight' && now-flightAt>=(result.feet?1295:410)){
       finish(); return;
     }
-    if(phase==='flight' && !result.feet) {
-      ctx.drawImage(field.bg,0,0,600,500);
-      players(ctx,field,0,Math.min(1,(now-swingAt)/410),view,current());
-    } else draw(now);
+    draw(now);
     frame=requestAnimationFrame(tick);
   }
   function play(){
@@ -222,5 +262,11 @@ export function mountDerby(root,userId) {
     draw(0);
   };
   begin();
-  return ()=>{cancelAnimationFrame(frame); root.replaceChildren();};
+  return ()=>{
+    disposed=true;
+    cancelAnimationFrame(frame);
+    surface.onwebglcontextlost=null;
+    stadium?.dispose();
+    root.replaceChildren();
+  };
 }
