@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Bell, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, Download, FileText, Filter, LayoutDashboard, Mail, Menu, RotateCcw, Settings2, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet, X } from "lucide-react";
@@ -9,15 +9,16 @@ import "./PrivateSterlingOneScreen.css";
 import "./SterlingSboParity.css";
 import {useSterlingHR,WorkforceDemo,ExecutiveBotsDemo,rosterSnapshot} from "./SterlingWorkforceDemo";
 import SterlingSboOverview from "./SterlingSboOverview";
+import SterlingCustomerLab from "./SterlingCustomerLab";
 import "./SterlingWorkforceDemo.css";
 
 const PILOT_EMAIL="jacoblord7@outlook.com";
 const STORAGE="sw-private-sterling-jobs-v2";
 const sections=[
- ["overview","Overview",LayoutDashboard],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
+ ["overview","Overview",LayoutDashboard],["pilot","Pilot test",ClipboardList],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
  ["team","Team",Users],["hr","HR & Timeclock",Clock3],["schedule","Schedule",CalendarDays],["leads","Leads",TrendingUp],
  ["finance","Finance",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
- ["reports","Reports",FileText],["ai","AI Employees",Sparkles]
+ ["reports","Reports",FileText],["ai","AI Employees",Sparkles],["customer-lab","Customer Experience Lab",LayoutDashboard]
 ];
 const dateLabel=(offset,hour,minute)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+offset);d.setHours(hour,minute,0,0);return d.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});};
 const rawStatus=value=>String(value||"NEW").replace(/_/g," ");
@@ -28,11 +29,47 @@ function Tile({title,value,detail,onClick}){return <button className="sterling-s
 function Row({children,onClick}){return <button className="sterling-data-row" onClick={onClick} type="button">{children}<ChevronRight size={15}/></button>;}
 function Empty(){return <p className="sterling-muted">No results for this filter.</p>;}
 function PanelGroup({items,onSelect}){return <div className="sterling-module-grid">{items.map(([id,label,Icon])=><button type="button" key={id} onClick={()=>onSelect(id)}><Icon size={19}/><span>{label}</span><ChevronRight size={14}/></button>)}</div>;}
+// Isolated founder walkthrough: no API, checkout, external messages or real records.
+const PILOT_STAGES=["Not submitted","Requested","Accepted","In progress","Completed","Invoice sent","Paid (simulated)"];
+const PILOT_ACTIONS=["Submit demo Concierge request","Accept request","Start job","Complete job","Send demo invoice","Simulate payment"];
+function FounderPilotSimulation(){
+ const key="sw-sterling-pilot-simulation-v1";
+ const [stage,setStage]=useState(()=>{try{const n=Number(localStorage.getItem(key));return Number.isInteger(n)&&n>=0&&n<=6?n:0;}catch{return 0;}});
+ const [role,setRole]=useState("customer");
+ const [notice,setNotice]=useState("");
+ const required=stage===0||stage===5?"customer":"business";
+ function advance(){
+  if(stage>=6||role!==required)return;
+  const next=stage+1;
+  try{localStorage.setItem(key,String(next));}catch{setNotice("Browser storage unavailable; refresh will reset this demo.");}
+  setStage(next);
+ }
+ function resetPilot(){try{localStorage.removeItem(key);}catch{}setStage(0);setRole("customer");setNotice("");}
+ return <Card title="Founder business pilot">
+  <div style={{display:"grid",gap:8,fontSize:14,lineHeight:1.35}}>
+   <p className="sterling-muted" style={{margin:0}}>Simulation only · No real payments or messages.</p>
+   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+    {["customer","business"].map(v=><button key={v} type="button" aria-pressed={role===v} onClick={()=>setRole(v)} style={{minHeight:44,borderRadius:12,border:"1px solid "+(role===v?"#67e8f9":"#64748b"),background:role===v?"#164e63":"transparent",color:"inherit",fontWeight:700}}>{v==="customer"?"Customer":"Business"}</button>)}
+   </div>
+   <div role="status" style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong>{PILOT_STAGES[stage]}</strong><span>Step {stage}/6</span></div>
+   <progress aria-label="Pilot progress" max={6} value={stage} style={{width:"100%",height:6,accentColor:"#22d3ee"}}/>
+   <p style={{margin:0}}>DEMO-001 · HVAC inspection</p>
+   {stage>=5&&<div style={{display:"grid",gap:3}}><span>Invoice $100.00 · Fee $1.00</span><strong>Total $101.00</strong><small>Before processing · {stage===6?"Paid (simulated)":"Awaiting payment"}</small></div>}
+   {stage<6&&<button type="button" onClick={role===required?advance:()=>setRole(required)} style={{minHeight:46,borderRadius:12,background:"#0891b2",color:"#fff",fontWeight:700,padding:"8px 12px"}}>{role===required?PILOT_ACTIONS[stage]:"Switch to "+required+" view"}</button>}
+   {stage===6&&<strong>Paid in both demo views. No funds moved.</strong>}
+   <button type="button" onClick={resetPilot} style={{minHeight:44,border:"1px solid #64748b",borderRadius:12,color:"inherit",background:"transparent"}}>Reset demo</button>
+   {notice&&<p role="alert">{notice}</p>}
+  </div>
+ </Card>;
+}
+
 export default function PrivateShowcase(){
  const {isAuthed,user}=useAuth();
  const [appearance]=useWorkspaceAppearance();
  const owner=String(user?.email||"").trim().toLowerCase()===PILOT_EMAIL;
- const [section,setSection]=useState(()=>{const t=new URLSearchParams(window.location.search).get("tab");return sections.some(x=>x[0]===t)?t:"overview";});
+ const [searchParams,setSearchParams]=useSearchParams();
+ const tab=searchParams.get("tab");
+ const section=sections.some(x=>x[0]===tab)?tab:"overview";
  const [drawer,setDrawer]=useState(null);
  const [selectedBot,setSelectedBot]=useState("Victoria");
  const [overviewFocus,setOverviewFocus]=useState("dispatch");
@@ -44,7 +81,7 @@ export default function PrivateShowcase(){
  const [activeReport,setActiveReport]=useState("Job & Dispatch Report");
  const kpi=useMemo(()=>summarize(jobs,demoInvoices),[jobs]);
  const roster=useMemo(()=>rosterSnapshot(jobs,hr.state.clockEvents),[jobs,hr.state.clockEvents]);
- const showSection=s=>{setSection(s);setDrawer(null);setFilter("");const u=new URL(window.location.href);u.searchParams.set("tab",s);window.history.replaceState(null,"",u.pathname+u.search);};
+ const showSection=s=>{setDrawer(null);setFilter("");setSearchParams(prev=>{const next=new URLSearchParams(prev);next.set("tab",s);return next;},{replace:true});};
  const updateJob=(jobId,next)=>{setJobs(old=>{const updated=old.map(j=>j.id===jobId?{...j,status:next}:j);try{localStorage.setItem(STORAGE,JSON.stringify(updated));}catch{/* in-memory works */}return updated;});setActivity(a=>[{jobId,next,date:new Date().toLocaleTimeString()},...a].slice(0,12));setNotice(jobId+" moved to "+rawStatus(next)+" in this private simulation.");setDrawer(null);};
  const reset=()=>{try{localStorage.removeItem(STORAGE)}catch{/* in memory */}hr.reset();setJobs(demoJobs);setActivity([]);setNotice("Sterling presentation restored. No live data was changed.");setDrawer(null);};
  const open=(kind,data)=>setDrawer({kind,data});
@@ -60,6 +97,7 @@ export default function PrivateShowcase(){
   setNotice("Downloaded a CSV of fictional Sterling records. Accounting and tax integrations are not active.");
  };
  if(!isAuthed||!owner)return <Navigate to="/customer" replace/>;
+ if(section==="customer-lab")return <SterlingCustomerLab onExit={()=>showSection("overview")}/>;
  const visibleJobs=jobs.filter(j=>(j.customer+" "+j.service+" "+j.id+" "+j.status).toLowerCase().includes(filter.toLowerCase()));
  const panelTitle=sections.find(x=>x[0]===section)?.[1]||"Overview";
  const openJob=j=>open("job",j);
@@ -74,12 +112,13 @@ export default function PrivateShowcase(){
    <div className={"sterling-workspace-content "+(section==="overview"?"sterling-workspace-content--office":"")}>
     <aside className="sterling-sidebar" aria-label="Sterling navigation">
      <div className="sterling-sidebar-title"><BriefcaseBusiness size={18}/> <span>STERLING GROUP</span></div>
-     <nav>{sections.filter(([id])=>["overview","tickets","dispatch","team","hr","schedule","finance"].includes(id)).map(([id,label,Icon])=><button type="button" key={id} className={section===id?"is-current":""} onClick={()=>showSection(id)}><Icon size={17}/><span>{label}</span></button>)}<button type="button" className={["leads","property","ceo","reports","ai"].includes(section)?"is-current":""} onClick={()=>open("workspaces")}><LayoutDashboard size={17}/><span>More workspaces</span><ChevronRight size={14}/></button></nav>
+     <nav>{sections.filter(([id])=>["overview","pilot","tickets","dispatch","team","hr","schedule","finance"].includes(id)).map(([id,label,Icon])=><button type="button" key={id} className={section===id?"is-current":""} onClick={()=>showSection(id)}><Icon size={17}/><span>{label}</span></button>)}<button type="button" className={["leads","property","ceo","reports","ai"].includes(section)?"is-current":""} onClick={()=>open("workspaces")}><LayoutDashboard size={17}/><span>More workspaces</span><ChevronRight size={14}/></button></nav>
      <div className="sterling-sidebar-bottom"><ShieldCheck size={16}/> Private presentation data <button type="button" onClick={()=>open("reset")}>Reset demo</button></div>
     </aside>
     {section==="overview" && <SterlingSboOverview jobs={jobs} kpi={kpi} roster={roster} user={user} onSection={showSection} onOpen={open} onBot={openBot} onReset={reset}/>} 
     {section!=="overview" && <div className="sterling-main" data-focus={overviewFocus}>
-     <div className="sterling-section-top"><div><span className="sterling-eyebrow">{section==="overview"?"TODAY AT A GLANCE":"STERLING OPERATIONS"}</span><h2>{section==="overview"?"Business overview":panelTitle}</h2></div><div className="sterling-section-actions"><Chip tone="good">Operating · Demo</Chip><button type="button" onClick={()=>open("briefing")} aria-label="Open briefing"><Bell size={16}/><span>Needs attention</span></button></div></div>
+     <div className="sterling-section-top" style={section==="pilot"?{display:"none"}:undefined}><div><span className="sterling-eyebrow">{section==="overview"?"TODAY AT A GLANCE":"STERLING OPERATIONS"}</span><h2>{section==="overview"?"Business overview":panelTitle}</h2></div><div className="sterling-section-actions"><Chip tone="good">Operating · Demo</Chip><button type="button" onClick={()=>open("briefing")} aria-label="Open briefing"><Bell size={16}/><span>Needs attention</span></button></div></div>
+     {section==="pilot" && <FounderPilotSimulation/>}
      {section==="tickets" && <Card title="Service requests & lifecycle" action={<span>{visibleJobs.length} records</span>}><input className="sterling-search" placeholder="Search ticket, customer, service or status" value={filter} onChange={e=>setFilter(e.target.value)}/>{jobRows(visibleJobs,42)}</Card>}
      {section==="dispatch" && <><div className="sterling-stats"><Tile title="Assigned technicians" value="18" detail="Four specialist teams" onClick={()=>showSection("team")}/><Tile title="Open service jobs" value={kpi.active} detail="Sample operating queue" onClick={()=>showSection("tickets")}/><Tile title="Completed jobs" value={kpi.completed} detail="Demo work-order dataset" onClick={()=>showSection("tickets")}/><Tile title="Average travel" value={Math.round(demoPeople.reduce((s,t)=>s+t.travel,0)/demoPeople.length)+" min"} detail="Illustrative technician logs" onClick={()=>showSection("team")}/></div><Card title="Dispatch & field activity">{jobRows(jobs,42)}</Card></>}
      {section==="team" && <Card title="18 field technicians" action={<Chip tone="good">4 crews</Chip>}><div className="sterling-team-grid">{demoPeople.map(t=><button key={t.id} onClick={()=>open("person",t)}><span className="sterling-avatar">{t.name.split(" ").map(x=>x[0]).join("")}</span><strong>{t.name}</strong><small>{t.trade} · {t.status}</small><span>SLA {t.sla}% · {t.completed} jobs</span></button>)}</div></Card>}

@@ -18,8 +18,7 @@ const tones = {
   violet: "border-violet-400/25 bg-violet-500/10 text-violet-100",
 };
 
-async function loadLegacyCommandCenter() {
-  const workspace = (await api.get("/pm-hub/workspaces/current/")).data;
+async function loadLegacyCommandCenter(workspace) {
   const headers = { "X-PM-Workspace-ID": String(workspace.id) };
   const requests = await Promise.allSettled([
     api.get("/pm-hub/properties/", { headers }), api.get("/pm-hub/units/", { headers }), api.get("/pm-hub/work-orders/", { headers }),
@@ -148,12 +147,21 @@ export default function PropertyManagerDashboard() {
   const [ledgerAlerts, setLedgerAlerts] = useState({ missing: [], unlinkedTenants: 0 });
   async function load() {
     setLoading(true); setError(""); setData(null); setLastRefresh(null); setAllProperties([]); setPropertyStatus("loading"); setPropertyRefresh(n=>n+1);
-    try { setData((await api.get("/pm-hub/dashboard/command-center/")).data); setLastRefresh(new Date()); }
-    catch (caught) {
-      if (caught?.response?.status === 404) {
-        try { setData(await loadLegacyCommandCenter()); setLastRefresh(new Date()); }
-        catch (fallbackError) { setError(fallbackError?.response?.data?.detail || "Could not load the portfolio command center."); }
-      } else setError(caught?.response?.data?.detail || "Could not load the portfolio command center.");
+    try {
+      // Resolve the authorized PM workspace once, then scope both API paths to it.
+      const workspace = (await api.get("/pm-hub/workspaces/current/")).data;
+      if (!workspace?.id) throw new Error("No current portfolio could be resolved.");
+      const headers = { "X-PM-Workspace-ID": String(workspace.id) };
+      try { setData((await api.get("/pm-hub/dashboard/command-center/", { headers })).data); }
+      catch (caught) {
+        if (caught?.response?.status !== 404) throw caught;
+        setData(await loadLegacyCommandCenter(workspace));
+      }
+      setLastRefresh(new Date());
+    } catch (caught) {
+      const timedOut = ["ECONNABORTED", "ETIMEDOUT"].includes(caught?.code);
+      setError(timedOut ? "The portfolio connection timed out. Retry to reconnect." :
+        caught?.response?.data?.detail || "Could not load the portfolio command center. Retry to reconnect.");
     }
     finally { setLoading(false); }
   }
@@ -346,7 +354,7 @@ export default function PropertyManagerDashboard() {
     </Card> : null}
     <section>
       <div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-black text-cyan-100">Portfolio snapshot</h2><button type="button" className="text-[11px] font-bold text-cyan-300" onClick={()=>setShowAllMetrics(x=>!x)}>{showAllMetrics?"Show essentials":"All metrics"} →</button></div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">{dashboardKpis.slice(0,showAllMetrics?8:4).map(([label, value, hint, tone, Icon, href]) => <Kpi key={label} label={label} value={loading ? "—" : value} hint={hint} tone={tone} icon={Icon} onClick={() => nav(href)} />)}</div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">{dashboardKpis.slice(0,showAllMetrics?8:4).map(([label, value, hint, tone, Icon, href]) => <Kpi key={label} label={label} value={loading || error || !data ? "—" : value} hint={hint} tone={tone} icon={Icon} onClick={() => nav(href)} />)}</div>
     </section>
 
     <div className="lg:hidden"><button type="button" onClick={()=>setShowAnalytics(x=>!x)} className="min-h-10 w-full rounded-xl border border-slate-700 bg-[#07111f] px-3 text-left text-[11px] font-bold text-cyan-200">{showAnalytics?"Hide detailed charts":"View collection and occupancy charts"} →</button></div>

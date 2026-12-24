@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { validateVercelApiRouting as validate } from './lib/vercel-api-routing.mjs';
+
+const safe = 'https://isolated-api.example.test/api/v1';
+const preview = {
+  VERCEL_ENV: 'preview',
+  VERCEL_TARGET_ENV: 'preview',
+  VERCEL_GIT_COMMIT_REF: 'coordinated-candidate',
+  VITE_API_BASE_URL: safe,
+  SYNCWORKS_VERIFIED_PREVIEW_API_URL: safe,
+};
+const blocked = (changes, reason) => assert.throws(() => validate({ ...preview, ...changes }), reason);
+
+test('preview permits matching explicit test origin', () => assert.equal(validate(preview), 'preview'));
+test('preview permits a single trailing slash', () => assert.equal(validate({ ...preview, VITE_API_BASE_URL: safe + '/' }), 'preview'));
+test('custom preview target remains subject to guard', () => assert.equal(validate({ ...preview, VERCEL_TARGET_ENV: 'qa' }), 'preview'));
+test('missing hosted metadata fails closed', () => blocked({ VERCEL_ENV: undefined }, /metadata/));
+test('development and unknown hosted modes fail closed', () => {
+  for (const VERCEL_ENV of ['development', 'staging', '']) blocked({ VERCEL_ENV }, /metadata/);
+});
+test('preview cannot claim production or development target', () => {
+  for (const VERCEL_TARGET_ENV of ['production', 'development']) blocked({ VERCEL_TARGET_ENV }, /metadata/);
+});
+test('preserves true main production configuration', () => assert.equal(validate({
+  VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main',
+  VITE_API_BASE_URL: 'https://api.syncworksapp.com/api/v1',
+}), 'production'));
+test('production metadata cannot classify the candidate branch as production', () => blocked({ VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'production' }, /Contradictory/));
+test('production metadata cannot contradict target', () => blocked({ VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'main' }, /Contradictory/));
+test('Vite fallback alone is not an acceptable preview API', () => blocked({ VITE_API_BASE_URL: undefined, VITE_API_BASE: safe }, /VITE_API_BASE_URL/));
+test('missing operator attestation blocks preview', () => blocked({ SYNCWORKS_VERIFIED_PREVIEW_API_URL: undefined }, /SYNCWORKS_VERIFIED_PREVIEW_API_URL/));
+test('different APIs are blocked even if both look isolated', () => blocked({ SYNCWORKS_VERIFIED_PREVIEW_API_URL: 'https://other.example.test/api/v1' }, /match/));
+test('all known production origins fail even with attestation', () => {
+  for (const host of ['api.syncworksapp.com', 'syncworksapp.com', 'www.syncworksapp.com', 'other.syncworksapp.com', 'syncworks-backend-prod.onrender.com', 'syncworks-api.onrender.com']) {
+    const url = 'https://' + host + '/api/v1';
+    blocked({ VITE_API_BASE_URL: url, SYNCWORKS_VERIFIED_PREVIEW_API_URL: url }, /known live/);
+    blocked({ SYNCWORKS_VERIFIED_PREVIEW_API_URL: url }, /known live/);
+  }
+});
+test('noncanonical or local URLs are blocked', () => {
+  for (const url of [
+    'http://isolated-api.example.test/api/v1', 'https://127.0.0.1/api/v1',
+    'https://[::1]/api/v1', 'https://localhost/api/v1', 'https://test.localhost/api/v1',
+    'https://test.internal/api/v1', 'https://user:secret@isolated-api.example.test/api/v1',
+    safe + '?key=secret', safe + '#secret', 'https://isolated-api.example.test:443/api/v1',
+    'https://isolated-api.example.test./api/v1', ' https://isolated-api.example.test/api/v1',
+    safe + '\n', 'https://isolated-api.example.test/api/%76%31',
+    'https://isolated-api.example.test/api/v1/../v1', 'https://isolated-api.example.test/',
+    'https://API.syncworksapp.com/api/v1', 'https://-bad.example.test/api/v1',
+  ]) blocked({ VITE_API_BASE_URL: url }, /canonical|known live/);
+});
+test('Vercel build checks routing before normal build without modifying local build', () => {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(config.buildCommand, 'node scripts/check-vercel-api-routing.mjs && npm run build');
+  assert.equal(pkg.scripts.build, 'vite build');
+  assert.match(pkg.scripts.prebuild, /scripts\/test-vercel-api-routing\.mjs/);
+});
+test('CLI exit status blocks builds without exposing supplied secret', () => {
+  const script = fileURLToPath(new URL('./check-vercel-api-routing.mjs', import.meta.url));
+  const run = (env) => spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+  assert.equal(run(preview).status, 0);
+  const failure = run({ ...preview, VITE_API_BASE_URL: safe + '?token=DO_NOT_LEAK_TEST_SECRET' });
+  assert.equal(failure.status, 1);
+  assert.match(failure.stderr, /blocked/);
+  assert.doesNotMatch(failure.stderr + failure.stdout, /DO_NOT_LEAK_TEST_SECRET/);
+  assert.equal(run({}).status, 1);
+});

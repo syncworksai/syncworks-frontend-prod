@@ -1,4 +1,5 @@
 import axios from "axios";
+import { isPmPortfolioScopedRequest } from "./pmPortfolioRequestScope.mjs";
 
 const baseURL =
   import.meta.env.VITE_API_BASE_URL ||
@@ -326,7 +327,7 @@ function shouldExcludeBusinessContext(config) {
     isPlatformRequest(config) ||
     isTenantRequest(config) ||
     isInvestorRequest(config) ||
-    /^\/pm-hub\/(?:billing\/my-account|tenant-portal\/communications|tenant-invitations\/accept|document-requests\/my|access\/investors\/(?:portfolio|messages|accept|upload|files\/[^/]+))\/?$/.test(normalizedPath(config)) ||
+    isPmPortfolioScopedRequest(normalizedPath(config), methodOf(config)) ||
     isMeScopedRequest(config) ||
     normalizedPath(config).startsWith("/sync-ai/freelance/pilot/") ||
     isUserScopedAuthRequest(config) ||
@@ -443,8 +444,11 @@ api.interceptors.request.use(
     }
 
     if (shouldExcludeBusinessContext(config)) {
-      delete config.headers["X-Business-Id"];
-      delete config.headers["x-business-id"];
+      // AxiosHeaders are case-insensitive; remove any explicit stale casing too.
+      if (typeof config.headers.delete === "function") config.headers.delete("X-Business-Id");
+      else for (const name of Object.keys(config.headers)) {
+        if (name.toLowerCase() === "x-business-id") delete config.headers[name];
+      }
     } else {
       const businessId = resolveBusinessId();
 

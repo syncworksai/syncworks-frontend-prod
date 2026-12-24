@@ -105,7 +105,11 @@ test("PM Messages has only one mobile header and Business Inbox remains reachabl
   const sources = readFileSync(new URL("../src/components/messages/MessageSourceTabs.jsx", import.meta.url), "utf8");
   const inbox = readFileSync(new URL("../src/pages/InboxPage.jsx", import.meta.url), "utf8");
   assert.match(shell, /const isMessagesView = pathname === "\/pm\/settings" && view === "messages"/);
-  assert.match(shell, /\{!isMessagesView \? <section/);
+  assert.match(shell, /\{!isMessagesView && pathname!=="\/pm" \? <section/);
+  const dashboard = readFileSync(new URL("../src/pages/PropertyManagerDashboard.jsx", import.meta.url), "utf8");
+  assert.match(dashboard, /aria-label="Open Property Management navigation"/);
+  assert.match(dashboard, /sw:pm-menu-open/);
+  assert.match(shell, /sw:pm-menu-open/);
   assert.match(sources, /"SBO" \? "\/sbo\/inbox" : "\/employee\/inbox"/);
   assert.match(inbox, /sw-inbox-business-selector/);
   assert.match(inbox, /<BusinessPicker compact \/>/);

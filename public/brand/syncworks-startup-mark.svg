@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="220 140 590 665">
+  <title>SyncWorks</title>
+  <defs>
+    <linearGradient id="upper" gradientUnits="userSpaceOnUse" x1="250" y1="245" x2="735" y2="470">
+      <stop stop-color="#08d7ed"/><stop offset=".52" stop-color="#0a9ff5"/><stop offset="1" stop-color="#194af5"/>
+    </linearGradient>
+    <linearGradient id="lower" gradientUnits="userSpaceOnUse" x1="380" y1="390" x2="720" y2="780">
+      <stop stop-color="#3034ec"/><stop offset=".48" stop-color="#771aef"/><stop offset="1" stop-color="#c728e9"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#upper)" d="M435 165H750Q774 165 759 184L684 273Q674 286 655 286H470Q452 286 440 299L377 372Q366 384 377 396L513 533Q526 549 508 549H390Q372 549 359 536L276 450Q249 423 249 389V370Q249 345 266 324L391 186Q409 165 435 165Z"/>
+  <path fill="url(#lower)" d="M494 390H639Q657 390 670 404L752 493Q776 519 776 548V580Q776 607 758 628L636 760Q618 781 592 781H276Q255 781 269 763L345 672Q358 658 376 658H548Q564 658 576 644L633 579Q645 565 634 553L487 405Q477 390 494 390Z"/>
+</svg>

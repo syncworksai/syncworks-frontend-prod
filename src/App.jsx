@@ -40,6 +40,7 @@ import CustomerFinance from "./pages/CustomerFinance";
 import FreelanceWorkCenter from "./pages/FreelanceWorkCenter";
 import CustomerHealth from "./pages/CustomerHealth";
 import CustomerForge from "./pages/CustomerForge";
+import CustomerExecutiveCloset from "./pages/CustomerExecutiveCloset";
 import CustomerEdge from "./pages/CustomerEdge";
 import CustomerEdgeBtc15m from "./pages/CustomerEdgeBtc15m";
 import CustomerPlans from "./pages/CustomerPlans";
@@ -167,6 +168,7 @@ import PrivateShowcase from "./pages/PrivateShowcase";
 const ConnectSportsBridge = lazy(() => import("./pages/ConnectSportsBridge"));
 const SportsHub = lazy(() => import("./pages/SportsHub"));
 const SportsTeamDashboard = lazy(() => import("./pages/SportsTeamDashboard"));
+const Softball = lazy(() => import("./pages/Softball"));
 const SoftballGameDayAdvanced = lazy(() => import("./pages/SoftballGameDayAdvanced"));
 const PublicGameCast = lazy(() => import("./pages/PublicGameCast"));
 const SportsCommissionerDashboard = lazy(() => import("./pages/SportsCommissionerDashboard"));
@@ -262,6 +264,7 @@ export default function App() {
         <Route path="/customer" element={<ProtectedRoute><CustomerDashboard /></ProtectedRoute>} />
         <Route path="/customer/freelance" element={<ProtectedRoute founderOnly><Navigate to="/customer/freelance/overview" replace /></ProtectedRoute>} />
         <Route path="/customer/freelance/:section" element={<ProtectedRoute founderOnly><FreelanceWorkCenter /></ProtectedRoute>} />
+        <Route path="/customer/games/softball" element={<ProtectedRoute><Softball /></ProtectedRoute>} />
         <Route path="/customer/games" element={<ProtectedRoute><CustomerGamesHome /></ProtectedRoute>} />
         <Route path="/customer/games/library" element={<ProtectedRoute><CustomerGamesLibrary /></ProtectedRoute>} />
         <Route path="/customer/games/clubs/room" element={<ProtectedRoute><CustomerCardClubLiveLobby /></ProtectedRoute>} />
@@ -295,6 +298,7 @@ export default function App() {
         <Route path="/customer/finance" element={<ProtectedRoute><CustomerFinance /></ProtectedRoute>} />
         <Route path="/customer/health" element={<ProtectedRoute><CustomerHealth /></ProtectedRoute>} />
         <Route path="/customer/forge" element={<ProtectedRoute founderOnly><CustomerForge /></ProtectedRoute>} />
+        <Route path="/customer/executive-closet" element={<ProtectedRoute founderOnly><CustomerExecutiveCloset /></ProtectedRoute>} />
         <Route path="/customer/edge" element={<ProtectedRoute><CustomerEdgeBtc15m /></ProtectedRoute>} />
         <Route path="/customer/edge/sports" element={<ProtectedRoute><CustomerEdge /></ProtectedRoute>} />
         <Route path="/customer/day-trading-futures" element={<ProtectedRoute founderOnly><DayTradingFutures /></ProtectedRoute>} />
