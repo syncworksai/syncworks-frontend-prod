@@ -237,6 +237,7 @@ function AccountScopedMobileNav() {
 
   const hidden = useMemo(() => {
     if (!navMode || pathname === "/leads") return true;
+    if (/^\/customer\/games\/softball\/?$/.test(pathname)) return true;
     if (pathname === "/customer/games/table") return true;
     if (pathname === "/customer/games/clubs/room" && new URLSearchParams(location.search).has("room")) return true;
     if (/^\/tickets\/[^/]+\/?$/.test(pathname)) return true;

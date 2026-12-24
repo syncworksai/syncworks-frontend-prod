@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Expand, Minimize } from "lucide-react";
+import { Expand, House, Minimize } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { mountDerby } from "../games/derby.mjs";
 import "./Softball.css";
@@ -43,10 +43,14 @@ export default function Softball() {
   return <main ref={page} className={full ? "sb-page sb-full" : "sb-page"}>
     <div className="sb-frame">
       <div className="sb-top">
-        <Link to="/customer/games">‹ Games</Link><strong>Softball</strong>
-        <button type="button" onClick={toggle} aria-pressed={full}>
+        <div className="sb-links">
+          <Link to="/customer" aria-label="SyncWorks Home"><House size={17} aria-hidden="true"/>Home</Link>
+          <Link to="/customer/games">Games</Link>
+        </div>
+        <strong>Softball</strong>
+        <button type="button" onClick={toggle} aria-pressed={full} aria-label={full ? "Exit full screen" : "Full screen"}>
           {full ? <Minimize size={16}/> : <Expand size={16}/>}
-          {full ? "Exit" : "Full screen"}
+          <span>{full ? "Exit" : "Full screen"}</span>
         </button>
       </div>
       <div ref={game} className="sb-game" />
