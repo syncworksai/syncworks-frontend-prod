@@ -1,6 +1,6 @@
 import {positions,bags} from './softballMatch.mjs';
 import * as T from 'three';
-import { visibleRadius } from './softballFlight.mjs';
+import { visibleRadius, mound, pitchingHand } from './softballFlight.mjs';
 import { uniforms, tones, bats } from './softballPark.mjs';
 
 function texture(w,h,paint){
@@ -427,7 +427,7 @@ export function createStadium(canvas){
     return {root,torso,beard,skin,jersey,trim,pose};
   }
   const hitter=athlete(true),pitcher=athlete();
-  pitcher.root.position.set(-1.45,0,-50);pitcher.root.rotation.y=Math.PI;
+  pitcher.root.position.set(...mound);pitcher.root.rotation.y=Math.PI;
   const alloy=keep(new T.MeshStandardMaterial({metalness:.36,roughness:.33}));
   const bat=group(hitter.root);
   const wood=tube(bat,alloy,.048,.104);wood.scale.y=2.82;wood.position.y=1.19;
@@ -483,8 +483,7 @@ export function createStadium(canvas){
     bat.position.copy(grip);bat.quaternion.setFromUnitVectors(up,direction);
     hitter.pose(-.94+turn*1.15+finish*.58,.21+load*.14-.09*turn,s=>grip.clone().addScaledVector(direction,s*.134),
       player.build==='Power'?1.16:player.build==='Lean'?.91:1,load,turn);
-    const pitch=Math.sin(Math.min(1,p*5)*Math.PI);
-    pitcher.pose(.1,.1,s=>v(s*.64,s===1?3.05+pitch:3.55,-.81),1);
+    pitcher.pose(.1,.1,s=>s===1?v(...pitchingHand(p)):v(-.64,3.55,-.81),1);
     ball.visible=ballShade.visible=!!position;
     if(position){
       ball.position.set(...position);

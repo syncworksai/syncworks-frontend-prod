@@ -12,6 +12,7 @@ Updated December 24, 2026. Checkmarks record implemented work in this branch. Ch
 - [ ] Test real iPhone portrait and landscape, including the safe area, rotation, rematch and field visibility. Reproduce any new screenshot issue before adjusting the layout.
 - [x] Show the line score when sides change and at the end. Tap **Box score** between pitches or after the final out for both batting orders, at-bats, runs, hits, RBI, walks and strikeouts. An en dash means upcoming and X means the home half was skipped. A rematch or exit clears the exhibition stats.
 - [ ] On iPhone, check the Box score button in both orientations, scroll to both team totals, close the sheet and replay a hit. Confirm the totals stay unchanged.
+- [x] Let CPU hitters recognize consecutive throws to the same lane and arc. Cap the advantage after two repeats and reset on a change or new half. Show a mix-up hint. Keep the bat still on takes and use the CPU swing style for flight and replay.
 - [ ] Tune pitch recognition and difficulty from human gameplay. Check that the CPU cannot win reliably with a repeated pitch type.
 - [ ] Add pause and resume with an account-scoped local save, versioning and an explicit discard option.
 
@@ -20,7 +21,8 @@ Updated December 24, 2026. Checkmarks record implemented work in this branch. Ch
 - [x] Add eight distant defenders alongside the pitcher and render existing runners in the 3D park. Show base and defender markers in 2D.
 - [x] Animate the closest defender toward the landing point and existing runners along the base paths. Add field texture and illuminated stadium ribbons. Keep the outfield board synchronized with inning and score.
 - [ ] Replace the distance-based out heuristic with tested catch timing, grounders, bounces, throws, force plays and a visible runner leaving the batter’s box. The current game advances runners automatically and does not model tags or double plays.
-- [ ] Improve player anatomy and motion with original rigged player meshes, glove position, hip rotation and planted feet. Synchronize the ball with the pitching hand. Retain the current lower-cost model as a fallback.
+- [x] Track the 3D throwing hand through an original underhand sweep and release at 14% of the pitch clock. Preserve the plate crossing at 100% for all three arcs.
+- [ ] Improve player anatomy and motion with original rigged player meshes, glove position, hip rotation and planted feet. Retain the current lower-cost model as a fallback.
 - [ ] Refine camera cuts for fielding, ball landing and replay. Check foul lines and readable uniforms from both sides.
 - [ ] Measure actual frame times on phone and desktop. Test reduced shadows and resolution on slower phones before enabling automatic quality changes.
 - [ ] Compare new screenshots against the founder's composition and sports broadcast realism goals. Use original assets or clearly licensed free assets with attribution.
@@ -46,6 +48,8 @@ Updated December 24, 2026. Checkmarks record implemented work in this branch. Ch
 
 ## Verification
 
-Run `node --test scripts/check-softball.mjs scripts/check-softball-match.mjs` and `python3 scripts/check-softball-sandbox.py`. On this branch 26 Node tests and the SQLite checks passed. A seeded test reconciled runs, RBI, inning totals and lineup order over 1,000 synthetic exhibitions. Targeted checks covered a forced walk, a non-HR walk-off, a walk-off grand slam, skipped halves and lineup wrap. A simulated DOM checked the score sheet before and after replay and rematch. Additional local simulations covered a win, six-half tie, rematch, replay, derby, team cup and 3D fallback with a stub renderer. Geometry simulation does not establish iPhone performance or visual fidelity.
+Run `node --test scripts/check-softball.mjs scripts/check-softball-match.mjs` and `python3 scripts/check-softball-sandbox.py`. On this branch 30 Node tests and the SQLite checks passed. A seeded test reconciled runs, RBI, inning totals and lineup order over 1,000 synthetic exhibitions. Targeted checks covered a forced walk, a non-HR walk-off, a walk-off grand slam, skipped halves and lineup wrap. A simulated DOM checked the score sheet before and after replay and rematch. Additional local simulations covered a win, six-half tie, rematch, replay, derby, team cup and 3D fallback with a stub renderer. Geometry simulation does not establish iPhone performance or visual fidelity.
+
+Seed 42, 1,000 CPU batting halves per strategy and arc. Repeating a single in-zone pitch averaged 4.24–4.85 runs before tuning and 3.37–3.62 after. Cycling middle, outside and inside now averaged 2.56 across the three arcs. Repeating Wide still gave up 12.94–14.76 runs per half, including walks. These are synthetic scoring checks, not human win rates. Test both pitching and batting on iPhone before accepting difficulty. The release test sampled 21 held-ball positions per lane and arc. The stub renderer completed 10,928 frames.
 
 Check the latest commit's CI, deployment, any overlapping changes and outstanding founder instructions before release. Do not write to the real scorebook during these tests.

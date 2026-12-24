@@ -144,3 +144,75 @@ test('seeded exhibitions reconcile runs, RBI, inning totals and batting order',(
     }
   }
 });
+
+test('only resolved defensive pitches build a bounded read, reset by lane, arc or side',()=>{
+  const m=newMatch();
+  const offer=(loc=0,arc=0)=>cpuShot(loc,arc,()=>.5,m);
+  const first=offer();
+  assert.equal(first.swingStyle,'Power');
+  assert.equal(first.pitchRead.reads,0);
+  assert.equal(m.lastPitch,null);
+  resolvePitch(m,first);
+  assert.equal(offer().pitchRead.reads,1);
+  assert.equal(offer(1).pitchRead.reads,0);
+  assert.equal(offer(0,-1).pitchRead.reads,0);
+  for(let i=0;i<4;i++)resolvePitch(m,offer());
+  assert.equal(m.lastPitch.reads,2);
+  for(let i=0;i<6;i++){
+    const take=cpuShot(0,0,()=>.05,m);
+    assert.equal(take.swingStyle,undefined);
+    resolvePitch(m,take);
+  }
+  assert.equal(m.side,1);
+  assert.equal(m.lastPitch,null);
+  assert.equal(newMatch().lastPitch,null);
+});
+
+test('CPU recognizes a repeated wide pitch without swinging at ball four',()=>{
+  const m=newMatch();
+  const wide=()=>cpuShot(1.85,0,()=>.65,m);
+  assert.ok(wide().swingStyle);
+  resolvePitch(m,cpuShot(1.85,0,()=>0,m));
+  assert.equal(resolvePitch(m,wide()),'Ball');
+  assert.equal(wide().swingStyle,undefined);
+  assert.equal(resolvePitch(m,wide()),'Walk');
+  assert.equal(m.batting[0][0].bb,1);
+});
+
+test('rotating lanes beats each repeated strike location across three arcs',()=>{
+  function average(lane,arc){
+    let seed=42,runs=0;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for(let i=0;i<1000;i++){
+      const m=newMatch();
+      for(let n=1;!m.side&&n<=500;n++)resolvePitch(m,cpuShot(lane??(n%3-1),arc,random,m));
+      assert.equal(m.side,1);
+      runs+=m.score[0];
+    }
+    return runs/1000;
+  }
+  for(const arc of [-1,0,1]){
+    const mixed=average(null,arc);
+    for(const lane of [-1,0,1]){
+      const fixed=average(lane,arc);
+      assert.ok(fixed>mixed && fixed<4,JSON.stringify({arc,lane,mixed,fixed}));
+    }
+  }
+});
+
+import {ballPosition,mound,pitchingHand,releaseTime} from '../src/games/softballFlight.mjs';
+test('underhand delivery tracks the throwing hand until release and preserves plate timing',()=>{
+  for(const arc of [-1,0,1])for(const location of [-1,0,1,1.85]){
+    const pitch=p=>ballPosition({phase:'pitch',p,arc,location});
+    for(let i=0;i<=20;i++){
+      const p=releaseTime*(i/20);
+      const [x,y,z]=pitchingHand(p);
+      assert.deepEqual(pitch(p),[mound[0]-x,y,mound[2]-z]);
+    }
+    const release=pitch(releaseTime);
+    const next=pitch(releaseTime+1e-6);
+    assert.ok(next[2]>release[2]&&next[1]>release[1]);
+    assert.ok(next.every((value,i)=>Math.abs(value-release[i])<.001));
+    assert.deepEqual(pitch(1),[location,3,0]);
+  }
+});

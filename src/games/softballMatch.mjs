@@ -18,7 +18,7 @@ export function lineScore(game,side){
 }
 
 export function newMatch(){
-  return {inning:1,side:0,outs:0,balls:1,strikes:1,grace:true,bases:[null,null,null],
+  return {inning:1,side:0,lastPitch:null,outs:0,balls:1,strikes:1,grace:true,bases:[null,null,null],
     batting:[lineup(),lineup()],score:[0,0],lines:[[0,0,0],[0,0,0]],order:[0,0],done:false};
 }
 
@@ -47,6 +47,7 @@ export function resolvePitch(m,shot){
   const play=flightPlay(shot);
   let label=play.label;
   const side=m.side;
+  if(side===0)m.lastPitch=shot.pitchRead??null;
   const rows=m.batting[side];
   const batter=rows[m.order[side]];
   let scorers=[];
@@ -90,17 +91,22 @@ export function resolvePitch(m,shot){
     m.done=true;
   }else if(m.outs===3){
     m.outs=0;m.bases.fill(null);m.side=1-side;
+    m.lastPitch=null;
     if(!m.side)m.inning++;
   }
   return label+(runs?' · +'+runs:'');
 }
 
-// A plate location outside the zone can draw a chase. Changing height changes timing.
-export function cpuShot(location,arc,random=Math.random){
+// Only resolved pitches build familiarity. Changing lane or arc breaks the streak.
+export function cpuShot(location,arc,random=Math.random,game=null){
+  const last=game?.lastPitch;
+  const reads=last?.location===location&&last.arc===arc?Math.min(2,last.reads+1):0;
+  const pitchRead={location,arc,reads};
   const wide=Math.abs(location)>1;
-  if(random()<(wide?.61:.09))return {feet:0,label:wide?'Ball':'Taken'};
-  const style=['Contact','Power','Cut'][Math.floor(random()*3)];
+  const take=wide ? .61+.055*reads : .09-.015*reads;
+  if(random()<take)return {feet:0,label:wide?'Ball':'Taken',pitchRead};
+  const swingStyle=['Contact','Power','Cut'][Math.floor(random()*3)];
   const aim=Math.floor(random()*3)-1;
-  const error=(random()-.5)*.46+arc*.042+Math.sign(location)*(wide?.059:.014);
-  return hit(error,aim,style,location);
+  const error=(random()-.5)*(.66-.05*reads)+arc*.042+Math.sign(location)*(wide?.059:.014);
+  return {...hit(error,aim,swingStyle,location),pitchRead,swingStyle};
 }

@@ -267,7 +267,7 @@ export function mountDerby(root,userId) {
     const p=state==='pitch'?(now-start)/duration:0;
     const swing=state==='flight'?Math.min(1,elapsed/410):0;
     const t=state==='flight'?Math.max(0,Math.min(1,(elapsed-145)/1150)):0;
-    const position=ballPosition({phase:state,p,location,result,t,style:clip?.style??style,arc});
+    const position=ballPosition({phase:state,p,location,result,t,style:clip?.style??result?.swingStyle??style,arc});
     const game=clip?.game??match;
     if(state==='pitch')$('.sb-meter b').style.left=Math.min(100,p*80)+'%';
     if(active){
@@ -311,7 +311,7 @@ export function mountDerby(root,userId) {
   function finish(){
     phase='between';
     if(result.feet){
-      recorded={player:{...current()},style,game:match?{...match,bases:[...match.bases],score:[...match.score]}:null};
+      recorded={player:{...current()},style:result.swingStyle??style,game:match?{...match,bases:[...match.bases],score:[...match.score]}:null};
       replay.hidden=false;
     }
     if(match){
@@ -323,7 +323,7 @@ export function mountDerby(root,userId) {
       if(match.done||prev!==match.side){
         $('#hint').textContent='CPU '+lineScore(match,0).join(' · ')+' / You '+lineScore(match,1).join(' · ');
       }else{
-        $('#hint').textContent=pitching()?'Choose location and arc':'Batting · Swing on green';
+        $('#hint').textContent=pitching()?(match.lastPitch?.reads?'CPU adjusting · Mix location or arc':'Choose location and arc'):'Batting · Swing on green';
       }
       action.disabled=false;
       action.textContent=match.done?'Play again':pitching()?'Throw pitch':'Next pitch';
@@ -377,6 +377,7 @@ export function mountDerby(root,userId) {
     if(phase==='pitch' && computer && now-start>=duration){
       result=computer;
       computer=null;
+      if(!result.swingStyle){finish();return;}
       flightAt=now;
       phase='flight';
       action.textContent=result.feet?'Ball in flight':'CPU at bat';
@@ -408,14 +409,14 @@ export function mountDerby(root,userId) {
       const lane=Math.floor(Math.random()*3)-1;
       const spot=match&&!pitching()&&Math.random()<.22?1.85:lane;
       location=pitching()?[-1,0,1,1.85][laneChoice]:player.hand==='Left'?-spot:spot;
-      computer=pitching()?cpuShot(location,arc):null;
+      computer=pitching()?cpuShot(location,arc,Math.random,match):null;
       $('#call').textContent='';
       $('#hint').textContent=['Inside','Middle','Outside'][lane+1]+' · Swing on green';
       if(match)$('#hint').textContent=pitching()?'CPU at bat':spot>1?'Wide · Take for a ball':['Inside','Middle','Outside'][lane+1]+' · Swing on green';
       action.disabled=!!computer;
       action.textContent=computer?'Pitching…':'Swing';
       tick();
-    } else if(phase==='pitch'){
+    } else if(phase==='pitch'&&!computer){
       flightAt=performance.now();
       const side=player.hand==='Left'?-1:1;
       result=hit((flightAt-start-duration)/1000,aim,style,location*side);
