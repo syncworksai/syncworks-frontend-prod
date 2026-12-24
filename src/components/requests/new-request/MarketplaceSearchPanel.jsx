@@ -1,3 +1,4 @@
+import { requestSubmissionHeaders } from "./requestSubmissionHeaders.js";
 // src/components/requests/new-request/MarketplaceSearchPanel.jsx
 import React, { useEffect, useRef, useMemo, useState } from "react";
 import {
@@ -163,6 +164,7 @@ export default function MarketplaceSearchPanel({
   const [submitState, setSubmitState] = useState("");
   const [submitError, setSubmitError] = useState("");
   const submitLock = useRef(false);
+  const submissionAttempt = useRef(null);
   const terminal = useRef(false);
   const session = useRef(getToken());
   const alive = useRef(true);
@@ -258,7 +260,8 @@ export default function MarketplaceSearchPanel({
     submitLock.current = true; setSubmitState("sending"); setSubmitError("");
     try {
       const structuredIntake = buildStructuredIntake({...args, dynamicIntake:{}, contactPreference:contact, bestPhone:contact === "email" ? "" : contactValue, customerEmail:contact === "email" ? contactValue.trim() : "", paymentPreference:"quote_first"});
-      const response = await api.post("/service-requests/", buildServiceRequestPayload({details:summary, selectedService:intakeService, structuredIntake}));
+      const payload = buildServiceRequestPayload({details:summary, selectedService:intakeService, structuredIntake});
+      const response = await api.post("/service-requests/", payload, requestSubmissionHeaders(submissionAttempt,payload));
       if (!currentSession()) return;
       const id = response?.data?.ticket_id || response?.data?.ticket?.id || "";
       const validTicketId = /^[1-9]\d*$/.test(String(id));

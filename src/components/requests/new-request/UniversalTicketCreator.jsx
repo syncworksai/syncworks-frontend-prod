@@ -1,3 +1,4 @@
+import { requestSubmissionHeaders } from "./requestSubmissionHeaders.js";
 // src/components/requests/new-request/UniversalTicketCreator.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api, { getToken } from "../../../api/client";
@@ -327,6 +328,7 @@ function AccountScopedTicketCreator({
 
   const [submitting, setSubmitting] = useState(false);
   const submissionLock = useRef(false);
+  const submissionAttempt = useRef(null);
   const submissionUncertain = useRef(false);
   const submissionComplete = useRef(false);
   const [submitErr, setSubmitErr] = useState("");
@@ -750,7 +752,7 @@ function AccountScopedTicketCreator({
     });
 
     try {
-      const res = await api.post("/service-requests/", payload);
+      const res = await api.post("/service-requests/", payload, requestSubmissionHeaders(submissionAttempt,payload));
       if (!currentSession()) return;
       const createdId = getCreatedId(res.data);
       if (!createdId) {

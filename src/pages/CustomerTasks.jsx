@@ -7,6 +7,7 @@ import TaskPlanningEditor from "../components/customer/TaskPlanningEditor";
 import api, { getToken } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
+import { categoryOfTask as taskCategory, taskFromEvent, createPersonalTask, updatePersonalTask } from "../api/personalTaskRecords";
 
 const LEGACY_STORAGE_KEY = "syncworks.personal.tasks.v1";
 const storageKey = id => "syncworks.personal.tasks.v2."+encodeURIComponent(String(id));
@@ -25,7 +26,6 @@ const localDeadline = value => { const d = new Date(value || ""); return Number.
 const taskDeadline = task => task.raw?.metadata?.task_deadline || task.deadline || "";
 const taskPriority = task => task.raw?.metadata?.task_priority || task.priority || "NORMAL";
 const displayDue = task => {const value=taskDeadline(task);if(value&&Number.isFinite(Date.parse(value)))return new Date(value).toLocaleString();const date=task.raw?.metadata?.due_date;return /^\d{4}-\d{2}-\d{2}$/.test(date||"")?date:"";};
-const taskCategory = task => {const m=task.raw?.metadata||{};const explicit=m.task_category||m.planning_category||m.category||task.category;if(typeof explicit==="string"&&explicit.trim()){const label=explicit.trim().replace(/_/g," ");return ({finance:"Finance",property:"Property",health:"Health",projects:"Projects"})[label.toLowerCase()]||label;}const url=String(m.action_url||"");return url.startsWith("/customer/health")?"Health":url.startsWith("/customer/finance")?"Finance":/^(?:\/pm(?:\/|$)|\/customer\/property(?:\/|$))/.test(url)?"Property":m.project_id?"Projects":"Uncategorized";};
 const priorityRank = {URGENT:0,HIGH:1,NORMAL:2,LOW:3};
 const compareTasks=(a,b)=>(priorityRank[taskPriority(a)]??2)-(priorityRank[taskPriority(b)]??2)||(Date.parse(taskDeadline(a)||a.raw?.metadata?.due_date||"")||Infinity)-(Date.parse(taskDeadline(b)||b.raw?.metadata?.due_date||"")||Infinity)||String(a.title||"").localeCompare(String(b.title||""));
 function TaskFields({deadline,setDeadline,priority,setPriority}) { return <div className="flex flex-wrap items-center gap-2"><label className="grid gap-1 text-xs">Due date (optional)<input aria-label="Task due date" type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} className="rounded-xl border border-white/20 bg-transparent p-2 text-base"/></label><label className="grid gap-1 text-xs">Priority<select aria-label="Task priority" value={priority} onChange={e=>setPriority(e.target.value)} className="rounded-xl border border-white/20 bg-slate-900 p-2 text-base">{priorities.map(p=><option key={p} value={p}>{p[0]+p.slice(1).toLowerCase()}</option>)}</select></label></div>; }
@@ -38,7 +38,7 @@ function TaskRow({ task, editDeadline, setEditDeadline, editPriority, setEditPri
       <div className="sw-todo-task-row group flex flex-wrap items-center gap-2 rounded-lg p-2">
         {isEditing ? (
           <form onSubmit={(event) => { event.preventDefault(); saveEdit(task.id); }} className="flex w-full min-w-0 flex-wrap items-center gap-2">
-            <input autoFocus aria-label="Edit task title" value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="h-10 min-w-0 flex-1 rounded-xl border border-cyan-400/30 bg-slate-950 px-3 text-base text-white" />
+            <input autoFocus aria-label="Edit task title" maxLength={180} value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="h-10 min-w-0 flex-1 rounded-xl border border-cyan-400/30 bg-slate-950 px-3 text-base text-white" />
             <TaskFields deadline={editDeadline} setDeadline={setEditDeadline} priority={editPriority} setPriority={setEditPriority}/>
             <button type="submit" disabled={isBusy} className="h-10 rounded-xl bg-cyan-500 px-3 text-xs font-black text-slate-950">Save</button>
             <button type="button" onClick={cancelEdit} className="h-10 rounded-xl border border-white/15 px-3 text-xs">Cancel</button>
@@ -119,8 +119,7 @@ function AccountTasks({accountId}) {
       try {
         const rows = await fetchPersonalCalendarEvents();
         if (!active||!validSession()||version!==readVersion.current) return;
-        setRemoteTasks(rows.filter(row => String(row?.metadata?.entity_type || "").toUpperCase() === "TASK")
-          .map(row => ({ id: "remote:" + row.id, remoteId: row.id, title: row.title, done: String(row.metadata?.task_status || "OPEN").toUpperCase() === "DONE", archived: String(row.metadata?.task_status || "OPEN").toUpperCase() === "ARCHIVED", created_at: row.created_at || row.start_at, raw: row })));
+        setRemoteTasks(rows.map(taskFromEvent).filter(Boolean));
         setSyncStatus("ready");
       } catch {
         if (active&&version===readVersion.current) setSyncStatus("offline");
@@ -153,22 +152,9 @@ function AccountTasks({accountId}) {
     setActionError("");
     setBusy(true);
     try {
-      const startAt = new Date();
-      const endAt = new Date(startAt.getTime() + 30 * 60000);
-      const payload = {
-        title: value,
-        description: "",
-        source: "MANUAL",
-        start_at: startAt.toISOString(),
-        end_at: endAt.toISOString(),
-        all_day: false,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago",
-        metadata: { entity_type: "TASK", task_status: "OPEN", task_priority: priority, ...(deadline ? {task_deadline: new Date(deadline).toISOString()} : {}), task_unscheduled: true, fixed: false },
-      };
-      const saved = await api.post("/personal-calendar/events/", payload, {timeout:45000});
+      const saved = await createPersonalTask(api,{title:value,deadline,priority});
       if(!validSession())return;
-      if (!saved.data?.id) throw new Error("Missing task ID");
-      setRemoteTasks(current => [{ id:"remote:"+saved.data.id, remoteId:saved.data.id, title:value, done:false, raw:saved.data, created_at:startAt.toISOString() }, ...current]);
+      setRemoteTasks(current => [saved, ...current.filter(row=>row.id!==saved.id)]);
       setSyncStatus("ready");
       setTitle("");setDeadline("");setPriority("NORMAL");setAddOpen(false);setSection("active");setCategoryFilter("");setPriorityFilter("ALL");setSearch("");setPage(0);
       window.dispatchEvent(new Event("syncworks:tasks-changed"));
@@ -190,27 +176,9 @@ function AccountTasks({accountId}) {
     setPendingId(id);
     try {
       if (remote) {
-        const nextStatus = (changes.archived ?? remote.archived) ? "ARCHIVED" : (changes.done ?? remote.done) ? "DONE" : "OPEN";
-        const payload = {
-          ...(changes.title !== undefined ? { title: changes.title } : {}),
-          metadata: {
-            ...(remote.raw?.metadata || {}),
-            entity_type: "TASK",
-            task_status: nextStatus,
-            ...(changes.priority !== undefined ? {task_priority: changes.priority} : {}),
-            ...(changes.deadline !== undefined ? {task_deadline: changes.deadline || null} : {}),
-            ...(changes.archived === true ? { task_archived_at: new Date().toISOString() } : changes.archived === false ? { task_archived_at: null } : {}),
-          },
-        };
-        const response = await api.patch(`/personal-calendar/events/${remote.remoteId}/`, payload, {timeout:45000});
+        const updated=await updatePersonalTask(api,remote,changes);
         if(!validSession())return false;
-        const next = response.data || {};
-        if(String(next.id)!==String(remote.remoteId)||next.metadata?.task_status!==nextStatus)throw new Error("Task status not confirmed");
-        setRemoteTasks(current => current.map(row => row.id === id ? {
-          ...row,
-          ...changes,
-          raw: { ...row.raw, ...next, title: changes.title ?? row.title, metadata: { ...(row.raw?.metadata || {}), ...payload.metadata, ...(next.metadata || {}) } },
-        } : row));
+        setRemoteTasks(current=>current.map(row=>row.id===id?updated:row));
         setSyncStatus("ready");
       } else {
         setTasks(current => current.map(row => row.id === id ? { ...row, ...changes } : row));
@@ -262,7 +230,9 @@ function AccountTasks({accountId}) {
   }
 
   async function remove(id) {
-    if(!validSession())return;
+    if(!validSession()||mutationLock.current)return;
+    mutationLock.current=true;
+    readVersion.current++;
     const task = remoteTasks.find(row => row.id === id);
     setActionError("");
     setPendingId(id);
@@ -274,9 +244,11 @@ function AccountTasks({accountId}) {
         if(!validSession())return;
         setRemoteTasks(current => current.filter(row => row.id !== id));
       }
+      window.dispatchEvent(new Event("syncworks:tasks-changed"));
     } catch {
-      setActionError("Unable to delete this task. Please retry.");
+      if(validSession())setActionError("Unable to confirm deletion. Reload your tasks before retrying.");
     } finally {
+      mutationLock.current=false;
       setPendingId(null);
     }
   }
@@ -309,7 +281,7 @@ function AccountTasks({accountId}) {
             </div>
           </div>
           {addOpen&&<form onSubmit={addTask} className="sw-todo-add-form flex flex-wrap items-end gap-2">
-            <input value={title} aria-label="Add a task" onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" />
+            <input value={title} aria-label="Add a task" maxLength={180} onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" />
             <TaskFields deadline={deadline} setDeadline={setDeadline} priority={priority} setPriority={setPriority}/>
             <button type="submit" disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white"><Plus className="h-4 w-4" />Add</button>
           </form>}

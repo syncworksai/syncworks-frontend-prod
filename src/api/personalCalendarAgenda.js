@@ -1,17 +1,18 @@
-import api, { getToken, getActiveBusinessId } from "./client";
+import api, { getToken } from "./client";
 
+// Personal calendar reads belong to the authenticated account, not a business selector.
 // Share only concurrent reads in the same authenticated browser context.
 // No persistent cache and no reuse of completed reads.
 let inFlight = null;
 let generation = 0;
 function invalidateCalendarRead() { generation += 1; inFlight = null; }
 if (typeof window !== 'undefined') {
-  for (const event of ['sw:calendar-updated', 'syncworks:tasks-changed', 'sw:activeBusinessChanged']) {
+  for (const event of ['sw:calendar-updated', 'syncworks:tasks-changed']) {
     window.addEventListener(event, invalidateCalendarRead);
   }
 }
 function scopeMatches(scope) {
-  return scope.token === getToken() && scope.business === getActiveBusinessId() && scope.generation === generation;
+  return scope.token === getToken() && scope.generation === generation;
 }
 async function readActiveEvents(scope) {
   const events = [];
@@ -41,7 +42,7 @@ async function readActiveEvents(scope) {
   return events.filter(event => String(event?.status || "ACTIVE").toUpperCase() === "ACTIVE");
 }
 export async function fetchPersonalCalendarEvents() {
-  const scope = {token: getToken(), business: getActiveBusinessId(), generation};
+  const scope = {token: getToken(), generation};
   if (!scope.token) throw new Error("Sign in to load your calendar.");
   if (inFlight && scopeMatches(inFlight.scope)) {
     const rows = await inFlight.promise;

@@ -138,6 +138,10 @@ test("Tasks compact workspace retains canonical CRUD and adds filtering",()=>{
  assert.match(source,/aria-expanded=\{actionsOpen\}/);
  assert.doesNotMatch(source,/className="sw-todo-summary/);
  assert.match(source,/fetchPersonalCalendarEvents\(\)/);
- assert.match(source,/api\.post\("\/personal-calendar\/events\//);
+ const records=readFileSync("src/api/personalTaskRecords.js","utf8");
+ assert.match(source,/await createPersonalTask\(api/);
+ assert.match(source,/await updatePersonalTask\(api/);
+ assert.match(records,/api\.post\("\/personal-calendar\/events\//);
+ assert.match(records,/api\.patch\(`\/personal-calendar\/events\//);
  assert.match(source,/recurrence==="DAILY"/);
 });
