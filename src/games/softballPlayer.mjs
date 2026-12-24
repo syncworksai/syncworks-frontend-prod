@@ -38,13 +38,22 @@ export function editor(root,userId,apply) {
     }
     preview(); modal.showModal();
   };
-  form.onsubmit=e=>{
-    e.preventDefault();
-    saved=read();
+  function save(next){
+    saved=next;
     let persisted=false;
     try { if(key){localStorage.setItem(key,JSON.stringify(saved));persisted=true;} } catch { /* Private browsing */ }
-    modal.close();
     apply(saved,persisted);
+  }
+  for(const hand of ['Left','Right']){
+    const button=root.querySelector(hand==='Left'?'#lefty':'#righty');
+    button.onclick=()=>{
+      if(!button.disabled && saved.hand!==hand)save({...saved,hand});
+    };
+  }
+  form.onsubmit=e=>{
+    e.preventDefault();
+    modal.close();
+    save(read());
   };
   return saved;
 }

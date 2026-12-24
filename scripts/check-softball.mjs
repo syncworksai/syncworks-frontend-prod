@@ -34,7 +34,7 @@ test('invalid or missing player preferences fall back to playable defaults',()=>
   assert.deepEqual(profile({name:' ',number:'X',tone:-1,kit:'constructor',bat:42}),profile());
 });
 
-import { ballPosition } from '../src/games/softballFlight.mjs';
+import { ballPosition, visibleRadius } from '../src/games/softballFlight.mjs';
 test('2D and 3D share the plate, flight path and landing distance',()=>{
   for(const location of [-1,0,1]){
     const pitched=ballPosition({phase:'pitch',p:1,location});
@@ -45,4 +45,78 @@ test('2D and 3D share the plate, flight path and landing distance',()=>{
     assert.ok(Math.abs(Math.hypot(x,z)-shot.result.feet)<.001);
   }
   assert.equal(ballPosition({phase:'flight',result:{feet:0}}),null);
+});
+test('ball remains readable in flight without growing with distance from home',()=>{
+  assert.equal(visibleRadius(11),.16);
+  assert.ok(visibleRadius(50)<.5);
+  assert.equal(visibleRadius(410),.55);
+});
+
+import {mountDerby} from '../src/games/derby.mjs';
+test('half-speed replay preserves the result, batting side and next pitch',t=>{
+  const elements=new Map();
+  const inputs=[];
+  const ctx=new Proxy({},{get:()=>()=>({addColorStop(){}})});
+  function element(){
+    return {
+      children:[],style:{},value:'',querySelector:find,
+      append(child){this.children.push(child);},
+      getContext:()=>ctx,
+      setAttribute(key,value){this[key]=value;},
+      click(){if(!this.disabled)this.onclick();}
+    };
+  }
+  function find(key){
+    if(!elements.has(key))elements.set(key,element());
+    return elements.get(key);
+  }
+  const aim=[element(),element(),element()];
+  const styles=['Contact','Power','Cut'].map(textContent=>({...element(),textContent}));
+  const root={
+    querySelector:find,replaceChildren(){},
+    querySelectorAll(selector){
+      if(selector==='#cup input')return inputs;
+      if(selector==='#aim button')return aim;
+      if(selector==='#style button')return styles;
+      return [...aim,...styles,find('#lefty'),find('#righty')];
+    }
+  };
+  let frame,now=0;
+  const globals={
+    document:{createElement(tag){
+      const node=element();
+      if(tag==='input')inputs.push(node);
+      return node;
+    }},
+    requestAnimationFrame(callback){frame=callback;return 1;},
+    cancelAnimationFrame(){frame=null;}
+  };
+  for(const [key,value] of Object.entries(globals)){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+  }
+  t.mock.method(performance,'now',()=>now);
+  t.mock.method(Math,'random',()=>.5);
+  const unmount=mountDerby(root);
+  const advance=ms=>{now+=ms;frame();};
+  const snapshot=()=>['#runs','#count','#best','#call','#action','#player'].map(id=>find(id).textContent);
+  find('#lefty').click();
+  find('#action').click();
+  advance(1625);
+  find('#action').click();
+  advance(1300);
+  assert.equal(find('#runs').textContent,1);
+  const before=snapshot();
+  find('#replay').click();
+  advance(1200);
+  assert.equal(find('#action').disabled,true);
+  find('#righty').click();
+  assert.equal(find('#lefty')['aria-pressed'],'true');
+  advance(1400);
+  assert.deepEqual(snapshot(),before);
+  find('#action').click();
+  assert.equal(find('#count').textContent,'2/10');
+  assert.equal(find('#replay').hidden,true);
+  unmount();
 });
