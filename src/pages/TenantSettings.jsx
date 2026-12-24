@@ -3,41 +3,54 @@ import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
 import { acceptTenantInvitation } from "../api/pmTenantPortal";
+import { useAuth } from "../auth/AuthContext";
+import { readTenantSettings, writeTenantSettings, tenantSettingsAccountId, tenantSettingsReturnPath } from "./tenantSettingsStorage.mjs";
 
 function Field({ label, hint, children }) {
   return (
-    <div className="space-y-1">
-      <div className="text-xs text-slate-400">{label}</div>
+    <label className="block space-y-1">
+      <span className="block text-xs text-slate-400">{label}</span>
       {children}
-      {hint ? <div className="text-[11px] text-slate-500">{hint}</div> : null}
-    </div>
+      {hint ? <span className="block text-[11px] text-slate-500">{hint}</span> : null}
+    </label>
   );
 }
 
-function readLocal() {
-  try {
-    const raw = localStorage.getItem("sw_tenant_settings");
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+function deviceStorage() {
+  try { return window.localStorage; } catch { return null; }
 }
 
-function writeLocal(obj) {
-  localStorage.setItem("sw_tenant_settings", JSON.stringify(obj || {}));
-}
-
+// Key the editor by a verified account ID so an account change never reuses
+// another account's mounted form state or pending redirect.
 export default function TenantSettings() {
+  const { user, isAuthed } = useAuth();
+  const [sessionChanged, setSessionChanged] = useState(false);
+  // A different tab can replace the shared session token before AuthContext
+  // revalidates this tab. Hide the editor until a fresh page authenticates.
+  useEffect(() => {
+    const invalidate = (event) => {
+      if (event.key === "sw_token" || event.key === null) setSessionChanged(true);
+    };
+    window.addEventListener("storage", invalidate);
+    return () => window.removeEventListener("storage", invalidate);
+  }, []);
+  const accountId = !sessionChanged && isAuthed ? tenantSettingsAccountId(user?.id) : null;
+  if (sessionChanged) return <main className="p-6 text-slate-200" role="status">
+    Account changed in another tab. Reload this page to continue.
+    <Button onClick={() => window.location.reload()}>Reload</Button>
+  </main>;
+  if (!accountId) return <main className="p-6 text-slate-200" role="status">Reconnect to your account to open tenant settings.</main>;
+  return <TenantSettingsEditor key={accountId} accountId={accountId} />;
+}
+
+function TenantSettingsEditor({ accountId }) {
   const nav = useNavigate();
   const loc = useLocation();
   const redirectTimerRef = useRef(null);
+  const activeRef = useRef(false);
 
   const qs = useMemo(() => new URLSearchParams(loc.search), [loc.search]);
-  const returnTo = useMemo(() => {
-    const raw = qs.get("return") || qs.get("return_to") || "";
-    if (!raw) return "/tenant";
-    return raw.startsWith("/") ? raw : "/tenant";
-  }, [qs]);
+  const returnTo = useMemo(() => tenantSettingsReturnPath(qs.get("return") || qs.get("return_to")), [qs]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,19 +58,7 @@ export default function TenantSettings() {
   const [ok, setOk] = useState("");
   const [err, setErr] = useState("");
 
-  const [form, setForm] = useState({
-    full_name: "",
-    email: "",
-    phone: "",
-    mailing_address: "",
-    preferred_contact_method: "email",
-    emergency_contact_name: "",
-    emergency_contact_phone: "",
-    tenant_code: "",
-    notify_email: true,
-    notify_sms: false,
-    notify_push: true,
-  });
+  const [form, setForm] = useState(() => readTenantSettings(deviceStorage(), accountId));
 
   const clearRedirectTimer = useCallback(() => {
     if (redirectTimerRef.current) {
@@ -73,36 +74,23 @@ export default function TenantSettings() {
     setOk("");
 
     try {
-      const local = readLocal();
-      setForm((prev) => ({
-        ...prev,
-        full_name: local.full_name ?? "",
-        email: local.email ?? "",
-        phone: local.phone ?? "",
-        mailing_address: local.mailing_address ?? "",
-        preferred_contact_method: local.preferred_contact_method ?? "email",
-        emergency_contact_name: local.emergency_contact_name ?? "",
-        emergency_contact_phone: local.emergency_contact_phone ?? "",
-        tenant_code: local.tenant_code ?? "",
-        notify_email: typeof local.notify_email === "boolean" ? local.notify_email : true,
-        notify_sms: typeof local.notify_sms === "boolean" ? local.notify_sms : false,
-        notify_push: typeof local.notify_push === "boolean" ? local.notify_push : true,
-      }));
+      setForm(readTenantSettings(deviceStorage(), accountId));
     } catch (e) {
       setErr(e?.message || "Failed to load tenant settings.");
     } finally {
       setLoading(false);
     }
-  }, [clearRedirectTimer]);
+  }, [accountId, clearRedirectTimer]);
 
   async function save() {
+    if (loading || saving || busyCode) return;
     clearRedirectTimer();
     setSaving(true);
     setErr("");
     setOk("");
 
     try {
-      writeLocal(form);
+      writeTenantSettings(deviceStorage(), accountId, form);
       setOk("Tenant settings saved. Returning…");
       redirectTimerRef.current = setTimeout(() => {
         nav(returnTo, { replace: true });
@@ -115,6 +103,8 @@ export default function TenantSettings() {
   }
 
   async function claimCode() {
+    if (loading || saving || busyCode) return;
+    clearRedirectTimer();
     setBusyCode(true);
     setErr("");
     setOk("");
@@ -127,20 +117,26 @@ export default function TenantSettings() {
       }
 
       await acceptTenantInvitation(code);
+      if (!activeRef.current) return;
+      setForm(prev => ({ ...prev, tenant_code: "" }));
       setOk("Tenant invite accepted. Redirecting…");
       redirectTimerRef.current = setTimeout(() => {
         nav("/tenant", { replace: true });
       }, 700);
     } catch (e) {
-      setErr(e?.response?.data?.detail || "Unable to accept tenant invite.");
+      if (activeRef.current) setErr(e?.response?.data?.detail || "Unable to accept tenant invite.");
     } finally {
-      setBusyCode(false);
+      if (activeRef.current) setBusyCode(false);
     }
   }
 
   useEffect(() => {
+    activeRef.current = true;
     void load();
-    return () => clearRedirectTimer();
+    return () => {
+      activeRef.current = false;
+      clearRedirectTimer();
+    };
   }, [clearRedirectTimer, load]);
 
   return (
@@ -174,7 +170,7 @@ export default function TenantSettings() {
           <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
             <div className="font-semibold">Tenant Profile</div>
             <div className="text-xs text-slate-400 mt-1">
-              Keep this clean and current for lease, notices, and tenant communication.
+              These preferences are saved on this device for your signed-in account. They do not change your lease or management records.
             </div>
 
             <div className="mt-4 grid md:grid-cols-2 gap-4">
@@ -265,7 +261,7 @@ export default function TenantSettings() {
                 />
               </Field>
 
-              <Button tone="cyan" onClick={claimCode} disabled={busyCode}>
+              <Button tone="cyan" onClick={claimCode} disabled={loading || saving || busyCode}>
                 {busyCode ? "Linking…" : "Claim Code"}
               </Button>
             </div>
@@ -305,10 +301,10 @@ export default function TenantSettings() {
           </div>
 
           <div className="mt-6 flex gap-2 flex-wrap">
-            <Button tone="cyan" onClick={save} disabled={saving}>
+            <Button tone="cyan" onClick={save} disabled={loading || saving || busyCode}>
               {saving ? "Saving…" : "Save Tenant Settings"}
             </Button>
-            <Button tone="slate" onClick={load} disabled={loading || saving}>
+            <Button tone="slate" onClick={load} disabled={loading || saving || busyCode}>
               Reset
             </Button>
             <Button tone="indigo" className="ml-auto" onClick={() => nav(returnTo)}>
