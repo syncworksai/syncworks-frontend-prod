@@ -76,6 +76,7 @@ test('half-speed replay preserves the result, batting side and next pitch',t=>{
     querySelector:find,replaceChildren(){},
     querySelectorAll(selector){
       if(selector==='#cup input')return inputs;
+      if(selector==='#pitchLane button'||selector==='#arc button')return [element(),element(),element(),element()];
       if(selector==='#aim button')return aim;
       if(selector==='#style button')return styles;
       return [...aim,...styles,find('#lefty'),find('#righty')];

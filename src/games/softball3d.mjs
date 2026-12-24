@@ -1,3 +1,4 @@
+import {positions,bags} from './softballMatch.mjs';
 import * as T from 'three';
 import { visibleRadius } from './softballFlight.mjs';
 import { uniforms, tones, bats } from './softballPark.mjs';
@@ -128,7 +129,18 @@ export function createStadium(canvas){
   world.add(new T.HemisphereLight('#f5f7ff','#d5a286',1.55),sun,fill);
   const grass=keep(texture(2048,2048,diamond));
   grass.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const ground=plane(world,keep(new T.MeshLambertMaterial({map:grass})),0,0,0,680,680);
+  // Tile a fine grass-and-clay grain separately from the painted field markings.
+  const grain=keep(texture(256,256,(c,w,h)=>{
+    c.fillStyle='#888';c.fillRect(0,0,w,h);
+    let seed=59;
+    for(let i=0;i<14500;i++){
+      seed=seed*16807%2147483647;
+      c.fillStyle=i%2?'#555':'#bbb';
+      c.fillRect(seed%256,Math.floor(seed/256)%256,1,2);
+    }
+  }));
+  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(45,45);
+  const ground=plane(world,keep(new T.MeshStandardMaterial({map:grass,bumpMap:grain,bumpScale:.028,roughness:1})),0,0,0,680,680);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
   const backdrop=mesh(world,keep(new T.CylinderGeometry(365,365,216,144,1,true)),mapped(texture(4096,512,bowl)),0,105,0);
   backdrop.rotation.y=.4;
@@ -169,10 +181,62 @@ export function createStadium(canvas){
   });
   panels.wrapS=T.RepeatWrapping;panels.repeat.x=-15;
   mesh(world,keep(new T.CylinderGeometry(299.6,299.6,11.4,144,1,true)),mapped(panels),0,5.7,0);
+  // Infield and outfield use one instanced batch for the distant players.
+  const units=keep(new T.SphereGeometry(1,10,8));
+  const uniformsFar=keep(new T.MeshLambertMaterial());
+  const fielders=new T.InstancedMesh(units,uniformsFar,12*15);
+  fielders.frustumCulled=false;
+  keep(fielders);world.add(fielders);
+  const joint=new T.Object3D(),color=new T.Color();
+  function part(x,y,z,w,h,d,shade,tilt=0){
+    joint.position.set(x,y,z);joint.scale.set(w,h,d);
+    joint.rotation.z=tilt;joint.updateMatrix();
+    fielders.setMatrixAt(fielders.count,joint.matrix);
+    fielders.setColorAt(fielders.count++,color.set(shade));
+  }
+  function distant(x,z,shirt,stride,glove=false){
+    part(x,.06,z,1.35,.05,.68,'#304335');
+    part(x,3.63,z,.76,1.07,.51,shirt);
+    part(x,5.05,z,.4,.51,.4,'#c2835c');
+    part(x,5.38,z,.48,.26,.54,shirt);
+    for(const side of [-1,1]){
+      const dx=side*(.43+.23*stride);
+      part(x+dx,1.62,z,.28,1.49,.3,'#f3efec',dx*.28);
+      part(x+dx*1.55,.2,z,.27,.19,.47,'#172236');
+      part(x+side*.82,3.54,z,.21,.81,.24,shirt,-side*.38);
+      if(glove&&side===1)part(x+1.15,2.96,z,.41,.42,.33,'#6c3421');
+    }
+  }
+  function defense(game,play,t,kit){
+    fielders.visible=!!game;
+    if(!game)return;
+    fielders.count=0;
+    const jog=Math.sin(t*Math.PI*8);
+    const move=T.MathUtils.smoothstep(t,.08,.98);
+    positions.forEach(([x,z],i)=>{
+      const chasing=play?.fielder===i;
+      if(chasing){
+        const reach=play.advance?Math.min(1,29/Math.max(1,Math.hypot(play.target[0]-x,play.target[1]-z))):1;
+        x+=(play.target[0]-x)*move*reach;
+        z+=(play.target[1]-z)*move*reach;
+      }
+      distant(x,z,game.side?'#d74639':'#2368a8',chasing?jog:0,true);
+    });
+    game.bases.forEach((runner,base)=>{
+      if(runner===null)return;
+      const path=Math.min(3,base+move*(play?.advance||0));
+      const i=Math.floor(path),next=bags[Math.min(3,i+1)];
+      const x=bags[i][0]+(next[0]-bags[i][0])*(path-i);
+      const z=bags[i][1]+(next[1]-bags[i][1])*(path-i);
+      distant(x,z,kit,play?.advance?jog:0);
+    });
+    fielders.instanceMatrix.needsUpdate=true;
+    fielders.instanceColor.needsUpdate=true;
+  }
   const sign=texture(1024,384,()=>{});
   let lastBoard='';
-  function updateBoard(name,hr,best){
-    const key=JSON.stringify([name,hr,best]);
+  function updateBoard(name,hr,best,game){
+    const key=JSON.stringify([name,hr,best,game?.score,game?.side,game?.inning,game?.done]);
     if(key===lastBoard)return;
     lastBoard=key;
     const c=sign.image.getContext('2d');
@@ -180,10 +244,10 @@ export function createStadium(canvas){
     c.fillStyle='#103143';c.fillRect(14,14,996,78);
     c.strokeStyle='#91aeb1';c.lineWidth=6;c.strokeRect(5,5,1014,374);
     c.textAlign='center';c.fillStyle='#dafa72';c.font='bold 53px sans-serif';
-    c.fillText('S Y N C W O R K S    •    D E R B Y',512,73,950);
+    c.fillText(game?'SYNCWORKS  •  '+(game.done?'FINAL':(game.side?'BOTTOM ':'TOP ')+game.inning):'S Y N C W O R K S    •    D E R B Y',512,73,950);
     c.fillStyle='#fff';c.font='900 94px sans-serif';c.fillText(name.toUpperCase(),512,200,946);
     c.fillStyle='#ffbe55';c.font='bold 75px monospace';
-    c.fillText('HR '+hr+'   BEST '+best+' FT',512,321,945);
+    c.fillText(game?'CPU '+game.score[0]+'   YOU '+game.score[1]:'HR '+hr+'   BEST '+best+' FT',512,321,945);
     sign.needsUpdate=true;
   }
   box(world,'#102636',0,40,-308,145,58,8);
@@ -208,6 +272,14 @@ export function createStadium(canvas){
       plane(tower,halo,0,84,2,82,75);
     }
   }
+  // Fill the seating gaps with tier dividers and illuminated ribbon boards.
+  const ribbon=texture(1024,64,(c,w,h)=>{
+    c.fillStyle='#071f36';c.fillRect(0,0,w,h);c.fillStyle='#bded6c';
+    c.font='bold 34px sans-serif';c.textAlign='center';
+    c.fillText('◆     SYNCWORKS      •      S O F T B A L L      ◆',512,46);
+  });
+  ribbon.wrapS=T.RepeatWrapping;ribbon.repeat.x=-16;
+  mesh(world,keep(new T.CylinderGeometry(339,339,6.2,144,1,true)),mapped(ribbon),0,33,0);
   const screen=group(world,2.65,0,-46);
   const net=texture(256,256,c=>{
     c.strokeStyle='#152034ba';c.lineWidth=2;
@@ -384,14 +456,16 @@ export function createStadium(canvas){
   })),0,0,0,.19,.19,.19);
   const ballShade=shade(0,0,.8,.5);
   let lastLabel='';
-  function render({view,player,phase,p,swing,t,position,hr=0,best=0}){
+  function render({view,player,phase,p,swing,t,position,hr=0,best=0,game=null,play=null}){
     const [,main,accent]=uniforms[player.kit];
     const side=player.hand==='Left'?-1:1;
     hitter.root.visible=view!==2;
     footShade.visible=hitter.root.visible;
     hitter.root.position.x=footShade.position.x=-2.82*side;
     hitter.root.scale.x=side;
-    updateBoard(player.name,hr,best);
+    updateBoard(player.name,hr,best,game);
+    defense(game,play,t,main);
+    pitcher.jersey.color.set(game&&game.side===0?'#2368a8':'#bb202c');
     hitter.skin.color.set(tones[player.tone]);
     hitter.jersey.color.set(main);hitter.trim.color.set(accent);
     hitter.beard.visible=player.beard;

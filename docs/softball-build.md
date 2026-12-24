@@ -1,0 +1,50 @@
+# SyncWorks Softball build checklist
+
+Updated December 24, 2026. Checkmarks record implemented work in this branch. Check production separately before calling an item live.
+
+## 1. Play a three-inning exhibition
+
+- [x] Keep solo derby, pass-the-phone cup, batting side, editor, full screen, camera switching and 2D fallback.
+- [x] Open Game mode → 3 innings · vs CPU → Start new round. You are home. Throw to ten CPU hitters and bat through your ten-player lineup.
+- [x] Give the pitcher Inside, Middle, Outside and Wide locations with three arcs. Use a 1–1 starting count, one courtesy foul at two strikes, four balls for a walk and three strikes for an out.
+- [x] Score singles, doubles, triples, homers, force advances on walks, inning totals, three outs, skipped final home half, walk-offs, ties and rematches.
+- [x] Show base occupancy and who is batting. Preserve the original play in replay and prevent duplicate scoring.
+- [ ] Test real iPhone portrait and landscape, including the safe area, rotation, rematch and field visibility. Reproduce any new screenshot issue before adjusting the layout.
+- [ ] Add a between-innings line score and final batting box score with hits, walks, runs, RBI and strikeouts. Keep virtual statistics local.
+- [ ] Tune pitch recognition and difficulty from human gameplay. Check that the CPU cannot win reliably with a repeated pitch type.
+- [ ] Add pause and resume with an account-scoped local save, versioning and an explicit discard option.
+
+## 2. Improve visual realism
+
+- [x] Add eight distant defenders alongside the pitcher and render existing runners in the 3D park. Show base and defender markers in 2D.
+- [x] Animate the closest defender toward the landing point and existing runners along the base paths. Add field texture and illuminated stadium ribbons. Keep the outfield board synchronized with inning and score.
+- [ ] Replace the distance-based out heuristic with tested catch timing, grounders, bounces, throws, force plays and a visible runner leaving the batter’s box. The current game advances runners automatically and does not model tags or double plays.
+- [ ] Improve player anatomy and motion with original rigged player meshes, glove position, hip rotation and planted feet. Synchronize the ball with the pitching hand. Retain the current lower-cost model as a fallback.
+- [ ] Refine camera cuts for fielding, ball landing and replay. Check foul lines and readable uniforms from both sides.
+- [ ] Measure actual frame times on phone and desktop. Test reduced shadows and resolution on slower phones before enabling automatic quality changes.
+- [ ] Compare new screenshots against the founder's composition and sports broadcast realism goals. Use original assets or clearly licensed free assets with attribution.
+
+## 3. Connect real-world statistics
+
+- [x] Review existing scorebook data paths. SoftballGameDayAdvanced.jsx uses getPlateAppearances(gameId) and getPlayerCard(playerId) in src/api/sports.js. Corrections, undo and reopening are supported by the existing interface.
+- [x] Prototype stable identity, separate roster links, seasons, divisions, rule sets, finalization and revisions in scripts/softball-sandbox.sql. This is a disposable SQLite model, not a production migration.
+- [x] Test same-name players on different teams, duplicate revisions, corrections, voids, withdrawals of roster confirmation and reopened games in memory.
+- [ ] Inspect actual backend identifiers, existing tables, authorization, verification and revision guarantees. Reuse canonical records. Confirm one plate appearance per event and deduplicate cross-team records. No joins on names.
+- [ ] Provide opt-in for linking a claimed roster entry. Require team authorization, handle disputes and make public cards separately optional. Remove withdrawn data from ratings, caches and leaderboards. Keep photos separately permissioned.
+- [ ] Build a read-only server adapter for authorized finalized, verified results. Use stable IDs for each game and appearance. Resolve latest revision before filtering. Exclude voids, demos, virtual games and self-reported entries. Recompute after edits, role changes and reopening. Never trust client-supplied verification flags.
+- [ ] Build a private player card showing sample size, classification, season, recent games, rating components and correction history. Test access separation with synthetic teams before enabling real accounts.
+
+## 4. Rate performance fairly
+
+- [x] Prototype a batting index in src/games/softballRating.mjs using synthetic data only. Count hits per at-bat, extra bases per at-bat and times reaching via hit or walk per supported plate appearance. Errors and fielder's choices count as hitless at-bats. Sacrifice flies count in the reach denominator. Walks do not count as at-bats.
+- [x] Use provisional assumptions of 45% contact, 30% extra-base power and 25% reaching base. Blend each rate with 30 baseline opportunities. No rating before 10 appearances or without at-bats. Flag 10–49 as provisional and 50+ as established for the prototype only.
+- [x] Withhold overall until all components have established, comparable evidence. Example weights are 50% batting, 25% fielding, 15% running and 10% arm. An 80 bat, 72 glove, 70 running and 65 arm yield 75 OVR. This is an illustrative formula.
+- [ ] Validate each component against held-out games from the same season, division and rule set. Calibrate scale and thresholds, inspect small-sample stability and adjust for park dimensions and home-run caps. Never infer speed from triples alone or arm strength from assists alone.
+- [ ] Define verified fielding opportunities, catch outcomes, throw accuracy and timed running trials. Leave missing attributes unrated. Publish the model version and evidence for each score.
+- [ ] Separate authentic roster exhibitions from balanced ranked play. Keep purchases and advertising out of competitive ratings.
+
+## Verification
+
+Run `node --test scripts/check-softball.mjs scripts/check-softball-match.mjs` and `python3 scripts/check-softball-sandbox.py`. On this branch 20 Node tests and the SQLite checks passed. Additional local simulations covered a win, six-half tie, rematch, replay, derby, team cup and 3D fallback with a stub renderer. Geometry simulation does not establish iPhone performance or visual fidelity.
+
+Check the latest commit's CI, deployment, any overlapping changes and outstanding founder instructions before release. Do not write to the real scorebook during these tests.

@@ -100,3 +100,8 @@ body:has(.sb-full) [data-syncworks-global-header="true"]{display:none!important}
 .sb-game .sb-tools #replay{color:#dafa72;border-color:#dafa724a}
 .sb-game .sb-tools #replay[hidden]{display:none}
 .sb-game .sb-tools:has(#replay:not([hidden])) button{font-size:clamp(11px,2.9vw,13px);padding-inline:1px}
+.sb-game [hidden]{display:none!important}
+.sb-match-info{position:absolute;bottom:4px;right:5px;display:flex;gap:8px;align-items:center;background:#071126e8;color:white;font-size:12px;padding:5px 9px;border-radius:8px;max-width:92%;pointer-events:none}
+.sb-match-info #batterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-match-info #traffic{font-size:14px;color:#daf96b;white-space:nowrap}
+.sb-controls #pitchLane{grid-template-columns:repeat(2,minmax(0,1fr))}
