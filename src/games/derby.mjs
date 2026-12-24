@@ -1,3 +1,4 @@
+import { editor, editorMarkup } from './softballPlayer.mjs';
 import { park, players } from './softballPark.mjs';
 import { hit, standings } from './softball.mjs';
 
@@ -23,16 +24,12 @@ const layout = `
     <button>Contact</button><button>Power</button><button>Cut</button>
   </div>
   <button id="action"></button>
-  <button id="setup">Player &amp; teams</button>
+  <div class="sb-tools"><button id="edit">Edit player</button><button id="setup">Game mode</button></div>
 </div>
 <dialog>
   <form>
     <h2>Home run derby</h2>
     <label>Mode<select id="mode"><option>Solo · 10 pitches</option><option>Team cup · pass the phone</option></select></label>
-    <div id="solo">
-      <label>Player<input maxlength="18" value="Slugger"></label>
-      <label>Number<input inputmode="numeric" maxlength="2" value="07"></label>
-    </div>
     <div id="cup" hidden>
       <p>Two teams, three hitters each. Everyone gets three pitches. Most homers wins, then longest fair hit, then total fair distance.</p>
     </div>
@@ -40,9 +37,10 @@ const layout = `
     <button type="submit">Start new round</button>
     <button type="button" id="cancel">Keep playing</button>
   </form>
-</dialog>`;
+</dialog>
+${editorMarkup}`;
 
-export function mountDerby(root) {
+export function mountDerby(root,userId) {
   root.innerHTML=layout;
   const $=s=>root.querySelector(s);
   const canvas=$('canvas'), ctx=canvas.getContext('2d');
@@ -62,16 +60,28 @@ export function mountDerby(root) {
   }
   mode.onchange=()=>{
     $('#cup').hidden=!mode.selectedIndex;
-    $('#solo').hidden=!!mode.selectedIndex;
+
   };
   $('#setup').onclick=()=>dialog.showModal();
   $('#cancel').onclick=()=>dialog.close();
-  let view=0, field=park(view), aim=0, style='Contact', teams, turn, number;
+  let view=0, field=park(view), aim=0, style='Contact', teams, turn;
   let phase, start, duration, location, swingAt, result, frame, flightAt;
   const team=()=>teams[teams.length===1?0:Math.floor(turn/9)];
   const hitter=()=>team().names[cup()?Math.floor((turn%9)/3):0];
   const cup=()=>teams.length===2;
+  let player=editor(root,userId,(updated,persisted)=>{
+    player=updated;
+    if(!cup()) team().names[0]=player.name;
+    score();
+    draw(0);
+    if(phase!=='done') $('#hint').textContent=persisted?'Player saved on this device':'Player updated for this session';
+  });
+  const current=()=>cup()?{...player,name:hitter(),number:String(Math.floor(turn%9/3)+1)}:player;
   function score(){
+    const left=player.hand==='Left';
+    $('#aim button:first-child').textContent=left?'↗ Pull':'↖ Pull';
+    $('#aim button:last-child').textContent=left?'↖ Opposite':'↗ Opposite';
+    $('#aim').style.direction=left?'rtl':'ltr';
     $('#side').textContent=cup()?team().name:'HOME RUN DERBY';
     $('#player').textContent=hitter();
     $('#count').textContent=cup()?(turn%3+1)+'/3':(turn+1)+'/10';
@@ -80,9 +90,8 @@ export function mountDerby(root) {
   }
   function begin(){
     const row=(name,names)=>({name,names,hr:0,total:0,best:0});
-    const inputs=Array.from(root.querySelectorAll('input'),i=>i.value.trim()||i.defaultValue);
-    number=/^\d{1,2}$/.test(inputs[1])?inputs[1]:'07';
-    teams=mode.selectedIndex?[row(inputs[2],inputs.slice(3,6)),row(inputs[6],inputs.slice(7,10))]:[row('Solo',[inputs[0]])];
+    const inputs=Array.from(root.querySelectorAll('#cup input'),i=>i.value.trim()||i.defaultValue);
+    teams=mode.selectedIndex?[row(inputs[0],inputs.slice(1,4)),row(inputs[4],inputs.slice(5,8))]:[row('Solo',[player.name])];
     turn=0;
     ready();
   }
@@ -101,7 +110,7 @@ export function mountDerby(root) {
   function draw(now){
     const p=phase==='pitch'?(now-start)/duration:0;
     ctx.drawImage(field.bg,0,0,600,500);
-    players(ctx,field,p,swingAt===null?0:Math.min(1,(now-swingAt)/410),view,cup()?String(Math.floor(turn%9/3)+1):number);
+    players(ctx,field,p,swingAt===null?0:Math.min(1,(now-swingAt)/410),view,current());
     if(phase!=='pitch' && phase!=='flight') return;
     let x,y,r;
     if(phase==='pitch'){
@@ -123,6 +132,7 @@ export function mountDerby(root) {
     ctx.beginPath(); ctx.arc(x+r,y,r,2.2,4.1); ctx.stroke();
   }
   function locked(value){
+    $('#edit').disabled=value;
     $('#setup').disabled=value;
     $('#camera').disabled=value;
     root.querySelectorAll('[role=group] button').forEach(b=>b.disabled=value);
@@ -159,7 +169,7 @@ export function mountDerby(root) {
     }
     if(phase==='flight' && !result.feet) {
       ctx.drawImage(field.bg,0,0,600,500);
-      players(ctx,field,0,Math.min(1,(now-swingAt)/410),view,number);
+      players(ctx,field,0,Math.min(1,(now-swingAt)/410),view,current());
     } else draw(now);
     frame=requestAnimationFrame(tick);
   }
@@ -176,14 +186,17 @@ export function mountDerby(root) {
       locked(true);
       start=performance.now();
       duration=1450+Math.random()*450;
-      location=Math.floor(Math.random()*3)-1;
+      const lane=Math.floor(Math.random()*3)-1;
+      location=player.hand==='Left'?-lane:lane;
       $('#call').textContent='';
-      $('#hint').textContent=['Inside','Middle','Outside'][location+1]+' · Swing on green';
+      $('#hint').textContent=['Inside','Middle','Outside'][lane+1]+' · Swing on green';
       action.textContent='Swing';
       tick();
     } else if(phase==='pitch'){
       flightAt=swingAt=performance.now();
-      result=hit((swingAt-start-duration)/1000,aim,style,location);
+      const side=player.hand==='Left'?-1:1;
+      result=hit((swingAt-start-duration)/1000,aim,style,location*side);
+      if(result.feet)result.angle*=side;
       phase='flight';
       action.disabled=true;
       action.textContent=result.feet?'Ball in flight':'Miss';

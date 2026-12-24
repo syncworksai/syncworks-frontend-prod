@@ -24,3 +24,12 @@ test('team ranking uses home runs, best fair hit and total distance in order',()
   const teams=[{hr:1,best:390,total:750},{hr:1,best:400,total:600},{hr:2,best:330,total:660},{hr:1,best:400,total:680}];
   assert.deepEqual(standings(teams),[teams[2],teams[3],teams[1],teams[0]]);
 });
+
+import { profile } from '../src/games/softballPlayer.mjs';
+test('left-handed player settings survive a local profile round trip',()=>{
+  const p={name:'Ace',number:'00',hand:'Left',build:'Power',tone:0,kit:'Violet',bat:'Ice',beard:true};
+  assert.deepEqual(profile(JSON.parse(JSON.stringify(p))),p);
+});
+test('invalid or missing player preferences fall back to playable defaults',()=>{
+  assert.deepEqual(profile({name:' ',number:'X',tone:-1,kit:'constructor',bat:42}),profile());
+});
