@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/check-vercel-api-routing.mjs && npm run build",
   "headers": [
     {
       "source": "/",
