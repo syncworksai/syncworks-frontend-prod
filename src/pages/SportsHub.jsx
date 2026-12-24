@@ -1,3 +1,4 @@
+import SoftballGroups from "./SoftballGroups";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Loader2, Plus, ShieldCheck, Trophy, Users } from "lucide-react";
@@ -12,7 +13,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const cx = (...values) => values.filter(Boolean).join(" ");
 const errorText = (error) => error?.response?.data?.detail || error?.message || "Something went wrong.";
 
-export default function SportsHub() {
+export default function SportsHub({softball=false}) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const userId = Number(user?.id || 0);
@@ -57,11 +58,13 @@ export default function SportsHub() {
   const sportsByGroup = new Map(sportsTeams.map((team) => [Number(team.group), team]));
   const commissionerMembership = organizationMemberships.find((row) => row.status === "ACTIVE" && ["COMMISSIONER", "ADMIN"].includes(row.role));
 
+  if (softball) return <SoftballGroups key={userId} groups={teamGroups.filter(g=>!sportsByGroup.get(Number(g.id))?.sport || sportsByGroup.get(Number(g.id)).sport==="SOFTBALL")} loading={loading} error={error} />;
   return (
     <div className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
       <ModeBar title="Teams & Clubs" subtitle="SyncWorks Social" />
       <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-5">
         <button type="button" onClick={() => navigate("/connect")} className="min-h-11 rounded-2xl border border-white/10 bg-white/[.04] px-4 text-sm font-black"><ArrowLeft className="mr-2 inline h-4 w-4" />Back to Social</button>
+        <button type="button" onClick={()=>navigate("/connect/softball")} className="ml-2 min-h-11 rounded-2xl bg-lime-300 px-4 text-sm font-black text-black">Softball groups</button>
 
         <section className="overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_85%_5%,rgba(34,211,238,.18),transparent_34%),radial-gradient(circle_at_10%_105%,rgba(139,92,246,.16),transparent_35%),#07111f] p-5 sm:p-7">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.15em] text-cyan-100"><Trophy className="h-4 w-4 text-amber-300" />Competition tools inside Social</div>

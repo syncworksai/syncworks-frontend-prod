@@ -1,0 +1,24 @@
+.sw-game-covers,.sg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sw-game-covers button,.sw-group-link{border-radius:18px;overflow:hidden;background:#121d2c;color:white;border:1px solid #ffffff21;padding:0 0 12px;text-align:left}
+.sw-game-covers img{width:100%;aspect-ratio:2.3;object-fit:cover;display:block}
+.sw-game-covers b,.sw-game-covers span{display:block;margin:7px 10px 0;font-size:clamp(16px,4vw,22px)}
+.sw-game-covers span,.sw-group-link span{font-size:12px;color:#bfd0dc}
+.sw-group-link,.sg-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sw-group-link{width:100%;padding:14px;margin:12px 0 22px;color:#d4fb83;font-weight:700}
+.sg-page{min-height:100dvh;background:#080e17;color:#edf4ff;padding:20px 14px calc(120px + env(safe-area-inset-bottom));font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.sg-page>div{max-width:740px;margin:auto}
+.sg-page h1,.sg-page h2,.sg-page h3{font-weight:800;margin:12px 0;line-height:1.2}
+.sg-page h1{font-size:30px}.sg-page h2{font-size:23px}.sg-page h3{font-size:17px}
+.sg-page small,.sg-page nav a{color:#bcf579;font-weight:bold;letter-spacing:.04em}
+.sg-page p{color:#b9c8da;margin:10px 0}
+.sg-page section,.sg-result{padding:16px;border-radius:18px;border:1px solid #ffffff20;background:#121d2b;margin:12px 0}
+.sg-page .sg-trial{border-top:3px solid #bafb7e;margin-top:26px}
+.sg-page :is(button,select,.sg-grid a){border:1px solid #ffffff26;border-radius:12px;padding:9px;background:#203249;color:white;min-width:0;width:100%;font-size:14px;font-weight:650;min-height:46px;text-align:center}
+.sg-page select{font-size:16px}
+.sg-page button[aria-pressed=true],.sg-result{color:#d8ff96;background:#19362e;border-color:#bafb7e}
+.sg-page :disabled{opacity:.53}
+.sg-page summary,.sg-page nav a,.sg-page label{cursor:pointer;padding:12px 0;min-height:46px}
+.sg-page summary{font-weight:bold;border-bottom:1px solid #ffffff20}
+.sg-page ol{padding-left:20px;list-style:decimal}
+.sg-page .sg-grid{align-items:center;margin:12px 0}
+.sg-page input{accent-color:#bafb7e;width:18px;height:18px;vertical-align:middle}

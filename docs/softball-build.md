@@ -56,3 +56,13 @@ Save verification reconstructed the full match after every non-final pitch in 50
 Seed 42, 1,000 CPU batting halves per strategy and arc. Repeating a single in-zone pitch averaged 4.24–4.85 runs before tuning and 3.37–3.62 after. Cycling middle, outside and inside now averaged 2.56 across the three arcs. Repeating Wide still gave up 12.94–14.76 runs per half, including walks. These are synthetic scoring checks, not human win rates. Test both pitching and batting on iPhone before accepting difficulty. The release test sampled 21 held-ball positions per lane and arc. The stub renderer completed 10,928 frames.
 
 Check the latest commit's CI, deployment, any overlapping changes and outstanding founder instructions before release. Do not write to the real scorebook during these tests.
+
+## 5. Adult slow-pitch community preview
+
+- [x] Give Games separate illustrated Softball and Card Room shortcuts. Open /connect/softball from Games or Teams & Clubs. Reuse existing team memberships, club dashboard, league setup, group chat and member tabs.
+- [x] Add a synthetic bracket, team record, lineup, tendency example and practice book. Assign or hand off one game to a demo fan, coach or league scorer. Preserve scorer attribution per play. Undo recomputes the remaining team HR allowance and QAB. Leaving clears this trial.
+- [x] Test the proposed men's QAB model with node --test scripts/check-softball*.mjs. 36 checks passed including 3 new rubric tests. Local Chromium component tests at 320×650, 390×844 and 844×390 checked image loading, handoff, undo, HR limit and penalties. Actual iPhone, signed-in routing and real multi-device access remain unverified.
+- [ ] Confirm A/B/C values, productive outs, last-inning strategy and association-specific HR rules. Keep these trial scores separate from verified rankings. Add versioned recomputation on scorebook edits.
+- [ ] Add server-authorized, expiring game-only scoring invitations, acceptance, exclusive handoff, audit and coach review. Never grant fans team manager access. Connect live brackets, record, lineup and stats.
+- [ ] Reuse one claimed player ID across associations with claim links, duplicate review and separate class histories. Add opt-in public individual rankings, state/league/association filters, spray charts, reviewed book and CSV import, and team finances. Define pitching and defensive metrics separately. Model paid coaching and ad-free tier costs against an 80% margin target before launch.
+- [ ] Keep paid raffles and prize payments disabled pending legal, platform and payment approval.
