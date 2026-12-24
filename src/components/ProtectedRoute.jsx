@@ -13,6 +13,7 @@ import {
 
 import { useAuth } from "../auth/AuthContext";
 import GlobalModeBar from "./navigation/GlobalModeBar";
+import WorkspaceAppearanceDialog from "./customer/WorkspaceAppearanceDialog";
 import EmployeeBusinessRouteGate from "./EmployeeBusinessRouteGate";
 import "./SyncStartupScreen.css";
 
@@ -78,7 +79,7 @@ export default function ProtectedRoute({ children, founderOnly = false }) {
 
   if (user) {
     if (founderOnly && String(user.email || "").trim().toLowerCase() !== "jacoblord7@outlook.com") return <Navigate to="/customer" replace />;
-    return <><GlobalModeBar /><EmployeeBusinessRouteGate user={user}>{children}</EmployeeBusinessRouteGate></>;
+    return <><GlobalModeBar /><WorkspaceAppearanceDialog key={String(user.id)} /><EmployeeBusinessRouteGate user={user}>{children}</EmployeeBusinessRouteGate></>;
   }
 
   if (booting || authStatus === "booting") return <LoadingScreen message="Loading SyncWorks..." showRecovery={slowStartup} onRetry={handleRetry} retrying={retrying} />;

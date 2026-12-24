@@ -1,0 +1,23 @@
+/* Scope to the authenticated route's native modal, not the dashboard or dock. */
+dialog.sw-appearance-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(470px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-left: 1px solid #425063;
+  background: #101722;
+  color: #f8fafc;
+}
+dialog.sw-appearance-dialog:not([open]) { display: none; }
+dialog.sw-appearance-dialog::backdrop { background: rgba(0,0,0,.65); }
+dialog.sw-appearance-dialog button { min-height: 44px; }
+dialog.sw-appearance-dialog :focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+@media (min-width: 768px) { .sw-appearance-mobile-navigation { display: none; } }
