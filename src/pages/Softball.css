@@ -105,3 +105,14 @@ body:has(.sb-full) [data-syncworks-global-header="true"]{display:none!important}
 .sb-match-info #batterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-match-info #traffic{font-size:14px;color:#daf96b;white-space:nowrap}
 .sb-controls #pitchLane{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sb-game #boxScore{position:absolute;bottom:4px;left:5px;min-width:86px;background:#071126ed;border-color:#b9f05c82;color:#daf96b;font-size:13px;padding:5px 9px}
+.sb-game .sb-match-info{max-width:calc(100% - 108px)}
+.sb-game #scoreSheet{padding:0 12px 12px;width:min(96vw,520px);overscroll-behavior:contain}
+.sb-sheet-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0c1a2c;padding:8px 0;z-index:1}
+.sb-game #closeSheet{padding-inline:14px}
+.sb-game #scoreSheet table{width:100%;border-collapse:collapse;font-size:clamp(11px,3.3vw,15px);font-variant-numeric:tabular-nums}
+.sb-game #scoreSheet caption{text-align:left;color:#daf96b;font-size:15px;font-weight:800;padding:14px 0 5px}
+.sb-game #scoreSheet :is(td,th){text-align:right;padding:6px 3px;border-bottom:1px solid #ffffff18}
+.sb-game #scoreSheet th:first-child{text-align:left;max-width:28vw;overflow-wrap:anywhere}
+.sb-game #scoreSheet :is(thead,tfoot){background:#18283e;font-weight:700;color:#c4ecff}
+.sb-game #scoreSheet p{margin-top:8px}

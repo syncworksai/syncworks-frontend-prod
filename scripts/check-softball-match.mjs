@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newMatch,resolvePitch,flightPlay,cpuShot} from '../src/games/softballMatch.mjs';
+import {newMatch,resolvePitch,flightPlay,cpuShot,lineScore} from '../src/games/softballMatch.mjs';
 import {battingIndex,overall} from '../src/games/softballRating.mjs';
 const out={feet:42,angle:0},hit={feet:136,angle:0};
 const hr={homer:true,feet:350,angle:5},ball={feet:0,label:'Ball'};
@@ -71,4 +71,76 @@ test('overall waits for comparable, established skill evidence',()=>{
   assert.equal(overall({...demo,arm:null}),null);
   assert.equal(overall({...demo,running:{...demo.running,cohort:'A'}}),null);
   assert.equal(overall({...demo,fielding:{...demo.fielding,status:'Provisional'}}),null);
+});
+
+test('line score distinguishes upcoming, scoreless and skipped halves',()=>{
+  const m=newMatch();
+  assert.deepEqual(lineScore(m,0),[0,'–','–']);
+  assert.deepEqual(lineScore(m,1),['–','–','–']);
+  repeat(m,3);resolvePitch(m,hr);repeat(m,12);
+  assert.equal(m.done,true);
+  assert.deepEqual(lineScore(m,1),[1,0,'X']);
+  const tie=newMatch();
+  repeat(tie,18);
+  assert.deepEqual(lineScore(tie,1),[0,0,0]);
+});
+test('walk forces runner zero, excludes at-bat and credits RBI',()=>{
+  const m=newMatch();
+  repeat(m,3,hit);
+  repeat(m,2,ball);
+  assert.equal(m.batting[0][3].bb,0);
+  resolvePitch(m,ball);
+  assert.equal(m.batting[0][0].r,1);
+  assert.deepEqual(m.batting[0][3],{ab:0,r:0,h:0,rbi:1,bb:1,k:0});
+  resolvePitch(m,hr);
+  assert.deepEqual(m.batting[0][4],{ab:1,r:1,h:1,rbi:4,bb:0,k:0});
+  assert.equal(m.batting[0].filter(row=>row.r===1).length,5);
+});
+test('only completed at-bats count, including a courtesy foul out and a strikeout',()=>{
+  const m=newMatch();
+  repeat(m,2,{feet:170,foul:true});
+  assert.equal(m.batting[0][0].ab,0);
+  resolvePitch(m,{feet:190,foul:true});
+  assert.equal(m.batting[0][0].ab,1);
+  assert.equal(m.batting[0][0].k,0);
+  repeat(m,2,{feet:0,label:'Taken'});
+  assert.equal(m.batting[0][1].k,1);
+  assert.equal(m.batting[0][1].ab,1);
+  assert.equal(m.batting[1][1].ab,0);
+});
+test('walk-off double credits only the winning runner, grand slam counts all four',()=>{
+  for(const [shot,runs] of [[{feet:260,angle:0},1],[hr,4]]){
+    const m=newMatch();
+    repeat(m,15);repeat(m,3,hit);resolvePitch(m,shot);
+    assert.equal(m.done,true);
+    assert.equal(m.batting[1][6].r,1);
+    assert.equal(m.batting[1][7].r,runs===4?1:0);
+    assert.equal(m.batting[1][9].rbi,runs);
+    assert.equal(m.score[1],runs);
+  }
+});
+test('batting stats survive lineup wrap and clear on rematch',()=>{
+  const m=newMatch();
+  repeat(m,11,hr);
+  assert.equal(m.batting[0][0].h,2);
+  assert.equal(m.batting[0][0].r,2);
+  assert.equal(newMatch().batting[0][0].h,0);
+});
+test('seeded exhibitions reconcile runs, RBI, inning totals and batting order',()=>{
+  let seed=20261224;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<1000;i++){
+    const m=newMatch();
+    for(let n=0;n<500&&!m.done;n++){
+      resolvePitch(m,cpuShot([-1,0,1,1.85][Math.floor(random()*4)],Math.floor(random()*3)-1,random));
+    }
+    assert.ok(m.done);
+    for(const side of [0,1]){
+      const total=key=>m.batting[side].reduce((n,row)=>n+row[key],0);
+      assert.equal(total('r'),m.score[side]);
+      assert.equal(total('rbi'),m.score[side]);
+      assert.equal(m.lines[side].reduce((a,b)=>a+b),m.score[side]);
+      assert.equal((total('ab')+total('bb'))%10,m.order[side]);
+    }
+  }
 });

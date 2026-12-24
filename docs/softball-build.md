@@ -10,7 +10,8 @@ Updated December 24, 2026. Checkmarks record implemented work in this branch. Ch
 - [x] Score singles, doubles, triples, homers, force advances on walks, inning totals, three outs, skipped final home half, walk-offs, ties and rematches.
 - [x] Show base occupancy and who is batting. Preserve the original play in replay and prevent duplicate scoring.
 - [ ] Test real iPhone portrait and landscape, including the safe area, rotation, rematch and field visibility. Reproduce any new screenshot issue before adjusting the layout.
-- [ ] Add a between-innings line score and final batting box score with hits, walks, runs, RBI and strikeouts. Keep virtual statistics local.
+- [x] Show the line score when sides change and at the end. Tap **Box score** between pitches or after the final out for both batting orders, at-bats, runs, hits, RBI, walks and strikeouts. An en dash means upcoming and X means the home half was skipped. A rematch or exit clears the exhibition stats.
+- [ ] On iPhone, check the Box score button in both orientations, scroll to both team totals, close the sheet and replay a hit. Confirm the totals stay unchanged.
 - [ ] Tune pitch recognition and difficulty from human gameplay. Check that the CPU cannot win reliably with a repeated pitch type.
 - [ ] Add pause and resume with an account-scoped local save, versioning and an explicit discard option.
 
@@ -45,6 +46,6 @@ Updated December 24, 2026. Checkmarks record implemented work in this branch. Ch
 
 ## Verification
 
-Run `node --test scripts/check-softball.mjs scripts/check-softball-match.mjs` and `python3 scripts/check-softball-sandbox.py`. On this branch 20 Node tests and the SQLite checks passed. Additional local simulations covered a win, six-half tie, rematch, replay, derby, team cup and 3D fallback with a stub renderer. Geometry simulation does not establish iPhone performance or visual fidelity.
+Run `node --test scripts/check-softball.mjs scripts/check-softball-match.mjs` and `python3 scripts/check-softball-sandbox.py`. On this branch 26 Node tests and the SQLite checks passed. A seeded test reconciled runs, RBI, inning totals and lineup order over 1,000 synthetic exhibitions. Targeted checks covered a forced walk, a non-HR walk-off, a walk-off grand slam, skipped halves and lineup wrap. A simulated DOM checked the score sheet before and after replay and rematch. Additional local simulations covered a win, six-half tie, rematch, replay, derby, team cup and 3D fallback with a stub renderer. Geometry simulation does not establish iPhone performance or visual fidelity.
 
 Check the latest commit's CI, deployment, any overlapping changes and outstanding founder instructions before release. Do not write to the real scorebook during these tests.

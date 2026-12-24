@@ -4,9 +4,22 @@ import {hit} from './softball.mjs';
 export const positions=[[-57,-49],[-24,-77],[24,-77],[57,-49],[-149,-162],[-56,-220],[56,-220],[149,-162]];
 export const bags=[[46,-46],[0,-92],[-46,-46],[0,0]];
 
+function lineup(){
+  return Array.from({length:10},()=>({ab:0,r:0,h:0,rbi:0,bb:0,k:0}));
+}
+
+export function lineScore(game,side){
+  return game.lines[side].map((runs,index)=>{
+    const half=index*2+side;
+    const current=(game.inning-1)*2+game.side;
+    if(half<=current)return runs;
+    return game.done?'X':'–';
+  });
+}
+
 export function newMatch(){
   return {inning:1,side:0,outs:0,balls:1,strikes:1,grace:true,bases:[null,null,null],
-    score:[0,0],lines:[[0,0,0],[0,0,0]],order:[0,0],done:false};
+    batting:[lineup(),lineup()],score:[0,0],lines:[[0,0,0],[0,0,0]],order:[0,0],done:false};
 }
 
 export function flightPlay(shot){
@@ -34,13 +47,15 @@ export function resolvePitch(m,shot){
   const play=flightPlay(shot);
   let label=play.label;
   const side=m.side;
-  const before=m.score[side];
+  const rows=m.batting[side];
+  const batter=rows[m.order[side]];
+  let scorers=[];
   if(shot.label==='Ball'){
     if(++m.balls<4)return 'Ball';
     label='Walk';
     let runner=m.order[side];
     for(let i=0;i<3&&runner!==null;i++)[runner,m.bases[i]]=[m.bases[i],runner];
-    if(runner!==null)m.score[side]++;
+    if(runner!==null)scorers.push(runner);
   }else if(!shot.feet||shot.foul){
     if(m.strikes<2){
       m.strikes++;
@@ -54,10 +69,21 @@ export function resolvePitch(m,shot){
   }else{
     const moved=[...Array(play.advance-1).fill(null),m.order[side],...m.bases];
     m.bases=moved.slice(0,3);
-    m.score[side]+=moved.slice(3).filter(id=>id!==null).length;
-    if(side===1&&m.inning===3&&play.advance!==4)m.score[1]=Math.min(m.score[1],m.score[0]+1);
+    // Third base crosses first. Non-HR walk-offs end at the winning run.
+    scorers=moved.slice(3).filter(id=>id!==null).reverse();
+    if(side===1&&m.inning===3&&play.advance!==4){
+      scorers=scorers.slice(0,m.score[0]-m.score[1]+1);
+    }
   }
-  const runs=m.score[side]-before;
+  // Only completed appearances reach this point. Keep one ledger for runs and RBI.
+  if(label==='Walk')batter.bb++;
+  else batter.ab++;
+  if(label==='Strikeout')batter.k++;
+  if(play.advance)batter.h++;
+  const runs=scorers.length;
+  for(const id of scorers)rows[id].r++;
+  batter.rbi+=runs;
+  m.score[side]+=runs;
   m.lines[side][m.inning-1]+=runs;
   nextBatter(m);
   if(m.inning===3&&(side===1 ? m.score[1]>m.score[0]||m.outs===3 : m.outs===3&&m.score[1]>m.score[0])){

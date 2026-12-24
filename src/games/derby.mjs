@@ -1,4 +1,4 @@
-import {newMatch,resolvePitch,cpuShot,flightPlay,positions,bags} from './softballMatch.mjs';
+import {lineScore,newMatch,resolvePitch,cpuShot,flightPlay,positions,bags} from './softballMatch.mjs';
 import { ballPosition } from './softballFlight.mjs';
 import { editor, editorMarkup } from './softballPlayer.mjs';
 import { park, players } from './softballPark.mjs';
@@ -12,6 +12,7 @@ const layout = `
   <div><small id="bestLabel">BEST</small><b id="best"></b></div>
 </div>
 <div class="sb-field">
+  <button type="button" id="boxScore" hidden aria-haspopup="dialog">Box score</button>
   <div class="sb-match-info" hidden>
     <span id="batterName"></span>
     <span id="traffic" aria-label="Runners"></span>
@@ -59,7 +60,17 @@ const layout = `
     <button type="button" id="cancel">Keep playing</button>
   </form>
 </dialog>
-${editorMarkup}`;
+${editorMarkup}
+<dialog id="scoreSheet" aria-labelledby="sheetTitle">
+  <div class="sb-sheet-heading">
+    <h2 id="sheetTitle">Box score</h2>
+    <button type="button" id="closeSheet">Close</button>
+  </div>
+  <p id="sheetStatus"></p>
+  <div id="sheetTables"></div>
+  <p>AB at-bats · R runs · H hits · RBI runs batted in · BB walks · K strikeouts</p>
+  <p>Exhibition only · Cleared on rematch or exit.</p>
+</dialog>`;
 
 export function mountDerby(root,userId) {
   root.innerHTML=layout;
@@ -140,6 +151,48 @@ export function mountDerby(root,userId) {
     return match.side===1&&index===0?player.name:orderNames[match.side][index];
   };
   const cup=()=>teams.length===2;
+  const sheet=$('#scoreSheet');
+  const boxButton=$('#boxScore');
+  $('#closeSheet').onclick=()=>sheet.close();
+  boxButton.onclick=()=>{
+    if(!match||boxButton.disabled||sheet.open)return;
+    const target=$('#sheetTables');
+    target.replaceChildren();
+    function table(title,columns,rows){
+      const grid=document.createElement('table');
+      grid.createCaption().textContent=title;
+      const body=grid.createTBody();
+      function row(parent,values,heading=false){
+        const tr=parent.insertRow();
+        values.forEach((value,index)=>{
+          const cell=document.createElement(heading||index===0?'th':'td');
+          if(heading||index===0)cell.scope=heading?'col':'row';
+          cell.textContent=value;
+          tr.append(cell);
+        });
+      }
+      row(grid.createTHead(),columns,true);
+      rows.forEach(values=>row(body,values));
+      target.append(grid);
+      return values=>row(grid.createTFoot(),values);
+    }
+    const teams=['CPU','You'];
+    const columns=['ab','r','h','rbi','bb','k'];
+    const totals=match.batting.map(rows=>columns.map(key=>rows.reduce((n,r)=>n+r[key],0)));
+    $('#sheetStatus').textContent=match.done?'Final · '+$('#player').textContent:
+      (match.side?'Bottom ':'Top ')+match.inning+' · '+match.outs+' out';
+    table('Line score',['Team','1','2','3','R','H'],teams.map((name,i)=>
+      [name,...lineScore(match,i),match.score[i],totals[i][2]]));
+    for(const side of [1,0]){
+      const rows=match.batting[side].map((stats,index)=>{
+        const name=side===1&&index===0?player.name:orderNames[side][index];
+        return [name,...columns.map(key=>stats[key])];
+      });
+      const footer=table(teams[side]+' · Batting',['Player',...columns.map(k=>k.toUpperCase())],rows);
+      footer(['Total',...totals[side]]);
+    }
+    sheet.showModal();
+  };
   let player=editor(root,userId,(updated,persisted)=>{
     player=updated;
     if(!cup()) team().names[0]=player.name;
@@ -163,6 +216,7 @@ export function mountDerby(root,userId) {
     for(const group of ['#aim','#style','.sb-hands'])$(group).hidden=defense;
     for(const group of ['#pitchLane','#arc'])$(group).hidden=!defense;
     $('.sb-match-info').hidden=!match;
+    boxButton.hidden=!match;
     $('#countLabel').textContent=match?'B–S':'PITCH';
     $('#runsLabel').textContent=match?'OUT':'HR';
     $('#bestLabel').textContent=match?'CPU–YOU':'BEST';
@@ -246,6 +300,7 @@ export function mountDerby(root,userId) {
     ctx.beginPath(); ctx.arc(x+r,y,r,2.2,4.1); ctx.stroke();
   }
   function locked(value){
+    boxButton.disabled=value;
     replay.disabled=value;
     depth.disabled=value;
     $('#edit').disabled=value;
@@ -265,11 +320,10 @@ export function mountDerby(root,userId) {
       $('#call').textContent=outcome;
       phase=match.done?'done':'between';
       score();
-      if(match.done){
-        $('#hint').textContent='CPU '+match.lines[0].join(' · ')+' / You '+match.lines[1].join(' · ');
+      if(match.done||prev!==match.side){
+        $('#hint').textContent='CPU '+lineScore(match,0).join(' · ')+' / You '+lineScore(match,1).join(' · ');
       }else{
-        const message=prev!==match.side?'Side retired · ':'';
-        $('#hint').textContent=message+(pitching()?'Choose location and arc':'Batting · Swing on green');
+        $('#hint').textContent=pitching()?'Choose location and arc':'Batting · Swing on green';
       }
       action.disabled=false;
       action.textContent=match.done?'Play again':pitching()?'Throw pitch':'Next pitch';
@@ -338,7 +392,7 @@ export function mountDerby(root,userId) {
     frame=requestAnimationFrame(tick);
   }
   function play(){
-    if(dialog.open || phase==='flight') return;
+    if(dialog.open || sheet.open || phase==='flight') return;
     if(phase==='done'){begin();return;}
     if(phase==='between'){
       turn++;
