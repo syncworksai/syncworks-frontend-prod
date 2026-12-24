@@ -33,7 +33,7 @@ const layout = `
     <button>Contact</button><button>Power</button><button>Cut</button>
   </div>
   <button id="action"></button>
-  <div class="sb-tools"><button id="edit">Edit player</button><button id="setup">Game mode</button></div>
+  <div class="sb-tools"><button id="edit">Edit player</button><button id="setup">Game mode</button><button id="replay" type="button" hidden>↻ Replay</button></div>
 </div>
 <dialog>
   <form>
@@ -115,7 +115,7 @@ export function mountDerby(root,userId) {
   $('#setup').onclick=()=>dialog.showModal();
   $('#cancel').onclick=()=>dialog.close();
   let view=0, field=park(view), aim=0, style='Contact', teams, turn;
-  let phase, start, duration, location, swingAt, result, frame, flightAt;
+  let phase, start, duration, location, result, frame, flightAt;
   const team=()=>teams[teams.length===1?0:Math.floor(turn/9)];
   const hitter=()=>team().names[cup()?Math.floor((turn%9)/3):0];
   const cup=()=>teams.length===2;
@@ -149,10 +149,13 @@ export function mountDerby(root,userId) {
     ready();
   }
   $('form').onsubmit=e=>{e.preventDefault(); dialog.close(); begin();};
+  const replay=$('#replay');
+  let recorded=null;
   function ready(){
+    recorded=null;
+    replay.hidden=true;
     phase='ready';
     result=null;
-    swingAt=null;
     score();
     $('#call').textContent=cup()?team().name+' · '+hitter():'';
     $('#hint').textContent='Swing when the marker reaches green';
@@ -160,29 +163,33 @@ export function mountDerby(root,userId) {
     $('.sb-meter b').style.left='0%';
     draw(0);
   }
-  function draw(now){
-    const p=phase==='pitch'?(now-start)/duration:0;
-    const swing=phase==='flight'?Math.min(1,(now-swingAt)/410):0;
-    const t=phase==='flight'?Math.max(0,Math.min(1,(now-flightAt-145)/1150)):0;
-    const position=ballPosition({phase,p,location,result,t,style});
-    if(phase==='pitch')$('.sb-meter b').style.left=Math.min(100,p*80)+'%';
+  function draw(now,clip=null){
+    const state=clip?'flight':phase;
+    const batter=clip?clip.player:current();
+    const elapsed=clip?now:now-flightAt;
+    const p=state==='pitch'?(now-start)/duration:0;
+    const swing=state==='flight'?Math.min(1,elapsed/410):0;
+    const t=state==='flight'?Math.max(0,Math.min(1,(elapsed-145)/1150)):0;
+    const position=ballPosition({phase:state,p,location,result,t,style:clip?.style??style});
+    if(state==='pitch')$('.sb-meter b').style.left=Math.min(100,p*80)+'%';
     if(active){
       try{
-        stadium.render({view,player:current(),phase,p,swing,t,position});
+        stadium.render({view,player:batter,phase:state,p,swing,t,position,hr:team().hr,best:team().best});
         return;
       }catch{fallback();}
     }
     ctx.drawImage(field.bg,0,0,600,500);
-    players(ctx,field,p,swing,view,current());
+    players(ctx,field,p,swing,view,batter);
     if(!position)return;
     const [x,y]=field.project(position[0],-position[2],position[1]);
-    const r=phase==='pitch'?Math.min(19,4+10*p**4):4+10*(1-t)**4;
+    const r=state==='pitch'?Math.min(19,4+10*p**4):4+10*(1-t)**4;
     ctx.fillStyle='#efff35'; ctx.strokeStyle='#4d4612'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle='#d37721';
     ctx.beginPath(); ctx.arc(x+r,y,r,2.2,4.1); ctx.stroke();
   }
   function locked(value){
+    replay.disabled=value;
     depth.disabled=value;
     $('#edit').disabled=value;
     $('#setup').disabled=value;
@@ -191,6 +198,10 @@ export function mountDerby(root,userId) {
   }
   function finish(){
     phase='between';
+    if(result.feet){
+      recorded={player:{...current()},style};
+      replay.hidden=false;
+    }
     if(result.homer) team().hr++;
     if(!result.foul){
       team().total+=result.feet;
@@ -210,6 +221,28 @@ export function mountDerby(root,userId) {
       action.textContent='Play again';
     } else action.textContent=cup() && turn%3===2?'Next hitter':'Next pitch';
   }
+  // Replay renders the last contact at half speed without calling finish() again.
+  replay.onclick=()=>{
+    if(!recorded || replay.disabled || !['between','done'].includes(phase))return;
+    const label=action.textContent;
+    const started=performance.now();
+    locked(true);
+    action.disabled=true;
+    action.textContent='Replay · ½ speed';
+    function show(){
+      const elapsed=(performance.now()-started)/2;
+      if(elapsed<1295){
+        draw(elapsed,recorded);
+        frame=requestAnimationFrame(show);
+      }else{
+        draw(0);
+        locked(false);
+        action.textContent=label;
+        action.disabled=false;
+      }
+    }
+    show();
+  };
   function tick(){
     const now=performance.now();
     if(phase==='pitch' && now-start>=duration+280){
@@ -242,9 +275,9 @@ export function mountDerby(root,userId) {
       action.textContent='Swing';
       tick();
     } else if(phase==='pitch'){
-      flightAt=swingAt=performance.now();
+      flightAt=performance.now();
       const side=player.hand==='Left'?-1:1;
-      result=hit((swingAt-start-duration)/1000,aim,style,location*side);
+      result=hit((flightAt-start-duration)/1000,aim,style,location*side);
       if(result.feet)result.angle*=side;
       phase='flight';
       action.disabled=true;

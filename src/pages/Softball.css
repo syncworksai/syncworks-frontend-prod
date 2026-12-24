@@ -96,3 +96,7 @@ body:has(.sb-full) [data-syncworks-global-header="true"]{display:none!important}
  .sb-page:not(.sb-full) .sb-field canvas{position:absolute;inset:0;height:100%;max-height:none;object-fit:contain}
  .sb-board{padding:4px 10px}
 }
+.sb-controls .sb-tools:has(#replay:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sb-game .sb-tools #replay{color:#dafa72;border-color:#dafa724a}
+.sb-game .sb-tools #replay[hidden]{display:none}
+.sb-game .sb-tools:has(#replay:not([hidden])) button{font-size:clamp(11px,2.9vw,13px);padding-inline:1px}

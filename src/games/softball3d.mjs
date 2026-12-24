@@ -110,13 +110,26 @@ export function createStadium(canvas){
     return mesh(parent,keep(new T.CylinderGeometry(r2,r1,1,16)),mat,0,0,0);
   }
   const v=(x,y,z)=>new T.Vector3(x,y,z);
+  // A tight shadow volume gives the hitter and bat moving shadows at plate level.
   const sun=new T.DirectionalLight('#ffe0b1',2.15);
   sun.position.set(6,10,-4);
+  if(renderer.shadowMap){
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    sun.castShadow=true;
+    sun.shadow.mapSize.set(512,512);
+    Object.assign(sun.shadow.camera,{left:-9,right:9,bottom:-8,top:8,near:.5,far:30});
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias=.025;
+    sun.shadow.intensity=.74;
+    keep(sun.shadow);
+  }
   const fill=new T.DirectionalLight('#d5e5ff',1.25);fill.position.set(-5,4,6);
   world.add(new T.HemisphereLight('#f5f7ff','#d5a286',1.55),sun,fill);
   const grass=keep(texture(2048,2048,diamond));
   grass.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  plane(world,keep(new T.MeshLambertMaterial({map:grass})),0,0,0,680,680).rotation.x=-Math.PI/2;
+  const ground=plane(world,keep(new T.MeshLambertMaterial({map:grass})),0,0,0,680,680);
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
   const backdrop=mesh(world,keep(new T.CylinderGeometry(365,365,216,144,1,true)),mapped(texture(4096,512,bowl)),0,105,0);
   backdrop.rotation.y=.4;
   // Near-field chalk needs its own geometry to stay sharp at plate level.
@@ -138,19 +151,44 @@ export function createStadium(canvas){
     plane(world,mapped(grit,true),side*3.1,.014,.5,4,7).rotation.x=-Math.PI/2;
   }
   const plate=new T.Shape();
-  plate.moveTo(-.71,-.7);plate.lineTo(.71,-.7);plate.lineTo(.71,.1);plate.lineTo(0,.72);plate.lineTo(-.71,.1);
+  plate.moveTo(-.71,.7);plate.lineTo(.71,.7);plate.lineTo(.71,-.1);plate.lineTo(0,-.72);plate.lineTo(-.71,-.1);
   mesh(world,keep(new T.ShapeGeometry(plate)),paint('#fffdf0',false),0,.035,0).rotation.x=-Math.PI/2;
   for(const [x,z] of [[0,-92],[-46,-46],[46,-46],[0,-50]])box(world,'#fff9e3',x,.08,z,1.65,.16,1.2);
   const ring=(r,y,h,color)=>mesh(world,keep(new T.CylinderGeometry(r,r,h,144,1,true)),keep(new T.MeshBasicMaterial({color,side:T.BackSide})),0,y,0);
   ring(300,6,12,'#123f49');ring(299.8,12,1,'#ffca4b');
-  const sign=texture(1024,384,(c,w,h)=>{
-    c.fillStyle='#071c2b';c.fillRect(0,0,w,h);
-    c.strokeStyle='#e5b661';c.lineWidth=10;c.strokeRect(9,9,w-18,h-18);
-    c.fillStyle='#dafa72';c.textAlign='center';c.font='900 92px sans-serif';c.fillText('SYNCWORKS',512,115);
-    c.fillStyle='#fff';c.font='bold 64px sans-serif';c.fillText('HOME RUN DERBY',512,224);
-    c.fillStyle='#ffc563';c.font='bold 65px monospace';c.fillText('— 300 FT —',512,325);
+  const panels=texture(1024,128,(c,w,h)=>{
+    const pad=c.createLinearGradient(0,0,0,h);
+    pad.addColorStop(0,'#245564');pad.addColorStop(1,'#082a32');
+    c.fillStyle=pad;c.fillRect(0,0,w,h);
+    for(let i=0;i<w;i+=64){
+      c.fillStyle='#071f2a';c.fillRect(i,0,3,h);
+      c.fillStyle='#427078';c.fillRect(i+3,0,2,h);
+    }
+    c.fillStyle='#faf4c5';c.textAlign='center';c.font='bold 54px sans-serif';
+    c.fillText('300',512,83);
   });
-  plane(world,mapped(sign),0,38,-302,142,53);
+  panels.wrapS=T.RepeatWrapping;panels.repeat.x=-15;
+  mesh(world,keep(new T.CylinderGeometry(299.6,299.6,11.4,144,1,true)),mapped(panels),0,5.7,0);
+  const sign=texture(1024,384,()=>{});
+  let lastBoard='';
+  function updateBoard(name,hr,best){
+    const key=JSON.stringify([name,hr,best]);
+    if(key===lastBoard)return;
+    lastBoard=key;
+    const c=sign.image.getContext('2d');
+    c.fillStyle='#04111b';c.fillRect(0,0,1024,384);
+    c.fillStyle='#103143';c.fillRect(14,14,996,78);
+    c.strokeStyle='#91aeb1';c.lineWidth=6;c.strokeRect(5,5,1014,374);
+    c.textAlign='center';c.fillStyle='#dafa72';c.font='bold 53px sans-serif';
+    c.fillText('S Y N C W O R K S    •    D E R B Y',512,73,950);
+    c.fillStyle='#fff';c.font='900 94px sans-serif';c.fillText(name.toUpperCase(),512,200,946);
+    c.fillStyle='#ffbe55';c.font='bold 75px monospace';
+    c.fillText('HR '+hr+'   BEST '+best+' FT',512,321,945);
+    sign.needsUpdate=true;
+  }
+  box(world,'#102636',0,40,-308,145,58,8);
+  plane(world,mapped(sign),0,40,-303,139,52);
+  for(const x of [-49,49])box(world,'#193745',x,10,-307,4,20,4);
   const halo=mapped(texture(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64);
     g.addColorStop(0,'#ffffff');g.addColorStop(.18,'#d9f3ffa6');g.addColorStop(1,'#aadaff00');
@@ -191,18 +229,52 @@ export function createStadium(canvas){
   }
   shade(-1.5,-50,5,3);
   const footShade=shade(-3,0,5,4);
+  // A continuous radius profile models muscle and fabric instead of straight pipes.
+  function fitted(parent,material,radii){
+    const profile=radii.map((r,i)=>new T.Vector2(r,i/(radii.length-1)-.5));
+    return mesh(parent,keep(new T.LatheGeometry(profile,16)),material,0,0,0);
+  }
+  const jerseyMap=texture(1024,512,()=>{});
+  function stitch(player,side){
+    const [base,main,accent]=uniforms[player.kit];
+    const c=jerseyMap.image.getContext('2d');
+    c.save();
+    if(side<0){c.translate(1024,0);c.scale(-1,1);}
+    c.fillStyle=main;c.fillRect(0,0,1024,512);
+    for(const x of [256,768]){
+      c.fillStyle=base;c.fillRect(x-43,0,86,512);
+      c.fillStyle=accent;c.fillRect(x-46,0,5,512);c.fillRect(x+41,0,5,512);
+    }
+    for(let i=0;i<512;i+=5){
+      c.fillStyle='#ffffff0d';c.fillRect(0,i,1024,1);
+      c.fillStyle='#05092316';c.fillRect(0,i+1,1024,1);
+    }
+    c.fillStyle=accent;c.fillRect(0,15,1024,6);c.fillRect(0,447,1024,5);
+    c.textAlign='center';c.font='900 46px sans-serif';c.fillStyle='white';
+    c.fillText(player.name.toUpperCase(),512,113,297);
+    c.font='900 231px sans-serif';c.lineWidth=19;c.strokeStyle=base;
+    c.strokeText(player.number,512,337,267);
+    c.lineWidth=8;c.strokeStyle=accent;c.strokeText(player.number,512,337,267);
+    c.fillText(player.number,512,337,267);
+    c.restore();jerseyMap.needsUpdate=true;
+  }
   // The torso and head turn independently. Each arm reaches the shared grip.
-  function athlete(){
+  function athlete(isHitter=false){
     const root=group(world);
     const jersey=keep(new T.MeshStandardMaterial({color:'#bb202c'}));
     const trim=keep(new T.MeshStandardMaterial({color:'#ffd955'}));
     const skin=keep(new T.MeshStandardMaterial({color:'#af683d'}));
     const hip=group(root,0,2.94,0);
     const torso=group(hip);
-    const shape=[[.48,0],[.53,.22],[.49,.48],[.58,1.04],[.65,1.32],[.55,1.51],[.26,1.62]];
-    mesh(torso,keep(new T.LatheGeometry(shape.map(([r,y])=>new T.Vector2(r,y)),32)),jersey,0,0,0,1,1,.68);
-    oval(hip,'#e4e6ef',0,-.07,0,.55,.42,.41);
-    oval(torso,'#151929',0,.09,0,.54,.112,.414);
+    const shape=[[.49,0],[.555,.16],[.548,.22],[.51,.27],[.55,.31],[.52,.39],[.533,.54],[.57,.77],[.63,1.03],[.683,1.22],[.69,1.34],[.58,1.49],[.26,1.62]];
+    const cloth=keep(new T.LatheGeometry(shape.map(([r,y])=>new T.Vector2(r,y)),40,-Math.PI));
+    const uv=cloth.getAttribute('uv');
+    for(let i=0;i<uv.count;i++)uv.setY(i,shape[i%shape.length][1]/1.62);
+    const fabric=isHitter?keep(new T.MeshStandardMaterial({map:keep(jerseyMap),roughness:.96})):jersey;
+    mesh(torso,cloth,fabric,0,0,0,1,1,.72);
+    oval(hip,'#e4e6ef',0,-.07,0,.57,.36,.406);
+    oval(torso,'#151929',0,.074,0,.579,.108,.426);
+    for(const s of [-1,1])box(torso,'#ccd0dc',.32*s,.09,.346,.069,.15,.05);
     oval(torso,trim,0,1.59,0,.33,.06,.275);
     oval(torso,skin,0,1.7,0,.212,.28,.21);
     const head=group(torso,0,2.11,0);
@@ -213,13 +285,14 @@ export function createStadium(canvas){
     oval(head,'#302329',0,.03,.124,.362,.343,.303);
     oval(head,jersey,0,.236,.02,.4,.298,.43);
     oval(head,trim,0,.14,-.36,.362,.044,.322);
+    oval(head,jersey,0,.151,.007,.41,.099,.45);
     oval(head,trim,0,.531,.02,.054,.04,.052);
     const limbs=[];
     for(const side of [-1,1]){
       oval(head,skin,side*.332,-.05,.002,.065,.108,.07);
       oval(head,'#251e20',side*.135,.012,-.387,.047,.02,.02);
-      const thigh=tube(root,'#e1e5ed',.293,.197);
-      const calf=tube(root,'#dde1ed',.197,.125);
+      const thigh=fitted(root,'#e1e5ed',[.29,.321,.322,.305,.276,.23,.207,.211]);
+      const calf=fitted(root,'#dde1ed',[.208,.192,.212,.214,.184,.172,.158,.148]);
       const knee=oval(root,'#e1e5ed',0,0,0,.203,.203,.203);
       const shoe=group(root);
       oval(shoe,jersey,0,.154,-.128,.182,.145,.37);
@@ -227,28 +300,42 @@ export function createStadium(canvas){
       oval(shoe,jersey,0,.42,0,.145,.32,.15);
       oval(shoe,trim,0,.66,0,.156,.042,.164);
       oval(shoe,trim,0,.231,-.145,.17,.069,.12);
-      const sleeve=tube(root,jersey,.229,.174);
+      if(isHitter){
+        for(let i=0;i<3;i++)box(shoe,'#fff9e7',0,.277-i*.014,-.09-i*.06,.215,.02,.025);
+      }
+      const sleeve=fitted(root,jersey,[.23,.251,.236,.211,.206,.185]);
       const shoulder=oval(root,jersey,0,0,0,.23,.233,.23);
       const cuff=tube(root,trim,.18,.18);
       const arm=tube(root,skin,.172,.134);
       const elbow=oval(root,skin,0,0,0,.136,.136,.136);
-      const forearm=tube(root,skin,.145,.088);
-      const glove=oval(root,'#f6fafc',0,0,0,.143,.152,.14);
+      const forearm=fitted(root,skin,[.136,.155,.15,.132,.108,.094,.088]);
+      const glove=group(root);
+      if(!isHitter && side<0){
+        oval(glove,'#652f19',0,0,0,.29,.345,.165);
+        oval(glove,'#b8652d',0,0,-.08,.21,.26,.12);
+      }else{
+        oval(glove,'#f6fafc',0,0,0,.143,.152,.14);
+        oval(glove,trim,0,-.11,0,.146,.045,.134);
+      }
       limbs.push({side,thigh,calf,knee,shoe,sleeve,shoulder,cuff,arm,elbow,forearm,glove});
     }
-    function pose(rotation,bend,reach,width){
+    function pose(rotation,bend,reach,width,load=0,turn=0){
+      const shift=.16*load-.22*turn;
+      hip.position.z=shift;
       hip.position.y=2.90-bend;
       torso.rotation.y=rotation;
       torso.scale.x=width;
       head.rotation.y=-rotation-.62;
       for(const l of limbs){
         const s=l.side;
-        const ankle=v(.81*s,.22,.69*s);
-        const knee=v(.72*s,1.48-bend*.6,.57*s-.39-bend);
+        const stride=s<0?.21*load-.19*turn:0;
+        const lift=s<0?.17*load:0;
+        const ankle=v(.81*s,.22+lift,.69*s+stride);
+        const knee=v(.72*s,1.48-bend*.6+lift,.57*s-.39-bend+shift+stride*.5);
         l.knee.position.copy(knee);
-        link(l.thigh,v(.27*s,hip.position.y,0),knee);
+        link(l.thigh,v(.27*s,hip.position.y,shift),knee);
         link(l.calf,knee,ankle);
-        l.shoe.position.copy(ankle);l.shoe.position.y=0;l.shoe.rotation.y=-s*.46;
+        l.shoe.position.copy(ankle);l.shoe.position.y=lift;l.shoe.rotation.y=-s*.46+.45*turn;
         const joint=v(s*.575*width,1.34,0).applyQuaternion(torso.quaternion).add(hip.position);
         l.shoulder.position.copy(joint);
         const hand=reach(s);
@@ -267,16 +354,16 @@ export function createStadium(canvas){
     }
     return {root,torso,beard,skin,jersey,trim,pose};
   }
-  const hitter=athlete(),pitcher=athlete();
+  const hitter=athlete(true),pitcher=athlete();
   pitcher.root.position.set(-1.45,0,-50);pitcher.root.rotation.y=Math.PI;
-  const label=texture(256,256,()=>{});
-  const number=plane(hitter.torso,mapped(label,true),0,1,.428,.87,.87);
-  number.renderOrder=1;
   const alloy=keep(new T.MeshStandardMaterial({metalness:.36,roughness:.33}));
   const bat=group(hitter.root);
   const wood=tube(bat,alloy,.048,.104);wood.scale.y=2.82;wood.position.y=1.19;
   const barrel=tube(bat,alloy,.105,.105);barrel.scale.y=1.05;barrel.position.y=2.12;
   for(const y of [-.23,.44,1.73,1.81,2.64])oval(bat,'#1b2338',0,y,0,.107,.043,.107);
+  hitter.root.traverse(part=>{
+    if(part.isMesh)part.castShadow=true;
+  });
   const leather=keep(texture(512,256,(c,w,h)=>{
     c.fillStyle='#efff34';c.fillRect(0,0,w,h);
     for(const row of [72,184]){
@@ -297,26 +384,21 @@ export function createStadium(canvas){
   })),0,0,0,.19,.19,.19);
   const ballShade=shade(0,0,.8,.5);
   let lastLabel='';
-  function render({view,player,phase,p,swing,t,position}){
-    const [base,main,accent]=uniforms[player.kit];
+  function render({view,player,phase,p,swing,t,position,hr=0,best=0}){
+    const [,main,accent]=uniforms[player.kit];
     const side=player.hand==='Left'?-1:1;
     hitter.root.visible=view!==2;
     footShade.visible=hitter.root.visible;
     hitter.root.position.x=footShade.position.x=-2.82*side;
     hitter.root.scale.x=side;
-    number.scale.x=.87*side;
+    updateBoard(player.name,hr,best);
     hitter.skin.color.set(tones[player.tone]);
     hitter.jersey.color.set(main);hitter.trim.color.set(accent);
     hitter.beard.visible=player.beard;
     alloy.color.set(bats[player.bat]);
     if(lastLabel!==JSON.stringify(player)){
       lastLabel=JSON.stringify(player);
-      const c=label.image.getContext('2d');
-      c.clearRect(0,0,256,256);c.textAlign='center';
-      c.font='bold 39px sans-serif';c.fillStyle='white';c.fillText(player.name.toUpperCase(),128,49,246);
-      c.font='900 184px sans-serif';c.lineWidth=15;c.strokeStyle=base;
-      c.strokeText(player.number,128,213,221);c.fillText(player.number,128,213,221);
-      label.needsUpdate=true;
+      stitch(player,side);
     }
     // Drive to contact, then finish across the body instead of reversing the bat.
     const turn=T.MathUtils.smoothstep(swing,0,.36);
@@ -326,7 +408,7 @@ export function createStadium(canvas){
     const direction=v(.26+.74*turn-1.55*finish,.94*(1-turn)+.6*finish,.31*(1-turn)-.64*Math.sin(finish*Math.PI*.82)).normalize();
     bat.position.copy(grip);bat.quaternion.setFromUnitVectors(up,direction);
     hitter.pose(-.94+turn*1.15+finish*.58,.21+load*.14-.09*turn,s=>grip.clone().addScaledVector(direction,s*.134),
-      player.build==='Power'?1.16:player.build==='Lean'?.91:1);
+      player.build==='Power'?1.16:player.build==='Lean'?.91:1,load,turn);
     const pitch=Math.sin(Math.min(1,p*5)*Math.PI);
     pitcher.pose(.1,.1,s=>v(s*.64,s===1?3.05+pitch:3.55,-.81),1);
     ball.visible=ballShade.visible=!!position;
