@@ -53,13 +53,14 @@ test('ball remains readable in flight without growing with distance from home',(
 });
 
 import {mountDerby} from '../src/games/derby.mjs';
-test('half-speed replay preserves the result, batting side and next pitch',t=>{
+function gameFixture(t){
   const elements=new Map();
   const inputs=[];
   const ctx=new Proxy({},{get:()=>()=>({addColorStop(){}})});
   function element(){
     return {
       children:[],style:{},value:'',querySelector:find,
+      showModal(){this.open=true;},close(){this.open=false;},
       append(child){this.children.push(child);},
       getContext:()=>ctx,
       setAttribute(key,value){this[key]=value;},
@@ -99,8 +100,13 @@ test('half-speed replay preserves the result, batting side and next pitch',t=>{
   }
   t.mock.method(performance,'now',()=>now);
   t.mock.method(Math,'random',()=>.5);
-  const unmount=mountDerby(root);
   const advance=ms=>{now+=ms;frame();};
+  return {root,find,advance};
+}
+
+test('half-speed replay preserves the result, batting side and next pitch',t=>{
+  const {root,find,advance}=gameFixture(t);
+  const unmount=mountDerby(root);
   const snapshot=()=>['#runs','#count','#best','#call','#action','#player'].map(id=>find(id).textContent);
   find('#lefty').click();
   find('#action').click();
@@ -120,4 +126,104 @@ test('half-speed replay preserves the result, batting side and next pitch',t=>{
   assert.equal(find('#count').textContent,'2/10');
   assert.equal(find('#replay').hidden,true);
   unmount();
+});
+
+import {exhibitionSlot} from '../src/games/softballSave.mjs';
+import {newMatch,resolvePitch,cpuShot} from '../src/games/softballMatch.mjs';
+
+function device(t){
+  const data=new Map();
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key=>data.get(key)??null,
+    setItem:(key,value)=>data.set(key,value),
+    removeItem:key=>data.delete(key)
+  }});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'localStorage',original);else delete globalThis.localStorage;});
+  return data;
+}
+
+test('pause, leave during pitch, resume the last completed play and confirm discard',t=>{
+  const data=device(t);
+  const {root,find,advance}=gameFixture(t);
+  let stop=mountDerby(root,'demo');
+  find('#setup').click();
+  find('#mode').selectedIndex=2;
+  find('form').onsubmit({preventDefault(){}});
+  find('#action').click();
+  advance(1700);
+  advance(1400);
+  assert.equal(find('#best').textContent,'1–0');
+  find('#setup').click();
+  assert.equal(find('#modeTitle').textContent,'Game paused');
+  assert.equal(find('#newRound').disabled,true);
+  find('#resume').click();
+  find('#action').click();
+  advance(500);
+  assert.equal(find('#setup').disabled,true);
+  stop();
+  // A new DOM is created by innerHTML on a real remount.
+  find('#setup').disabled=false;
+  find('#action').disabled=false;
+  find('#mode').selectedIndex=0;
+  stop=mountDerby(root,'demo');
+  find('#setup').click();
+  assert.equal(find('#resume').hidden,false);
+  find('#resume').click();
+  assert.equal(find('#best').textContent,'1–0');
+  assert.equal(find('#batterName').textContent,'Fox');
+  assert.equal(find('#replay').hidden,true);
+  find('#setup').click();
+  find('#discardMatch').click();
+  assert.equal(data.size,1);
+  find('#discardMatch').click();
+  assert.equal(data.size,0);
+  assert.equal(find('#newRound').disabled,false);
+  stop();
+});
+
+test('reloaded game equals every completed pitch across 50 seeded exhibitions and clears at final',t=>{
+  const data=device(t);
+  let seed=86;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<50;i++){
+    const game=newMatch();
+    let slot=exhibitionSlot('demo');
+    assert.ok(slot.start());
+    for(let n=0;n<500&&!game.done;n++){
+      const shot=cpuShot([-1,0,1,1.85][Math.floor(random()*4)],Math.floor(random()*3)-1,random,game);
+      if(game.side)delete shot.pitchRead;
+      resolvePitch(game,shot);
+      assert.ok(slot.record(shot,game.done));
+      slot=exhibitionSlot('demo');
+      if(!game.done)assert.deepEqual(slot.read().game,game);
+    }
+    assert.ok(game.done);
+    assert.equal(data.size,0);
+  }
+});
+
+test('guest, account isolation, stale tab, incompatible save and blocked storage',t=>{
+  const data=device(t);
+  assert.equal(exhibitionSlot().start(),false);
+  const a=exhibitionSlot('a'),tab=exhibitionSlot('a'),b=exhibitionSlot('b');
+  assert.ok(a.start());
+  assert.equal(b.read().status,'empty');
+  assert.equal(tab.read().status,'saved');
+  assert.ok(a.record(cpuShot(0,0,()=>0),false));
+  assert.equal(tab.discard(),false);
+  assert.equal(tab.record(cpuShot(1,1,()=>0),false),false);
+  assert.equal(a.read().game.strikes,2);
+  const key=[...data.keys()][0];
+  for(const raw of ['{','{"version":2,"plays":[]}','{"version":1,"plays":[[999,0,false,0,0]]}']){
+    data.set(key,raw);
+    assert.equal(a.read().status,'invalid');
+    assert.equal(a.start(),false);
+    assert.equal(data.get(key),raw);
+    assert.ok(a.discard());
+  }
+  localStorage.setItem=()=>{throw Error('quota');};
+  assert.equal(a.start(),false);
+  localStorage.getItem=()=>{throw Error('blocked');};
+  assert.equal(a.read().status,'unavailable');
 });

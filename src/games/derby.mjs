@@ -1,3 +1,4 @@
+import {exhibitionSlot} from './softballSave.mjs';
 import {lineScore,newMatch,resolvePitch,cpuShot,flightPlay,positions,bags} from './softballMatch.mjs';
 import { ballPosition } from './softballFlight.mjs';
 import { editor, editorMarkup } from './softballPlayer.mjs';
@@ -49,14 +50,17 @@ const layout = `
 </div>
 <dialog>
   <form>
-    <h2>Game mode</h2>
+    <h2 id="modeTitle">Game mode</h2>
+    <p id="saveStatus" role="status"></p>
+    <button type="button" id="resume" hidden>Resume exhibition</button>
+    <button type="button" id="discardMatch" hidden>Discard saved game</button>
     <label>Mode<select id="mode"><option>Solo · 10 pitches</option><option>Team cup · pass the phone</option><option>3 innings · vs CPU</option></select></label>
     <p id="rules" hidden>You're the home team. Pick a spot and arc to pitch, then hit for your lineup. Start at 1–1 with one courtesy foul at two strikes. Take wide pitches to walk. Three outs switch sides. Ties stand after three innings.</p>
     <div id="cup" hidden>
       <p>Two teams, three hitters each. Everyone gets three pitches. Most homers wins, then longest fair hit, then total fair distance.</p>
     </div>
-    <p>Demo names and scores last until you leave. Starting over clears this round.</p>
-    <button type="submit">Start new round</button>
+    <p>Solo and cup scores reset when you leave or start another round.</p>
+    <button id="newRound" type="submit">Start new round</button>
     <button type="button" id="cancel">Keep playing</button>
   </form>
 </dialog>
@@ -69,7 +73,7 @@ ${editorMarkup}
   <p id="sheetStatus"></p>
   <div id="sheetTables"></div>
   <p>AB at-bats · R runs · H hits · RBI runs batted in · BB walks · K strikeouts</p>
-  <p>Exhibition only · Cleared on rematch or exit.</p>
+  <p>Exhibition only · No real scorebook updates.</p>
 </dialog>`;
 
 export function mountDerby(root,userId) {
@@ -131,12 +135,64 @@ export function mountDerby(root,userId) {
     }
     $('#cup').append(label);
   }
+  const slot=exhibitionSlot(userId);
+  let saving=false,confirmDiscard=false,slotStatus='empty';
+  const inProgress=()=>match&&!match.done;
+  const hasSave=()=>slotStatus==='saved'||slotStatus==='invalid';
   mode.onchange=()=>{
     $('#cup').hidden=mode.selectedIndex!==1;
     $('#rules').hidden=mode.selectedIndex!==2;
-
+    $('#newRound').disabled=mode.selectedIndex===2&&hasSave();
   };
-  $('#setup').onclick=()=>dialog.showModal();
+  $('#setup').onclick=()=>{
+    const active=inProgress();
+    const saved=active?{status:saving?'saved':'unavailable',game:match}:slot.read();
+    slotStatus=saved.status;
+    confirmDiscard=false;
+    $('#modeTitle').textContent=active?'Game paused':'Game mode';
+    $('#resume').hidden=slotStatus!=='saved'&&!active;
+    $('#resume').textContent=active?'Resume game':'Resume exhibition';
+    $('#cancel').hidden=!!active;
+    $('#discardMatch').hidden=!hasSave();
+    $('#discardMatch').textContent='Discard saved game';
+    const game=saved.game;
+    $('#saveStatus').textContent=slotStatus==='saved'?
+      'Saved on this device · '+(game.side?'Bottom ':'Top ')+game.inning+' · CPU '+game.score[0]+' – You '+game.score[1]+'. Discard to start a new exhibition.':
+      slotStatus==='invalid'?'Unreadable or incompatible save. Discard to start a new exhibition.':
+      slotStatus==='unavailable'?'Session only. Leaving this round loses unsaved progress.':
+      'Three-inning games save after each pitch on this device.';
+    mode.selectedIndex=match?2:cup()?1:0;
+    mode.onchange();
+    dialog.showModal();
+  };
+  $('#resume').onclick=()=>{
+    if(inProgress()){dialog.close();return;}
+    const saved=slot.read();
+    if(!saved.game){$('#discardMatch').hidden=true;$('#saveStatus').textContent='Save changed. Reopen Game mode.';return;}
+    mode.selectedIndex=2;
+    dialog.close();
+    begin(saved.game);
+  };
+  $('#discardMatch').onclick=()=>{
+    if(!confirmDiscard){
+      confirmDiscard=true;
+      $('#discardMatch').textContent='Confirm discard';
+      $('#saveStatus').textContent='Delete the exhibition and its box score from this device?';
+      return;
+    }
+    if(!slot.discard()){$('#saveStatus').textContent='Could not discard. Reopen Game mode.';return;}
+    if(inProgress()){
+      mode.selectedIndex=0;
+      begin();
+    }
+    slotStatus='empty';
+    $('#discardMatch').hidden=$('#resume').hidden=true;
+    $('#cancel').hidden=false;
+    $('#modeTitle').textContent='Game mode';
+    $('#saveStatus').textContent='Saved exhibition discarded.';
+    mode.selectedIndex=2;
+    mode.onchange();
+  };
   $('#cancel').onclick=()=>dialog.close();
   let match=null,laneChoice=1,arcChoice=1,arc=0,computer=null;
   const pitching=()=>match && !match.done && match.side===0;
@@ -217,6 +273,7 @@ export function mountDerby(root,userId) {
     for(const group of ['#pitchLane','#arc'])$(group).hidden=!defense;
     $('.sb-match-info').hidden=!match;
     boxButton.hidden=!match;
+    $('#setup').textContent=inProgress()?'Pause':slotStatus==='saved'?'Game mode · Resume':'Game mode';
     $('#countLabel').textContent=match?'B–S':'PITCH';
     $('#runsLabel').textContent=match?'OUT':'HR';
     $('#bestLabel').textContent=match?'CPU–YOU':'BEST';
@@ -236,15 +293,22 @@ export function mountDerby(root,userId) {
     $('#runs').textContent=team().hr;
     $('#best').textContent=team().best+'′';
   }
-  function begin(){
+  function begin(restored=null){
     const row=(name,names)=>({name,names,hr:0,total:0,best:0});
     const inputs=Array.from(root.querySelectorAll('#cup input'),i=>i.value.trim()||i.defaultValue);
-    match=mode.selectedIndex===2?newMatch():null;
+    match=mode.selectedIndex===2?(restored??newMatch()):null;
+    saving=!!match&&(!!restored||slot.start());
+    slotStatus=match?(saving?'saved':'unavailable'):slot.read().status;
     teams=mode.selectedIndex===1?[row(inputs[0],inputs.slice(1,4)),row(inputs[4],inputs.slice(5,8))]:[row('Solo',[player.name])];
     turn=0;
     ready();
   }
-  $('form').onsubmit=e=>{e.preventDefault(); dialog.close(); begin();};
+  $('form').onsubmit=e=>{
+    e.preventDefault();
+    if(mode.selectedIndex===2&&hasSave())return;
+    dialog.close();
+    begin();
+  };
   const replay=$('#replay');
   let recorded=null;
   function ready(){
@@ -317,6 +381,10 @@ export function mountDerby(root,userId) {
     if(match){
       const prev=match.side;
       const outcome=resolvePitch(match,result);
+      if(saving){
+        saving=slot.record(result,match.done);
+        slotStatus=!saving?'unavailable':match.done?'empty':'saved';
+      }
       $('#call').textContent=outcome;
       phase=match.done?'done':'between';
       score();
@@ -326,6 +394,7 @@ export function mountDerby(root,userId) {
         $('#hint').textContent=pitching()?(match.lastPitch?.reads?'CPU adjusting · Mix location or arc':'Choose location and arc'):'Batting · Swing on green';
       }
       action.disabled=false;
+      if(!saving&&!match.done&&userId!=null)$('#hint').textContent='Session only · Progress not saved';
       action.textContent=match.done?'Play again':pitching()?'Throw pitch':'Next pitch';
       locked(false);
       draw(0);
@@ -394,7 +463,7 @@ export function mountDerby(root,userId) {
   }
   function play(){
     if(dialog.open || sheet.open || phase==='flight') return;
-    if(phase==='done'){begin();return;}
+    if(phase==='done'){mode.selectedIndex=match?2:cup()?1:0;begin();return;}
     if(phase==='between'){
       turn++;
       ready();

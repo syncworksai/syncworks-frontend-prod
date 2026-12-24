@@ -98,10 +98,15 @@ export function resolvePitch(m,shot){
 }
 
 // Only resolved pitches build familiarity. Changing lane or arc breaks the streak.
-export function cpuShot(location,arc,random=Math.random,game=null){
+export function pitchMemory(game,location,arc){
   const last=game?.lastPitch;
   const reads=last?.location===location&&last.arc===arc?Math.min(2,last.reads+1):0;
-  const pitchRead={location,arc,reads};
+  return {location,arc,reads};
+}
+
+export function cpuShot(location,arc,random=Math.random,game=null){
+  const pitchRead=pitchMemory(game,location,arc);
+  const {reads}=pitchRead;
   const wide=Math.abs(location)>1;
   const take=wide ? .61+.055*reads : .09-.015*reads;
   if(random()<take)return {feet:0,label:wide?'Ball':'Taken',pitchRead};
