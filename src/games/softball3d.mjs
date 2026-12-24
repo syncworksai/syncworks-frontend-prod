@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { visibleRadius } from './softballFlight.mjs';
 import { uniforms, tones, bats } from './softballPark.mjs';
 
 function texture(w,h,paint){
@@ -33,7 +34,7 @@ function diamond(c,w,h){
   c.strokeStyle='#fff4d9';c.lineWidth=.42;
   for(const s of [-1,1]){
     c.beginPath();c.moveTo(0,0);c.lineTo(212*s,-212);c.stroke();
-    c.strokeRect(1.1*s,-3,4*s,7);
+
   }
 }
 
@@ -118,9 +119,27 @@ export function createStadium(canvas){
   plane(world,keep(new T.MeshLambertMaterial({map:grass})),0,0,0,680,680).rotation.x=-Math.PI/2;
   const backdrop=mesh(world,keep(new T.CylinderGeometry(365,365,216,144,1,true)),mapped(texture(4096,512,bowl)),0,105,0);
   backdrop.rotation.y=.4;
+  // Near-field chalk needs its own geometry to stay sharp at plate level.
+  const chalk=paint('#fff1d9',false);
+  for(const side of [-1,1]){
+    for(const x of [1.1,5.1])box(world,chalk,x*side,.009,.5,.104,.008,7);
+    for(const z of [-3,4])box(world,chalk,3.1*side,.009,z,4.1,.008,.104);
+    shadeFoot(side);
+  }
+  function shadeFoot(side){
+    const grit=texture(256,384,(c,w,h)=>{
+      let seed=654;
+      const random=()=>((seed=seed*16807%2147483647)/2147483647);
+      for(let i=0;i<4200;i++){
+        c.fillStyle=i%2?'#ffd6915c':'#692c2066';
+        c.fillRect(random()*w,random()*h,random()*4,random()*2);
+      }
+    });
+    plane(world,mapped(grit,true),side*3.1,.014,.5,4,7).rotation.x=-Math.PI/2;
+  }
   const plate=new T.Shape();
   plate.moveTo(-.71,-.7);plate.lineTo(.71,-.7);plate.lineTo(.71,.1);plate.lineTo(0,.72);plate.lineTo(-.71,.1);
-  mesh(world,keep(new T.ShapeGeometry(plate)),paint('#fffdf0',false),0,.035,0).rotation.x=Math.PI/2;
+  mesh(world,keep(new T.ShapeGeometry(plate)),paint('#fffdf0',false),0,.035,0).rotation.x=-Math.PI/2;
   for(const [x,z] of [[0,-92],[-46,-46],[46,-46],[0,-50]])box(world,'#fff9e3',x,.08,z,1.65,.16,1.2);
   const ring=(r,y,h,color)=>mesh(world,keep(new T.CylinderGeometry(r,r,h,144,1,true)),keep(new T.MeshBasicMaterial({color,side:T.BackSide})),0,y,0);
   ring(300,6,12,'#123f49');ring(299.8,12,1,'#ffca4b');
@@ -258,7 +277,24 @@ export function createStadium(canvas){
   const wood=tube(bat,alloy,.048,.104);wood.scale.y=2.82;wood.position.y=1.19;
   const barrel=tube(bat,alloy,.105,.105);barrel.scale.y=1.05;barrel.position.y=2.12;
   for(const y of [-.23,.44,1.73,1.81,2.64])oval(bat,'#1b2338',0,y,0,.107,.043,.107);
-  const ball=oval(world,paint('#ecff24',false),0,0,0,.19,.19,.19);
+  const leather=keep(texture(512,256,(c,w,h)=>{
+    c.fillStyle='#efff34';c.fillRect(0,0,w,h);
+    for(const row of [72,184]){
+      c.strokeStyle='#bb3826';c.lineWidth=3;c.beginPath();
+      for(let x=0;x<=w;x++){
+        const y=row+30*Math.cos(x*Math.PI/128);
+        c.lineTo(x,y);
+      }
+      c.stroke();
+      for(let x=0;x<w;x+=9){
+        const y=row+30*Math.cos(x*Math.PI/128);
+        c.beginPath();c.moveTo(x-3,y-6);c.lineTo(x+3,y+6);c.stroke();
+      }
+    }
+  }));
+  const ball=oval(world,keep(new T.MeshStandardMaterial({
+    map:leather,emissive:'#585400',roughness:.74
+  })),0,0,0,.19,.19,.19);
   const ballShade=shade(0,0,.8,.5);
   let lastLabel='';
   function render({view,player,phase,p,swing,t,position}){
@@ -282,19 +318,21 @@ export function createStadium(canvas){
       c.strokeText(player.number,128,213,221);c.fillText(player.number,128,213,221);
       label.needsUpdate=true;
     }
-    const turn=Math.sin(Math.PI*swing);
+    // Drive to contact, then finish across the body instead of reversing the bat.
+    const turn=T.MathUtils.smoothstep(swing,0,.36);
+    const finish=T.MathUtils.smoothstep(swing,.36,.96);
     const load=phase==='pitch'?Math.sin(Math.PI*Math.min(p,1)):0;
-    const grip=v(.89+turn*.49,4.14-turn*.99,.54-turn*.98+load*.14);
-    const direction=v(.26+.74*turn,.94*(1-turn),.31*(1-turn)-.18*turn).normalize();
+    const grip=v(.89+turn*.49-finish*.84,4.14-turn*.99+finish*1.18,.54-turn*.65+load*.14-finish*.81);
+    const direction=v(.26+.74*turn-1.55*finish,.94*(1-turn)+.6*finish,.31*(1-turn)-.64*Math.sin(finish*Math.PI*.82)).normalize();
     bat.position.copy(grip);bat.quaternion.setFromUnitVectors(up,direction);
-    hitter.pose(-.94+turn*1.65,.21+load*.14,s=>grip.clone().addScaledVector(direction,s*.134),
+    hitter.pose(-.94+turn*1.15+finish*.58,.21+load*.14-.09*turn,s=>grip.clone().addScaledVector(direction,s*.134),
       player.build==='Power'?1.16:player.build==='Lean'?.91:1);
     const pitch=Math.sin(Math.min(1,p*5)*Math.PI);
     pitcher.pose(.1,.1,s=>v(s*.64,s===1?3.05+pitch:3.55,-.81),1);
     ball.visible=ballShade.visible=!!position;
     if(position){
       ball.position.set(...position);
-      ball.scale.setScalar(Math.max(.19,Math.abs(position[2])*.009));
+      ball.rotation.set(.45+p*6+t*17,.6+t*7,p*2+t*8);
       ballShade.position.set(position[0],.04,position[2]);
     }
     const eye=[v(0,3.88,11),v(0,11,17),v(-.85*side,4.85,5.8)][view];
@@ -302,15 +340,30 @@ export function createStadium(canvas){
     if(phase==='flight'&&position){
       const mix=T.MathUtils.smoothstep(t,.035,.26);
       const chase=v(...position);
-      const offset=v(-position[0],0,-position[2]).normalize().multiplyScalar(27);
-      offset.y=9;
+      const offset=v(-position[0],0,-position[2]).normalize().multiplyScalar(47);
+      offset.y=16;
       eye.lerp(chase.clone().add(offset),mix);
       target.lerp(chase,T.MathUtils.smoothstep(t,0,.048));
     }
+    if(position)ball.scale.setScalar(visibleRadius(eye.distanceTo(ball.position)));
     camera.position.copy(eye);camera.lookAt(target);
     renderer.render(world,camera);
   }
+  // Use the full width of the landscape panel without cropping the stance.
+  function resize(){
+    const frame=canvas.parentElement;
+    if(!frame?.clientHeight||!frame.clientWidth)return;
+    const aspect=T.MathUtils.clamp(frame.clientWidth/frame.clientHeight,1.2,2.45);
+    if(Math.abs(camera.aspect-aspect)<.01)return;
+    camera.aspect=aspect;camera.updateProjectionMatrix();
+    const height=Math.round(Math.sqrt(972000/aspect));
+    renderer.setSize(Math.round(height*aspect),height,false);
+    renderer.render(world,camera);
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  if(canvas.parentElement)observer?.observe(canvas.parentElement);
   return {render,dispose(){
+    observer?.disconnect();
     resources.forEach(asset=>asset.dispose());
     renderer.dispose();
   }};

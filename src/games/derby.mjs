@@ -15,11 +15,17 @@ const layout = `
   <canvas class="sb-depth" hidden aria-label="3D softball park"></canvas>
   <button id="depth" type="button">Play 3D</button>
   <button id="camera">Batter ▾</button>
-  <div id="call" aria-live="polite"></div>
+
 </div>
 <div class="sb-meter"><b></b></div>
-<div id="hint">Swing when the marker reaches green</div>
+<div class="sb-feedback" aria-live="polite">
+  <strong id="call"></strong><span id="hint">Swing when the marker reaches green</span>
+</div>
 <div class="sb-controls">
+  <div class="sb-hands" role="group" aria-label="Batting side">
+    <button type="button" id="lefty">Lefty</button>
+    <button type="button" id="righty">Righty</button>
+  </div>
   <div role="group" aria-label="Aim" id="aim">
     <button>↖ Pull</button><button>↑ Center</button><button>↗ Opposite</button>
   </div>
@@ -118,14 +124,17 @@ export function mountDerby(root,userId) {
     if(!cup()) team().names[0]=player.name;
     score();
     draw(0);
-    if(phase!=='done') $('#hint').textContent=persisted?'Player saved on this device':'Player updated for this session';
+    if(phase==='ready') $('#hint').textContent=persisted?'Player saved on this device':'Player updated for this session';
   });
   const current=()=>cup()?{...player,name:hitter(),number:String(Math.floor(turn%9/3)+1)}:player;
   function score(){
     const left=player.hand==='Left';
+    $('#lefty').setAttribute('aria-pressed',String(left));
+    $('#righty').setAttribute('aria-pressed',String(!left));
     $('#aim button:first-child').textContent=left?'↗ Pull':'↖ Pull';
     $('#aim button:last-child').textContent=left?'↖ Opposite':'↗ Opposite';
-    $('#aim').style.direction=left?'rtl':'ltr';
+    $('#aim button:first-child').style.order=left?'2':'0';
+    $('#aim button:last-child').style.order=left?'-1':'0';
     $('#side').textContent=cup()?team().name:'HOME RUN DERBY';
     $('#player').textContent=hitter();
     $('#count').textContent=cup()?(turn%3+1)+'/3':(turn+1)+'/10';

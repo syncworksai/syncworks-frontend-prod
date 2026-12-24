@@ -34,7 +34,7 @@ test('invalid or missing player preferences fall back to playable defaults',()=>
   assert.deepEqual(profile({name:' ',number:'X',tone:-1,kit:'constructor',bat:42}),profile());
 });
 
-import { ballPosition } from '../src/games/softballFlight.mjs';
+import { ballPosition, visibleRadius } from '../src/games/softballFlight.mjs';
 test('2D and 3D share the plate, flight path and landing distance',()=>{
   for(const location of [-1,0,1]){
     const pitched=ballPosition({phase:'pitch',p:1,location});
@@ -45,4 +45,9 @@ test('2D and 3D share the plate, flight path and landing distance',()=>{
     assert.ok(Math.abs(Math.hypot(x,z)-shot.result.feet)<.001);
   }
   assert.equal(ballPosition({phase:'flight',result:{feet:0}}),null);
+});
+test('ball remains readable in flight without growing with distance from home',()=>{
+  assert.equal(visibleRadius(11),.16);
+  assert.ok(visibleRadius(50)<.5);
+  assert.equal(visibleRadius(410),.55);
 });

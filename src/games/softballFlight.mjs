@@ -12,3 +12,8 @@ export function ballPosition({phase,p,location,result,t,style}) {
     -Math.cos(angle)*distance
   ];
 }
+
+// Keep a visible softball at release without magnifying it as it travels downfield.
+export function visibleRadius(cameraDistance){
+  return Math.max(.16,Math.min(.55,cameraDistance*.009));
+}
