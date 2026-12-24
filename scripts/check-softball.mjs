@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hit,standings} from '../src/games/softball.mjs';
+
+test('all swing styles clear center on perfect timing',()=>{
+  for(const style of ['Contact','Power','Cut']){
+    const shot=hit(0,0,style,0);
+    assert.equal(shot.homer,true);
+    assert.equal(shot.timing,'Perfect');
+  }
+});
+test('power trades timing forgiveness for carry',()=>{
+  assert.ok(hit(0,0,'Power',0).feet>hit(0,0,'Cut',0).feet);
+  assert.equal(hit(.17,0,'Power',0).feet,0);
+  assert.ok(hit(.17,0,'Contact',0).feet>0);
+  assert.equal(hit(-.31,0,'Contact',0).label,'Too early');
+});
+test('opposite field rewards an outside pitch, late slices can go foul',()=>{
+  assert.ok(hit(0,1,'Cut',1).feet>hit(0,-1,'Cut',1).feet);
+  const foul=hit(.055,1,'Power',1);
+  assert.ok(foul.feet>300 && foul.foul && !foul.homer);
+});
+test('team ranking uses home runs, best fair hit and total distance in order',()=>{
+  const teams=[{hr:1,best:390,total:750},{hr:1,best:400,total:600},{hr:2,best:330,total:660},{hr:1,best:400,total:680}];
+  assert.deepEqual(standings(teams),[teams[2],teams[3],teams[1],teams[0]]);
+});

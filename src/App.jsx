@@ -168,6 +168,7 @@ import PrivateShowcase from "./pages/PrivateShowcase";
 const ConnectSportsBridge = lazy(() => import("./pages/ConnectSportsBridge"));
 const SportsHub = lazy(() => import("./pages/SportsHub"));
 const SportsTeamDashboard = lazy(() => import("./pages/SportsTeamDashboard"));
+const Softball = lazy(() => import("./pages/Softball"));
 const SoftballGameDayAdvanced = lazy(() => import("./pages/SoftballGameDayAdvanced"));
 const PublicGameCast = lazy(() => import("./pages/PublicGameCast"));
 const SportsCommissionerDashboard = lazy(() => import("./pages/SportsCommissionerDashboard"));
@@ -263,6 +264,7 @@ export default function App() {
         <Route path="/customer" element={<ProtectedRoute><CustomerDashboard /></ProtectedRoute>} />
         <Route path="/customer/freelance" element={<ProtectedRoute founderOnly><Navigate to="/customer/freelance/overview" replace /></ProtectedRoute>} />
         <Route path="/customer/freelance/:section" element={<ProtectedRoute founderOnly><FreelanceWorkCenter /></ProtectedRoute>} />
+        <Route path="/customer/games/softball" element={<ProtectedRoute><Softball /></ProtectedRoute>} />
         <Route path="/customer/games" element={<ProtectedRoute><CustomerGamesHome /></ProtectedRoute>} />
         <Route path="/customer/games/library" element={<ProtectedRoute><CustomerGamesLibrary /></ProtectedRoute>} />
         <Route path="/customer/games/clubs/room" element={<ProtectedRoute><CustomerCardClubLiveLobby /></ProtectedRoute>} />
