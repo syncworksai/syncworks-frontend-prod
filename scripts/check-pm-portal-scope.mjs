@@ -7,10 +7,14 @@ test("PM portfolio reads ignore unrelated business context, preserving PM worksp
   for (const route of ["workspaces/current", "dashboard/command-center", "properties/search", "tenants", "ledger", "tenant-invitations", "property-owners"]) {
     assert.equal(scoped("/pm-hub/" + route + "/", "get"), true, route);
   }
-  assert.equal(scoped("/pm-hub/tenants/", "post"), false);
+  assert.equal(scoped("/pm-hub/tenants/", "post"), true);
+  assert.equal(scoped("/pm-hub/leases/", "post"), true);
+  assert.equal(scoped("/pm-hub/document-packets/", "post"), true);
+  assert.equal(scoped("/pm-hub/ledger/", "post"), false);
   assert.equal(scoped("/pm-hub/lead-addons/checkout/", "post"), false);
   assert.equal(scoped("/sbo/dashboard/", "get"), false);
-  assert.equal(scoped("/pm-hub/tenants/123/send-invite/", "post"), false);
+  assert.equal(scoped("/pm-hub/tenants/123/send-invite/", "post"), true);
+  assert.equal(scoped("/pm-hub/tenants/123/send-invite/", "delete"), false);
 });
 test("resident account, invitation, communications and document requests are user scoped", () => {
   for (const route of ["billing/my-account", "tenant-portal/communications", "tenant-invitations/accept", "document-requests/my", "conversations/mine", "conversations/123/requester-reply", "onboarding/applications/my"]) {
