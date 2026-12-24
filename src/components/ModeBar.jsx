@@ -2035,7 +2035,7 @@ export default function ModeBar({
                   i
                 </button>
 
-                <NotificationsBell />
+                {!/^(?:\/tenant|\/investor)(?:\/|$)/.test(pathname) ? <NotificationsBell /> : null}
 
                 <button
                   type="button"
@@ -2127,6 +2127,7 @@ export default function ModeBar({
                 ) : null}
               </button>
 
+              {/^(?:\/tenant|\/investor)(?:\/|$)/.test(pathname) ? <NotificationsBell inline /> : null}
               <button
                 type="button"
                 onClick={() =>
