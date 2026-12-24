@@ -1,0 +1,317 @@
+import * as T from 'three';
+import { uniforms, tones, bats } from './softballPark.mjs';
+
+function texture(w,h,paint){
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  paint(canvas.getContext('2d'),w,h);
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+
+function diamond(c,w,h){
+  c.fillStyle='#357447';c.fillRect(0,0,w,h);
+  c.translate(w/2,h/2);c.scale(w/680,h/680);
+  for(let x=-340;x<340;x+=32){
+    c.fillStyle='#164d3744';c.fillRect(x,-340,16,680);
+  }
+  const circle=(x,y,r,color)=>{
+    c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  };
+  c.lineWidth=9;c.strokeStyle='#a56140';c.beginPath();c.arc(0,0,296,0,Math.PI*2);c.stroke();
+  circle(0,-39,69,'#bd744d');
+  c.save();c.translate(0,-46);c.rotate(Math.PI/4);
+  c.fillStyle='#42824d';c.fillRect(-26,-26,52,52);c.restore();
+  circle(0,-50,7,'#bd744d');
+  let seed=17;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<90000;i++){
+    c.fillStyle=i%2?'#ffe8be2e':'#371b1624';
+    c.fillRect(rand()*680-340,rand()*680-340,.55,.45);
+  }
+  c.strokeStyle='#fff4d9';c.lineWidth=.42;
+  for(const s of [-1,1]){
+    c.beginPath();c.moveTo(0,0);c.lineTo(212*s,-212);c.stroke();
+    c.strokeRect(1.1*s,-3,4*s,7);
+  }
+}
+
+// Wrap a continuous illustrated skyline and seating bowl around real field geometry.
+function bowl(c,w,h){
+  let seed=39;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  const sky=c.createLinearGradient(0,0,0,h);
+  ['#162760','#4462aa','#909ddd','#ffa47b','#ffcd8c'].forEach((v,i)=>sky.addColorStop(i/4,v));
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
+  for(let i=0;i<120;i++){
+    c.fillStyle=i%2?'#ff96702a':'#4043892b';
+    c.beginPath();c.ellipse(rand()*w,rand()*350,rand()*190,rand()*6,0,0,7);c.fill();
+  }
+  for(let x=0;x<w;x+=16){
+    const y=365-rand()*80;
+    c.fillStyle='#303957';c.fillRect(x,y,17,150);
+    c.fillStyle='#ffd690';
+    for(let i=0;i<18;i++)c.fillRect(x+Math.floor(rand()*3)*5,y+Math.floor(rand()*9)*6,2,2);
+  }
+  c.fillStyle='#142539';c.fillRect(0,370,w,142);
+  for(let i=0;i<24500;i++){
+    const x=rand()*w,y=375+rand()*108;
+    if(x%125<9)continue;
+    c.fillStyle=['#f3c578','#b24439','#5c76a5','#ccdfe1','#365699'][i%5];
+    c.fillRect(x,y,3,4);
+  }
+  for(const y of [369,415,467]){
+    c.fillStyle='#0e2036';c.fillRect(0,y,w,12);
+    c.fillStyle='#ffe497';c.fillRect(0,y,w,2);
+  }
+}
+
+export function createStadium(canvas){
+  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'low-power'});
+  renderer.setSize(1080,900,false);
+  const world=new T.Scene();
+  const camera=new T.PerspectiveCamera(43,1.2,.07,1100);
+  world.background=new T.Color('#344e96');
+  world.fog=new T.FogExp2('#96aada',.00085);
+  const resources=new Set();
+  function keep(asset){resources.add(asset);return asset;}
+  const boxGeo=keep(new T.BoxGeometry());
+  const sphereGeo=keep(new T.SphereGeometry(1,20,14));
+  const planeGeo=keep(new T.PlaneGeometry());
+  const palette=new Map();
+  function paint(color,lit=true){
+    if(color.isMaterial)return color;
+    const key=String(color)+lit;
+    if(!palette.has(key))palette.set(key,keep(lit?new T.MeshStandardMaterial({color,roughness:.76}):new T.MeshBasicMaterial({color})));
+    return palette.get(key);
+  }
+  function mapped(map,transparent=false){
+    return keep(new T.MeshBasicMaterial({map:keep(map),transparent,side:T.DoubleSide,depthWrite:!transparent}));
+  }
+  function mesh(parent,geo,material,x,y,z,w=1,h=1,d=1){
+    const m=new T.Mesh(geo,paint(material));
+    m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  const box=(...args)=>mesh(args[0],boxGeo,...args.slice(1));
+  const oval=(...args)=>mesh(args[0],sphereGeo,...args.slice(1));
+  const plane=(...args)=>mesh(args[0],planeGeo,...args.slice(1));
+  function group(parent,x=0,y=0,z=0){
+    const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
+  }
+  const up=new T.Vector3(0,1,0);
+  function link(obj,a,b){
+    obj.position.copy(a).lerp(b,.5);
+    obj.scale.y=a.distanceTo(b);
+    obj.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());
+  }
+  function tube(parent,mat,r1,r2){
+    return mesh(parent,keep(new T.CylinderGeometry(r2,r1,1,16)),mat,0,0,0);
+  }
+  const v=(x,y,z)=>new T.Vector3(x,y,z);
+  const sun=new T.DirectionalLight('#ffe0b1',2.15);
+  sun.position.set(6,10,-4);
+  const fill=new T.DirectionalLight('#d5e5ff',1.25);fill.position.set(-5,4,6);
+  world.add(new T.HemisphereLight('#f5f7ff','#d5a286',1.55),sun,fill);
+  const grass=keep(texture(2048,2048,diamond));
+  grass.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  plane(world,keep(new T.MeshLambertMaterial({map:grass})),0,0,0,680,680).rotation.x=-Math.PI/2;
+  const backdrop=mesh(world,keep(new T.CylinderGeometry(365,365,216,144,1,true)),mapped(texture(4096,512,bowl)),0,105,0);
+  backdrop.rotation.y=.4;
+  const plate=new T.Shape();
+  plate.moveTo(-.71,-.7);plate.lineTo(.71,-.7);plate.lineTo(.71,.1);plate.lineTo(0,.72);plate.lineTo(-.71,.1);
+  mesh(world,keep(new T.ShapeGeometry(plate)),paint('#fffdf0',false),0,.035,0).rotation.x=Math.PI/2;
+  for(const [x,z] of [[0,-92],[-46,-46],[46,-46],[0,-50]])box(world,'#fff9e3',x,.08,z,1.65,.16,1.2);
+  const ring=(r,y,h,color)=>mesh(world,keep(new T.CylinderGeometry(r,r,h,144,1,true)),keep(new T.MeshBasicMaterial({color,side:T.BackSide})),0,y,0);
+  ring(300,6,12,'#123f49');ring(299.8,12,1,'#ffca4b');
+  const sign=texture(1024,384,(c,w,h)=>{
+    c.fillStyle='#071c2b';c.fillRect(0,0,w,h);
+    c.strokeStyle='#e5b661';c.lineWidth=10;c.strokeRect(9,9,w-18,h-18);
+    c.fillStyle='#dafa72';c.textAlign='center';c.font='900 92px sans-serif';c.fillText('SYNCWORKS',512,115);
+    c.fillStyle='#fff';c.font='bold 64px sans-serif';c.fillText('HOME RUN DERBY',512,224);
+    c.fillStyle='#ffc563';c.font='bold 65px monospace';c.fillText('— 300 FT —',512,325);
+  });
+  plane(world,mapped(sign),0,38,-302,142,53);
+  const halo=mapped(texture(128,128,c=>{
+    const g=c.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'#ffffff');g.addColorStop(.18,'#d9f3ffa6');g.addColorStop(1,'#aadaff00');
+    c.fillStyle=g;c.fillRect(0,0,128,128);
+  }),true);
+  const array=mapped(texture(256,96,c=>{
+    c.fillStyle='#1b2d48';c.fillRect(0,0,256,96);c.fillStyle='#fffeed';
+    for(let i=0;i<24;i++){c.beginPath();c.arc(16+32*(i%8),16+32*Math.floor(i/8),12,0,7);c.fill();}
+  }));
+  for(const s of [-1,1]){
+    box(world,'#ffc144',s*212,27,-212,.9,54,.9);
+    for(const a of [.29,.64,1.05]){
+      const tower=group(world,s*284*Math.sin(a),0,-284*Math.cos(a));
+      tower.rotation.y=-s*a;
+      box(tower,'#253247',0,42,0,2,84,2);
+      plane(tower,array,0,84,1.3,36,13.5);
+      plane(tower,halo,0,84,2,82,75);
+    }
+  }
+  const screen=group(world,2.65,0,-46);
+  const net=texture(256,256,c=>{
+    c.strokeStyle='#152034ba';c.lineWidth=2;
+    for(let i=0;i<=256;i+=12){c.beginPath();c.moveTo(0,i);c.lineTo(256,i);c.moveTo(i,0);c.lineTo(i,256);c.stroke();}
+  });
+  plane(screen,mapped(net),0,3.4,0,5,6.8);
+  for(const s of [-1,1]){
+    box(screen,'#e13732',s*2.5,3.4,0,.14,6.8,.16);
+    box(screen,'#e13732',0,3.4+3.34*s,0,5.1,.14,.16);
+    box(screen,'#293340',s*2.5,.1,0,.2,.2,2.4);
+  }
+  const shadow=mapped(texture(128,128,c=>{
+    const g=c.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'#160d1cc9');g.addColorStop(1,'#170c1400');
+    c.fillStyle=g;c.fillRect(0,0,128,128);
+  }),true);
+  function shade(x,z,w,d){
+    const m=plane(world,shadow,x,.021,z,w,d);m.rotation.x=-Math.PI/2;return m;
+  }
+  shade(-1.5,-50,5,3);
+  const footShade=shade(-3,0,5,4);
+  // The torso and head turn independently. Each arm reaches the shared grip.
+  function athlete(){
+    const root=group(world);
+    const jersey=keep(new T.MeshStandardMaterial({color:'#bb202c'}));
+    const trim=keep(new T.MeshStandardMaterial({color:'#ffd955'}));
+    const skin=keep(new T.MeshStandardMaterial({color:'#af683d'}));
+    const hip=group(root,0,2.94,0);
+    const torso=group(hip);
+    const shape=[[.48,0],[.53,.22],[.49,.48],[.58,1.04],[.65,1.32],[.55,1.51],[.26,1.62]];
+    mesh(torso,keep(new T.LatheGeometry(shape.map(([r,y])=>new T.Vector2(r,y)),32)),jersey,0,0,0,1,1,.68);
+    oval(hip,'#e4e6ef',0,-.07,0,.55,.42,.41);
+    oval(torso,'#151929',0,.09,0,.54,.112,.414);
+    oval(torso,trim,0,1.59,0,.33,.06,.275);
+    oval(torso,skin,0,1.7,0,.212,.28,.21);
+    const head=group(torso,0,2.11,0);
+    oval(head,skin,0,0,0,.344,.44,.36);
+    oval(head,skin,0,-.092,-.19,.288,.32,.233);
+    oval(head,skin,0,-.045,-.408,.063,.09,.075);
+    const beard=oval(head,'#352325',0,-.248,-.152,.3,.22,.285);
+    oval(head,'#302329',0,.03,.124,.362,.343,.303);
+    oval(head,jersey,0,.236,.02,.4,.298,.43);
+    oval(head,trim,0,.14,-.36,.362,.044,.322);
+    oval(head,trim,0,.531,.02,.054,.04,.052);
+    const limbs=[];
+    for(const side of [-1,1]){
+      oval(head,skin,side*.332,-.05,.002,.065,.108,.07);
+      oval(head,'#251e20',side*.135,.012,-.387,.047,.02,.02);
+      const thigh=tube(root,'#e1e5ed',.293,.197);
+      const calf=tube(root,'#dde1ed',.197,.125);
+      const knee=oval(root,'#e1e5ed',0,0,0,.203,.203,.203);
+      const shoe=group(root);
+      oval(shoe,jersey,0,.154,-.128,.182,.145,.37);
+      oval(shoe,'#f6f6ef',0,.076,-.128,.193,.067,.389);
+      oval(shoe,jersey,0,.42,0,.145,.32,.15);
+      oval(shoe,trim,0,.66,0,.156,.042,.164);
+      oval(shoe,trim,0,.231,-.145,.17,.069,.12);
+      const sleeve=tube(root,jersey,.229,.174);
+      const shoulder=oval(root,jersey,0,0,0,.23,.233,.23);
+      const cuff=tube(root,trim,.18,.18);
+      const arm=tube(root,skin,.172,.134);
+      const elbow=oval(root,skin,0,0,0,.136,.136,.136);
+      const forearm=tube(root,skin,.145,.088);
+      const glove=oval(root,'#f6fafc',0,0,0,.143,.152,.14);
+      limbs.push({side,thigh,calf,knee,shoe,sleeve,shoulder,cuff,arm,elbow,forearm,glove});
+    }
+    function pose(rotation,bend,reach,width){
+      hip.position.y=2.90-bend;
+      torso.rotation.y=rotation;
+      torso.scale.x=width;
+      head.rotation.y=-rotation-.62;
+      for(const l of limbs){
+        const s=l.side;
+        const ankle=v(.81*s,.22,.69*s);
+        const knee=v(.72*s,1.48-bend*.6,.57*s-.39-bend);
+        l.knee.position.copy(knee);
+        link(l.thigh,v(.27*s,hip.position.y,0),knee);
+        link(l.calf,knee,ankle);
+        l.shoe.position.copy(ankle);l.shoe.position.y=0;l.shoe.rotation.y=-s*.46;
+        const joint=v(s*.575*width,1.34,0).applyQuaternion(torso.quaternion).add(hip.position);
+        l.shoulder.position.copy(joint);
+        const hand=reach(s);
+        const mid=joint.clone().lerp(hand,.5);
+        const offset=Math.sqrt(Math.max(.04,.92**2-joint.distanceToSquared(hand)/4));
+        const axis=hand.clone().sub(joint).normalize();
+        const pole=s<0?v(1,-.55,-1):v(.62,-1,.15);
+        pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+        mid.addScaledVector(pole,offset);
+        l.elbow.position.copy(mid);
+        link(l.sleeve,joint,joint.clone().lerp(mid,.64));
+        link(l.cuff,joint.clone().lerp(mid,.59),joint.clone().lerp(mid,.67));
+        link(l.arm,joint.clone().lerp(mid,.6),mid);
+        link(l.forearm,mid,hand);l.glove.position.copy(hand);
+      }
+    }
+    return {root,torso,beard,skin,jersey,trim,pose};
+  }
+  const hitter=athlete(),pitcher=athlete();
+  pitcher.root.position.set(-1.45,0,-50);pitcher.root.rotation.y=Math.PI;
+  const label=texture(256,256,()=>{});
+  const number=plane(hitter.torso,mapped(label,true),0,1,.428,.87,.87);
+  number.renderOrder=1;
+  const alloy=keep(new T.MeshStandardMaterial({metalness:.36,roughness:.33}));
+  const bat=group(hitter.root);
+  const wood=tube(bat,alloy,.048,.104);wood.scale.y=2.82;wood.position.y=1.19;
+  const barrel=tube(bat,alloy,.105,.105);barrel.scale.y=1.05;barrel.position.y=2.12;
+  for(const y of [-.23,.44,1.73,1.81,2.64])oval(bat,'#1b2338',0,y,0,.107,.043,.107);
+  const ball=oval(world,paint('#ecff24',false),0,0,0,.19,.19,.19);
+  const ballShade=shade(0,0,.8,.5);
+  let lastLabel='';
+  function render({view,player,phase,p,swing,t,position}){
+    const [base,main,accent]=uniforms[player.kit];
+    const side=player.hand==='Left'?-1:1;
+    hitter.root.visible=view!==2;
+    footShade.visible=hitter.root.visible;
+    hitter.root.position.x=footShade.position.x=-2.82*side;
+    hitter.root.scale.x=side;
+    number.scale.x=.87*side;
+    hitter.skin.color.set(tones[player.tone]);
+    hitter.jersey.color.set(main);hitter.trim.color.set(accent);
+    hitter.beard.visible=player.beard;
+    alloy.color.set(bats[player.bat]);
+    if(lastLabel!==JSON.stringify(player)){
+      lastLabel=JSON.stringify(player);
+      const c=label.image.getContext('2d');
+      c.clearRect(0,0,256,256);c.textAlign='center';
+      c.font='bold 39px sans-serif';c.fillStyle='white';c.fillText(player.name.toUpperCase(),128,49,246);
+      c.font='900 184px sans-serif';c.lineWidth=15;c.strokeStyle=base;
+      c.strokeText(player.number,128,213,221);c.fillText(player.number,128,213,221);
+      label.needsUpdate=true;
+    }
+    const turn=Math.sin(Math.PI*swing);
+    const load=phase==='pitch'?Math.sin(Math.PI*Math.min(p,1)):0;
+    const grip=v(.89+turn*.49,4.14-turn*.99,.54-turn*.98+load*.14);
+    const direction=v(.26+.74*turn,.94*(1-turn),.31*(1-turn)-.18*turn).normalize();
+    bat.position.copy(grip);bat.quaternion.setFromUnitVectors(up,direction);
+    hitter.pose(-.94+turn*1.65,.21+load*.14,s=>grip.clone().addScaledVector(direction,s*.134),
+      player.build==='Power'?1.16:player.build==='Lean'?.91:1);
+    const pitch=Math.sin(Math.min(1,p*5)*Math.PI);
+    pitcher.pose(.1,.1,s=>v(s*.64,s===1?3.05+pitch:3.55,-.81),1);
+    ball.visible=ballShade.visible=!!position;
+    if(position){
+      ball.position.set(...position);
+      ball.scale.setScalar(Math.max(.19,Math.abs(position[2])*.009));
+      ballShade.position.set(position[0],.04,position[2]);
+    }
+    const eye=[v(0,3.88,11),v(0,11,17),v(-.85*side,4.85,5.8)][view];
+    const target=[v(0,2.8,-6),v(0,0,-10),v(0,3.3,-8)][view];
+    if(phase==='flight'&&position){
+      const mix=T.MathUtils.smoothstep(t,.035,.26);
+      const chase=v(...position);
+      const offset=v(-position[0],0,-position[2]).normalize().multiplyScalar(27);
+      offset.y=9;
+      eye.lerp(chase.clone().add(offset),mix);
+      target.lerp(chase,T.MathUtils.smoothstep(t,0,.048));
+    }
+    camera.position.copy(eye);camera.lookAt(target);
+    renderer.render(world,camera);
+  }
+  return {render,dispose(){
+    resources.forEach(asset=>asset.dispose());
+    renderer.dispose();
+  }};
+}

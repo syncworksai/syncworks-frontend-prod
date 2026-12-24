@@ -33,3 +33,16 @@ test('left-handed player settings survive a local profile round trip',()=>{
 test('invalid or missing player preferences fall back to playable defaults',()=>{
   assert.deepEqual(profile({name:' ',number:'X',tone:-1,kit:'constructor',bat:42}),profile());
 });
+
+import { ballPosition } from '../src/games/softballFlight.mjs';
+test('2D and 3D share the plate, flight path and landing distance',()=>{
+  for(const location of [-1,0,1]){
+    const pitched=ballPosition({phase:'pitch',p:1,location});
+    const shot={phase:'flight',location,result:hit(0,location,'Power',location)};
+    assert.deepEqual(ballPosition({...shot,t:0}).map(n=>n||0),pitched);
+    const [x,y,z]=ballPosition({...shot,t:1});
+    assert.equal(y,0);
+    assert.ok(Math.abs(Math.hypot(x,z)-shot.result.feet)<.001);
+  }
+  assert.equal(ballPosition({phase:'flight',result:{feet:0}}),null);
+});

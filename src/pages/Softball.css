@@ -75,3 +75,5 @@
  .sb-top strong{font-size:18px}
  .sb-top{gap:4px}
 }
+.sb-field canvas[hidden]{display:none!important}
+.sb-game #depth{position:absolute;top:5px;left:6px;background:#091728db;border:1px solid #daf96b80;color:#daf96b;font-size:13px;padding:6px 12px}
