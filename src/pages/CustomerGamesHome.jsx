@@ -18,6 +18,10 @@ export default function CustomerGamesHome(){
  const quickActions=[{name:"Create Table",icon:Plus,to:group?`/customer/games/clubs/room?group=${group.id}`:"/customer/games/clubs"},{name:"Join Table",icon:Layers,to:group?`/customer/games/clubs/room?group=${group.id}`:"/customer/games/clubs"},{name:"Card Clubs",icon:Users,to:"/customer/games/clubs"},{name:"Practice",icon:Gamepad2,to:group?`/customer/games/table?group=${group.id}`:"/customer/games/table"},{name:"Standings",icon:Trophy,to:group?`/customer/games/clubs?group=${group.id}`:"/customer/games/clubs"}];
  return <main className="sw-console-lobby min-h-dvh px-4 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))] text-white"><div className="mx-auto max-w-6xl">
   <header className="mb-5 flex items-center justify-between gap-3"><button onClick={()=>nav("/customer")} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs"><ArrowLeft size={17}/> Customer</button><span className="text-[10px] font-black tracking-[.2em] text-cyan-300">POKER LOUNGE</span></header>
+  <button type="button" onClick={()=>nav("/customer/games/softball")} className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-lime-300/30 bg-slate-900 p-4 text-left text-white">
+    <span><strong className="block text-xl">🥎 Softball</strong><span className="text-sm text-slate-300">Home run derby · Solo or two teams</span></span>
+    <span className="shrink-0 rounded-xl bg-lime-300 px-3 py-2 text-sm font-bold text-slate-950">Play demo</span>
+  </button>
   <section className="sw-console-hero" aria-label="Card Console casino lounge">
    <div className="sw-console-hero-glow" aria-hidden="true"/>
    <div className="sw-console-hero-header">

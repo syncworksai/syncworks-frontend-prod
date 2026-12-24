@@ -1,0 +1,44 @@
+.sb-page {background:radial-gradient(ellipse at top,#20394c,#070f1d 70%);color:#f5f7fb;min-height:100dvh;padding:max(8px,env(safe-area-inset-top)) 10px calc(5rem + env(safe-area-inset-bottom));font:15px/1.25 system-ui,sans-serif}
+.sb-frame {max-width:630px;margin:auto}
+.sb-frame header,.sb-board {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sb-frame header {height:44px}
+.sb-frame header strong {font-size:22px;font-style:italic}
+.sb-frame a {color:white;text-decoration:none;padding:12px 0}
+.sb-frame small {display:block;font-size:10px;letter-spacing:.1em;color:#bbd1e1;font-weight:800}
+.sb-frame header small {color:#dbfb72;border:1px solid #dafa7244;padding:5px 9px;border-radius:6px}
+.sb-board {background:#0b172b;padding:10px 14px;border-radius:16px 16px 0 0;font-variant-numeric:tabular-nums}
+.sb-board div:first-child {flex:1;min-width:0}
+.sb-board b,.sb-board small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sb-board b {font-size:18px}
+.sb-board div:nth-child(3) b {color:#dafa72}
+.sb-field {position:relative;background:#071226}
+.sb-field canvas {width:100%;display:block;max-height:53dvh}
+.sb-game button,.sb-game input,.sb-game select {touch-action:manipulation;border-radius:10px;background:#18283e;color:white;border:1px solid #ffffff24;padding:8px 4px;font:inherit;font-weight:700;min-height:44px;cursor:pointer}
+.sb-game button:disabled {cursor:default}
+.sb-game button[aria-pressed=true] {background:#294861;color:#bfecff;border-color:#79cff9}
+.sb-game #camera {position:absolute;top:5px;right:6px;background:#091728cf;font-size:12px;padding:6px 11px}
+.sb-game #call:not(:empty) {position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);background:#091728ed;border-radius:10px;color:#dbfb72;font-weight:900;font-size:clamp(16px,4vw,24px);text-align:center;min-width:55%;padding:10px;overflow-wrap:anywhere}
+.sb-meter {height:13px;background:linear-gradient(90deg,#3c5470 55%,#f4b350 74%,#abf564 74% 86%,#f4b350 86%,#de6958);position:relative}
+.sb-meter b {position:absolute;top:-4px;width:5px;height:21px;box-shadow:0 0 3px black;background:white;transform:translateX(-50%)}
+.sb-game #hint {text-align:center;font-size:13px;padding:9px 0;color:#d9e5f6;overflow-wrap:anywhere}
+.sb-controls,.sb-controls>div,.sb-game form,.sb-game label {display:grid;gap:6px}
+.sb-controls>div {grid-template-columns:repeat(3,1fr);font-size:clamp(12px,3.6vw,15px)}
+.sb-game #action,.sb-game button[type=submit] {background:#daf96b;color:#10243a;font-size:20px;font-weight:900;min-height:54px}
+.sb-game #setup {background:transparent;border:none;font-size:13px;color:#c4dafa}
+.sb-game dialog {margin:auto;background:#0c1a2c;color:white;padding:18px;border:1px solid #395067;border-radius:16px;width:min(94vw,420px);max-height:88dvh;overflow:auto}
+.sb-game dialog::backdrop {background:#040915ca}
+.sb-game dialog :is(select,input) {width:100%;min-width:0;font-size:16px;padding:8px}
+.sb-game form {display:block}
+.sb-game form>* {margin:8px 0;width:100%}
+.sb-game label {margin:8px 0}
+.sb-game p {font-size:13px;color:#c2d6e7}
+.sb-game h2 {font-weight:800;font-size:21px}
+@media(min-aspect-ratio: 6/5) and (max-height:760px){
+ .sb-frame {max-width:960px}
+ .sb-game {display:grid;grid-template-columns:1.5fr 1fr;column-gap:14px}
+ .sb-controls {grid-column:2;grid-row:1/5;align-content:center}
+ .sb-field canvas {max-height:62dvh}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .sb-field canvas {max-height:clamp(180px,calc(100dvh - 398px),53dvh)}
+}

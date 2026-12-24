@@ -18,6 +18,10 @@ export default function CustomerGamesLibrary() {
         <button type="button" onClick={()=>nav("/customer")} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs font-bold text-slate-200"><ArrowLeft size={17}/> Customer</button>
         <div className="text-right"><div className="text-[10px] font-black tracking-[.22em] text-cyan-300">SYNCWORKS</div><h1 className="text-3xl font-black">Games</h1></div>
       </header>
+  <button type="button" onClick={()=>nav("/customer/games/softball")} className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-lime-300/30 bg-slate-900 p-4 text-left text-white">
+    <span><strong className="block text-xl">🥎 Softball</strong><span className="text-sm text-slate-300">Home run derby · Solo or two teams</span></span>
+    <span className="shrink-0 rounded-xl bg-lime-300 px-3 py-2 text-sm font-bold text-slate-950">Play demo</span>
+  </button>
       <section className="mb-5 rounded-[1.5rem] border border-cyan-300/20 bg-gradient-to-br from-[#10243b] to-[#041022] p-5">
         <div className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-cyan-200"><Users size={15}/> Game night, your way</div>
         <h2 className="text-2xl font-black">Pick a table. Play together.</h2>
