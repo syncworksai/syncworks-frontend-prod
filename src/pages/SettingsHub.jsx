@@ -215,7 +215,7 @@ export default function SettingsHub() {
   ];
 
   return (
-    <div className="min-h-dvh bg-[#020617] text-slate-100">
+    <div data-simple-settings-hub="true" className="min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Settings & connections" />
       <main className="mx-auto max-w-7xl space-y-4 px-3 pb-28 pt-5 sm:px-5 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
