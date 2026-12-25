@@ -133,3 +133,36 @@ body:has([data-pm-anchored="true"]){overflow:hidden!important}
 
 /* #841 screenshot acceptance: remove redundant PM home masthead on mobile. */
 @media(max-width:767px){[data-pm-command-shell][data-pm-route="/pm"] .pm-theme-portfolio-header{display:none!important}[data-pm-command-shell][data-pm-route="/pm"] .pm-shell-workspace{padding-top:0!important;margin-top:0!important}}
+
+/* Mobile PM: one measured workspace, one internal scroll area, no duplicate header reservation. */
+.pm-simple-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.pm-simple-grid>button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:84px;min-width:0;padding:10px;border:1px solid var(--sw-unified-border,var(--pm-ui-border));border-radius:14px;background:var(--sw-unified-panel,var(--pm-ui-surface));color:var(--pm-ui-ink);text-align:left;}
+.pm-simple-grid>button>svg {color:var(--sw-unified-accent,var(--pm-ui-accent));flex:none;}
+.pm-simple-grid strong {font-size:13px;line-height:1.2}
+.pm-simple-grid small {font-size:10px;color:var(--pm-scene-muted,#cbd5e1);line-height:1.2}
+.pm-simple-summary {border:1px solid var(--sw-unified-border,var(--pm-ui-border));border-radius:12px;background:var(--sw-unified-panel,var(--pm-ui-surface));padding:10px;font-size:12px}
+.pm-simple-summary summary {cursor:pointer;min-height:24px;font-weight:700}
+.pm-simple-back,.pm-property-primary-actions button {min-height:44px;border:1px solid var(--sw-unified-border,var(--pm-ui-border));border-radius:10px;padding:6px 12px;background:var(--sw-unified-panel,var(--pm-ui-surface));color:var(--pm-ui-ink);font-size:12px;font-weight:700}
+.pm-property-primary-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(max-width:767px){
+ [data-pm-command-shell][data-pm-route]{height:calc(100dvh - var(--pm-shell-top,115px));min-height:0!important;max-height:none!important;padding-top:var(--pm-header-overlap,0px)!important;box-sizing:border-box}
+ [data-pm-command-shell] .pm-shell-workspace {padding-top:0!important;margin-top:0!important;min-height:0!important}
+ [data-pm-command-shell] .pm-command-content{padding:0 0 calc(150px + env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overflow-x:hidden!important}
+ [data-pm-command-shell] .pm-command-content>div{height:auto!important;overflow:visible!important;min-height:0!important}
+ [data-pm-command-shell][data-pm-route="/pm"] .pm-command-content{overflow:hidden!important;padding:0 0 calc(142px + env(safe-area-inset-bottom,0px))!important;}
+ [data-pm-command-shell][data-pm-route="/pm"] main.pm-dashboard-main{padding:5px 10px!important;height:100%!important;}
+ [data-pm-command-shell] .pm-v3-pane{overflow-y:auto!important;min-height:0;overscroll-behavior:contain;}
+ [data-pm-command-shell] .pm-v3-intro h1{font-size:20px}
+ [data-pm-command-shell] .pm-property-tabs{position:static!important;overflow-x:hidden!important}
+ [data-pm-command-shell] .pm-rent-main{padding:6px 10px 10px!important}
+ [data-pm-command-shell] .pm-rent-picker select{min-height:44px;font-size:16px}
+ [data-pm-command-shell] .pm-rent-main button:disabled{opacity:.5}
+ [data-pm-command-shell] .pm-rent-main section:first-child h1{font-size:18px}
+ [data-pm-command-shell] .pm-rent-main section:first-child button{min-height:44px}
+}
+@media(min-width:768px){.pm-simple-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pm-simple-property{border:1px solid var(--sw-unified-border,var(--pm-ui-border));border-radius:12px;padding:8px;margin-bottom:6px}.pm-simple-property strong,.pm-simple-property small{display:block;line-height:1.3}.pm-simple-property small{font-size:11px;color:var(--pm-scene-muted,#cbd5e1)}.pm-simple-property .pm-property-primary-actions{margin-top:6px}
+
+[data-pm-command-shell] main[data-pm-mobile-view="reports"] {overflow-y:auto!important;overscroll-behavior:contain;}
+[data-pm-command-shell] main[data-pm-mobile-view="reports"] .pm-v3-legacy{display:contents!important}
+[data-pm-command-shell] main[data-pm-mobile-view="reports"] .pm-dashboard-tabs{display:none!important}

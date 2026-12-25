@@ -246,42 +246,45 @@ export default function PropertyManagerDashboard() {
   ];
 
   return <PMShell><main data-pm-screen="dashboard" data-pm-mobile-view={mobileView} className="pm-dashboard-main space-y-3 px-3 py-3 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-5">
-    <section className="pm-v3-cockpit" aria-label="Property Management mobile command center">
+    {mobileView!=="reports" && <section className="pm-v3-cockpit" aria-label="Property Management mobile command center">
       <div className="pm-v3-intro">
-        <div><div className="pm-v3-eyebrow">PROPERTY MANAGEMENT / COMMAND CENTER</div>
-          <h1>{data?.workspace?.name || "My Portfolio"}</h1>
-          <p>Portfolio health <strong>{data?.health?.score ?? "—"}</strong> · {loading ? "Updating live data" : lastRefresh ? "Updated "+lastRefresh.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "Dashboard data unavailable"}</p>
+        <div><div className="pm-v3-eyebrow">PROPERTY MANAGEMENT</div>
+          <h1>{data?.workspace?.name || "Property Management"}</h1>
+          <p>{data?.workspace?.name ? "Your workspace" : "Portfolio workspace"} · {loading ? "Checking summary…" : lastRefresh ? "Updated "+lastRefresh.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "Summary unavailable"}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1"><button type="button" className="pm-v3-refresh xl:hidden" aria-label="Open Property Management navigation" onClick={()=>window.dispatchEvent(new Event("sw:pm-menu-open"))}><ClipboardList size={18}/></button><button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button></div>
+        <div className="flex shrink-0 items-center gap-1"><button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button></div>
       </div>
-      <div className="pm-v3-tabs" role="group" aria-label="Property dashboard views">
-        {[[ "overview", "Overview" ], [ "properties", "Properties" ], [ "more", "Operations" ]].map(([id,label]) => <button key={id} type="button" aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>)}
-      </div>
-      {error ? <div className="pm-v3-error" role="alert">{error}<button type="button" onClick={load}>Retry</button></div> : null}
+      {mobileView!=="overview" && <button type="button" className="pm-simple-back" onClick={()=>setMobileView("overview")}>← Property Management</button>}
       <div className="pm-v3-pane" data-view={mobileView} key={mobileView}>
         {mobileView === "overview" ? <>
-          <div className="pm-v3-kpis">
+          <div className="pm-simple-grid" aria-label="Property management apps">
             {[
-              ["Properties", kpis.properties ?? "—", Building2, "/pm/properties"],
-              ["Occupancy", kpis.occupancy_rate==null?"—":`${kpis.occupancy_rate}%`, Gauge, "/pm/properties"],
-              ["Outstanding", financials.outstanding_balance==null?"—":compactMoney(financials.outstanding_balance), WalletCards, "/pm/payments"],
-              ["Work Orders", kpis.open_work_orders ?? "—", Wrench, "/pm/work-orders"],
-            ].map(([label,value,Icon,href]) => <button type="button" key={label} onClick={() => nav(href)}><Icon size={19}/><strong>{loading||error ? "—" : value}</strong><span>{label}</span></button>)}
+              ["Properties", propertyStatus==="ready" ? `${allProperties.length} found` : "Find a property", Building2, ()=>setMobileView("properties")],
+              ["Rent & Ledger", "Monthly cards", WalletCards, ()=>nav("/pm/payments")],
+              ["Residents & Leases", "Tenants and occupancy", Users, ()=>nav("/pm/tenants")],
+              ["Operations", "Maintenance and more", Wrench, ()=>setMobileView("more")],
+              ["Schedule", "Appointments and work", ClipboardList, ()=>nav("/pm/calendar")],
+              ["Settings & Inbox", "Portfolio preferences", Mail, ()=>nav("/pm/settings")],
+            ].map(([label,detail,Icon,action])=><button type="button" key={label} onClick={action}><Icon size={22}/><strong>{label}</strong><small>{detail}</small></button>)}
           </div>
-          <div className="pm-v3-section">
-            <div className="pm-v3-section-head"><div><span>TODAY'S PRIORITIES</span><h2>Needs attention</h2></div><button type="button" onClick={()=>nav("/pm/team")}>View queue <ChevronRight size={16}/></button></div>
-            {priorityItems.length ? priorityItems.slice(0,2).map(item => <button key={item.id} type="button" className="pm-v3-priority" onClick={() => nav(item.href)}><span>{item.title}</span><ChevronRight size={16}/></button>) : <p className="pm-v3-empty">{loading ? "Checking priorities…" : error||!data||!Array.isArray(data.priority_queue) ? "Priorities unavailable. Open the work queue to verify." : "No urgent assigned work right now."}</p>}
-          </div>
-          <div className="pm-v3-quick">
-            <button type="button" onClick={()=>setOperationsOpen(true)}><Plus size={20}/> Quick Operations</button>
-            <button type="button" onClick={()=>nav("/pm/calendar")}><ClipboardList size={19}/> Schedule</button>
-          </div>
+          <details className="pm-simple-summary"><summary>Portfolio summary{loading?" · Loading…":error?" · Unavailable":""}</summary>
+            {error ? <p role="status">Summary unavailable. Property records and tools can still be opened independently. <button type="button" onClick={load}>Retry summary</button></p> :
+              <div className="pm-v3-kpis">{[
+                ["Properties",kpis.properties,Building2,"/pm/properties"],
+                ["Occupancy",kpis.occupancy_rate==null?null:`${kpis.occupancy_rate}%`,Gauge,"/pm/properties"],
+                ["Outstanding",financials.outstanding_balance==null?null:compactMoney(financials.outstanding_balance),WalletCards,"/pm/payments"],
+                ["Work Orders",kpis.open_work_orders,Wrench,"/pm/work-orders"],
+              ].map(([label,value,Icon,href])=><button type="button" key={label} onClick={()=>nav(href)}><Icon size={19}/><strong>{loading||value==null?"—":value}</strong><span>{label}</span></button>)}</div>}
+            <button type="button" className="pm-simple-back" onClick={()=>setOperationsOpen(true)}>Quick operations</button>
+            <button type="button" className="pm-simple-back" onClick={()=>nav("/pm/team")}>View priorities and work queue</button>
+            <button type="button" className="pm-simple-back" onClick={()=>setMobileView("reports")}>Full portfolio dashboard</button>
+          </details>
         </> : mobileView === "properties" ? <>
           <div className="pm-v3-section">
             <div className="pm-v3-section-head"><div><span>YOUR PORTFOLIO</span><h2>Find a property</h2></div><button type="button" onClick={()=>nav("/pm/properties")}>All <ChevronRight size={16}/></button></div>
             <input type="search" aria-label="Search portfolio properties" value={propertySearch} onChange={event=>setPropertySearch(event.target.value)} placeholder="Property name, street, or city"/>
             {propertyStatus==="error"?<button type="button" className="pm-v3-refresh" aria-label="Retry property search" onClick={()=>setPropertyRefresh(n=>n+1)}><RefreshCw size={16}/></button>:null}<div className="pm-v3-property-list">
-              {matchingProperties.slice(0,propertySearch?7:5).map(p=><button type="button" key={p.id} onClick={()=>nav(`/pm/properties/${p.id}`)}><div><strong>{p.name}</strong><small>{p.address}</small></div><ChevronRight size={19}/></button>)}
+              {matchingProperties.slice(0,propertySearch?7:5).map(p=><article key={p.id} className="pm-simple-property"><div><strong>{p.name}</strong><small>{p.address}</small></div><div className="pm-property-primary-actions"><button type="button" onClick={()=>nav(`/pm/payments?property=${encodeURIComponent(p.id)}&returnProperty=${encodeURIComponent(p.id)}`)}>Rent & Ledger</button><button type="button" onClick={()=>nav(`/pm/properties/${p.id}`)}>Details</button></div></article>)}
               {!matchingProperties.length ? <p className="pm-v3-empty">{propertyStatus==="loading"?"Loading properties…":propertyStatus==="error"?"Property records unavailable. Use Retry to reconnect.":propertySearch?"No matching properties.":"No properties found."}</p> : null}
             </div>
           </div>
@@ -299,13 +302,22 @@ export default function PropertyManagerDashboard() {
                 ["Documents", "/pm/document-requests", FileSearch],
                 ["Lease Builder", "/pm/lease-builder", ClipboardList],
                 ["Reports & Projects", "/pm/projects", BarChart3],
+                ["Payment & Bank Setup", "/pm/payment-setup", WalletCards],
+                ["Rent Increases", "/pm/rent-increases", ClipboardList],
+                ["Takeovers", "/pm/handoff", Building2],
+                ["Add-ons & Billing", "/pm/add-ons", WalletCards],
+                ["Team & Assignments", "/pm/team", Users],
+                ["Inbox", "/pm/settings?view=messages", Mail],
+                ["Tenant Onboarding", "/pm/onboarding", Users],
               ].map(([label,href,Icon])=><button type="button" key={href} onClick={()=>nav(href)}><Icon size={20}/><span>{label}</span><ChevronRight size={15}/></button>)}
             </div>
           </div>
           <button type="button" className="pm-v3-primary" onClick={()=>setOperationsOpen(true)}><Plus size={19}/> Open Quick Operations</button>
+          <button type="button" className="pm-simple-back" aria-label="Open Property Management navigation" onClick={()=>window.dispatchEvent(new Event("sw:pm-menu-open"))}>All PM tools</button>
         </>}
       </div>
-    </section>
+    </section>}
+    {mobileView==="reports" && <button type="button" className="pm-simple-back" onClick={()=>setMobileView("overview")}>← Property Management</button>}
     <div className="pm-v3-legacy">
     <div className="pm-dashboard-tabs" role="group" aria-label="Property dashboard view"><button type="button" aria-pressed={mobileView === "overview"} onClick={() => setMobileView("overview")}>Overview</button><button type="button" aria-pressed={mobileView === "more"} onClick={() => setMobileView("more")}>Operations & Insights</button></div>
     <Card className="pm-dashboard-hero overflow-hidden bg-[radial-gradient(circle_at_12%_20%,rgba(34,211,238,.16),transparent_30%),radial-gradient(circle_at_88%_0%,rgba(217,70,239,.16),transparent_32%),#07111f] p-2.5 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4"><div className="flex items-center gap-2.5 sm:gap-4"><div className="relative grid h-10 w-10 flex-none place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl border border-cyan-300/25 bg-cyan-500/10"><BarChart3 className="h-6 w-6 text-cyan-200" /><span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#07111f] bg-emerald-400" /></div><div><div className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">Live portfolio pulse</div><div className="mt-1 flex flex-wrap items-baseline gap-2"><h2 className="text-xl font-black text-white">{data?.workspace?.name || "Your portfolio"}</h2><span className={`rounded-full border px-2.5 py-1 text-[9px] font-black ${Number(data?.health?.score || 0) >= 85 ? tones.emerald : tones.amber}`}>{data?.health?.score ?? "—"} health</span></div><p className="mt-1 hidden text-xs text-slate-400 sm:block">Revenue, residents, work, cases, messages, and this week—one operating view.</p></div></div><div className="flex flex-wrap gap-2"><button type="button" onClick={load} disabled={loading} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-black/20 text-slate-300 disabled:opacity-40" aria-label="Refresh command center"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button><button type="button" onClick={() => nav("/pm/settings?view=leads&connect=email")} className={`hidden min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-black sm:inline-flex ${email.pm_routing_enabled ? tones.emerald : tones.fuchsia}`}><Mail className="h-4 w-4" />{email.pm_routing_enabled ? `${email.account_count} email routed` : "Connect email"}</button><button type="button" onClick={() => setOperationsOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-400 px-4 text-xs font-black text-slate-950"><Plus className="h-4 w-4" />Quick operations</button></div></div></Card>

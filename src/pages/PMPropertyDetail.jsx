@@ -227,10 +227,10 @@ export default function PMPropertyDetail() {
 
   return <main className={`min-w-0 space-y-3 overflow-x-hidden px-3 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 pm-property-theme ${["correspondence","overview"].includes(tab) ? `sarah-property-main ${tab === "overview"?"pm-overview-main":""}` : ""}`}>
     {notice ? <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-sm text-cyan-100">{notice}</div> : null}
-    {tab !== "correspondence" && <PMProperty360Snapshot data={summary} loading={summaryLoading} error={summaryError} property={property} compact={tab === "overview"}
+    {tab === "overview" && <PMProperty360Snapshot data={summary} loading={summaryLoading} error={summaryError} property={property} compact={tab === "overview"}
       reload={load} navigate={nav} openTab={(next) => { setTab(next); nav(`/pm/properties/${propertyId}?tab=${next}`); window.requestAnimationFrame(() => document.getElementById("pm-property-sections")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
       onDetails={() => setDetailsOpen(true)} />}
-    {tab !== "correspondence" && <section className="pm-property-status flex items-center justify-between gap-2 rounded-xl border px-3 py-2">
+    {tab === "overview" && <section className="pm-property-status flex items-center justify-between gap-2 rounded-xl border px-3 py-2">
       <label htmlFor="pm-property-operational-status" className="text-[11px] text-slate-400">Operational status</label>
       <select id="pm-property-operational-status" value={property.status || "HEALTHY"} disabled={savingStatus}
         onChange={event => changeStatus(event.target.value)}
@@ -239,7 +239,8 @@ export default function PMPropertyDetail() {
       </select>
     </section>}
 
-    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex scroll-mt-24 gap-1.5 overflow-x-auto rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
+    <div className="pm-property-primary-actions"><button type="button" onClick={()=>nav(`/pm/properties/${propertyId}?tab=review`)}>Rent & Ledger</button><button type="button" onClick={()=>nav(`/pm/properties/${propertyId}?tab=overview`)}>Property overview</button></div>
+    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex flex-wrap scroll-mt-24 gap-1.5 rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
 
     {tab === "overview" ? <div className="pm-overview-actions">
       <div><strong>Property operations</strong><span>Manage details in their dedicated tabs; this overview shows only the key snapshot.</span></div>

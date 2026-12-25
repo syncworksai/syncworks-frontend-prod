@@ -46,8 +46,8 @@ export default function PMMonthlyLedger({
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState("ALL");
   const [page,setPage]=useState(0);
-  const [pageSize,setPageSize]=useState(()=>window.innerWidth<768?1:2);
-  useEffect(()=>{const resize=()=>setPageSize(window.innerWidth<768?1:2);window.addEventListener("resize",resize);return()=>window.removeEventListener("resize",resize)},[]);
+  const [pageSize,setPageSize]=useState(()=>window.innerWidth<768?2:4);
+  useEffect(()=>{const resize=()=>setPageSize(window.innerWidth<768?2:4);window.addEventListener("resize",resize);return()=>window.removeEventListener("resize",resize)},[]);
   useEffect(()=>{setPage(0);setOpened("")},[search,only,tenant?.id]);
   const tenantId = tenant?.id;
   const workspaceId = workspace?.id;
@@ -217,6 +217,7 @@ export default function PMMonthlyLedger({
           <button type="button" onClick={onAdvanced} className={textButton}>{auditOpen?"Close optional audit":"Optional audit & export"}</button>
         </div>
       </div>
+      <details className="mt-2"><summary className="min-h-9 cursor-pointer text-xs font-bold text-slate-300">Month filters, status and rent settings</summary>
       <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
         {[
           ["Overdue",totals.overdue,"text-rose-200 border-rose-500/30 bg-rose-500/10"],
@@ -232,6 +233,7 @@ export default function PMMonthlyLedger({
         <button type="button" className={textButton} onClick={onBillingRules}>Rent settings</button>
       </div>
       <p className="mt-2 text-[10px] text-slate-500">Green = paid · Red = overdue · Amber = needs review. Carried rent uses corrected effective dates; excludes assistance and fees.</p>
+      </details>
     </div>
     {missingCurrentCharge ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3">
       <div className="space-y-1">
