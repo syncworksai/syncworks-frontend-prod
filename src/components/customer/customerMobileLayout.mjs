@@ -14,3 +14,16 @@ export function quickUpdateLabel(status,count,singular,plural){
   if(status==="partial"&&Number.isFinite(count)&&count>0)return `${count}+ ${plural}`;
   return status==="loading"?"Loading…":"Open to check";
 }
+
+// Pure projection of the already-authorized personal-calendar read. No fetch, write,
+// cache, or external lookup. Start-day convention matches the existing Calendar.
+export function todayCalendarSnapshot(rows,now,status){
+ if(status!=="ready")return {state:status==="loading"?"loading":"unavailable",events:[]};
+ const today=now.toDateString();
+ const events=(Array.isArray(rows)?rows:[]).filter(event=>{
+  if(!event?.start_at||String(event.status||"ACTIVE").toUpperCase()!=="ACTIVE"||["TASK","PROJECT"].includes(String(event.metadata?.entity_type||"").toUpperCase()))return false;
+  return new Date(event.start_at).toDateString()===today;
+ });
+ const upcoming=events.filter(event=>event.all_day||new Date(event.start_at)>=now||(event.end_at&&new Date(event.end_at)>now)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
+ return {state:upcoming.length?"ready":events.length?"finished":"empty",events:upcoming.slice(0,3)};
+}
