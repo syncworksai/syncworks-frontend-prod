@@ -302,7 +302,7 @@ export default function CustomerSettings() {
   })[workspaceAppearance.theme] || {panel:"#0b1223",drawer:"#080f20",border:"#64748b55"};
   const background = {classic:"classic-office",future:"syncworks-future",modern:"modern-dark",light:"clean-light"}[workspaceAppearance.theme];
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#020617] text-slate-100" data-workspace-theme={workspaceAppearance.theme}>
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#020617] text-slate-100" data-simple-customer-settings="true" data-workspace-theme={workspaceAppearance.theme}>
       <ModeBar title="Customer Settings" subtitle="Manage your workspace" rightActions={<Button tone="slate" onClick={()=>nav(returnTo)}>Back</Button>} />
       <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-24 pt-3 sm:px-8" style={background?{backgroundImage:"linear-gradient(#02061788,#020617cc),url(/office-themes/"+background+"-preview.webp)",backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
         <div className="w-full max-w-5xl min-h-0 flex flex-col rounded-2xl border border-white/20 bg-slate-950/75 p-3 sm:p-6 backdrop-blur-md" style={{background:settingsPalette.panel,borderColor:settingsPalette.border}}>

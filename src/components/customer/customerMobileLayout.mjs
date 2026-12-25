@@ -31,3 +31,16 @@ export function todayCalendarSnapshot(rows,now,status){
 export function verifiedSydneyAccess(response,owner,tokenMatches,isAuthenticated){
  return Boolean(isAuthenticated&&tokenMatches&&owner&&response?.access===true&&String(response.user_id)===String(owner));
 }
+
+/* Explicit migrated phone routes; specialized and business/PM routes retain
+   their existing navigation. Avoid broad prefix matching. */
+export function simpleCustomerModule(pathname,navMode){
+ if(navMode!=="CUSTOMER")return "";
+ const path=String(pathname||"").toLowerCase().replace(/\/+$/,"")||"/";
+ return ({
+   "/calendar":"calendar", "/customer/tasks":"tasks",
+   "/customer/inbox":"inbox", "/inbox":"inbox",
+   "/customer/tickets":"requests", "/customer/settings":"settings",
+   "/settings":"settings-hub"
+ })[path]||"";
+}

@@ -4,7 +4,7 @@ import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
-import {SIMPLE_CUSTOMER_TABS} from "../customer/customerMobileLayout.mjs";
+import {SIMPLE_CUSTOMER_TABS,simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -24,6 +24,7 @@ import {
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import "./RoleAwareMobileNav.css";
+import "./SimpleCustomerModuleShell.css";
 
 const STORAGE_PREFIX = "sw_mobile_nav_v1";
 
@@ -162,7 +163,7 @@ export function MobileNavSettings() {
 
   return (
     <section className="sw-nav-settings-card">
-      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>The center action stays fixed. Choose the four surrounding shortcuts.</p></div>
+      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>{scope==="CUSTOMER"?"Home, Calendar, Tasks, Inbox, Requests and Settings use the simple three-button bar. These saved shortcuts still apply to other personal screens using the classic dock.":"The center action stays fixed. Choose the four surrounding shortcuts."}</p></div>
       <div className="sw-nav-settings-scopes">
         {["CUSTOMER", "SBO", "EMPLOYEE", "PM"].map((item) => <button key={item} type="button" className={scope === item ? "active" : ""} onClick={() => setScope(item)}>{item === "CUSTOMER" ? "Personal" : item === "SBO" ? "Business" : item === "PM" ? "Property" : "Employee"}</button>)}
       </div>
@@ -198,7 +199,8 @@ function AccountScopedMobileNav() {
   const phoneMode=useCustomerPhoneMode();
   const simpleHome=phoneMode&&navMode==="CUSTOMER"&&pathname==="/customer";
   const simpleSydney=phoneMode&&navMode==="CUSTOMER"&&pathname==="/sync"&&new URLSearchParams(location.search).get("return")==="/customer";
-  const simpleNav=simpleHome||simpleSydney;
+  const moduleSurface=phoneMode?simpleCustomerModule(pathname,navMode):"";
+  const simpleNav=simpleHome||simpleSydney||Boolean(moduleSurface);
   const chiefAvatar = AVATARS.find(a => a.role === "Chief of Staff") || AVATARS[0];
   const [items, setItems] = useState(() => navMode ? readPreference(navMode, user) : []);
   const [unread, setUnread] = useState(0);
@@ -294,6 +296,23 @@ function AccountScopedMobileNav() {
     const openTeam=()=>{if(!simpleHome)return;if(founderPilot&&teamAgents.length){setMobileAgentId(null);setAiTeamOpen(true);}else navigate("/sync/assist/employees");};
     window.addEventListener("sw:mobile-ai-team-open",openTeam);return()=>window.removeEventListener("sw:mobile-ai-team-open",openTeam);
   },[simpleHome,founderPilot,teamAgents.length,navigate]);
+  useEffect(()=>{
+    if(!moduleSurface)return;
+    const root=document.documentElement;
+    let frame=0;
+    const measure=()=>{
+      frame=0;
+      const header=document.querySelector("[data-syncworks-global-header]");
+      const dock=document.querySelector("nav[data-simple-customer-surface]");
+      if(header&&header.getBoundingClientRect().height)root.style.setProperty("--sw-module-top",`${Math.ceil(header.getBoundingClientRect().bottom)}px`);
+      if(dock&&dock.getBoundingClientRect().height)root.style.setProperty("--sw-module-bottom",`${Math.max(0,window.innerHeight-dock.getBoundingClientRect().top)+6}px`);
+    };
+    const queue=()=>{if(!frame)frame=window.requestAnimationFrame(measure);};
+    const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(queue);
+    for(const selector of ["[data-syncworks-global-header]","nav[data-simple-customer-surface]"]){const el=document.querySelector(selector);if(el)observer?.observe(el);}
+    queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);
+    return()=>{observer?.disconnect();window.cancelAnimationFrame(frame);window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);root.style.removeProperty("--sw-module-top");root.style.removeProperty("--sw-module-bottom");};
+  },[moduleSurface,taskDialogOpen]);
 
   if (hidden) return null;
 
@@ -388,11 +407,11 @@ function AccountScopedMobileNav() {
         </div>
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
-      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-sync-theme={customerTheme} aria-label="Home, Concierge and Apps">
+      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-simple-customer-surface={moduleSurface||undefined} data-sync-theme={customerTheme} aria-label="Home, Concierge and Apps">
         {SIMPLE_CUSTOMER_TABS.map(id=>{
           const Icon=id==="home"?Home:LayoutGrid;
           const label=id==="home"?"Home":id==="concierge"?"Concierge":"Apps";
-          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":undefined} onClick={()=>{
+          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":id==="apps"&&moduleSurface?"location":undefined} onClick={()=>{
             setAiTeamOpen(false);
             if(id==="home")navigate("/customer");
             if(id==="concierge")navigate("/customer?concierge=1");

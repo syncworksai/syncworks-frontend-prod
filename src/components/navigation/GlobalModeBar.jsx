@@ -6,6 +6,8 @@ import { useAuth } from "../../auth/AuthContext";
 import NotificationsBell from "../NotificationsBell";
 import api from "../../api/client";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
+import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
+import {simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 
 const GOD_MODE_EMAIL = "jacoblord7@outlook.com";
 const MODE_ROUTES = {
@@ -60,6 +62,8 @@ export default function GlobalModeBar() {
   const { isAuthed, availableModes, mode, setMode, user, myBusinesses, activeBusinessId, setActiveBusinessId } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const phoneMode=useCustomerPhoneMode();
+  const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,location.pathname.startsWith("/customer/")||location.pathname==="/calendar"?"CUSTOMER":(mode||"CUSTOMER"));
   const [open, setOpen] = useState(false);
   const [menuSection, setMenuSection] = useState("dashboards");
   const [businessExpanded, setBusinessExpanded] = useState(false);
@@ -182,6 +186,11 @@ export default function GlobalModeBar() {
             {pmWorkspace ? <Link to="/pm" onClick={() => chooseMode("PM")} className={linkClass(mode === "PM")}><span className="sw-global-menu-symbol">⌂</span><span className="sw-global-menu-text"><strong>{pmWorkspace.name}</strong><small>Property Management</small></span><span className="sw-global-menu-chevron">›</span></Link> : null}
             {modes.filter(([key]) => !["CUSTOMER","SBO","PM"].includes(key)).map(([key,item]) => <Link key={key} to={item.to} onClick={() => chooseMode(key)} className={linkClass(mode === key)}><span className="sw-global-menu-symbol">◈</span><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open dashboard</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
           </> : <>
+            {simpleModule&&<>
+              <Link to="/customer" onClick={()=>setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">✦</span><span className="sw-global-menu-text"><strong>Sydney</strong><small>Open Home to verify assistant access</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              <Link to="/sync/assist/employees" onClick={()=>setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>AI workforce</strong><small>View existing employee plans and access</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              {[["Office","/customer?workspace=office"],["Apps","/customer?workspace=apps"],["To-do list","/customer/tasks"],["Requests","/customer/tickets"],["New request","/customer?concierge=1"],["Health","/customer/health"],["Sports","/connect/sports"]].map(([label,to])=><Link key={to} to={to} onClick={()=>setOpen(false)} className={linkClass(location.pathname===to)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>{label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
+            </>}
             {EXTRA_ROUTES.map(item => {const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);return <Link key={item.label} to={item.to} onClick={() => setOpen(false)} className={linkClass(active)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>;})}
             <Link to="/onboarding/business" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a Business</strong><small>Connect another workspace</small></span></Link>
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>

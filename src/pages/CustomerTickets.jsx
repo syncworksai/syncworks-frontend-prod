@@ -343,7 +343,7 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
   const wrapperClass = embedded ? "" : "min-h-screen bg-[#020617] text-slate-100";
 
   return (
-    <div className={wrapperClass}>
+    <div className={wrapperClass} data-simple-requests-page={!embedded ? "true" : undefined}>
       <main className={embedded ? "space-y-4" : "max-w-6xl mx-auto px-4 py-6 space-y-4"}>
         {!embedded ? (
           <div className="flex items-start justify-between gap-2">
