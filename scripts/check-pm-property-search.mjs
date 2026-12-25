@@ -4,23 +4,23 @@ import {readFileSync} from "node:fs";
 import {pmSimplePhoneRoute,pmDirectMobileDockRoute} from "../src/components/pm/pmViewportMath.mjs";
 import { matchesPMProperty } from "../src/utils/pmPropertySearch.js";
 
-const roxana = {id:1, name:"Roxana", address:"3380 Roxana Road", city:"Montgomery",state:"AL",zip:"36109"};
-const chastain = {id:2, name:"Chastain", address:"9073 Chastain Park Dr", city:"Montgomery",state:"AL",zip:"36117"};
+const cedar = {id:1, name:"Cedar", address:"4820 Cedar Road", city:"Example City",state:"CA",zip:"12345"};
+const birch = {id:2, name:"Birch", address:"6054 Birch Park Dr", city:"Example City",state:"CA",zip:"12346"};
 test("partial house number and name match in any order", () => {
-  assert.equal(matchesPMProperty(roxana, "338 roxana"), true);
-  assert.equal(matchesPMProperty(roxana, "roxana 338"), true);
-  assert.equal(matchesPMProperty(chastain, "907 chastain"), true);
-  assert.equal(matchesPMProperty(chastain, "chastain park 907"), true);
+  assert.equal(matchesPMProperty(cedar, "482 cedar"), true);
+  assert.equal(matchesPMProperty(cedar, "cedar 482"), true);
+  assert.equal(matchesPMProperty(birch, "605 birch"), true);
+  assert.equal(matchesPMProperty(birch, "birch park 605"), true);
 });
 test("matches city, ZIP and case-insensitive multiword address", () => {
-  assert.equal(matchesPMProperty(roxana, "MONT 36109"), true);
-  assert.equal(matchesPMProperty(chastain, "chastain dr"), true);
-  assert.equal(matchesPMProperty(roxana, "907 chastain"), false);
+  assert.equal(matchesPMProperty(cedar, "EXAMP 12345"), true);
+  assert.equal(matchesPMProperty(birch, "birch dr"), true);
+  assert.equal(matchesPMProperty(cedar, "605 birch"), false);
 });
 test("blank search shows all properties; unmatched location does not match", () => {
-  assert.equal(matchesPMProperty(roxana, ""), true);
-  assert.equal(matchesPMProperty(roxana, "   "), true);
-  assert.equal(matchesPMProperty(roxana, "3380 Chicago"), false);
+  assert.equal(matchesPMProperty(cedar, ""), true);
+  assert.equal(matchesPMProperty(cedar, "   "), true);
+  assert.equal(matchesPMProperty(cedar, "4820 Chicago"), false);
 });
 
 test("PM true-black phone shell is bounded to owner Home, inventory and standalone ledger",()=>{
@@ -58,7 +58,7 @@ test("PM detail/operations phone shell preserves section gates, role dock and ex
  assert.match(nav,/createPortal\(<RoleAwareMobileNav passive\/>/);
  assert.match(nav,/if\(passive\)return;/);
  assert.match(detail,/aria-label="Choose property section"/);
- assert.equal((detail.match(/item !== "tenantpreview" \|\| isRoxanaPilotProperty\(property\)/g)||[]).length,2);
+ assert.equal((detail.match(/item !== "tenantpreview" \|\| previewTenants\.length > 0/g)||[]).length,2);
  assert.match(detail,/SharedMonthlyLedger/);
  assert.match(detail,/PMPropertyDetailsDrawer/);
  assert.match(css,/\.pm-property-mobile-section-picker\{display:none\}/);
@@ -77,7 +77,26 @@ test("PM calendar selects only active portfolio properties and forbids foreign o
  assert.deepEqual(scopedCalendarEvents(events,own,"4").map(e=>e.id),["ok","own-workspace"]);
  assert.deepEqual(scopedCalendarEvents(events,own,null),[]);
  const page=readFileSync(new URL("../src/pages/PropertyManagerCalendar.jsx",import.meta.url),"utf8");
- assert.doesNotMatch(page,/ROXANA_RENT_REVIEW_EVENT|setPropertyId\("1"\)|"\/events\/"/);
+ assert.doesNotMatch(page,/PilotMilestones|setPropertyId\("1"\)|"\/events\/"/);
  assert.match(page,/X-PM-Workspace-ID/);
  assert.match(page,/scopedCalendarEvents\(list, properties, workspaceId\)/);
+});
+
+import { authorizedResidentPreviewTenants } from "../src/components/pm/pmResidentPreviewScope.mjs";
+test("Resident preview permits only explicit verified property links for the active owner workspace",()=>{
+ const workspace={id:40}, property={id:49,workspace:40};
+ const tenants=[{id:80,workspace:40},{id:81,workspace:40},{id:82,workspace:41},{id:83,workspace:40}];
+ const summary={property:{id:49},tenants:[{id:80,link_status:"VERIFIED_RELATION"},{id:81,link_status:"REVIEW_NAME_MATCH"},{id:82,link_status:"VERIFIED_RELATION"}]};
+ assert.deepEqual(authorizedResidentPreviewTenants(summary,property,workspace,tenants).map(t=>t.id),[80]);
+ assert.deepEqual(authorizedResidentPreviewTenants(summary,property,{id:99},tenants),[]);
+ assert.deepEqual(authorizedResidentPreviewTenants({property:{id:50},tenants:summary.tenants},property,workspace,tenants),[]);
+ assert.deepEqual(authorizedResidentPreviewTenants(null,property,workspace,tenants),[]);
+ assert.deepEqual(authorizedResidentPreviewTenants(summary,property,null,tenants),[]);
+ const page=readFileSync("src/pages/PMPropertyDetail.jsx","utf8"), preview=readFileSync("src/components/pm/PMTenantPilotPreview.jsx","utf8");
+ assert.match(page,/authorizedResidentPreviewTenants\(summary, property, workspace, tenants\)/);
+ assert.match(page,/ResidentPreviewSelection/);
+ assert.match(preview,/X-PM-Workspace-ID/);
+ assert.match(preview,/authorizedResidentPreviewTenants\(summary,property,workspace,\[tenant\]\)/);
+ assert.doesNotMatch(preview,/\/tenants\/\d+\/|property=\d+|tenant=\d+|api\.(post|patch|delete|put)\(/);
+ assert.doesNotMatch(page,/PilotMilestones/);
 });
