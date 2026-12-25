@@ -50,7 +50,9 @@ export default function CustomerDashboardResponsive() {
   const [weatherState, setWeatherState] = useState("loading");
   const [loading, setLoading] = useState(true);
   const phoneMode = useCustomerPhoneMode();
-  const [snapshotStatus,setSnapshotStatus]=useState({calendar:"loading",tickets:"loading",invoices:"loading"});
+  const snapshotOwner=String(user?.id||user?.email||"");
+  const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tickets:"loading",invoices:"loading"});
+  const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tickets:"loading",invoices:"loading"};
   const snapshotGeneration=useRef(0);
   const dayTradingEnabled = String(user?.email || "").trim().toLowerCase() === DAY_TRADING_EMAIL;
 
@@ -83,8 +85,8 @@ export default function CustomerDashboardResponsive() {
 
   async function load() {
     const generation=++snapshotGeneration.current;
-    setLoading(true);setSnapshotStatus({calendar:"loading",tickets:"loading",invoices:"loading"});
-    const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotStatus(old=>({...old,[key]:status}));};
+    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
+    const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,[key]:status}));};
     const read=async(key,promise,save)=>{
       try{const value=await promise;if(generation!==snapshotGeneration.current)return;const status=save(value)||"ready";update(key,status);}
       catch{if(generation!==snapshotGeneration.current)return;save(null);update(key,"unavailable");}
@@ -122,7 +124,7 @@ export default function CustomerDashboardResponsive() {
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
   }, [user?.email]);
   useEffect(() => {
-    const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotStatus(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotStatus(old=>({...old,calendar:"unavailable"}));}); };
+    const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotProof(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,calendar:"unavailable"}));}); };
     window.addEventListener("focus", refreshCalendar);
     window.addEventListener("syncworks:tasks-changed",refreshCalendar);
     return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
@@ -153,12 +155,12 @@ export default function CustomerDashboardResponsive() {
     return time > Date.now() && time <= Date.now() + 7 * 86400000;
   }).sort((a,b) => new Date(a.start_at) - new Date(b.start_at));
   const nextAppointment = futureEvents[0];
-  const notificationItems = [
-    ...(overdueCount ? [{ id: "overdue", label: `${overdueCount} overdue payment${overdueCount === 1 ? "" : "s"}`, route: "/customer/finance", kind: "finance" }] : []),
-    ...(dueInvoices.length > overdueCount ? [{ id: "payments", label: `${dueInvoices.length - overdueCount} payment${dueInvoices.length - overdueCount === 1 ? "" : "s"} to review`, route: "/customer/finance", kind: "finance" }] : []),
+  const notificationItems = snapshotProof.owner!==snapshotOwner?[]:[
+    ...(snapshotStatus.invoices==="ready" && overdueCount ? [{ id: "overdue", label: `${overdueCount} overdue payment${overdueCount === 1 ? "" : "s"}`, route: "/customer/finance", kind: "finance" }] : []),
+    ...(snapshotStatus.invoices==="ready" && dueInvoices.length > overdueCount ? [{ id: "payments", label: `${dueInvoices.length - overdueCount} payment${dueInvoices.length - overdueCount === 1 ? "" : "s"} to review`, route: "/customer/finance", kind: "finance" }] : []),
     ...weatherAlerts.slice(0, 1).map((item) => ({ id: "weather-alert", label: String(item?.event || item?.headline || "Weather advisory"), route: "/customer/weather", kind: "weather" })),
     ...(snapshotStatus.calendar==="ready" && calendarTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length} open to-do${calendarTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
-    ...(nextAppointment ? [{ id: `upcoming-${nextAppointment.id}`, label: `${nextAppointment.title || "Appointment"} · ${new Date(nextAppointment.start_at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`, route: "/calendar", kind: "calendar" }] : []),
+    ...(snapshotStatus.calendar==="ready" && nextAppointment ? [{ id: `upcoming-${nextAppointment.id}`, label: `${nextAppointment.title || "Appointment"} · ${new Date(nextAppointment.start_at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`, route: "/calendar", kind: "calendar" }] : []),
   ];
   // Brief is rules-based: do not call AI or claim an empty feed while a read failed.
   const mobileBrief = [
@@ -181,20 +183,20 @@ export default function CustomerDashboardResponsive() {
   return (
     <div className="sw-workspace-root sw-customer-mobile-viewport sw-customer-simple-viewport px-3 text-slate-100" data-customer-mobile-home="true" data-workspace-theme={workspaceAppearance.theme} data-workspace-motion={workspaceAppearance.motion} data-workspace-compact={workspaceAppearance.compact} data-sw-layout="portrait" data-sw-visual="midnight">
       <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} phoneMode dayTradingEnabled={dayTradingEnabled} />
-      <MobileCustomerCommandCenter
+      <MobileCustomerCommandCenter key={snapshotOwner}
         name={firstName(user)}
         theme={workspaceAppearance.theme}
         brief={mobileBrief}
         attentionCount={notificationItems.length}
         attentionUserKey={String(user?.id || user?.email || "local") }
         todayEvents={todayEvents.length}
-        calendarEvents={calendarEvents}
+        calendarEvents={snapshotStatus.calendar==="ready"?calendarEvents:[]}
         openTickets={openTickets.length}
         weatherValue="Weather"
         weather={liveWeather}
         weatherState={weatherState}
         notifications={notificationItems}
-        taskRows={calendarTasks}
+        taskRows={snapshotStatus.calendar==="ready"?calendarTasks:[]}
         snapshotStatus={snapshotStatus}
         onAskSydney={text=>nav("/sync?return="+encodeURIComponent("/customer"),{state:text?{victoriaPrompt:text}:undefined})}
         onRefresh={load}

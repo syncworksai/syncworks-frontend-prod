@@ -60,6 +60,8 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(mobile,/aria-label="Search apps"/);
  assert.match(nav,/simpleNav\s*\?/);
  assert.match(nav,/data-simple-customer-nav="true"/);
+ assert.match(nav,/unreadProof\?\.owner===owner&&unreadProof\?\.scope==="PERSONAL"/);
+ assert.match(responsive,/snapshotProof\.owner===snapshotOwner/);
  assert.match(nav,/!simpleHome && !personalPilot/);
  assert.match(style,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(style,/inset:var\(--sw-simple-top/);

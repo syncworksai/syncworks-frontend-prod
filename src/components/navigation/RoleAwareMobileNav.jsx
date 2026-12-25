@@ -203,6 +203,7 @@ function AccountScopedMobileNav() {
   const [items, setItems] = useState(() => navMode ? readPreference(navMode, user) : []);
   const [unread, setUnread] = useState(0);
   const [unreadAvailable,setUnreadAvailable]=useState(false);
+  const [unreadProof,setUnreadProof]=useState(null);
   const [resumeAvailable, setResumeAvailable] = useState(false);
   useEffect(() => {
     const check = () => { try { const owner = String(user?.id || user?.email || ""); const marker = JSON.parse(localStorage.getItem("syncfit_resume_" + owner) || "null"); const saved = JSON.parse(localStorage.getItem("syncworks_health_active_workout_v1") || "null"); setResumeAvailable(Boolean(owner && marker && saved?.session?.id === marker.sessionId && saved.session.status === "active")); } catch { setResumeAvailable(false); } };
@@ -270,25 +271,25 @@ function AccountScopedMobileNav() {
 
   useEffect(() => {
     let cancelled = false;
-    setUnreadAvailable(false);
+    setUnreadAvailable(false);setUnreadProof(null);
     async function loadUnread() {
       if (!navMode || hidden) return;
       const scope = ["SBO", "EMPLOYEE"].includes(navMode) ? "BUSINESS" : "PERSONAL";
       try {
         const response = await api.get(`/ticket-conversations/?scope=${scope}&archived=false`);
-        if (!cancelled){const count=Number(response?.data?.unread_total);setUnread(Number.isFinite(count)?count:0);setUnreadAvailable(Number.isFinite(count)&&response?.data?.unread_total!=null);}
+        if (!cancelled){const count=Number(response?.data?.unread_total);const valid=Number.isFinite(count)&&response?.data?.unread_total!=null;setUnread(Number.isFinite(count)?count:0);setUnreadAvailable(valid);setUnreadProof(valid?{owner:String(user?.id||user?.email||""),scope}:null);}
       } catch {
-        if (!cancelled){setUnread(0);setUnreadAvailable(false);}
+        if (!cancelled){setUnread(0);setUnreadAvailable(false);setUnreadProof(null);}
       }
     }
     loadUnread();
     const timer = window.setInterval(loadUnread, 60000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [hidden, navMode, pathname,user?.id]);
+  }, [hidden, navMode, pathname,user?.id,user?.email]);
   useEffect(()=>{
-    const publish=()=>{if(navMode==="CUSTOMER")window.dispatchEvent(new CustomEvent("syncworks:mobile-inbox-count",{detail:{owner:user?.id||user?.email,scope:"PERSONAL",count:unread,available:unreadAvailable}}))};
+    const publish=()=>{const owner=String(user?.id||user?.email||"");const available=unreadAvailable&&unreadProof?.owner===owner&&unreadProof?.scope==="PERSONAL";if(navMode==="CUSTOMER")window.dispatchEvent(new CustomEvent("syncworks:mobile-inbox-count",{detail:{owner,scope:"PERSONAL",count:available?unread:null,available}}))};
     publish();window.addEventListener("syncworks:request-mobile-inbox-count",publish);return()=>window.removeEventListener("syncworks:request-mobile-inbox-count",publish);
-  },[navMode,user?.id,user?.email,unread,unreadAvailable]);
+  },[navMode,user?.id,user?.email,unread,unreadAvailable,unreadProof]);
   useEffect(()=>{
     const openTeam=()=>{if(!simpleHome)return;if(founderPilot&&teamAgents.length){setMobileAgentId(null);setAiTeamOpen(true);}else navigate("/sync/assist/employees");};
     window.addEventListener("sw:mobile-ai-team-open",openTeam);return()=>window.removeEventListener("sw:mobile-ai-team-open",openTeam);
@@ -301,7 +302,7 @@ function AccountScopedMobileNav() {
   const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
-    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
+    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? (unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope===(["SBO","EMPLOYEE"].includes(navMode)?"BUSINESS":"PERSONAL")?unread:0) : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
   });
   const openItem = (item) => {
     if(personalPilot&&item.id==="home"){setAiTeamOpen(false);window.dispatchEvent(new Event("sw:dashboards-open"));return;}
