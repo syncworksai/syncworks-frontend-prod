@@ -313,7 +313,7 @@ export default function SboCatalog() {
   }, [items]);
 
   return (
-    <div {...themeProps} className="sw-business-catalog-theme relative min-h-screen text-slate-100">
+    <div data-sbo-standalone-detail="true" {...themeProps} className="sw-business-catalog-theme relative min-h-screen text-slate-100">
       <ModeBar
         title="Service Catalog"
         subtitle="Configure business services, categories, quick choices, estimated job times and pricing."

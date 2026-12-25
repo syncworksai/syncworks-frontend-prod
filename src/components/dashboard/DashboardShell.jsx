@@ -53,7 +53,8 @@ export default function DashboardShell({
       )}
       data-sw-shell="dashboard"
       data-sw-locked={isLocked ? "true" : undefined}
-      data-sbo-simple={isLocked && ["/sbo/customers","/sbo/invoices","/sbo/settings"].includes(pathname) ? "true" : undefined}
+      data-sbo-simple={isLocked && ["/sbo/customers","/sbo/invoices","/sbo/settings","/sbo/finance","/sbo/appointments","/sbo/settings/workforce","/sbo/settings/billing-automation","/sbo/settings/practice","/sbo/settings/practice/automation"].includes(pathname) ? "true" : undefined}
+      data-sbo-simple-detail={isLocked && ["/sbo/finance","/sbo/appointments","/sbo/settings/workforce","/sbo/settings/billing-automation","/sbo/settings/practice","/sbo/settings/practice/automation"].includes(pathname)?"true":undefined}
       {...(isLocked?themeProps:{})}
     >
       {isLocked ? <>
