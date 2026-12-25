@@ -44,7 +44,9 @@ export function simpleCustomerModule(pathname,navMode){
    "/settings":"settings-hub",
    "/customer/finance":"finance", "/customer/projects":"projects",
    "/connect":"social", "/connect/sports":"sports-hub",
-   "/customer/marketplace":"marketplace", "/customer/games":"games-catalog"
+   "/customer/marketplace":"marketplace", "/customer/games":"games-catalog",
+   "/customer/new-request":"new-request", "/customer/appointments":"appointments",
+   "/customer/rolodex":"rolodex", "/customer/business-cards":"rolodex", "/customer/invoices":"invoices"
  })[path]||"";
 }
 

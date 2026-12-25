@@ -174,7 +174,7 @@ test("simple three-button navigation expands only to explicit personal phone rou
  const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
  const shell=readFileSync("src/components/navigation/SimpleCustomerModuleShell.css","utf8");
  for(const [path,kind] of [["/calendar","calendar"],["/customer/tasks","tasks"],["/customer/inbox","inbox"],["/inbox","inbox"],["/customer/tickets","requests"],["/customer/settings","settings"],["/settings","settings-hub"]])assert.equal(simpleCustomerModule(path,"CUSTOMER"),kind,path);
- for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/customer/new-request","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
+ for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
  for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
  assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
  assert.match(nav,/SIMPLE_CUSTOMER_TABS\.map/);
@@ -300,7 +300,7 @@ test("Social and Sports hub use the simple phone launcher without changing game,
 test("Marketplace and Games catalog use exact phone shells without changing booking, payment or game routes",()=>{
  assert.equal(simpleCustomerModule("/customer/marketplace","CUSTOMER"),"marketplace");
  assert.equal(simpleCustomerModule("/customer/games","CUSTOMER"),"games-catalog");
- for(const route of ["/tickets","/pm","/customer/new-request","/customer/games/softball","/customer/games/table","/customer/games/clubs/room","/customer/games/manual","/customer/games/library","/sync"])assert.equal(simpleCustomerModule(route,"CUSTOMER"),"");
+ for(const route of ["/tickets","/pm","/customer/games/softball","/customer/games/table","/customer/games/clubs/room","/customer/games/manual","/customer/games/library","/sync"])assert.equal(simpleCustomerModule(route,"CUSTOMER"),"");
  assert.equal(simpleCustomerModule("/customer/marketplace","PM"),"");
  const marketplace=readFileSync("src/pages/CustomerMarketplaceAvailability.jsx","utf8");
  const marketcss=readFileSync("src/pages/CustomerMarketplaceAvailability.css","utf8");
@@ -319,4 +319,10 @@ test("Marketplace and Games catalog use exact phone shells without changing book
  assert.match(games,/All chips are virtual\. SyncWorks holds no game funds\./);
  assert.match(gamecss,/nav\[data-simple-customer-surface="games-catalog"\]/);
  assert.match(gamecss,/inset:var\(--sw-module-top,115px\) 0 var\(--sw-module-bottom,80px\) 0/);
+});
+
+test("Core customer service and invoice phone routes are exact role-specific and preserve real actions",()=>{
+ for(const [path,surface] of [["/customer/new-request","new-request"],["/customer/appointments","appointments"],["/customer/rolodex","rolodex"],["/customer/business-cards","rolodex"],["/customer/invoices","invoices"]]){assert.equal(simpleCustomerModule(path,"CUSTOMER"),surface);assert.equal(simpleCustomerModule(path,"SBO"),"");assert.equal(simpleCustomerModule(path,"PM"),"");}
+ const css=readFileSync("src/components/navigation/SimpleCustomerModuleShell.css","utf8"),req=readFileSync("src/pages/CustomerNewRequest.jsx","utf8"),appointments=readFileSync("src/pages/CustomerAppointments.jsx","utf8"),invoices=readFileSync("src/pages/CustomerInvoices.jsx","utf8");
+ assert.match(css,/sw-new-request-page:not\(\.sw-concierge-embedded-request\)/);assert.match(css,/data-simple-customer-transactions/);assert.match(req,/onCreated=\{handleCreated\}/);assert.match(appointments,/respondToCustomerAppointment/);assert.match(invoices,/startInvoiceCheckout/);assert.match(invoices,/summary.outstanding==null/);
 });

@@ -57,7 +57,7 @@ export default function CustomerAppointments() {
 
   return (
     <DashboardShell modeBarTitle="SyncWorks" modeBarSubtitle="Appointments">
-      <div className="mx-auto max-w-5xl space-y-4 pb-24">
+      <div data-simple-customer-transactions="appointments" className="mx-auto max-w-5xl space-y-4 pb-24">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.92)] p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -109,8 +109,8 @@ export default function CustomerAppointments() {
       </div>
 
       {reschedule ? (
-        <div className="fixed inset-0 z-[160] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
-          <div className="w-full max-w-lg rounded-t-[2rem] border border-white/10 bg-slate-950 p-5 sm:rounded-[2rem]">
+        <div data-customer-reschedule="true" className="fixed inset-0 z-[160] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-label="Request a different time" className="w-full max-w-lg rounded-t-[2rem] border border-white/10 bg-slate-950 p-5 sm:rounded-[2rem]">
             <CalendarClock className="h-6 w-6 text-amber-200" />
             <h2 className="mt-3 text-xl font-black text-white">Request a different time</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">Tell the office when you are generally available. Keep this note about scheduling only.</p>

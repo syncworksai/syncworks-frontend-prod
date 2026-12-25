@@ -95,3 +95,29 @@ body:has(nav[data-simple-customer-surface="settings"]:not([data-sync-theme="ligh
  background:var(--sw-module-glass)!important;border-color:#606060!important;box-shadow:none!important
 }
 body:has(nav[data-simple-customer-surface="settings"]:not([data-sync-theme="light"])) [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]) dialog{background:#030303!important;border-color:#606060!important;color:#f7f7f7!important}
+
+/* Customer service requests, saved providers, appointments and invoice history:
+   exact customer-role phone marker only; no payment or booking behavior changes. */
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="new-request"]) .sw-new-request-page:not(.sw-concierge-embedded-request){position:fixed!important;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0!important;height:auto!important;min-height:0!important}
+ body:has(nav[data-simple-customer-surface="new-request"]:not([data-sync-theme="light"])) .sw-new-request-page:not(.sw-concierge-embedded-request):not([data-theme="light"]){--nr-accent:#dedede;--nr-line:#606060;--nr-text:#f7f7f7;--nr-muted:#c8c8c8;--nr-panel:#080808;--nr-tile:#101010;background:#000!important;background-image:none!important}
+ body:has(nav[data-simple-customer-surface="new-request"]) .sw-new-request-page:not(.sw-concierge-embedded-request) :is(input,textarea,select){font-size:16px!important}
+ body:has(nav[data-simple-customer-surface="rolodex"]) .sw-rolo-compact-page{position:fixed!important;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0!important;height:auto!important;min-height:0!important;overflow:hidden}
+ body:has(nav[data-simple-customer-surface="rolodex"]) .sw-rolo-compact-main{height:100%!important;min-height:0!important;padding:8px 10px!important;overflow-y:auto!important;overscroll-behavior:contain}
+ body:has(nav[data-simple-customer-surface="rolodex"]) .sw-rolo-compact-page .sw-rolo-list{overflow:visible!important;flex:none!important}
+ body:has(nav[data-simple-customer-surface="rolodex"]) .sw-rolo-compact-page input{font-size:16px!important}
+ body:has(nav[data-simple-customer-surface="rolodex"]:not([data-sync-theme="light"])) .sw-rolo-compact-page{--rolo-surface:#080808;--rolo-card:#101010;--rolo-border:#606060;--rolo-accent:#dedede;--rolo-muted:#c8c8c8;background:#000!important;background-image:none!important}
+ body:has(nav[data-simple-customer-surface="rolodex"]:not([data-sync-theme="light"])) .sw-rolo-compact-page :is(.sw-rolo-toolbar,.sw-rolo-card,.sw-rolo-drawer,.sw-rolo-search input){background:#0a0a0a!important;border-color:#606060!important;box-shadow:none!important}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"])) [data-sw-shell="dashboard"]:has([data-simple-customer-transactions]){position:fixed!important;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0!important;height:auto!important;min-height:0!important;display:flex;flex-direction:column;overflow:hidden}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"])) [data-sw-shell="dashboard"]:has([data-simple-customer-transactions])>main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px!important;width:100%}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"])) [data-simple-customer-transactions]{padding-bottom:8px!important;min-width:0}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"])) [data-simple-customer-transactions] :is(section,article){border-radius:15px;padding:12px;min-width:0}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"])) [data-simple-customer-transactions] h1{font-size:20px;line-height:1.2}
+ body:has(nav[data-simple-customer-surface="invoices"]) [data-simple-customer-transactions="invoices"]>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body:has(nav[data-simple-customer-surface="invoices"]) [data-simple-customer-transactions="invoices"]>.grid>div{padding:10px;min-width:0}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"]):not([data-sync-theme="light"])) [data-sw-shell="dashboard"]:has([data-simple-customer-transactions]){background:#000!important}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"]):not([data-sync-theme="light"])) [data-sw-shell="dashboard"]:has([data-simple-customer-transactions])>.pointer-events-none{display:none}
+ body:has(nav:is([data-simple-customer-surface="appointments"],[data-simple-customer-surface="invoices"]):not([data-sync-theme="light"])) [data-simple-customer-transactions] :is(section,article,.grid>div){background:#0a0a0a!important;background-image:none!important;border-color:#606060!important;box-shadow:none!important}
+}
+
+@media(max-width:767px){body:has(nav[data-simple-customer-surface="appointments"]) [data-customer-reschedule="true"]{z-index:500;padding-bottom:env(safe-area-inset-bottom,0px)}body:has(nav[data-simple-customer-surface="appointments"]) [data-customer-reschedule="true"]>div{max-height:calc(100dvh - 100px);overflow-y:auto}body:has(nav[data-simple-customer-surface="appointments"]) [data-customer-reschedule="true"] textarea{font-size:16px}body:has(nav[data-simple-customer-surface="appointments"]:not([data-sync-theme="light"])) [data-customer-reschedule="true"]>div{background:#0a0a0a!important;border-color:#606060!important}}
