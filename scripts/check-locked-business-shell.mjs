@@ -45,7 +45,7 @@ test("Business phone redesign keeps the owner workspace, invoice amount and cust
  const customers=readFileSync("src/pages/sbo/SboCustomers.jsx","utf8");
  const customerCss=readFileSync("src/pages/sbo/SboCustomersSimpleMobile.css","utf8");
  const invoiceCss=readFileSync("src/pages/sbo/SboInvoices.css","utf8");
- assert.match(shell,/\["\/sbo\/customers","\/sbo\/invoices"\]\.includes\(pathname\)/);
+ assert.match(shell,/\["\/sbo\/customers","\/sbo\/invoices","\/sbo\/settings"\]\.includes\(pathname\)/);
  assert.match(css,/@media\(max-width:767px\)[\s\S]*\[data-sbo-simple="true"\]:not\(\[data-sw-business-theme="light"\]\)/);
  assert.match(compactCss,/body\.sw-sbo-mobile-locked:has\(\.sw-sbo-compact:not\(\.sw-sbo-light\)\)/);
  for(const dest of ["/sbo/tech-board","/sbo/invoices","/sbo/leads","/sbo/growth"])assert.ok(compact.includes(dest));
@@ -67,4 +67,9 @@ test("Business access check retains explicit owner and membership gate while mob
 test("Dispatch and technician phone presentation measures chrome and preserves actions and detail",()=>{
  const dispatch=readFileSync("src/pages/sbo/SboDispatch.jsx","utf8"),tech=readFileSync("src/pages/sbo/BusinessTechBoard.jsx","utf8"),hook=readFileSync("src/hooks/useMobileBusinessViewport.js","utf8"),dc=readFileSync("src/pages/sbo/SboDispatch.css","utf8"),tc=readFileSync("src/pages/sbo/BusinessTechBoard.css","utf8");
  assert.match(dispatch,/useMobileBusinessViewport\(\)/);assert.match(tech,/useMobileBusinessViewport\(!employeeMode&&!support\)/);assert.match(hook,/pmMobileInsets\(window.innerHeight/);assert.match(hook,/sw-business-assist-dock/);assert.match(dc,/data-sw-business-specialty="dispatch"/);assert.match(dc,/aside>div/);assert.match(tc,/data-sw-business-specialty="technicians"/);assert.match(dispatch,/TechnicianJobActions/);assert.match(tech,/TechnicianJobActions/);assert.match(dc,/data-sw-business-theme="light"/);assert.match(tc,/data-sw-business-theme="light"/);
+});
+
+test("Sydney command center and Business Settings adopt neutral phone styles without replacing controls",()=>{
+ const sync=readFileSync("src/pages/SyncAssistant.jsx","utf8"),ss=readFileSync("src/components/sync/SyncAssistTheme.css","utf8"),hub=readFileSync("src/pages/SboSettingsHub.jsx","utf8");
+ assert.match(sync,/sw-sync-command-center/);assert.match(sync,/Toggle speech/);assert.match(sync,/AI unavailable/);assert.match(ss,/sw-sync-command-center:not\(\[data-assist-theme="light"\]\)/);assert.match(hub,/sw-sbo-settings-simple/);assert.match(hub,/CARDS.map/);assert.match(hub,/nav\(route\)/);assert.match(css,/sw-sbo-settings-simple/);
 });
