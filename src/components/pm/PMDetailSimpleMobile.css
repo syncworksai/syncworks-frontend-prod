@@ -1,0 +1,75 @@
+/* Bounded PM phone detail/operations phase. Desktop retains full tabs,
+   specialty previews remain intact, and no ledger or workflow logic changes. */
+.pm-property-mobile-section-picker{display:none}
+@media(max-width:767px){
+ [data-pm-simple-surface="true"] .pm-command-content{padding-bottom:8px!important}
+ [data-pm-simple-surface="true"] :is(.pm-property-theme,.pm-work-order-page,.pm-tenant-cockpit){min-width:0;padding:8px 10px 10px!important}
+ [data-pm-simple-surface="true"] .pm-property-theme{overflow:visible!important}
+ [data-pm-simple-surface="true"] .pm-property-theme>.pm-property-tabs{
+  position:sticky!important;top:0!important;z-index:24;display:block!important;padding:8px!important;scroll-margin-top:0
+ }
+ [data-pm-simple-surface="true"] .pm-property-tabs>.pm-property-tab{display:none!important}
+ [data-pm-simple-surface="true"] .pm-property-mobile-section-picker{
+  display:flex;flex-direction:column;gap:4px;color:inherit;font-size:11px;font-weight:800;min-width:0
+ }
+ [data-pm-simple-surface="true"] .pm-property-mobile-section-picker select{width:100%;min-height:44px;border:1px solid var(--pm-ui-border);border-radius:10px;padding:6px 10px;font-size:16px}
+ [data-pm-simple-surface="true"] .pm-property-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ [data-pm-simple-surface="true"] .pm360-header{padding:10px!important}
+ [data-pm-simple-surface="true"] .pm360-header button{min-height:44px}
+ [data-pm-simple-surface="true"] .pm360-section:has(.pm360-nav-tile)>div.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ [data-pm-simple-surface="true"] .pm360-nav-tile{min-height:76px;padding:9px!important;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] .pm360-metric{min-height:64px;min-width:0}
+ [data-pm-simple-surface="true"] .pm360-metric>div:nth-child(2){font-size:16px;white-space:normal;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] .pm-overview-action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ [data-pm-simple-surface="true"] :is(.pm-overview-action-buttons button,.sarah-pm-controls button,.sarah-pm-foot button,.sarah-pm-drawer-actions button,.sarah-pm-drawer-head button){min-height:44px}
+ [data-pm-simple-surface="true"] .sarah-property-screen{min-height:0}
+ [data-pm-simple-surface="true"] .sarah-pm-console{height:auto!important;min-height:0;overflow:visible!important}
+ [data-pm-simple-surface="true"] .sarah-briefings-list{max-height:none;overflow:visible}
+ [data-pm-simple-surface="true"] .pm-tenant-cockpit{height:auto!important;min-height:0!important;overflow:visible!important}
+ [data-pm-simple-surface="true"] .pm-tenant-anchor{height:auto!important;overflow:visible!important}
+ [data-pm-simple-surface="true"] .pm-tenant-cockpit .pm-tenant-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ [data-pm-simple-surface="true"] .pm-tenant-summary>div{min-width:0;padding:8px}
+ [data-pm-simple-surface="true"] .pm-tenant-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ [data-pm-simple-surface="true"] :is(.pm-tenant-actions button,.pm-tenant-drawer button,.pm-tenant-cockpit [data-pm-panel="directory"] button){min-height:44px}
+ [data-pm-simple-surface="true"] .pm-tenant-cockpit [data-pm-panel="directory"]{overflow:visible!important;min-height:0}
+ [data-pm-simple-surface="true"] .pm-resident-grid article>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ [data-pm-simple-surface="true"] .pm-resident-grid article>div:first-child{min-width:0;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] .pm-resident-grid article>div:first-child>div{min-width:0}
+ [data-pm-simple-surface="true"] .pm-tenant-drawer{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+ [data-pm-simple-surface="true"] .pm-tenant-drawer:has(.pm-wizard){height:min(88dvh,700px);overflow:hidden!important}
+ [data-pm-simple-surface="true"] .pm-wizard-steps>div{flex-direction:column;min-width:0;gap:3px}
+ [data-pm-simple-surface="true"] .pm-wizard-steps strong{font-size:10px;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] .pm-wizard-footer{flex-shrink:0}
+ [data-pm-simple-surface="true"] .pm-wizard-footer>div{min-width:0}
+ [data-pm-simple-surface="true"] :is(.pm-tenant-drawer,.pm-work-order-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-size:16px;min-height:44px;max-width:100%}
+ [data-pm-simple-surface="true"] .pm-work-order-page>div.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ [data-pm-simple-surface="true"] .pm-work-order-page>div.grid>div{min-width:0;min-height:74px}
+ [data-pm-simple-surface="true"] .pm-work-order-page>section:first-child h1{font-size:20px;line-height:1.2}
+ [data-pm-simple-surface="true"] .pm-work-order-page :is(button,.pm-order-page button){min-height:44px}
+ [data-pm-simple-surface="true"] .pm-work-order-page>section:last-of-type article p{max-height:none!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] .pm-work-order-dialog{padding:10px;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain}
+ [data-pm-simple-surface="true"] .pm-work-order-dialog header button{min-height:44px}
+ /* Real direct /pm/properties entry is PMProperties (not PMPropertiesIndex). */
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main{padding:8px 10px 10px!important;gap:8px;min-height:0}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>div.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>div.grid>div{min-width:0;padding:8px!important;font-size:10px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>div.grid>div>div:nth-child(2){font-size:18px;margin-top:4px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button{min-width:0;border-radius:14px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button>div:first-child{height:96px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button>div:last-child{padding:9px!important}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button>div:last-child>div:first-child{flex-direction:column;gap:4px}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button>div:last-child>div:first-child>div>div:first-child{font-size:14px;overflow-wrap:anywhere}
+ [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid>button>div:last-child>div:nth-child(2){margin-top:9px}
+ @media(max-width:350px){
+  [data-pm-simple-surface="true"] [data-pm-screen="properties"]>main>section>.grid{grid-template-columns:1fr}
+ }
+ /* Dark-mode true-black glass. Use same inherited tokens as PM Home; keep
+    status chips, balances, warnings, photos and specialized previews intact. */
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] :is(.pm-property-tabs,.pm360-header,.pm360-section,.pm360-metric,.pm360-nav-tile,.pm-property-status,.pm-overview-actions,.pm-overview-action-buttons button,.sarah-pm-console,.sarah-pm-tile,.sarah-briefing-row,.sarah-pm-controls button,.sarah-pm-foot button,.pm-tenant-summary>div,.pm-tenant-actions button,.pm-tenant-cockpit [data-pm-panel="directory"],.pm-resident-grid article,.pm-work-order-page>section:first-child,.pm-work-order-page>div.grid>div,.pm-work-order-page>section:last-of-type,.pm-work-order-page>section:last-of-type article,[data-pm-screen="properties"]>main>div:first-child,[data-pm-screen="properties"]>main>div.grid>div,[data-pm-screen="properties"]>main>section,[data-pm-screen="properties"]>main>section>.grid>button){
+  background:var(--pm-neutral-glass)!important;border-color:#606060!important;box-shadow:inset 0 1px rgba(255,255,255,.04)!important;backdrop-filter:none!important
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] :is(.pm-tenant-drawer,.pm-tenant-drawer-head,.pm-work-order-dialog,.pm-work-order-dialog header,.sarah-pm-drawer){background:#030303!important;border-color:#606060!important;box-shadow:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] :is(.pm-property-mobile-section-picker select,.pm-tenant-cockpit input:not([type=checkbox]),.pm-tenant-drawer input:not([type=checkbox]),.pm-work-order-dialog input:not([type=checkbox]),.pm-work-order-dialog select,.pm-work-order-dialog textarea){background:#090909!important;border-color:#606060!important;color:#f7f7f7!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] :is(.pm360-nav-tile p,.pm360-metric p,.pm360-header p,.pm-resident-grid article .text-slate-500,.pm-work-order-page .text-slate-500,[data-pm-screen="properties"] .text-slate-500){color:#c8c8c8!important}
+}

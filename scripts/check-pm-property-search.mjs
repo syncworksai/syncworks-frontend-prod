@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {pmSimplePhoneRoute,pmDirectMobileDockRoute} from "../src/components/pm/pmViewportMath.mjs";
 import { matchesPMProperty } from "../src/utils/pmPropertySearch.js";
 
 const roxana = {id:1, name:"Roxana", address:"3380 Roxana Road", city:"Montgomery",state:"AL",zip:"36109"};
@@ -26,7 +27,7 @@ test("PM true-black phone shell is bounded to owner Home, inventory and standalo
  const shell=readFileSync("src/components/pm/PMShell.jsx","utf8");
  const pay=readFileSync("src/pages/PMPayments.jsx","utf8");
  const css=readFileSync("src/components/pm/PMSimpleMobile.css","utf8");
- assert.match(shell,/data-pm-simple-surface=\{viewport.phone&&\["\/pm","\/pm\/properties"\]\.includes\(pathname\)\?"true":undefined\}/);
+ assert.match(shell,/data-pm-simple-surface=\{viewport.phone&&pmSimplePhoneRoute\(pathname\)\?"true":undefined\}/);
  assert.match(pay,/data-pm-ledger-page="true"/);
  assert.match(pay,/data-pm-ledger-drawer="true"/);
  assert.match(pay,/pmMobileInsets\(window.innerHeight,header\?\.bottom\?\?115,docks.map\(rect=>rect.top\)\)/);
@@ -41,4 +42,28 @@ test("PM true-black phone shell is bounded to owner Home, inventory and standalo
  assert.match(pay,/Lease & Billing Rules/);
  assert.match(pay,/Search ledger history/);
  assert.match(readFileSync("src/components/pm/PMMonthlyLedger.jsx","utf8"),/Waive fee/);
+});
+
+test("PM detail/operations phone shell preserves section gates, role dock and existing workflows",()=>{
+ const shell=readFileSync("src/components/pm/PMShell.jsx","utf8");
+ const detail=readFileSync("src/pages/PMPropertyDetail.jsx","utf8");
+ const entry=readFileSync("src/main.jsx","utf8");
+ const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
+ const css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");
+ for(const path of ["/pm","/pm/properties","/pm/properties/29","/pm/tenants","/pm/work-orders"])assert.equal(pmSimplePhoneRoute(path),true,path);
+ for(const path of ["/pm/properties/new","/pm/settings","/pm/calendar","/pm/properties/29/other","/tenant","/investor","/sbo"])assert.equal(pmSimplePhoneRoute(path),false,path);
+ for(const path of ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders"])assert.equal(pmDirectMobileDockRoute(path),true,path);
+ for(const path of ["/pm","/pm/properties/29","/pm/leasing","/pm/projects","/tenant","/sbo"])assert.equal(pmDirectMobileDockRoute(path),false,path);
+ assert.match(entry,/pmDirectMobileDockRoute\(pathname\)\?<PMDirectMobileNav\/>:null/);
+ assert.match(nav,/createPortal\(<RoleAwareMobileNav passive\/>/);
+ assert.match(nav,/if\(passive\)return;/);
+ assert.match(detail,/aria-label="Choose property section"/);
+ assert.equal((detail.match(/item !== "tenantpreview" \|\| isRoxanaPilotProperty\(property\)/g)||[]).length,2);
+ assert.match(detail,/SharedMonthlyLedger/);
+ assert.match(detail,/PMPropertyDetailsDrawer/);
+ assert.match(css,/\.pm-property-mobile-section-picker\{display:none\}/);
+ assert.match(css,/\.pm-property-tabs>\.pm-property-tab\{display:none!important\}/);
+ assert.match(css,/\.pm-work-order-page>section:last-of-type article p\{max-height:none!important/);
+ assert.match(readFileSync("src/pages/PMTenants.jsx","utf8"),/Save & Create Invite/);
+ assert.match(readFileSync("src/pages/PMWorkOrders.jsx","utf8"),/Save & Publish to Marketplace/);
 });

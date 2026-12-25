@@ -7,6 +7,8 @@ import BusinessProfileEditController from "./components/business/BusinessProfile
 import BusinessSettingsLoadGuard from "./components/business/BusinessSettingsLoadGuard";
 import BusinessLiveAuditGuard from "./components/business/BusinessLiveAuditGuard";
 import PMShell from "./components/pm/PMShell";
+import {PMDirectMobileNav} from "./components/navigation/RoleAwareMobileNav";
+import {pmDirectMobileDockRoute} from "./components/pm/pmViewportMath.mjs";
 import PMTenantEditOverlay from "./components/pm/PMTenantEditOverlay";
 import NutritionCoachGlobalAssist from "./components/customer-health/NutritionCoachGlobalAssist";
 import App from "./App";
@@ -97,7 +99,7 @@ function RoutedApplication() {
   const directPage = directPages[pathname];
 
   const routedContent = directPage ? (
-    <ProtectedRoute>{directPage}</ProtectedRoute>
+    <ProtectedRoute>{directPage}{pmDirectMobileDockRoute(pathname)?<PMDirectMobileNav/>:null}</ProtectedRoute>
   ) : (
     <>
       <App />

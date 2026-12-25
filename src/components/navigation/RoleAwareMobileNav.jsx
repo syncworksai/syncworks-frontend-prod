@@ -1,5 +1,6 @@
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import React, { useEffect, useMemo, useState } from "react";
+import {createPortal} from "react-dom";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
@@ -181,13 +182,21 @@ export function MobileNavSettings() {
   );
 }
 
-export default function RoleAwareMobileNav() {
+export default function RoleAwareMobileNav({passive=false}={}) {
   const { user } = useAuth();
   if (user?.id == null || String(user.id).trim() === "") return null;
-  return <AccountScopedMobileNav key={String(user.id)} />;
+  return <AccountScopedMobileNav key={String(user.id)} passive={passive} />;
 }
 
-function AccountScopedMobileNav() {
+/* Direct PM pages bypass App; reuse only the exact role dock without a new
+   unread polling loop, desktop navigation, or assistant calls. */
+export function PMDirectMobileNav(){
+  const [phone,setPhone]=useState(()=>typeof window!=="undefined"&&window.innerWidth<768);
+  useEffect(()=>{const sync=()=>setPhone(window.innerWidth<768);window.addEventListener("resize",sync);return()=>window.removeEventListener("resize",sync);},[]);
+  return phone?createPortal(<RoleAwareMobileNav passive/>,document.body):null;
+}
+
+function AccountScopedMobileNav({passive=false}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, mode } = useAuth();
@@ -274,6 +283,7 @@ function AccountScopedMobileNav() {
   useEffect(() => {
     let cancelled = false;
     setUnreadAvailable(false);setUnreadProof(null);
+    if(passive)return;
     async function loadUnread() {
       if (!navMode || hidden) return;
       const scope = ["SBO", "EMPLOYEE"].includes(navMode) ? "BUSINESS" : "PERSONAL";
@@ -287,7 +297,7 @@ function AccountScopedMobileNav() {
     loadUnread();
     const timer = window.setInterval(loadUnread, 60000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [hidden, navMode, pathname,user?.id,user?.email]);
+  }, [hidden, navMode, pathname,user?.id,user?.email,passive]);
   useEffect(()=>{
     const publish=()=>{const owner=String(user?.id||user?.email||"");const available=unreadAvailable&&unreadProof?.owner===owner&&unreadProof?.scope==="PERSONAL";if(navMode==="CUSTOMER")window.dispatchEvent(new CustomEvent("syncworks:mobile-inbox-count",{detail:{owner,scope:"PERSONAL",count:available?unread:null,available}}))};
     publish();window.addEventListener("syncworks:request-mobile-inbox-count",publish);return()=>window.removeEventListener("syncworks:request-mobile-inbox-count",publish);
