@@ -100,3 +100,21 @@ test("monthly cards are the daily ledger and use corrected effective-date rent c
  const property=read("src/pages/PMPropertyDetail.jsx");assert.match(property,/SharedMonthlyLedger/);assert.doesNotMatch(property,/<PMTenantReview /);
  const page=read("src/pages/PMPayments.jsx");assert.match(page,/Open optional audit/);assert.match(page,/selectedTenant && ledgerComplete \? <PMMonthlyLedger/);
 });
+
+test("PM mobile landing links to monthly cards before optional bank setup and preserves scoped tenant selection",()=>{
+ const dashboard=read("src/pages/PropertyManagerDashboard.jsx");
+ for(const label of ["Properties","Rent & Ledger","Residents & Leases","Operations","Schedule","Settings & Inbox"])assert.ok(dashboard.includes(label));
+ assert.match(dashboard,/pm-simple-grid/);assert.match(dashboard,/Property records and tools can still be opened independently/);
+ assert.match(dashboard,/payments\?property=/);
+ const page=read("src/pages/PMPayments.jsx");
+ assert.match(page,/records.some\(row=>String\(row.id\)===String\(tenant\)\)/);
+ assert.match(page,/if\(scoped.length===1\)selectTenant/);
+ assert.ok(page.indexOf("<PMMonthlyLedger")<page.indexOf("Payment & bank setup (optional)"));
+ assert.doesNotMatch(page,/Missing November rent/);
+ assert.match(page,/a.balance==null\?"Unavailable"/);
+ const shell=read("src/components/pm/PMShell.jsx");
+ assert.match(shell,/data-syncworks-global-header/);
+ assert.match(read("src/components/navigation/RoleAwareMobileNav.jsx"),/brands\/syncworks new logo.jpg/);
+ const dock=read("src/components/sync/BusinessAssistantDock.jsx");assert.match(dock,/visibleAgents=agents.slice\(0,1\)/);assert.match(dock,/expanded&&/);
+ const css=read("src/components/pm/PMThemeRefinements.css");assert.match(css,/pm-header-overlap/);assert.match(css,/pm-simple-grid/);
+});

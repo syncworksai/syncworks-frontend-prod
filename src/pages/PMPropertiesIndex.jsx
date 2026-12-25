@@ -64,7 +64,7 @@ export default function PMPropertiesIndex(){
      </button>
      <div className="pm-property-cover-name"><strong>{p.name||"Unnamed property"}</strong><span>{[p.address,p.city,p.state].filter(Boolean).join(", ")}</span></div>
     </div>
-    <div className="pm-property-thumbnail-bottom"><span>{String(p.status||"HEALTHY").replaceAll("_"," ")}</span><button type="button" onClick={()=>nav(`/pm/properties/${p.id}`)}>Open property <ChevronRight size={14}/></button></div>
+    <div className="pm-property-thumbnail-bottom"><span>{String(p.status||"HEALTHY").replaceAll("_"," ")}</span><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>nav(`/pm/payments?property=${encodeURIComponent(p.id)}&returnProperty=${encodeURIComponent(p.id)}`)}>Rent & Ledger</button><button type="button" onClick={()=>nav(`/pm/properties/${p.id}`)}>Details <ChevronRight size={14}/></button></div></div>
    </article>)}
   </section>
   {pages>1?<div className="pm-property-pagination"><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage+1} of {pages}</span><button disabled={currentPage+1>=pages} onClick={()=>setPage(currentPage+1)}>Next</button></div>:null}

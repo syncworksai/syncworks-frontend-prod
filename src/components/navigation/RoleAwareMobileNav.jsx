@@ -166,7 +166,7 @@ export function MobileNavSettings() {
       </div>
       <div className="sw-nav-settings-preview">
         {items.slice(0, 2).map((itemId) => <PreviewItem key={`left-${itemId}`} itemId={itemId} />)}
-        <div className={`sw-nav-settings-center-preview ${center?.sync ? "sync" : ""}`}><div className="sw-nav-settings-center-orb">{center?.sync ? <Sparkles aria-hidden="true" size={25} strokeWidth={2.2} /> : <img src="/brands/syncworks-icon-192.png" alt="" />}</div><span>{center?.label || "Action"}</span></div>
+        <div className={`sw-nav-settings-center-preview ${center?.sync ? "sync" : ""}`}><div className="sw-nav-settings-center-orb">{center?.sync ? <Sparkles aria-hidden="true" size={25} strokeWidth={2.2} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</div><span>{center?.label || "Action"}</span></div>
         {items.slice(2, 4).map((itemId) => <PreviewItem key={`right-${itemId}`} itemId={itemId} />)}
       </div>
       <div className="sw-nav-settings-grid">
