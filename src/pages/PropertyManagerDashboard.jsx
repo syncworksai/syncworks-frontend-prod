@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, BarChart3, Building2, ChevronRight, ClipboardList, DollarSign, FileSearch, FolderKanban, Gauge, Mail, MessageSquare, Plus, RefreshCw, Sparkles, Upload, Users, WalletCards, Wrench, X } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -126,7 +127,8 @@ function QuickOperations({ open, onClose, navigate, firstProperty }) {
     [Mail, "Connect email", "Route Outlook leads and PM replies", "/pm/leads?connect=email", "fuchsia"],
     [Upload, "Upload property record", "Deed, Section 8, lease, or notice", firstProperty ? `${firstProperty.href}?tab=documents` : "/pm/properties", "emerald"],
   ];
-  return <div className="pm-quick-backdrop" onMouseDown={event=>event.target===event.currentTarget&&onClose()}><aside role="dialog" aria-modal="true" aria-label="Quick operations" className="pm-quick-drawer"><header className="pm-quick-header"><div><small>PROPERTY MANAGEMENT</small><h2>Quick Operations</h2></div><button type="button" onClick={onClose} aria-label="Close quick operations"><X size={20}/></button></header><div className="pm-quick-grid">{actions.map(([Icon,label,detail,href])=><button key={label} type="button" onClick={()=>{onClose();navigate(href)}}><Icon size={18}/><span><strong>{label}</strong><small>{detail}</small></span><ChevronRight size={14}/></button>)}</div><footer className="pm-quick-footer"><button type="button" onClick={()=>{onClose();window.dispatchEvent(new CustomEvent("syncworks:business-agent-open",{detail:{agentId:"property-female"}}))}}><Sparkles size={17}/> Ask Sarah <ChevronRight size={15}/></button></footer></aside></div>;
+  const drawer=<div className="pm-quick-backdrop" onMouseDown={event=>event.target===event.currentTarget&&onClose()}><aside role="dialog" aria-modal="true" aria-label="Quick operations" className="pm-quick-drawer"><header className="pm-quick-header"><div><small>PROPERTY MANAGEMENT</small><h2>Quick Operations</h2></div><button type="button" onClick={onClose} aria-label="Close quick operations"><X size={20}/></button></header><div className="pm-quick-grid">{actions.map(([Icon,label,detail,href])=><button key={label} type="button" onClick={()=>{onClose();navigate(href)}}><Icon size={18}/><span><strong>{label}</strong><small>{detail}</small></span><ChevronRight size={14}/></button>)}</div><footer className="pm-quick-footer"><button type="button" onClick={()=>{onClose();window.dispatchEvent(new CustomEvent("syncworks:business-agent-open",{detail:{agentId:"property-female"}}))}}><Sparkles size={17}/> Ask Sarah <ChevronRight size={15}/></button></footer></aside></div>;
+  return window.matchMedia("(max-width:767px)").matches?createPortal(drawer,document.body):drawer;
 }
 
 export default function PropertyManagerDashboard() {
@@ -190,6 +192,9 @@ export default function PropertyManagerDashboard() {
     return ()=>{active=false;window.clearTimeout(timer);};
   },[propertySearch,propertyRefresh]);
 
+
+  // Mobile Home shows real portfolio performance up front; no assistant or archive calls.
+  useEffect(()=>{if(window.matchMedia("(max-width:767px)").matches&&!summaryRequested&&!loading)load();},[summaryRequested,loading]);
 
   // Property records and tenant-account names are separate entities; never invent a property record.
   useEffect(() => {
@@ -260,9 +265,24 @@ export default function PropertyManagerDashboard() {
       {mobileView!=="overview" && <button type="button" className="pm-simple-back" onClick={()=>setMobileView("overview")}>← Property Management</button>}
       <div className="pm-v3-pane" data-view={mobileView} key={mobileView}>
         {mobileView === "overview" ? <>
+          <section className="pm-home-performance" aria-label="Portfolio performance">
+            <div className="pm-home-section-head"><h2>Portfolio performance</h2><span role="status">{loading?"Loading…":error?"Unavailable":lastRefresh?"Updated":"Not loaded"}</span></div>
+            <div className="pm-v3-kpis">{[
+                ["Properties",kpis.properties,Building2,"/pm/properties"],
+                ["Occupancy",kpis.units>0&&kpis.occupancy_rate!=null?`${kpis.occupancy_rate}%`:null,Gauge,"/pm/properties"],
+                ["Outstanding",financials.outstanding_balance==null?null:compactMoney(financials.outstanding_balance),WalletCards,"/pm/payments"],
+                ["Work Orders",kpis.open_work_orders,Wrench,"/pm/work-orders"],
+              ].map(([label,value,Icon,href])=><button type="button" key={label} onClick={()=>nav(href)}><Icon size={16}/><strong>{!data||loading||value==null?"—":value}</strong><span>{label}</span></button>)}</div>
+            {error?<div className="pm-home-error" role="status"><span>Property records and tools can still be opened independently.</span><button type="button" className="pm-home-retry" onClick={load}>Retry portfolio summary</button></div>:null}
+          </section>
+          <section className="pm-home-quick" aria-label="Quick updates">
+            <div className="pm-home-section-head"><h2>Quick updates</h2><button type="button" onClick={()=>{setMobileView("reports");if(!summaryRequested&&!loading)load()}}>Full dashboard →</button></div>
+            <button type="button" className="pm-home-priority" onClick={()=>nav(priorityItems[0]?.href||"/pm/team")}><span>{!data?"Priorities not yet available":priorityItems.length?(priorityItems[0].title||"Attention needed"):"No urgent assigned priorities"}</span><ChevronRight size={15}/></button>
+            <div className="pm-home-quick-actions"><button type="button" onClick={()=>setOperationsOpen(true)}>Quick operations</button><button type="button" onClick={()=>nav("/pm/team")}>Work queue</button></div>
+          </section>
           <div className="pm-simple-grid" aria-label="Property management apps">
             {[
-              ["Properties", propertyStatus==="ready" ? `${allProperties.length} found` : "Find a property", Building2, ()=>setMobileView("properties")],
+              ["Properties", "Find a property", Building2, ()=>setMobileView("properties")],
               ["Rent & Ledger", "Monthly cards", WalletCards, ()=>nav("/pm/payments")],
               ["Residents & Leases", "Tenants and occupancy", Users, ()=>nav("/pm/tenants")],
               ["Operations", "Maintenance and more", Wrench, ()=>setMobileView("more")],
@@ -270,18 +290,6 @@ export default function PropertyManagerDashboard() {
               ["Settings & Inbox", "Portfolio preferences", Mail, ()=>nav("/pm/settings")],
             ].map(([label,detail,Icon,action])=><button type="button" key={label} onClick={action}><Icon size={22}/><strong>{label}</strong><small>{detail}</small></button>)}
           </div>
-          <details className="pm-simple-summary" onToggle={event=>{if(event.currentTarget.open&&!summaryRequested&&!loading)load()}}><summary>Portfolio summary{loading?" · Loading…":error?" · Unavailable":lastRefresh?" · Updated":" · Tap to load"}</summary>
-            {error ? <p role="status">Summary unavailable. Property records and tools can still be opened independently. <button type="button" onClick={load}>Retry summary</button></p> :
-              <div className="pm-v3-kpis">{[
-                ["Properties",kpis.properties,Building2,"/pm/properties"],
-                ["Occupancy",kpis.units>0&&kpis.occupancy_rate!=null?`${kpis.occupancy_rate}%`:null,Gauge,"/pm/properties"],
-                ["Outstanding",financials.outstanding_balance==null?null:compactMoney(financials.outstanding_balance),WalletCards,"/pm/payments"],
-                ["Work Orders",kpis.open_work_orders,Wrench,"/pm/work-orders"],
-              ].map(([label,value,Icon,href])=><button type="button" key={label} onClick={()=>nav(href)}><Icon size={19}/><strong>{loading||value==null?"—":value}</strong><span>{label}</span></button>)}</div>}
-            <button type="button" className="pm-simple-back" onClick={()=>setOperationsOpen(true)}>Quick operations</button>
-            <button type="button" className="pm-simple-back" onClick={()=>nav("/pm/team")}>View priorities and work queue</button>
-            <button type="button" className="pm-simple-back" onClick={()=>{setMobileView("reports");if(!summaryRequested&&!loading)load()}}>Full portfolio dashboard</button>
-          </details>
         </> : mobileView === "properties" ? <>
           <div className="pm-v3-section">
             <div className="pm-v3-section-head"><div><span>YOUR PORTFOLIO</span><h2>Find a property</h2></div><button type="button" onClick={()=>nav("/pm/properties")}>All <ChevronRight size={16}/></button></div>
