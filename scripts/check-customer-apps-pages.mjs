@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -55,7 +55,13 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(responsive,/victoriaPrompt:text/);
  assert.doesNotMatch(mobile,/sw-simple-need|sw-simple-ask|sw-simple-app-search|sw-simple-more/);
  for(const route of ["/customer/tasks","/calendar","/customer/inbox","/customer/tickets"])assert.ok(mobile.includes(route));
- assert.match(mobile,/label:"Sydney",detail:"Talk to Sydney"/);
+ assert.doesNotMatch(mobile,/label:"Sydney",detail:"Talk to Sydney"/);
+ assert.match(mobile,/label:"Settings"/);
+ assert.match(mobile,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);
+ assert.match(mobile,/if\(await verifySydneyAccess\(\)\)onAskSydney/);
+ assert.match(style,/\.sw-simple-mobile-home>\.sw-simple-home-content\{flex:1 1 auto;min-height:0/);
+ assert.match(style,/\.sw-simple-sydney-footer\{display:flex;flex:none/);
+ assert.match(ui,/\["Sydney plans","\/upgrade\?product=assistant"/);
  assert.match(mobile,/label:"Daily Brief"/);
  assert.match(mobile,/aria-label="Quick Updates"/);
  assert.match(nav,/navigate\("\/customer\?concierge=1"\)/);
@@ -108,4 +114,15 @@ test("today snapshot uses only verified current-account local-day appointments a
  assert.equal(todayCalendarSnapshot([],now,"ready").state,"empty");
  assert.deepEqual(todayCalendarSnapshot(rows,now,"loading"),{state:"loading",events:[]});
  assert.deepEqual(todayCalendarSnapshot(rows,now,"unavailable"),{state:"unavailable",events:[]});
+});
+
+test("Sydney bubble denies unverified, loading, migrated and other-account access",()=>{
+ const hook=readFileSync("src/components/customer/useSydneyLauncherAccess.js","utf8");
+ assert.match(hook,/\/sync-ai\/assistant\/launcher-access\//);
+ assert.match(hook,/getToken\(\)===token/);
+ assert.match(hook,/current!==generation\.current/);
+ assert.match(hook,/controller\.current\?\.abort\(\)/);
+ assert.doesNotMatch(hook,/user\?\.email|founderPilot|hasEntitlement\(/);
+ assert.equal(verifiedSydneyAccess({user_id:42,access:true},"42",true,true),true);
+ for(const [response,owner,token,authed] of [[{}, "42",true,true],[{user_id:42,access:false},"42",true,true],[{user_id:7,access:true},"42",true,true],[{user_id:42,access:true},"42",false,true],[{user_id:42,access:true},"42",true,false],[{user_id:42,access:"true"},"42",true,true]])assert.equal(verifiedSydneyAccess(response,owner,token,authed),false);
 });

@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings } from "lucide-react";
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
+import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
 import {quickUpdateLabel,todayCalendarSnapshot} from "./customerMobileLayout.mjs";
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
+  const {visible:sydneyLauncherVisible,verify:verifySydneyAccess}=useSydneyLauncherAccess();
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
   const [inboxCount,setInboxCount]=useState(null);
@@ -69,11 +71,12 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
     {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Inbox,tone:"inbox",route:"/customer/inbox"},
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardList,tone:"requests",route:"/customer/tickets"},
-    {label:"Sydney",detail:"Talk to Sydney",icon:Sparkles,tone:"sydney",action:()=>onAskSydney?.()},
+    {label:"Settings",detail:"Manage your app",icon:Settings,tone:"settings",route:"/customer/settings"},
     {label:"Daily Brief",detail:"Your day at a glance",icon:Newspaper,tone:"brief",action:()=>setActivePanel("brief")},
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
+      <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
         <div><h1>Home</h1><p>Hi, {name} · {now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</p></div>
         <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button>
@@ -85,6 +88,8 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         <header><h2><CalendarDays size={19} aria-hidden="true"/> Today's calendar</h2><button type="button" onClick={()=>open("/calendar")}>Open calendar <ChevronRight size={16}/></button></header>
         {calendarSnapshot.state==="ready"?<ul>{calendarSnapshot.events.map((event,index)=><li key={event.id||event.start_at+"-"+index}>{event.all_day?<span>All day</span>:<time dateTime={event.start_at}>{new Date(event.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>}<span>{String(event.title||"Untitled event")}</span></li>)}</ul>:<p role="status">{calendarSnapshot.state==="loading"?"Loading your calendar…":calendarSnapshot.state==="unavailable"?"Calendar unavailable. Open calendar to check.":calendarSnapshot.state==="finished"?"No more events today.":"No events scheduled today."}</p>}
       </section>
+      </div>
+      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}><Sparkles size={25} aria-hidden="true"/><span>Sydney</span></button></div>}
       {activePanel && createPortal(<div className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
         <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
           <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">

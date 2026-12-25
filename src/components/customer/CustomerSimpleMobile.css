@@ -15,14 +15,20 @@
  --simple-glass:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 38%,rgba(0,0,0,.17) 75%),linear-gradient(180deg,rgba(12,15,20,.97),rgba(0,1,3,.98));
  --simple-glass-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.65),0 4px 12px rgba(0,0,0,.24);
  display:flex;flex-direction:column;gap:8px;width:100%;height:100%;min-height:0;box-sizing:border-box;
- overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
- -webkit-overflow-scrolling:touch;padding:9px 12px 12px;color:var(--simple-ink);background:#070a0f;
+ overflow:hidden;overscroll-behavior:contain;
+ padding:0;color:var(--simple-ink);background:#070a0f;
 }
 .sw-simple-mobile-home[data-simple-theme="classic"]{--simple-panel:#0d0b09;--simple-line:#635443;--simple-muted:#dac9b5;--simple-accent:#edc68a}
 .sw-simple-mobile-home[data-simple-theme="modern"]{--simple-panel:#080b0d;--simple-line:#536472;--simple-accent:#b7d1e5}
 .sw-simple-mobile-home[data-simple-theme="future"]{--simple-panel:#070b11;--simple-line:#395d86;--simple-accent:#6fdcf9}
 .sw-simple-mobile-home[data-simple-theme="light"]{--simple-panel:#f7f4ef;--simple-line:#c5b9a9;--simple-ink:#282b31;--simple-muted:#515b66;--simple-accent:#275f93;--simple-glass:linear-gradient(145deg,#fffdf9,#e8e1d8);--simple-glass-shadow:inset 0 1px 0 white,0 4px 12px rgba(60,48,30,.12);background:#ece8e2}
 .sw-simple-mobile-home>*{flex:none;min-width:0}
+/* A reserved footer, not a fixed overlay: the calendar/cards scroll above it. */
+.sw-simple-mobile-home>.sw-simple-home-content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:9px 12px 12px;box-sizing:border-box}
+.sw-simple-home-content>*{flex:none;min-width:0}
+.sw-simple-sydney-footer{display:flex;flex:none;justify-content:flex-end;padding:2px 12px 8px;box-sizing:border-box}
+.sw-simple-sydney-footer>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:58px;height:58px;border:1px solid var(--simple-accent);border-radius:50%;background:var(--simple-glass)!important;color:var(--simple-ink);box-shadow:var(--simple-glass-shadow)!important;font-size:.65rem;font-weight:800}
+.sw-simple-sydney-footer svg{color:var(--simple-accent);flex:none}
 .sw-simple-home-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .sw-simple-home-heading h1{font-size:24px;font-weight:800;line-height:1.15;margin:0}
 .sw-simple-home-heading p{font-size:12px;color:var(--simple-muted);margin:2px 0 0}
@@ -40,7 +46,7 @@
 .sw-simple-update-grid button[data-tone="calendar"] svg{color:#86bff4}
 .sw-simple-update-grid button[data-tone="inbox"] svg{color:#c4a7ee}
 .sw-simple-update-grid button[data-tone="requests"] svg{color:#ebbd72}
-.sw-simple-update-grid button[data-tone="sydney"] svg{color:#a7c7fa}
+.sw-simple-update-grid button[data-tone="settings"] svg{color:#a7c7fa}
 .sw-simple-update-grid button[data-tone="brief"] svg{color:#e3ccb3}
 .sw-simple-mobile-home[data-simple-theme="light"] .sw-simple-update-grid button svg{color:#365a75}
 
@@ -55,7 +61,7 @@
 .sw-simple-calendar-snapshot li>span:last-child{overflow-wrap:anywhere}
 .sw-simple-calendar-snapshot p{margin:6px 0;color:var(--simple-muted);font-size:.8rem}
 .sw-simple-mobile-home :is(button,input,summary):focus-visible{outline:2px solid var(--simple-accent);outline-offset:2px}
-@media(max-width:360px){.sw-simple-mobile-home{padding:6px 8px;gap:6px}.sw-simple-update-grid{gap:7px}.sw-simple-mobile-home .sw-simple-update-grid>button{padding:8px 10px}.sw-simple-home-heading h1{font-size:21px}}
+@media(max-width:360px){.sw-simple-mobile-home>.sw-simple-home-content{padding:6px 8px;gap:6px}.sw-simple-update-grid{gap:7px}.sw-simple-mobile-home .sw-simple-update-grid>button{padding:8px 10px}.sw-simple-home-heading h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.sw-simple-mobile-home *{scroll-behavior:auto!important;transition:none!important}}
 /* The simple home owns an explicit AI and alerts entry; hide only its floating
    launcher, never the existing dialogs or desktop/submodule launchers. */
