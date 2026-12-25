@@ -66,3 +66,34 @@
 /* The simple home owns an explicit AI and alerts entry; hide only its floating
    launcher, never the existing dialogs or desktop/submodule launchers. */
 body:has([data-customer-mobile-home="true"]) .sw-global-sync-launcher{display:none!important}
+
+/* True-black mobile Customer Home chrome. Every rule requires the mounted
+   phone Home marker, keeping other routes, desktop and Clean Light intact. */
+html:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])),body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])),body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) #root,body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-universal-workspace,body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-autoglow{
+ background:#000!important;color-scheme:dark;
+}
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]).sw-workspace-root.sw-customer-mobile-viewport,[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home{background:#000!important}
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home{
+ --simple-panel:#030303;--simple-line:#606060;--simple-ink:#f7f7f7;--simple-muted:#c8c8c8;
+ --simple-glass:linear-gradient(145deg,rgba(255,255,255,.036),rgba(255,255,255,.008) 42%,transparent 70%),#020202;
+ --simple-glass-shadow:inset 0 1px rgba(255,255,255,.04),inset 0 -1px rgba(0,0,0,.55);
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) [data-syncworks-global-header="true"]{
+ --sw-header-bg:#000;--sw-header-border:#555;--sw-header-text:#f7f7f7;
+ --sw-header-accent:#dedede;--sw-header-action:#050505;
+ background:#000!important;border-color:#555!important;box-shadow:none!important;color:var(--sw-header-text)!important;
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) [data-syncworks-global-header="true"] button[aria-label="Open SyncWorks app navigation"]{
+ background:#050505!important;color:#e6e6e6!important;border-color:#606060!important;box-shadow:none!important;
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) [data-syncworks-global-header="true"] a[aria-label="Open SyncWorks home"] img{border-color:#606060!important;box-shadow:none!important}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"]{background:#000!important;border-color:#606060!important;box-shadow:none!important}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"]>button{background:#000!important;color:#c9c9c9!important;border:1px solid transparent}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"]>button[aria-current="page"]{
+ background:#090909!important;color:#fff!important;border-color:#909090!important;box-shadow:inset 0 1px rgba(255,255,255,.05);
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"] .sw-simple-concierge-mark{background:#000!important}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer{--gm-accent:#ddd;--gm-text:#f5f5f5;--gm-muted:#c1c1c1;--gm-glass:#030303;--gm-tile:#050505;--gm-edge:#606060;--gm-image:none}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer .sw-global-menu-drawer{background:#020202!important;border-color:#606060!important;box-shadow:0 20px 60px #0009!important}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer .sw-global-menu-shade{background:rgba(0,0,0,.75)!important}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer :is(.sw-global-menu-item.is-active,.sw-global-menu-tabs button.is-active){background:#090909!important;border-color:#909090!important;color:#fff!important}
