@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
+import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
+import {SIMPLE_CUSTOMER_TABS} from "../customer/customerMobileLayout.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -193,15 +195,23 @@ function AccountScopedMobileNav() {
   const pathname = String(location.pathname || "").toLowerCase();
   const navMode = navModeFromPath(pathname, mode, location.search);
   const healthRoute = /^\/customer\/health\/?$/.test(pathname);
+  const phoneMode=useCustomerPhoneMode();
+  const simpleHome=phoneMode&&navMode==="CUSTOMER"&&pathname==="/customer";
+  const simpleSydney=phoneMode&&navMode==="CUSTOMER"&&pathname==="/sync"&&new URLSearchParams(location.search).get("return")==="/customer";
+  const simpleNav=simpleHome||simpleSydney;
   const chiefAvatar = AVATARS.find(a => a.role === "Chief of Staff") || AVATARS[0];
   const [items, setItems] = useState(() => navMode ? readPreference(navMode, user) : []);
   const [unread, setUnread] = useState(0);
+  const [unreadAvailable,setUnreadAvailable]=useState(false);
+  const [unreadProof,setUnreadProof]=useState(null);
   const [resumeAvailable, setResumeAvailable] = useState(false);
   useEffect(() => {
     const check = () => { try { const owner = String(user?.id || user?.email || ""); const marker = JSON.parse(localStorage.getItem("syncfit_resume_" + owner) || "null"); const saved = JSON.parse(localStorage.getItem("syncworks_health_active_workout_v1") || "null"); setResumeAvailable(Boolean(owner && marker && saved?.session?.id === marker.sessionId && saved.session.status === "active")); } catch { setResumeAvailable(false); } };
     check(); window.addEventListener("syncfit:paused",check); window.addEventListener("storage",check); window.addEventListener("focus",check); return () => { window.removeEventListener("syncfit:paused",check); window.removeEventListener("storage",check); window.removeEventListener("focus",check); };
   }, [user?.id,user?.email,pathname]);
   const [aiTeamOpen, setAiTeamOpen] = useState(false);
+  const [simpleAppsOpen,setSimpleAppsOpen]=useState(false);
+  useEffect(()=>{const state=event=>setSimpleAppsOpen(Boolean(event.detail?.open));window.addEventListener("sw:simple-apps-state",state);return()=>window.removeEventListener("sw:simple-apps-state",state)},[]);
   const [taskDialogOpen,setTaskDialogOpen]=useState(false);
   const [assistantCounts,setAssistantCounts]=useState({alerts:0,workday:0});
   useEffect(()=>{
@@ -261,20 +271,29 @@ function AccountScopedMobileNav() {
 
   useEffect(() => {
     let cancelled = false;
+    setUnreadAvailable(false);setUnreadProof(null);
     async function loadUnread() {
       if (!navMode || hidden) return;
       const scope = ["SBO", "EMPLOYEE"].includes(navMode) ? "BUSINESS" : "PERSONAL";
       try {
         const response = await api.get(`/ticket-conversations/?scope=${scope}&archived=false`);
-        if (!cancelled) setUnread(Number(response?.data?.unread_total || 0));
+        if (!cancelled){const count=Number(response?.data?.unread_total);const valid=Number.isFinite(count)&&response?.data?.unread_total!=null;setUnread(Number.isFinite(count)?count:0);setUnreadAvailable(valid);setUnreadProof(valid?{owner:String(user?.id||user?.email||""),scope}:null);}
       } catch {
-        if (!cancelled) setUnread(0);
+        if (!cancelled){setUnread(0);setUnreadAvailable(false);setUnreadProof(null);}
       }
     }
     loadUnread();
     const timer = window.setInterval(loadUnread, 60000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [hidden, navMode, pathname]);
+  }, [hidden, navMode, pathname,user?.id,user?.email]);
+  useEffect(()=>{
+    const publish=()=>{const owner=String(user?.id||user?.email||"");const available=unreadAvailable&&unreadProof?.owner===owner&&unreadProof?.scope==="PERSONAL";if(navMode==="CUSTOMER")window.dispatchEvent(new CustomEvent("syncworks:mobile-inbox-count",{detail:{owner,scope:"PERSONAL",count:available?unread:null,available}}))};
+    publish();window.addEventListener("syncworks:request-mobile-inbox-count",publish);return()=>window.removeEventListener("syncworks:request-mobile-inbox-count",publish);
+  },[navMode,user?.id,user?.email,unread,unreadAvailable,unreadProof]);
+  useEffect(()=>{
+    const openTeam=()=>{if(!simpleHome)return;if(founderPilot&&teamAgents.length){setMobileAgentId(null);setAiTeamOpen(true);}else navigate("/sync/assist/employees");};
+    window.addEventListener("sw:mobile-ai-team-open",openTeam);return()=>window.removeEventListener("sw:mobile-ai-team-open",openTeam);
+  },[simpleHome,founderPilot,teamAgents.length,navigate]);
 
   if (hidden) return null;
 
@@ -283,7 +302,7 @@ function AccountScopedMobileNav() {
   const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
-    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? unread : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
+    return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? (unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope===(["SBO","EMPLOYEE"].includes(navMode)?"BUSINESS":"PERSONAL")?unread:0) : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
   });
   const openItem = (item) => {
     if(personalPilot&&item.id==="home"){setAiTeamOpen(false);window.dispatchEvent(new Event("sw:dashboards-open"));return;}
@@ -352,7 +371,7 @@ function AccountScopedMobileNav() {
           </section>
         </div>
       )}
-      {!personalPilot && teamAgents.length > 0 && navMode === "CUSTOMER" && pathname === "/customer" && (
+      {!simpleHome && !personalPilot && teamAgents.length > 0 && navMode === "CUSTOMER" && pathname === "/customer" && (
         <div className={`sw-mobile-bots-dock lg:hidden ${founderPilot?"sw-mobile-bots-dock-compact":""}`} data-sync-theme={customerTheme} role="group" aria-label="Your docked AI employees">
           
           <div className="sw-mobile-bots-people">
@@ -369,7 +388,18 @@ function AccountScopedMobileNav() {
         </div>
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
-      <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
+      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-sync-theme={customerTheme} aria-label="Home, Sydney and Apps">
+        {SIMPLE_CUSTOMER_TABS.map(id=>{
+          const Icon=id==="home"?Home:id==="sydney"?Sparkles:LayoutGrid;
+          const label=id==="home"?"Home":id==="sydney"?"Sydney":"Apps";
+          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen)||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="sydney"&&simpleSydney)?"page":undefined} onClick={()=>{
+            setAiTeamOpen(false);
+            if(id==="home")navigate("/customer");
+            if(id==="sydney"&&!simpleSydney)navigate("/sync?return="+encodeURIComponent("/customer"));
+            if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}
+          }}><Icon size={23} aria-hidden="true"/><span>{label}</span>{id==="sydney"&&assistantCounts.workday>0&&<i aria-label="New workday results">{Math.min(99,assistantCounts.workday)}</i>}</button>
+        })}
+      </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
           <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={personalPilot ? "Open Sydney briefing" : healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
@@ -378,7 +408,8 @@ function AccountScopedMobileNav() {
           </button>
           {renderedItems.slice(2, 4).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
         </div>
-      </nav>
+      </nav>}
+
     </>
   );
 }

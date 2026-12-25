@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-import { Palette, LayoutGrid, X, CalendarDays, ListTodo, Inbox, BriefcaseBusiness, Building2, Wallet, QrCode, ContactRound, Heart, Flame, TrendingUp, Spade, ShoppingBag, Users, CloudSun, MapPinned, Settings, RotateCcw } from "lucide-react";
+import { Palette, LayoutGrid, X, CalendarDays, ListTodo, Inbox, BriefcaseBusiness, Building2, Wallet, QrCode, ContactRound, Heart, Flame, TrendingUp, Spade, ShoppingBag, Users, CloudSun, MapPinned, Settings, RotateCcw, Search, Trophy, Sparkles } from "lucide-react";
 import { MobileNavSettings } from "../navigation/RoleAwareMobileNav";
 import OfficeExecutiveSnapshot from "./OfficeExecutiveSnapshot";
 import "./CustomerWorkspace.css";
@@ -10,6 +10,7 @@ import "./OfficeThemeIntegrationV16.css";
 import "./OfficeDrawersV21.css";
 import "./MobileWorkspaceMotion.css";
 import "./CustomerAppsPaged.css";
+import {matchesMobileApp} from "./customerMobileLayout.mjs";
 
 export const WORKSPACE_THEMES = ["legacy", "classic", "future", "modern", "light"];
 const SETTINGS_KEY = "sw_workspace_appearance_v1";
@@ -79,6 +80,8 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
   const [panel, setPanel] = useState(null);
   const [closing, setClosing] = useState(false);
   const [appsPage, setAppsPage] = useState(0);
+  const [mobileAppQuery,setMobileAppQuery]=useState("");
+  const [mobileAppGroup,setMobileAppGroup]=useState("All");
   const [narrowApps, setNarrowApps] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   useEffect(() => {
     const media=window.matchMedia("(max-width: 767px)");
@@ -88,7 +91,8 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     return()=>media.removeEventListener?.("change",update);
   }, []);
   useEffect(()=>setAppsPage(0),[panel,narrowApps]);
-  useEffect(() => { const open = (event) => { if (["office", "apps", "appearance", "daily", "personal", "business"].includes(event?.detail)) { setClosing(false); setPanel(event.detail); } }; window.addEventListener("sw:workspace-open", open); return () => window.removeEventListener("sw:workspace-open", open); }, []);
+  useEffect(()=>{if(!phoneMode)return;window.dispatchEvent(new CustomEvent("sw:simple-apps-state",{detail:{open:panel==="apps"}}));return()=>window.dispatchEvent(new CustomEvent("sw:simple-apps-state",{detail:{open:false}}));},[panel,phoneMode]);
+  useEffect(() => { const open = (event) => { const area=typeof event?.detail==="string"?event.detail:event?.detail?.area;if (["office", "apps", "appearance", "daily", "personal", "business"].includes(area)) { setClosing(false);setMobileAppQuery(area==="apps"?String(event?.detail?.query||"").slice(0,100):"");setMobileAppGroup("All");setPanel(area); } }; window.addEventListener("sw:workspace-open", open); return () => window.removeEventListener("sw:workspace-open", open); }, []);
   useEffect(() => {
     if (!panel) return;
     const onKey = e => { if (e.key === "Escape") setPanel(null); };
@@ -100,6 +104,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     const target = query.get("workspace");
     if (["office", "apps", "appearance", "daily", "personal", "business"].includes(target)) {
       setClosing(false);
+      setMobileAppQuery("");setMobileAppGroup("All");
       setPanel(target);
       query.delete("workspace");
       nav({ pathname: location.pathname, search: query.toString(), hash: location.hash }, { replace: true });
@@ -119,21 +124,28 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
   const appsPages=Math.max(1,Math.ceil(apps.length/appsPerPage));
   const currentAppsPage=Math.min(appsPage,appsPages-1);
   const visibleApps=panel==="apps"?apps.slice(currentAppsPage*appsPerPage,(currentAppsPage+1)*appsPerPage):apps;
+  const mobileAppPanel=phoneMode&&panel==="apps";
+  const mobileApps=[...new Map([...apps,["Requests","/customer/tickets",LayoutGrid],["Sydney","/sync?return=%2Fcustomer",Sparkles],["AI Workforce","/sync/assist/employees",Users],["SYNCSPORTS","/connect/sports",Trophy],["Appearance","/customer?workspace=appearance",Palette],...(forgeEnabled?[["Sydney briefing","/sync/assist/chief",Sparkles]]:[]),...(privateExecutivePilot?[["Executive Closet","/customer/executive-closet",ShoppingBag]]:[])].map(row=>[row[1],row])).values()];
+  const appGroup=path=>["/sbo","/pm","/customer/freelance","/customer/projects"].some(prefix=>path===prefix||path.startsWith(prefix+"/"))?"Business":["/connect/sports","/customer/games","/customer/store","/customer/weather","/customer/traffic","/customer/discover"].some(prefix=>path===prefix||path.startsWith(prefix+"/"))?"Other":"Personal";
+  const filteredMobileApps=mobileApps.filter(([name,path])=>(mobileAppGroup==="All"||appGroup(path)===mobileAppGroup)&&matchesMobileApp(name,path,mobileAppQuery));
+  const displayedApps=mobileAppPanel?filteredMobileApps:visibleApps;
   const motionActive = settings.motion && !(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const close = () => { setClosing(true); window.setTimeout(() => { setPanel(null); setClosing(false); }, motionActive ? 360 : 0); };
   const go = (path) => { setClosing(true); window.setTimeout(() => { setPanel(null); nav(path); }, motionActive ? 300 : 0); };
   return <>
-    {panel && createPortal(<div className={`sw-workspace-overlay sw-workspace-overlay-themed ${closing ? "sw-workspace-overlay-closing" : ""}`} data-office-drawer-theme={settings.theme} data-office-drawer-motion={settings.motion} data-workspace-transition={panel === "office" || ["daily","personal","business"].includes(panel) ? "hologram" : panel === "appearance" ? "side" : "bottom"} data-motion-layout={phoneMode ? "phone" : "desktop"} data-workspace-panel={panel} onMouseDown={close}>
+    {panel && createPortal(<div className={`sw-workspace-overlay sw-workspace-overlay-themed ${closing ? "sw-workspace-overlay-closing" : ""}`} data-office-drawer-theme={settings.theme} data-office-drawer-motion={settings.motion} data-workspace-transition={panel === "office" || ["daily","personal","business"].includes(panel) ? "hologram" : panel === "appearance" ? "side" : "bottom"} data-motion-layout={phoneMode ? "phone" : "desktop"} data-workspace-panel={panel} data-simple-apps={mobileAppPanel?"true":undefined} onMouseDown={close}>
       <aside className="sw-workspace-drawer sw-office-theme-drawer" role="dialog" aria-modal="true" aria-label={panel === "appearance" ? "Appearance settings" : "Workspace launcher"} onMouseDown={e => e.stopPropagation()}>{phoneMode && panel === "apps" && <span className="sw-mobile-drawer-grip" aria-hidden="true" />}
         <header><div><span className="sw-workspace-eyebrow">SYNCWORKS / PERSONAL</span><h2>{panel === "appearance" ? "Appearance settings" : (activeCategory?.name || (panel === "office" ? "Your office" : "Your apps"))}</h2></div><button type="button" className="sw-workspace-close" onClick={close} aria-label="Close"><X size={20}/></button></header>
-        {panel !== "appearance" ? <>{false}<p className="sw-workspace-description">{activeCategory?.description || "Choose a category, then open the tool you need. Games keep their dedicated interface."}</p>{(panel === "office" || panel === "apps") && <div className="sw-office-drawer-categories">{OFFICE_CATEGORIES.map(({id,name}) => <button type="button" key={id} onClick={() => setPanel(id)}>{name}</button>)}</div>}{panel !== "office" && <div className={panel==="apps"?"sw-workspace-app-pages":""}>
-          <div className="sw-workspace-app-grid">{visibleApps.map(([name, path, Icon]) => <button type="button" key={name} onClick={() => go(path)}><Icon size={22}/><span>{name}</span></button>)}</div>
-          {panel==="apps" && <nav className="sw-workspace-app-pagination" aria-label="Apps pages">
+        {panel !== "appearance" ? <>{false}<p className="sw-workspace-description">{activeCategory?.description || "Choose a category, then open the tool you need. Games keep their dedicated interface."}</p>{(panel === "office" || (panel === "apps"&&!mobileAppPanel)) && <div className="sw-office-drawer-categories">{OFFICE_CATEGORIES.map(({id,name}) => <button type="button" key={id} onClick={() => setPanel(id)}>{name}</button>)}</div>}{mobileAppPanel&&<div className="sw-simple-app-controls"><label className="sw-simple-app-filter"><Search size={18}/><input aria-label="Search all apps" placeholder="Search apps…" maxLength={100} value={mobileAppQuery} onChange={event=>setMobileAppQuery(event.target.value)}/></label><div className="sw-simple-app-groups" role="group" aria-label="App categories">{["All","Personal","Business","Other"].map(group=><button type="button" key={group} aria-pressed={mobileAppGroup===group} onClick={()=>setMobileAppGroup(group)}>{group}</button>)}</div><button type="button" className="sw-simple-app-dashboards" onClick={()=>{setPanel(null);window.dispatchEvent(new Event("sw:dashboards-open"));}}>Switch dashboards <span aria-hidden="true">›</span></button></div>}
+        {panel !== "office" && <div className={panel==="apps"?"sw-workspace-app-pages":""}>
+          <div className="sw-workspace-app-grid">{displayedApps.map(([name, path, Icon]) => <button type="button" key={name} onClick={() => go(path)}><Icon size={22}/><span>{name}</span></button>)}</div>
+          {mobileAppPanel&&!displayedApps.length&&<p role="status" className="sw-simple-app-empty">No matching apps. Try another word or category.</p>}
+          {panel==="apps" && !mobileAppPanel && <nav className="sw-workspace-app-pagination" aria-label="Apps pages">
             <button type="button" disabled={currentAppsPage===0} onClick={()=>setAppsPage(p=>Math.max(0,p-1))}>← Previous</button>
             <span aria-live="polite">Page {currentAppsPage+1} of {appsPages}</span>
             <button type="button" disabled={currentAppsPage>=appsPages-1} onClick={()=>setAppsPage(p=>Math.min(appsPages-1,p+1))}>Next →</button>
           </nav>}
-        </div>}{activeCategory && <button type="button" className="sw-workspace-reset" onClick={() => setPanel("office")}>← All categories</button>}</> : <><WorkspaceAppearancePanel settings={settings} update={update}/>{phoneMode && <MobileNavSettings />}</>}
+        </div>}{activeCategory && <button type="button" className="sw-workspace-reset" onClick={() => setPanel("office")}>← All categories</button>}</> : <><WorkspaceAppearancePanel settings={settings} update={update}/>{phoneMode && <><p className="sw-workspace-description">Home uses Home, Sydney and Apps. These shortcut settings remain available for your other personal screens.</p><MobileNavSettings /></>}</>}
       </aside>
     </div>, document.body)}
   </>;

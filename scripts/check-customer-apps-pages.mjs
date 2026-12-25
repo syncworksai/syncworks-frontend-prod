@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -36,4 +37,51 @@ test("Other workspace views and dedicated games routes are preserved",()=>{
  assert.match(ui,/visibleApps=panel==="apps"/);
  assert.match(ui,/\["Games","\/customer\/games"/);
  assert.match(ui,/\["The Forge", "\/customer\/forge"/);
+});
+
+test("phone Home retains desktop route, compact controls, and truthful rules-based snapshots",()=>{
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
+ const app=readFileSync("src/App.jsx","utf8");
+ const style=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ for(const [width,height,ua,coarse] of [[320,568,true,true],[390,844,true,true],[430,932,true,true],[820,1180,false,true]])assert.equal(isCustomerPhoneViewport(width,height,ua,coarse),true);
+ assert.equal(isCustomerPhoneViewport(1363,936,false,false),false);
+ assert.equal(isCustomerPhoneViewport(1024,768,false,false),false);
+ assert.deepEqual(SIMPLE_CUSTOMER_TABS,["home","sydney","apps"]);
+ assert.match(app,/path="\/customer" element=\{<ProtectedRoute><CustomerDashboard/);
+ assert.match(responsive,/if \(!phoneMode\) \{[\s\S]*?<CustomerDashboard workspaceTheme=/);
+ assert.match(responsive,/data-customer-mobile-home="true"/);
+ assert.match(responsive,/victoriaPrompt:text/);
+ assert.match(mobile,/Need Someone\?/);
+ for(const route of ["/customer/tasks","/calendar","/customer/inbox","/customer/tickets","/customer?concierge=1"])assert.ok(mobile.includes(route));
+ assert.match(mobile,/aria-label="Ask Sydney"/);
+ assert.match(mobile,/aria-label="Quick Updates"/);
+ assert.match(mobile,/aria-label="Search apps"/);
+ assert.match(nav,/simpleNav\s*\?/);
+ assert.match(nav,/data-simple-customer-nav="true"/);
+ assert.match(nav,/unreadProof\?\.owner===owner&&unreadProof\?\.scope==="PERSONAL"/);
+ assert.match(responsive,/snapshotProof\.owner===snapshotOwner/);
+ assert.match(nav,/!simpleHome && !personalPilot/);
+ assert.match(style,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(style,/inset:var\(--sw-simple-top/);
+ assert.match(style,/overflow:auto/);
+ assert.equal(quickUpdateLabel("ready",0,"task","tasks"),"0 tasks");
+ assert.equal(quickUpdateLabel("loading",0,"task","tasks"),"Checking…");
+ assert.equal(quickUpdateLabel("unavailable",0,"task","tasks"),"Open to check");
+ assert.equal(quickUpdateLabel("partial",5,"request","requests"),"5+ requests");
+});
+test("phone Apps replaces pagination only on phone and searches authorized existing routes",()=>{
+ assert.match(ui,/mobileAppPanel=phoneMode&&panel==="apps"/);
+ assert.match(ui,/displayedApps=mobileAppPanel\?filteredMobileApps:visibleApps/);
+ assert.match(ui,/\["SYNCSPORTS","\/connect\/sports",Trophy\]/);
+ assert.match(ui,/privateExecutivePilot\?\[\["Executive Closet","\/customer\/executive-closet",ShoppingBag\]\]/);
+ assert.match(ui,/data-simple-apps=/);
+ assert.match(css,/grid-auto-rows:minmax\(55px,auto\)/);
+ assert.match(css,/overflow-y:auto!important/);
+ assert.equal(matchesMobileApp("Property","/pm","property management"),true);
+ assert.equal(matchesMobileApp("SYNCFIT","/customer/health","gym"),true);
+ assert.equal(matchesMobileApp("Sydney","/sync?return=%2Fcustomer","assistant"),true);
+ assert.equal(matchesMobileApp("Messages","/customer/inbox","inbox"),true);
+ assert.equal(matchesMobileApp("Calendar","/calendar","softball"),false);
 });
