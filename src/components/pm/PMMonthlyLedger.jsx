@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
+import {temporaryRentAdjustmentIds} from "./pmReceiptReviewMath.mjs";
 
 const usd = (v) => Number(v || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const val = (v) => Number(v || 0);
@@ -82,12 +83,13 @@ export default function PMMonthlyLedger({
       const row = ensure(item.month);
       if (row) row.scheduled = item;
     }
+    const temporaryIds=temporaryRentAdjustmentIds(entries.filter(item=>String(item.tenant)===String(tenantId)));
     for (const item of entries) {
       if (String(item.tenant) !== String(tenantId) || escrow(item)) continue;
       const row = ensure(String(item.entry_date || "").slice(0,7));
       if (!row) continue;
       row.transactions.push(item);
-      if (rentCategory(item) && item.entry_type !== "PAYMENT") {
+      if (rentCategory(item) && item.entry_type !== "PAYMENT" && !temporaryIds.has(String(item.id))) {
         const amount = val(item.amount) * sign(item);
         if (housing(item)) row.rentHousing += amount;
         else row.rentTenant += amount;
