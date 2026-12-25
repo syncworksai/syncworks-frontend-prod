@@ -67,3 +67,17 @@ test("PM detail/operations phone shell preserves section gates, role dock and ex
  assert.match(readFileSync("src/pages/PMTenants.jsx","utf8"),/Save & Create Invite/);
  assert.match(readFileSync("src/pages/PMWorkOrders.jsx","utf8"),/Save & Publish to Marketplace/);
 });
+
+import {authorizedCalendarProperty,scopedCalendarEvents} from "../src/components/pm/pmCalendarScope.mjs";
+test("PM calendar selects only active portfolio properties and forbids foreign or unscoped records",()=>{
+ const own=[{id:22,name:"Example property"}];
+ assert.equal(authorizedCalendarProperty(own,"1"),false);
+ assert.equal(authorizedCalendarProperty(own,"22"),true);
+ const events=[{id:"ok",property_id:22},{id:"foreign",property_id:1},{id:"foreign-workspace",property_id:22,workspace_id:99},{id:"own-workspace",workspace_id:4},{id:"unscoped"}];
+ assert.deepEqual(scopedCalendarEvents(events,own,"4").map(e=>e.id),["ok","own-workspace"]);
+ assert.deepEqual(scopedCalendarEvents(events,own,null),[]);
+ const page=readFileSync(new URL("../src/pages/PropertyManagerCalendar.jsx",import.meta.url),"utf8");
+ assert.doesNotMatch(page,/ROXANA_RENT_REVIEW_EVENT|setPropertyId\("1"\)|"\/events\/"/);
+ assert.match(page,/X-PM-Workspace-ID/);
+ assert.match(page,/scopedCalendarEvents\(list, properties, workspaceId\)/);
+});
