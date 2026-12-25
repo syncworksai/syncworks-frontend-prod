@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import {pmMobileInsets} from "../components/pm/pmViewportMath.mjs";
+import "../components/pm/PMSimpleMobile.css";
 import api from "../api/client";
 import Button from "../components/ui/Button";
 import PMBillingPolicyEditor from "../components/pm/PMBillingPolicyEditor";
@@ -32,7 +34,7 @@ function Field({ label, children }) {
 
 function Drawer({ title, onClose, children, width = "max-w-xl" }) {
   return createPortal(
-    <div className="fixed inset-x-0 bottom-0 top-[115px] z-[410] bg-black/80 backdrop-blur-[2px] sm:top-[57px]"
+    <div data-pm-ledger-drawer="true" className="fixed inset-x-0 bottom-0 top-[115px] z-[410] bg-black/80 backdrop-blur-[2px] sm:top-[57px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside role="dialog" aria-modal="true" aria-label={title}
         className={`ml-auto flex h-full w-full ${width} flex-col overflow-hidden border-l border-cyan-400/30 bg-[#050c16] shadow-2xl shadow-cyan-950/40`}>
@@ -69,6 +71,40 @@ const matchesLedgerFilter = (row, filter) => {
 };
 
 export default function PMPayments() {
+  // This page is standalone rather than a child of PMShell. Reuse the
+  // existing measured inset math without mounting another workspace/API read.
+  useEffect(()=>{
+    const root=document.documentElement;
+    let frame=0;
+    const rectOf=selector=>{
+      const el=document.querySelector(selector);if(!el)return null;
+      const rect=el.getBoundingClientRect(),style=window.getComputedStyle(el);
+      return rect.width&&rect.height&&style.display!=="none"&&style.visibility!=="hidden"?rect:null;
+    };
+    const measure=()=>{
+      frame=0;
+      if(window.innerWidth>=768){root.style.removeProperty("--pm-ledger-top");root.style.removeProperty("--pm-ledger-bottom");return;}
+      const header=rectOf("[data-syncworks-global-header]");
+      const docks=[rectOf("nav.sw-role-mobile-nav[data-pm-nav='true']"),rectOf(".sw-pm-assist-dock")].filter(Boolean);
+      const insets=pmMobileInsets(window.innerHeight,header?.bottom??115,docks.map(rect=>rect.top));
+      root.style.setProperty("--pm-ledger-top",insets.top+"px");
+      root.style.setProperty("--pm-ledger-bottom",insets.bottom+"px");
+    };
+    const queue=()=>{if(!frame)frame=window.requestAnimationFrame(measure);};
+    const resize=typeof ResizeObserver==="undefined"?null:new ResizeObserver(queue);
+    const observe=()=>{
+      for(const selector of ["[data-syncworks-global-header]","nav.sw-role-mobile-nav[data-pm-nav='true']",".sw-pm-assist-dock"]){const element=document.querySelector(selector);if(element)resize?.observe(element);}
+      queue();
+    };
+    const mutation=typeof MutationObserver==="undefined"?null:new MutationObserver(observe);
+    mutation?.observe(document.body,{childList:true,subtree:true});
+    observe();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);
+    return()=>{
+      resize?.disconnect();mutation?.disconnect();window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);
+      root.style.removeProperty("--pm-ledger-top");root.style.removeProperty("--pm-ledger-bottom");
+    };
+  },[]);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [viewMode, setViewMode] = useState(params.get("view") === "advanced" ? "advanced" : "monthly");
@@ -557,7 +593,7 @@ export default function PMPayments() {
   );
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div data-pm-ledger-page="true" className="min-h-screen text-slate-100">
       <main className="pm-rent-main space-y-3 px-3 py-3 sm:space-y-5 sm:px-6 sm:py-6">
         <section className="pm-rent-title rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-[#07111f] to-fuchsia-500/10 p-3.5 sm:rounded-[28px] sm:p-5">
           <div className="flex flex-wrap justify-between gap-3"><div><div className="hidden text-[10px] font-black uppercase tracking-[.18em] text-cyan-300 sm:block">Tenant accounting</div><h1 className="text-xl font-black sm:mt-2 sm:text-3xl">Rent & Ledger</h1><p className="mt-2 hidden text-sm text-slate-400 sm:block">Simple, color-coded months. Open a month to view all entries, receipts, credits, waivers and corrections. Optional accountant audit remains available.</p></div><div className="pm-rent-primary-actions grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap"><button onClick={() => openEntry()} disabled={!selectedTenant||!ledgerComplete} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">+ Record Payment</button><button onClick={() => setDrawer("rules")} disabled={!filterTenant} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-2 text-xs font-black text-fuchsia-100 hover:bg-fuchsia-500/25 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">Lease & Billing Rules</button></div></div>

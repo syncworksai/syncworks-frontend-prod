@@ -6,6 +6,7 @@ import "./PMMobileWorkspace.css";
 import "./PMCustomerParityV3.css";
 import "./PMTenantHubV4.css";
 import "./PMThemeRefinements.css";
+import "./PMSimpleMobile.css";
 
 const navItems = [
   ["PORTFOLIO", "", "", "section"],
@@ -167,7 +168,7 @@ function PMRootShell({ children }) {
     <div className="pm-theme-workspace-card m-3 rounded-2xl border p-4"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-2 truncate text-sm font-bold text-white">{workspaceName}</div></div>
   </div>;
 
-  return <div ref={shellRef} data-pm-command-shell data-pm-route={pathname} data-pm-anchored={anchored?"true":undefined} data-pm-phone={viewport.phone?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
+  return <div ref={shellRef} data-pm-command-shell data-pm-route={pathname} data-pm-anchored={anchored?"true":undefined} data-pm-phone={viewport.phone?"true":undefined} data-pm-simple-surface={viewport.phone&&["/pm","/pm/properties"].includes(pathname)?"true":undefined} className="min-h-screen bg-[#020611] text-slate-100">
     <style>{`.pm-command-content > div > header{display:none!important}.pm-command-content>div{min-height:auto!important;background:transparent!important}.pm-command-content main{max-width:none!important}`}</style>
     <dialog ref={navDialog} className="pm-category-drawer" aria-label={navGroup||"Property navigation"} onClose={()=>setNavGroup("")} onCancel={()=>setNavGroup("")}><header><strong>{navGroup}</strong><button type="button" onClick={()=>setNavGroup("")} aria-label="Close navigation">×</button></header><div className="pm-category-links">{groupLinks.map(path=>{const item=navItems.find(row=>row[1]===path);return <button key={path} type="button" onClick={()=>{setNavGroup("");nav(path)}}><span>{item?.[0]||pageMeta[path]?.[0]||"Work Orders"}</span><span>›</span></button>})}</div></dialog>
     {viewport.desktop && <aside className="pm-theme-sidebar fixed inset-y-0 left-0 z-50 hidden w-[220px] border-r xl:block"><Sidebar /></aside>}
