@@ -50,10 +50,10 @@ test("PM detail/operations phone shell preserves section gates, role dock and ex
  const entry=readFileSync("src/main.jsx","utf8");
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
  const css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");
- for(const path of ["/pm","/pm/properties","/pm/properties/29","/pm/tenants","/pm/work-orders","/pm/leasing"])assert.equal(pmSimplePhoneRoute(path),true,path);
+ for(const path of ["/pm","/pm/properties","/pm/properties/29","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects","/pm/investors"])assert.equal(pmSimplePhoneRoute(path),true,path);
  for(const path of ["/pm/properties/new","/pm/settings","/pm/calendar","/pm/properties/29/other","/tenant","/investor","/sbo"])assert.equal(pmSimplePhoneRoute(path),false,path);
- for(const path of ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders","/pm/leasing"])assert.equal(pmDirectMobileDockRoute(path),true,path);
- for(const path of ["/pm","/pm/properties/29","/pm/projects","/tenant","/sbo"])assert.equal(pmDirectMobileDockRoute(path),false,path);
+ for(const path of ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects"])assert.equal(pmDirectMobileDockRoute(path),true,path);
+ for(const path of ["/pm","/pm/properties/29","/pm/investors","/tenant","/sbo"])assert.equal(pmDirectMobileDockRoute(path),false,path);
  assert.match(entry,/pmDirectMobileDockRoute\(pathname\)\?<PMDirectMobileNav\/>:null/);
  assert.match(nav,/createPortal\(<RoleAwareMobileNav passive\/>/);
  assert.match(nav,/if\(passive\)return;/);
@@ -118,4 +118,9 @@ test("PM Home leads with verified portfolio metrics and ends with six compact li
 test("PM settings and leasing have compact scoped phone forms",()=>{
  const settings=readFileSync("src/pages/PmSettings.jsx","utf8"),leasing=readFileSync("src/pages/PMLeasing.jsx","utf8"),css=readFileSync("src/components/pm/PMSettingsLeasingMobile.css","utf8");
  assert.match(settings,/data-pm-settings-page="true"/);assert.match(leasing,/data-pm-leasing-page="true"/);assert.match(css,/@media\(max-width:767px\)/);assert.match(css,/data-menu-theme="light"/);assert.match(settings,/saveWorkspace/);assert.match(leasing,/updateProspect/);assert.match(leasing,/Convert to Tenant/);
+});
+
+test("Owner projects and investor management use compact phone panels without changing portal scope",()=>{
+ const project=readFileSync("src/pages/PMProjects.jsx","utf8"),owner=readFileSync("src/pages/PMInvestorManagement.jsx","utf8"),css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");
+ assert.match(project,/data-pm-owner-projects="true"/);assert.match(owner,/data-pm-owner-investors="true"/);assert.match(project,/Create Project/);assert.match(owner,/inviteOwner/);assert.match(owner,/saveStatement/);assert.match(owner,/Share property documents/);assert.match(css,/pm-owner-panel/);assert.equal(pmSimplePhoneRoute("/investor/properties"),false);assert.equal(pmSimplePhoneRoute("/tenant"),false);
 });

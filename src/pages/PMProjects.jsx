@@ -112,7 +112,7 @@ export default function PMProjects() {
     catch (e) { setError(e?.response?.data?.detail || "Could not archive the project."); }
   }
 
-  return <div className="min-h-screen bg-black text-slate-100">
+  return <div data-pm-owner-projects="true" className="min-h-screen bg-black text-slate-100">
     <PMHeader title="Project Center" subtitle="Track property initiatives, vendors, owners, deadlines, and executive-ready progress" actions={<Button tone="cyan" onClick={() => setShowCreate(true)}>Create Project</Button>} />
     <main className="mx-auto max-w-7xl space-y-5 px-4 pb-[calc(13rem+env(safe-area-inset-bottom))] pt-5">
       {error ? <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">{error}</div> : null}
