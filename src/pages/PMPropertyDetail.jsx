@@ -7,12 +7,29 @@ import PMProperty360Snapshot from "../components/pm/PMProperty360Snapshot";
 import SarahPropertyActionDesk from "../components/pm/SarahPropertyActionDesk";
 import "../components/pm/SarahPropertyActionDesk.css";
 import PMTenantPilotPreview from "../components/pm/PMTenantPilotPreview";
-import { ROXANA_RENT_REVIEW_DATE, isRoxanaPilotProperty } from "../components/pm/roxanaPilotMilestones";
+import { authorizedResidentPreviewTenants } from "../components/pm/pmResidentPreviewScope.mjs";
 
 const list = (data) => Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
 const money = (value) => Number(value || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const tabs = ["overview", "review", "tenantpreview", "units", "tenants", "ledger", "maintenance", "projects", "messages", "correspondence", "documents", "reports"];
 const tabLabels = {overview:"Overview",review:"Monthly Rent & Ledger",tenantpreview:"Resident Preview",units:"Units",tenants:"Tenants",ledger:"Advanced Ledger",maintenance:"Work",projects:"Projects",messages:"Inbox",correspondence:"Briefings",documents:"Files",reports:"Owners"};
+
+function ResidentPreviewSelection({property,workspace,summary,tenants,navigate}) {
+  const [selected,setSelected]=useState(()=>tenants.length===1?String(tenants[0].id):"");
+  const tenant=tenants.find(item=>String(item.id)===selected);
+  return <section className="space-y-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <label className="text-xs text-slate-300">Resident to preview
+        <select className="ml-2 min-h-11 rounded-xl border border-slate-600 bg-black px-2 text-white" value={selected} onChange={e=>setSelected(e.target.value)}>
+          <option value="">Choose a verified resident</option>
+          {tenants.map(item=><option key={item.id} value={String(item.id)}>{[item.first_name,item.last_name].filter(Boolean).join(" ")||item.full_name||"Resident "+item.id}</option>)}
+        </select>
+      </label>
+      <Button onClick={()=>navigate("/pm/tenants?property="+encodeURIComponent(String(property.id)))}>Manage tenant links</Button>
+    </div>
+    {tenant?<PMTenantPilotPreview key={String(tenant.id)} property={property} tenant={tenant} workspace={workspace} summary={summary} navigate={navigate}/>:<p className="text-xs text-slate-400">Choose a resident to open their read-only owner preview. No invitation is sent.</p>}
+  </section>;
+}
 
 function SharedMonthlyLedger({propertyId,tenants,navigate}) {
   const single=tenants.length===1?String(tenants[0].id):"";
@@ -222,6 +239,7 @@ export default function PMPropertyDetail() {
     }
   }
 
+  const previewTenants=String(propertyId)===String(property?.id)?authorizedResidentPreviewTenants(summary, property, workspace, tenants):[];
   if (loading) return <main className="pm-property-loading" role="status" aria-live="polite"><div className="pm-property-loading-indicator" aria-hidden="true"><span/></div><strong>Opening property</strong><p>Retrieving property records and linked activity…</p></main>;
   if (error || !property) return <main className="space-y-4 px-4 py-6 sm:px-6"><div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 text-rose-100">{error || "Property not found."}</div><div className="flex flex-wrap gap-2"><Button onClick={load}>Retry loading</Button><Button onClick={() => nav("/pm/properties")}>Back to Properties</Button></div></main>;
 
@@ -240,7 +258,7 @@ export default function PMPropertyDetail() {
     </section>}
 
     <div className="pm-property-primary-actions"><button type="button" onClick={()=>nav(`/pm/properties/${propertyId}?tab=review`)}>Rent & Ledger</button><button type="button" onClick={()=>nav(`/pm/properties/${propertyId}?tab=overview`)}>Property overview</button></div>
-    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex flex-wrap scroll-mt-24 gap-1.5 rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}><label className="pm-property-mobile-section-picker">Property section<select aria-label="Choose property section" value={tab==="ledger"?"review":tab} onChange={event=>{const next=event.target.value;setTab(next);nav(`/pm/properties/${propertyId}?tab=${next}`);}}>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map(item=><option key={item} value={item}>{tabLabels[item]}</option>)}</select></label>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
+    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex flex-wrap scroll-mt-24 gap-1.5 rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}><label className="pm-property-mobile-section-picker">Property section<select aria-label="Choose property section" value={tab==="ledger"?"review":tab} onChange={event=>{const next=event.target.value;setTab(next);nav(`/pm/properties/${propertyId}?tab=${next}`);}}>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || previewTenants.length > 0).map(item=><option key={item} value={item}>{tabLabels[item]}</option>)}</select></label>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || previewTenants.length > 0).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
 
     {tab === "overview" ? <div className="pm-overview-actions">
       <div><strong>Property operations</strong><span>Manage details in their dedicated tabs; this overview shows only the key snapshot.</span></div>
@@ -253,11 +271,8 @@ export default function PMPropertyDetail() {
     </div> : null}
 
     {(tab === "review" || tab === "ledger") ? <SharedMonthlyLedger propertyId={propertyId} tenants={tenants} navigate={nav}/> : null}
-    {tab === "tenantpreview" && isRoxanaPilotProperty(property) ? <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-slate-400">Only Roxana is enabled for this pilot. The resident's invitation email stays unchanged.</p>
-        <Button onClick={() => nav("/pm/tenants?property=" + propertyId)}>Switch tenant</Button></div>
-      <PMTenantPilotPreview property={property} tenant={tenants.find(t => Number(t.id) === 1)} workspace={workspace} navigate={nav}/>
-    </div> : null}
+    {tab === "tenantpreview" ? (previewTenants.length ? <ResidentPreviewSelection key={String(workspace.id)+":"+String(property.id)} property={property} workspace={workspace} summary={summary} tenants={previewTenants} navigate={nav}/> :
+      <p role="status" className="rounded-xl border border-amber-500/30 p-4 text-xs text-amber-200">Resident preview is available only for a tenant whose relationship to this property has been verified by the server. Review tenant links and retry if necessary.</p>) : null}
     {tab === "units" ? <Panel title="Units & Availability" action={<div className="flex flex-wrap gap-2"><Button tone="cyan" onClick={() => nav(`/pm/leasing?property=${propertyId}&tab=units`)}>Add Unit</Button><Button onClick={() => setDetailsOpen(true)}>Inventory</Button></div>}>{units.length ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{units.map((unit) => <article key={unit.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4"><div className="flex items-start justify-between"><div><div className="font-black text-white">{unit.label}</div><div className="mt-1 text-xs text-slate-500">{unit.bedrooms || 0} bed · {unit.bathrooms || 0} bath</div></div><Badge>{String(unit.availability || "AVAILABLE").replaceAll("_", " ")}</Badge></div><div className="mt-4 text-sm text-slate-400">Market rent: <strong className="text-white">{money(unit.market_rent)}</strong></div></article>)}</div> : <Empty text="No units have been added." />}</Panel> : null}
     {tab === "tenants" ? <Panel title="Current & Former Tenant Records" action={<Button tone="cyan" onClick={() => nav(`/pm/tenants?property=${propertyId}`)}>Add Tenant</Button>}>{tenants.length ? <div className="space-y-3">{tenants.map((tenant) => <article key={tenant.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4"><div className="flex items-start justify-between gap-3"><div><div className="font-black text-white">{tenant.full_name || `${tenant.first_name} ${tenant.last_name}`}</div><div className="mt-1 text-xs text-slate-500">{tenant.email} · {tenant.unit_label || "Unit not assigned"}</div>
       {summary?.tenants?.find(x=>Number(x.id)===Number(tenant.id))?.link_status==="REVIEW_NAME_MATCH" ?
