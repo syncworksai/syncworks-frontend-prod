@@ -6,7 +6,8 @@ import "../styles/personalMidnight.css";
 import { Activity, Home, Inbox, LayoutGrid, MoreHorizontal } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomerNewRequest from "./CustomerNewRequest";
-import api from "../api/client";
+import api, {getToken} from "../api/client";
+import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeReads.mjs";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { getIdentityProfile } from "../api/identity";
 import { getBrowserCurrentLocation } from "../api/locationContext";
@@ -40,7 +41,7 @@ export default function CustomerDashboardResponsive() {
   const location = useLocation();
   const conciergeOpen = new URLSearchParams(location.search).get("concierge") === "1";
   const conciergeOverlay = conciergeOpen ? <div className="sw-concierge-dashboard-overlay" role="region" aria-label="Service request pop-out"><CustomerNewRequest embedded /></div> : null;
-  const { user } = useAuth();
+  const { user, isAuthed } = useAuth();
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
   const [tickets, setTickets] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -54,6 +55,7 @@ export default function CustomerDashboardResponsive() {
   const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tickets:"loading",invoices:"loading"});
   const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tickets:"loading",invoices:"loading"};
   const snapshotGeneration=useRef(0);
+  const mobileReadRef=useRef(null);
   const dayTradingEnabled = String(user?.email || "").trim().toLowerCase() === DAY_TRADING_EMAIL;
 
   // Preserve one-screen command center on desktop as well. Only its three
@@ -98,7 +100,7 @@ export default function CustomerDashboardResponsive() {
     };
   }, [phoneMode,workspaceAppearance.theme]);
 
-  async function load() {
+  async function loadDesktopSnapshot() {
     const generation=++snapshotGeneration.current;
     setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
     const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,[key]:status}));};
@@ -115,9 +117,49 @@ export default function CustomerDashboardResponsive() {
     if(generation===snapshotGeneration.current)setLoading(false);
   }
 
-  useEffect(() => { load(); return()=>{snapshotGeneration.current++}; }, [user?.id]);
+  async function loadMobileSnapshot(){
+    const token=getToken();
+    if(!phoneMode||!isAuthed||!snapshotOwner||!token){
+      setSnapshotProof({owner:snapshotOwner,calendar:"unavailable",tickets:"unavailable",invoices:"unavailable"});
+      return;
+    }
+    const active=mobileReadRef.current;
+    if(active?.owner===snapshotOwner&&active.token===token&&!active.controller.signal.aborted)return active.promise;
+    active?.controller.abort();
+    const controller=new AbortController(), generation=++snapshotGeneration.current;
+    const scope={owner:snapshotOwner,token,controller,promise:null};
+    mobileReadRef.current=scope;
+    const current=()=>snapshotGeneration.current===generation&&!controller.signal.aborted&&getToken()===token;
+    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);
+    setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
+    const status=(key,state)=>{if(current())setSnapshotProof(old=>old.owner===snapshotOwner?{...old,[key]:state}:old)};
+    const read=async(key,request,save)=>{
+      try{
+        const value=await boundedHomeRead(request,{signal:controller.signal});
+        if(!current())return;
+        status(key,save(value)||"ready");
+      }catch{status(key,"unavailable");}
+    };
+    scope.promise=Promise.all([
+      read("calendar",()=>fetchPersonalCalendarEvents({maxDurationMs:10000}),value=>{setCalendarEvents(validHomeList(value));}),
+      read("tickets",options=>api.get("/tickets/",{...options,params:{scope:"customer"}}),value=>{setTickets(validHomeList(value?.data));return value?.data?.next?"partial":"ready";}),
+      read("invoices",options=>api.get("/sync-ai/customer/invoices/",options),value=>{setInvoices(validHomeList(value?.data));return value?.data?.next?"partial":"ready";}),
+    ]).finally(()=>{if(current())setLoading(false);if(mobileReadRef.current===scope)mobileReadRef.current=null;});
+    return scope.promise;
+  }
+  const load=()=>phoneMode?loadMobileSnapshot():loadDesktopSnapshot();
+  useEffect(() => { if(phoneMode)return;loadDesktopSnapshot();return()=>{snapshotGeneration.current++}; }, [phoneMode,user?.id]);
+  useEffect(()=>{
+    if(!phoneMode)return;
+    void loadMobileSnapshot();
+    const refresh=()=>{if(document.visibilityState!=="hidden")void loadMobileSnapshot();};
+    window.addEventListener("focus",refresh);window.addEventListener("syncworks:tasks-changed",refresh);window.addEventListener("sw:calendar-updated",refresh);
+    return()=>{snapshotGeneration.current++;mobileReadRef.current?.controller.abort();mobileReadRef.current=null;window.removeEventListener("focus",refresh);window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("sw:calendar-updated",refresh);};
+  },[phoneMode,snapshotOwner,isAuthed]);
+
   useEffect(() => {
-    if (String(user?.email||"").trim().toLowerCase() !== "jacoblord7@outlook.com") return;
+    // Phone Home is read-only; schedule preparation remains available from Sydney.
+    if (phoneMode || String(user?.email||"").trim().toLowerCase() !== "jacoblord7@outlook.com") return;
     let active=true;
     let lastRun="";
     let inFlight=false;
@@ -137,13 +179,14 @@ export default function CustomerDashboardResponsive() {
     window.addEventListener("focus",prepare);
     const timer=window.setInterval(prepare,15*60*1000);
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
-  }, [user?.email]);
+  }, [user?.email,phoneMode]);
   useEffect(() => {
+    if(phoneMode)return;
     const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotProof(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,calendar:"unavailable"}));}); };
     window.addEventListener("focus", refreshCalendar);
     window.addEventListener("syncworks:tasks-changed",refreshCalendar);
     return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
-  }, [user?.id]);
+  }, [user?.id,phoneMode]);
   useEffect(() => {
     if (!phoneMode) return undefined;
     let active = true;

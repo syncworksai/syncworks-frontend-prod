@@ -240,6 +240,11 @@ function isInvestorRequest(config) {
 
 // User-level endpoints should never inherit an active
 // business context.
+function customerTicketListScope(config) {
+  if(config?.params?.scope==="customer")return true;
+  try{return new URL(String(config?.url||""),baseURL).searchParams.get("scope")==="customer";}catch{return false;}
+}
+
 function isMeScopedRequest(config) {
   const path = normalizedPath(config);
 
@@ -249,7 +254,11 @@ function isMeScopedRequest(config) {
     path === "/personal-calendar" ||
     path.startsWith("/personal-calendar/") ||
     path === "/customer-health" ||
-    path.startsWith("/customer-health/")
+    path.startsWith("/customer-health/") ||
+    path === "/sync-ai/assistant/launcher-access" ||
+    path === "/sync-ai/assistant/launcher-access/" ||
+    (methodOf(config)==="get" && (path==="/sync-ai/customer/invoices/" || path==="/sync-ai/customer/invoices")) ||
+    (methodOf(config)==="get" && (path==="/tickets/" || path==="/tickets") && customerTicketListScope(config))
   );
 }
 

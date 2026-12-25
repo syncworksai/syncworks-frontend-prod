@@ -1,7 +1,9 @@
 // src/components/CustomerTickets.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/client";
+import api,{getToken} from "../api/client";
+import {useAuth} from "../auth/AuthContext";
+import {validHomeList} from "../components/customer/mobileHomeReads.mjs";
 
 function safeList(data) {
   if (!data) return [];
@@ -272,34 +274,40 @@ const FILTERS = [
 
 export default function CustomerTickets({ title = "My Orders", embedded = false }) {
   const nav = useNavigate();
+  const {user,isAuthed}=useAuth();
+  const owner=String(user?.id||"");
+  const generation=useRef(0);
 
   const [loading, setLoading] = useState(false);
   const [tickets, setTickets] = useState([]);
+  const [ticketOwner,setTicketOwner]=useState("");
+  const ticketVerified=ticketOwner===owner&&isAuthed&&Boolean(owner);
+  const visibleTickets=ticketOwner===owner&&isAuthed?tickets:[];
+  const [partial,setPartial]=useState(false);
   const [err, setErr] = useState("");
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
 
   async function load() {
-    setErr("");
+    const sequence=++generation.current,token=getToken();
+    setTickets([]);setTicketOwner("");setPartial(false);setErr("");
+    if(!owner||!isAuthed||!token){setLoading(false);setErr("Requests are not verified yet. Retry when connected.");return;}
     setLoading(true);
     try {
-      const r = await api.get("/tickets/");
-      setTickets(safeList(r.data));
+      const r = await api.get("/tickets/",{params:{scope:"customer"}});
+      if(sequence===generation.current&&getToken()===token){setTickets(validHomeList(r.data));setPartial(Boolean(r.data?.next));setTicketOwner(owner);}
     } catch (e) {
-      setErr(e?.response?.data?.detail || e?.message || "Failed to load tickets");
-      setTickets([]);
+      if(sequence===generation.current&&getToken()===token){setErr(e?.response?.data?.detail || e?.message || "Failed to load tickets");setTickets([]);}
     } finally {
-      setLoading(false);
+      if(sequence===generation.current&&getToken()===token)setLoading(false);
     }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => {load();return()=>{generation.current++;};},[owner,isAuthed]);
 
   const filtered = useMemo(() => {
-    const list = Array.isArray(tickets) ? tickets : [];
+    const list = Array.isArray(visibleTickets) ? visibleTickets : [];
     const qq = q.trim().toLowerCase();
     const st = String(status || "ALL").toUpperCase();
 
@@ -321,16 +329,16 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
         const db = new Date(b?.created_at || 0).getTime() || 0;
         return db - da;
       });
-  }, [tickets, q, status]);
+  }, [visibleTickets, q, status]);
 
   const counts = useMemo(() => {
-    const base = { ALL: tickets.length, ACTIVE: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
-    tickets.forEach((ticket) => {
+    const base = { ALL: visibleTickets.length, ACTIVE: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
+    visibleTickets.forEach((ticket) => {
       const group = statusGroup(ticket?.status);
       if (base[group] !== undefined) base[group] += 1;
     });
     return base;
-  }, [tickets]);
+  }, [visibleTickets]);
 
   const wrapperClass = embedded ? "" : "min-h-screen bg-[#020617] text-slate-100";
 
@@ -388,7 +396,7 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
                 >
                   <span>{filter.label}</span>
                   <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px]">
-                    {counts[filter.key] || 0}
+                    {ticketVerified?(counts[filter.key] || 0):"—"}
                   </span>
                 </button>
               );
@@ -396,19 +404,19 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
           </div>
 
           <div className="mt-3 text-[11px] text-slate-500">
-            Showing <span className="font-black text-slate-200">{filtered.length}</span> request{filtered.length === 1 ? "" : "s"}
+            {ticketVerified?<>Showing <span className="font-black text-slate-200">{filtered.length}</span> request{filtered.length === 1 ? "" : "s"}{partial?" on this page":""}</>:loading?"Loading requests…":"Requests not verified"}
           </div>
         </section>
 
         {err ? (
           <div className="text-sm text-red-300 bg-red-900/20 border border-red-800 rounded-xl p-3">
-            {err}
+            {err} <button type="button" onClick={load} className="ml-2 underline font-bold">Retry</button>
           </div>
         ) : null}
 
         {loading ? <div className="text-sm text-slate-400">Loading…</div> : null}
 
-        {!loading && filtered.length === 0 ? (
+        {ticketVerified && !loading && !err && filtered.length === 0 ? (
           <div className="rounded-[2rem] border border-dashed border-slate-700 bg-slate-950/35 p-8 text-center">
             <div className="text-3xl">📋</div>
             <div className="mt-3 text-sm font-black text-white">No matching requests</div>
