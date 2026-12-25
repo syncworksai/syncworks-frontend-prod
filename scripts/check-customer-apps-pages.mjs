@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -96,7 +96,7 @@ test("phone Apps replaces pagination only on phone and searches authorized exist
  assert.match(ui,/\["SYNCSPORTS","\/connect\/sports",Trophy\]/);
  assert.match(ui,/privateExecutivePilot\?\[\["Executive Closet","\/customer\/executive-closet",ShoppingBag\]\]/);
  assert.match(ui,/data-simple-apps=/);
- assert.match(css,/grid-auto-rows:minmax\(55px,auto\)/);
+ assert.match(css,/grid-auto-rows:minmax\(56px,1fr\)/);
  assert.match(css,/overflow-y:auto!important/);
  assert.equal(matchesMobileApp("Property","/pm","property management"),true);
  assert.equal(matchesMobileApp("SYNCFIT","/customer/health","gym"),true);
@@ -218,4 +218,30 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.equal(readWeatherDisplaySnapshot(entry,"user-a",1001+WEATHER_SNAPSHOT_MAX_AGE_MS),null);
  assert.equal(homeWeatherDisplayAllowed({profiles:{finance_profile:{sync_assistant:{live:{weather_enabled:false}}}}}),false);
  assert.equal(homeWeatherDisplayAllowed({user:{identity:{use_current_for_weather:false}}}),false);
+});
+
+test("phone Apps anchors below actual header and above nav, true-black catalog and short viewport fallback",()=>{
+ assert.match(ui,/mobileAppsBounds\(window\.innerHeight,headerRect\?\.height\?headerRect\.bottom:null,navRect\?\.height\?navRect\.top:null/);
+ assert.match(ui,/window\.visualViewport\?\.addEventListener\("resize",schedule\)/);
+ assert.match(ui,/ref=\{mobileAppPanel\?mobileCatalogRef:undefined\}/);
+ assert.match(ui,/activeCategory && !mobileAppPanel && <button/);
+ assert.match(ui,/data-mobile-app-tone=\{mobileAppPanel\?mobileAppTone\(path\):undefined\}/);
+ assert.match(ui,/aria-label="Search all apps"/);
+ assert.match(ui,/\["All","Personal","Business","Other"\]/);
+ assert.match(ui,/Switch dashboards/);
+ assert.match(css,/inset:var\(--sw-apps-top,115px\) 0 var\(--sw-apps-bottom,78px\)!important/);
+ assert.match(css,/height:100%!important;max-height:100%!important;min-height:0!important/);
+ assert.match(css,/--app-catalog-panel:#020202/);
+ assert.match(css,/grid-auto-rows:minmax\(56px,1fr\)/);
+ assert.match(css,/\[data-apps-short="true"\] \.sw-office-theme-drawer\{overflow-y:auto!important/);
+ assert.deepEqual(mobileAppsBounds(844,115,761,0,844),{top:115,bottom:89,short:false});
+ assert.deepEqual(mobileAppsBounds(568,115,490,0,568),{top:115,bottom:84,short:false});
+ assert.deepEqual(mobileAppsBounds(844,115,761,0,350),{top:115,bottom:494,short:true});
+ assert.equal(mobileAppTone("/customer/tasks"),"mint");
+ assert.equal(mobileAppTone("/calendar"),"sky");
+ assert.equal(mobileAppTone("/customer/inbox"),"violet");
+ assert.equal(mobileAppTone("/pm"),"amber");
+ const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
+ assert.match(nav,/simpleHome&&simpleAppsOpen&&\(id==="home"\|\|id==="concierge"\).*sw:workspace-close/);
+ assert.match(ui,/window\.addEventListener\("sw:workspace-close",dismiss\)/);
 });

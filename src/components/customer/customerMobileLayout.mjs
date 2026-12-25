@@ -44,3 +44,22 @@ export function simpleCustomerModule(pathname,navMode){
    "/settings":"settings-hub"
  })[path]||"";
 }
+
+/* Anchor the phone catalog between its measured persistent chrome. A shortened
+   visual viewport (keyboard) gets a scrollable fallback rather than clipped UI. */
+export function mobileAppsBounds(height,headerBottom,navTop,visualTop=0,visualHeight){
+ const full=Math.max(0,Number(height)||0);
+ const vt=Number.isFinite(visualTop)?Math.max(0,visualTop):0;
+ const vbottom=Math.min(full,vt+(Number.isFinite(visualHeight)?Math.max(0,visualHeight):full));
+ const top=Math.min(vbottom,Math.max(vt,Number.isFinite(headerBottom)?headerBottom:115));
+ const end=Math.max(top,Math.min(vbottom,Number.isFinite(navTop)?navTop-6:full-78));
+ return {top:Math.round(top),bottom:Math.max(0,Math.round(full-end)),short:end-top<310};
+}
+export function mobileAppTone(path){
+ const value=String(path||"").split("?")[0];
+ if(value==="/customer/tasks"||value==="/customer/health"||value==="/customer/finance")return "mint";
+ if(value==="/calendar"||value==="/customer/weather"||value==="/customer/traffic")return "sky";
+ if(value==="/customer/inbox"||value==="/connect"||value==="/customer/games"||value==="/connect/sports"||value.startsWith("/sync/"))return "violet";
+ if(value==="/customer/new-request"||value==="/customer/tickets"||value==="/sbo"||value==="/pm"||value==="/customer/marketplace"||value==="/customer/projects")return "amber";
+ return "neutral";
+}
