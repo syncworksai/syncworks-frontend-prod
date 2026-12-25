@@ -6,3 +6,12 @@ export function pmMobileInsets(viewportHeight,headerBottom,dockTops=[]) {
   const end=visible.length?Math.max(top,Math.min(...visible)-6):height;
   return {top:Math.round(top),bottom:Math.round(height-end)};
 }
+
+/* Explicit owner-only phone migration, preserving all specialty/portal routes. */
+export function pmSimplePhoneRoute(path) {
+  const pathname=String(path||"").replace(/\/+$/,"")||"/";
+  return ["/pm","/pm/properties","/pm/tenants","/pm/work-orders"].includes(pathname) || /^\/pm\/properties\/\d+$/.test(pathname);
+}
+export function pmDirectMobileDockRoute(path) {
+  return ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders"].includes(String(path||"").replace(/\/+$/,""));
+}
