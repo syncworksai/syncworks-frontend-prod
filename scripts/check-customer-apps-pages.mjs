@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -60,7 +60,15 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(mobile,/aria-label="Quick Updates"/);
  assert.match(nav,/navigate\("\/customer\?concierge=1"\)/);
  assert.match(nav,/sw-simple-concierge-mark" src="\/brands\/syncworks new logo\.jpg"/);
- assert.match(style,/grid-auto-rows:100px/);
+ assert.match(style,/grid-auto-rows:minmax\(6rem,1fr\)/);
+ assert.match(style,/\.sw-simple-calendar-snapshot/);
+ assert.match(mobile,/todayCalendarSnapshot\(calendarEvents,now,snapshotStatus\.calendar\)/);
+ assert.match(mobile,/Today.s calendar/);
+ assert.match(responsive,/calendarEvents=\{snapshotStatus\.calendar==="ready"\?calendarEvents:\[\]\}/);
+ assert.match(style,/min-height:6rem/);
+ assert.match(style,/--simple-glass:linear-gradient/);
+ assert.match(style,/background:var\(--simple-glass\)!important/);
+ assert.match(style,/white-space:normal;overflow-wrap:anywhere/);
  assert.match(ui,/\["Office","\/customer\?workspace=office"/);
  assert.match(ui,/sw:mobile-ai-team-open/);
  assert.match(nav,/simpleNav\s*\?/);
@@ -89,4 +97,15 @@ test("phone Apps replaces pagination only on phone and searches authorized exist
  assert.equal(matchesMobileApp("Sydney","/sync?return=%2Fcustomer","assistant"),true);
  assert.equal(matchesMobileApp("Messages","/customer/inbox","inbox"),true);
  assert.equal(matchesMobileApp("Calendar","/calendar","softball"),false);
+});
+
+test("today snapshot uses only verified current-account local-day appointments and next three without inventing data",()=>{
+ const now=new Date(2026,11,25,9,0), iso=(h,day=25)=>new Date(2026,11,day,h,0).toISOString();
+ const row=(id,h,extra={})=>({id,title:id,start_at:iso(h),end_at:iso(h+1),status:"ACTIVE",...extra});
+ const rows=[row("later",13),row("past",7),row("ongoing",8,{end_at:iso(10)}),row("tomorrow",10,{start_at:iso(10,26)}),row("done-task",10,{metadata:{entity_type:"TASK"}}),row("project",10,{metadata:{entity_type:"PROJECT"}}),row("cancelled",10,{status:"CANCELED"}),row("invalid",10,{start_at:"not a date"}),row("next",10),row("third",11),row("all-day",0,{all_day:true})];
+ assert.deepEqual(todayCalendarSnapshot(rows,now,"ready").events.map(e=>e.id),["all-day","ongoing","next"]);
+ assert.equal(todayCalendarSnapshot([rows[1]],now,"ready").state,"finished");
+ assert.equal(todayCalendarSnapshot([],now,"ready").state,"empty");
+ assert.deepEqual(todayCalendarSnapshot(rows,now,"loading"),{state:"loading",events:[]});
+ assert.deepEqual(todayCalendarSnapshot(rows,now,"unavailable"),{state:"unavailable",events:[]});
 });

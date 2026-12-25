@@ -5,7 +5,7 @@ import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
-import {quickUpdateLabel} from "./customerMobileLayout.mjs";
+import {quickUpdateLabel,todayCalendarSnapshot} from "./customerMobileLayout.mjs";
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
@@ -63,6 +63,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   }, []);
   const open = (route) => { setActivePanel(null); onNavigate(route); };
   const attentionItems=notifications.filter(item=>!archivedNotices.some(row=>row.id===item.id));
+  const calendarSnapshot=todayCalendarSnapshot(calendarEvents,now,snapshotStatus.calendar);
   const quickUpdates=[
     {label:"Tasks",detail:quickUpdateLabel(snapshotStatus.calendar,taskRows.length,"open task","open tasks"),icon:ListTodo,tone:"tasks",route:"/customer/tasks"},
     {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
@@ -79,6 +80,10 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       </header>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><Icon aria-hidden="true" size={24}/><strong>{label}</strong><small>{detail}</small></button>)}</div>
+      </section>
+      <section className="sw-simple-calendar-snapshot" aria-label="Today's calendar snapshot">
+        <header><h2><CalendarDays size={19} aria-hidden="true"/> Today's calendar</h2><button type="button" onClick={()=>open("/calendar")}>Open calendar <ChevronRight size={16}/></button></header>
+        {calendarSnapshot.state==="ready"?<ul>{calendarSnapshot.events.map((event,index)=><li key={event.id||event.start_at+"-"+index}>{event.all_day?<span>All day</span>:<time dateTime={event.start_at}>{new Date(event.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>}<span>{String(event.title||"Untitled event")}</span></li>)}</ul>:<p role="status">{calendarSnapshot.state==="loading"?"Loading your calendar…":calendarSnapshot.state==="unavailable"?"Calendar unavailable. Open calendar to check.":calendarSnapshot.state==="finished"?"No more events today.":"No events scheduled today."}</p>}
       </section>
       {activePanel && createPortal(<div className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
         <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
