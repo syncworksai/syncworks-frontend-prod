@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/client";
@@ -8,6 +8,7 @@ import PMDepositReviewCard from "../components/pm/PMDepositReviewCard";
 import PMOwnerPaymentReview from "../components/pm/PMOwnerPaymentReview";
 import PMMonthlyLedger from "../components/pm/PMMonthlyLedger";
 import {temporaryRentAdjustmentIds} from "../components/pm/pmReceiptReviewMath.mjs";
+import {loadTenantLedger,matchesLedgerSearch} from "../components/pm/pmLedgerHistory.mjs";
 
 const inputClass = "min-h-10 w-full rounded-xl border border-slate-700 bg-black/35 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/70 sm:min-h-11 sm:rounded-2xl sm:px-3.5 sm:py-2.5";
 const list = (d) => (Array.isArray(d?.results) ? d.results : Array.isArray(d) ? d : []);
@@ -74,6 +75,12 @@ export default function PMPayments() {
   const [workspace, setWorkspace] = useState(null);
   const [tenants, setTenants] = useState([]);
   const [entries, setEntries] = useState([]);
+  const [ledgerComplete,setLedgerComplete]=useState(false);
+  const [ledgerLoading,setLedgerLoading]=useState(false);
+  const ledgerLoadId=useRef(0);
+  const [ledgerPage,setLedgerPage]=useState(0);
+  const [ledgerSearch,setLedgerSearch]=useState("");
+  const historyPageSize=25;
   const [billing, setBilling] = useState({ tenants: [], total_due: "0", total_past_due: "0", past_due_accounts: 0 });
   const [filterTenant, setFilterTenant] = useState(params.get("tenant") || "");
   const [propertyFilter, setPropertyFilter] = useState(params.get("property") || "");
@@ -111,21 +118,30 @@ export default function PMPayments() {
   const headers = workspace?.id ? { "X-PM-Workspace-ID": String(workspace.id) } : {};
 
   async function load() {
+    const loadId=++ledgerLoadId.current;
+    const tenant=filterTenant;
+    setLedgerLoading(true);setLedgerComplete(false);setError("");
     try {
-      setError("");
       const ws = (await api.get("/pm-hub/workspaces/current/")).data;
+      if(loadId!==ledgerLoadId.current)return;
       setWorkspace(ws);
       const h = { "X-PM-Workspace-ID": String(ws.id) };
-      const [t, e, b] = await Promise.all([
+      const [t, history, b] = await Promise.all([
         api.get("/pm-hub/tenants/", { headers: h }),
-        api.get("/pm-hub/ledger/", { headers: h }),
+        loadTenantLedger(api,h,tenant),
         api.get("/pm-hub/billing/summary/", { headers: h }),
       ]);
+      if(loadId!==ledgerLoadId.current)return;
       setTenants(list(t.data));
-      setEntries(list(e.data));
+      setEntries(history);
       setBilling(b.data || {});
+      setLedgerComplete(true);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load ledgers.");
+      if(loadId!==ledgerLoadId.current)return;
+      setEntries([]);
+      setError(err?.response?.data?.detail || err?.message || "Could not load complete ledger.");
+    } finally {
+      if(loadId===ledgerLoadId.current)setLedgerLoading(false);
     }
   }
 
@@ -139,7 +155,7 @@ export default function PMPayments() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); return ()=>{ledgerLoadId.current++;}; }, [filterTenant]);
   useEffect(() => { loadPayer(filterTenant); }, [filterTenant, workspace?.id]);
   useEffect(() => {
     let live = true;
@@ -161,7 +177,7 @@ export default function PMPayments() {
     return () => { live = false; };
   }, [filterTenant, workspace?.id, entries]);
 
-  useEffect(() => { setSelectedIds([]); }, [filterTenant, propertyFilter, ledgerFilter]);
+  useEffect(() => { setSelectedIds([]);setLedgerPage(0); }, [filterTenant, propertyFilter, ledgerFilter, ledgerSearch]);
 
   const properties = useMemo(() => {
     const m = new Map();
@@ -174,18 +190,22 @@ export default function PMPayments() {
 
   const tenantRows = useMemo(() => tenants.filter((t) => !propertyFilter || String(t.property_id || t.property_name) === String(propertyFilter)), [tenants, propertyFilter]);
   const selectedTenant = useMemo(() => tenants.find((t) => String(t.id) === String(filterTenant)) || null, [tenants, filterTenant]);
-  const tenantEntries = useMemo(() => entries.filter((r) => {
+  const tenantEntries = useMemo(() => (ledgerComplete?entries:[]).filter((r) => {
     if (filterTenant && String(r.tenant) !== String(filterTenant)) return false;
     if (!propertyFilter) return true;
     const tenant = tenants.find((t) => String(t.id) === String(r.tenant));
     return String(tenant?.property_id || tenant?.property_name) === String(propertyFilter);
-  }), [entries, tenants, filterTenant, propertyFilter]);
-  const visibleEntries = useMemo(() => tenantEntries.filter((r) => matchesLedgerFilter(r, ledgerFilter)), [tenantEntries, ledgerFilter]);
+  }), [entries, tenants, filterTenant, propertyFilter, ledgerComplete]);
+  const matchedEntries = useMemo(() => tenantEntries.filter((r) => matchesLedgerFilter(r, ledgerFilter)&&matchesLedgerSearch(r,ledgerSearch)), [tenantEntries, ledgerFilter, ledgerSearch]);
+  const historyPages=Math.max(1,Math.ceil(matchedEntries.length/historyPageSize));
+  const activeHistoryPage=Math.min(ledgerPage,historyPages-1);
+  const visibleEntries=matchedEntries.slice(activeHistoryPage*historyPageSize,(activeHistoryPage+1)*historyPageSize);
   const reversedEntryIds = useMemo(() => new Set(entries.map((r) => {
     const match = /^REVERSAL-(\d+)$/.exec(String(r.reference || ""));
     return match?.[1];
   }).filter(Boolean)), [entries]);
-  const cannotCorrect = (r) => String(r.reference || "").startsWith("REVERSAL-") || reversedEntryIds.has(String(r.id));
+  const waivedFeeIds=useMemo(()=>new Set(entries.map(r=>/^LATE-WAIVE-(\d+)$/.exec(String(r.reference||""))?.[1]).filter(Boolean)),[entries]);
+  const cannotCorrect = (r) => !ledgerComplete|| String(r.reference || "").startsWith("REVERSAL-") || reversedEntryIds.has(String(r.id));
   const collectedByPayer=useMemo(()=>tenantEntries.filter(r=>r.entry_type==="PAYMENT")
     .reduce((acc,row)=>{const b=bucketFor(row);if(b==="HOUSING")acc.housing+=Number(row.amount||0);else if(b==="TENANT")acc.tenant+=Number(row.amount||0);return acc;},{tenant:0,housing:0}),[tenantEntries]);
   // Documentary HAP claims stay separate from cash receipts and posted housing charges.
@@ -346,6 +366,7 @@ export default function PMPayments() {
 
   function selectTenant(id) {
     const v = String(id || "");
+    if(v!==String(filterTenant)){ledgerLoadId.current++;setLedgerComplete(false);setEntries([]);setLedgerSearch("");setLedgerPage(0);}
     setFilterTenant(v);
     setEntry((x) => ({ ...x, tenant: v }));
     const n = new URLSearchParams(params);
@@ -502,7 +523,7 @@ export default function PMPayments() {
         <summary className="cursor-pointer text-xs font-semibold text-slate-400">More accounting options</summary>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Field label="Entry type"><select className={inputClass} value={model.entry_type}
-            onChange={(e) => setter({ ...model, entry_type: e.target.value })}>
+            onChange={(e) => setter({ ...model, entry_type: e.target.value, payment_method:e.target.value==="PAYMENT"?(model.payer==="HOUSING"?"HOUSING_AUTHORITY":model.payment_method||"OTHER"):"" })}>
             {["PAYMENT", "CHARGE", "CREDIT", "ADJUSTMENT"].map((t) => <option key={t} value={t}>{t}</option>)}
           </select></Field>
           <Field label="Category"><select className={inputClass}
@@ -568,7 +589,7 @@ export default function PMPayments() {
             {viewMode === "monthly" ? "Advanced Accounting" : "← Simple Monthly View"}
           </button>
         </div> : null}
-        {filterTenant && workspace && selectedTenant && viewMode === "monthly" ? <PMMonthlyLedger
+        {filterTenant && workspace && selectedTenant && ledgerComplete && viewMode === "monthly" ? <PMMonthlyLedger
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
           onAddPayment={openMonthlyPayment}
@@ -590,7 +611,7 @@ export default function PMPayments() {
           }} /> : null}
         {filterTenant ? <a href={`/pm/lease-builder?tenant=${filterTenant}`} className="flex min-h-11 items-center justify-between rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3 text-xs font-black text-cyan-100">Open Lease Builder · monthly bills, payer shares, late fees <span>→</span></a> : null}
         {filterTenant ? <a href={`/pm/rent-correction?tenant=${filterTenant}`} className="flex min-h-11 items-center justify-between rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 text-xs font-black text-amber-100">Simple monthly rent table · Rent / MHA / Tenant <span>→</span></a> : null}
-        {filterTenant ? <details className="rounded-xl border border-cyan-500/20 bg-[#07111f]/90 p-2.5 sm:rounded-2xl sm:p-4" aria-label="Advanced monthly ledger audit">
+        {filterTenant && ledgerComplete ? <details className="rounded-xl border border-cyan-500/20 bg-[#07111f]/90 p-2.5 sm:rounded-2xl sm:p-4" aria-label="Advanced monthly ledger audit">
           <summary className="cursor-pointer text-[11px] font-black text-slate-300">Advanced month-by-month audit (optional) · Expand</summary>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><h2 className="text-sm font-black text-cyan-100 sm:text-lg">Monthly reconciliation</h2><p className="text-[10px] text-slate-400 sm:text-xs">Read-only checks • no payment or late-fee changes</p></div>
@@ -657,11 +678,13 @@ export default function PMPayments() {
         </section> : null}
 
         <section className="rounded-2xl border border-cyan-500/15 bg-[#07111f]/90 p-3 sm:rounded-[28px] sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3"><div><h2 className="text-lg font-black sm:text-xl">{filterTenant ? `${selectedTenant?.full_name || "Tenant"} ledger` : "Select a tenant"}</h2>{filterTenant ? <p className="mt-1 text-xs text-slate-400">Showing {visibleEntries.length} of {tenantEntries.length} ledger entries</p> : null}</div>{filterTenant ? <button onClick={() => openEntry(filterTenant)} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm">+ Add Entry</button> : null}</div>
-          {filterTenant ? <>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3"><div><h2 className="text-lg font-black sm:text-xl">{filterTenant ? `${selectedTenant?.full_name || "Tenant"} ledger` : "Select a tenant"}</h2>{filterTenant ? <p className="mt-1 text-xs text-slate-400">{ledgerLoading?"Loading complete ledger…":ledgerComplete?`Showing ${visibleEntries.length ? activeHistoryPage*historyPageSize+1 : 0}–${Math.min((activeHistoryPage+1)*historyPageSize,matchedEntries.length)} of ${matchedEntries.length} matched (${tenantEntries.length} total)`:"Complete history unavailable; retry before corrections"}</p> : null}</div>{filterTenant && !ledgerLoading && !ledgerComplete ? <button type="button" onClick={()=>load()} className="rounded border border-slate-600 px-3 py-2 text-xs">Retry history</button> : null}{filterTenant && ledgerComplete ? <button onClick={() => openEntry(filterTenant)} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm">+ Add Entry</button> : null}</div>
+          {filterTenant && ledgerComplete ? <>
+            <label className="mt-2 block text-xs text-slate-300">Search ledger by date, amount, reference or entry #<input aria-label="Search ledger history" className={inputClass} value={ledgerSearch} onChange={e=>setLedgerSearch(e.target.value)} placeholder="e.g. date, amount or #entry"/></label>
             <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-4 sm:flex-wrap sm:gap-2 sm:px-0">{ledgerFilters.map(([key, label]) => <button key={key} type="button" onClick={() => setLedgerFilter(key)} className={`flex-none rounded-full border px-2.5 py-1.5 text-[10px] font-black transition sm:px-3 sm:py-2 sm:text-xs ${ledgerFilter === key ? "border-cyan-300 bg-cyan-400 text-slate-950" : "border-slate-600 bg-slate-800/80 text-slate-100 hover:border-cyan-400/60 hover:bg-slate-700"}`}>{label} <span className="ml-1 opacity-70">{filterCounts[key] || 0}</span></button>)}</div>
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/50 p-2.5 text-xs sm:mt-4 sm:flex-wrap sm:gap-3 sm:rounded-2xl sm:p-3 sm:text-sm"><input className="h-4 w-4 flex-none" type="checkbox" checked={visibleEntries.length > 0 && visibleEntries.every((r) => selectedIds.includes(r.id))} onChange={(e) => setSelectedIds(e.target.checked ? visibleEntries.map((r) => r.id) : [])}/><span className="whitespace-nowrap">Select visible</span><button type="button" onClick={removeSelected} disabled={!selectedIds.length} className="ml-auto rounded-lg border border-rose-400/50 bg-rose-500/15 px-2.5 py-1.5 text-[10px] font-black text-rose-100 hover:bg-rose-500/25 disabled:opacity-35 sm:ml-0 sm:rounded-xl sm:px-3 sm:py-2 sm:text-xs">Reverse selected ({selectedIds.length})</button></div>
-            <div className="mt-2 space-y-1.5 sm:mt-3 sm:space-y-3">{visibleEntries.length ? visibleEntries.map((r) => <article key={r.id} className="rounded-xl border border-slate-700 bg-slate-950/55 px-2.5 py-2 transition hover:border-slate-600 sm:rounded-2xl sm:p-4"><div className="flex items-start justify-between gap-1.5 sm:flex-wrap sm:gap-4"><div className="flex min-w-0 flex-1 gap-2 sm:gap-3"><input className="mt-0.5 h-4 w-4 flex-none" type="checkbox" checked={selectedIds.includes(r.id)} onChange={(e) => setSelectedIds((x) => e.target.checked ? [...x, r.id] : x.filter((id) => id !== r.id))}/><div className="min-w-0"><div className="truncate text-xs font-bold sm:text-base">{r.tenant_name}</div><div className="mt-0.5 text-[10px] leading-tight text-slate-300 sm:text-xs">{r.entry_date} · {r.category} · {r.entry_type}</div><div className="mt-1 flex flex-wrap gap-1 sm:mt-2 sm:gap-2"><span className={`rounded-full border px-2 py-0.5 text-[9px] font-black sm:py-1 sm:text-[10px] ${bucketFor(r) === "ESCROW" ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : bucketFor(r) === "HOUSING" ? "border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-200" : "border-cyan-400/40 bg-cyan-500/10 text-cyan-200"}`}>{bucketFor(r) === "ESCROW" ? "DEPOSIT · NOT RENT" : bucketFor(r) === "HOUSING" ? "HOUSING / SECTION 8" : "TENANT"}</span><span className={`rounded-full border px-2 py-0.5 text-[9px] font-black sm:py-1 sm:text-[10px] ${isCredit(r) ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-rose-400/40 bg-rose-500/10 text-rose-200"}`}>{isCredit(r) ? "CREDIT" : "DEBIT"}</span></div>{r.memo ? <div className="mt-1.5 line-clamp-2 max-w-3xl text-[11px] text-slate-400 sm:mt-2 sm:text-xs">{r.memo}</div> : null}</div></div><div className="ml-auto flex-none text-right"><div className={`text-sm font-black sm:text-lg ${isDepositRow(r) ? "text-amber-200" : isCredit(r) ? "text-emerald-300" : "text-rose-200"}`}>{isDepositRow(r) ? "" : isCredit(r) ? "−" : "+"}{money(r.amount)}{isDepositRow(r) ? <div className="text-[9px] font-normal text-amber-200">Not counted toward rent</div> : null}</div><div className="mt-1.5 flex justify-end gap-1 sm:mt-3 sm:gap-2"><button disabled={cannotCorrect(r) || busy} onClick={() => editRow(r)} className="rounded-lg border border-cyan-300/60 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-black text-cyan-100 hover:bg-cyan-500/25 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-xs">Correct</button><button disabled={cannotCorrect(r) || busy} onClick={() => remove(r)} className="rounded-lg border border-rose-300/60 bg-rose-500/15 px-2 py-1.5 text-[10px] font-black text-rose-100 hover:bg-rose-500/25 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-xs">Reverse</button></div></div></div></article>) : <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400">No entries match this filter.</div>}</div>
+            <div className="mt-2 space-y-1.5 sm:mt-3 sm:space-y-3">{visibleEntries.length ? visibleEntries.map((r) => <article key={r.id} className="rounded-xl border border-slate-700 bg-slate-950/55 px-2.5 py-2 transition hover:border-slate-600 sm:rounded-2xl sm:p-4"><div className="flex items-start justify-between gap-1.5 sm:flex-wrap sm:gap-4"><div className="flex min-w-0 flex-1 gap-2 sm:gap-3"><input className="mt-0.5 h-4 w-4 flex-none" type="checkbox" checked={selectedIds.includes(r.id)} onChange={(e) => setSelectedIds((x) => e.target.checked ? [...x, r.id] : x.filter((id) => id !== r.id))}/><div className="min-w-0"><div className="truncate text-xs font-bold sm:text-base">{r.tenant_name}</div><div className="mt-0.5 text-[10px] leading-tight text-slate-300 sm:text-xs">#{r.id} · {r.entry_date} · {r.category} · {r.entry_type}</div><div className="mt-1 flex flex-wrap gap-1 sm:mt-2 sm:gap-2"><span className={`rounded-full border px-2 py-0.5 text-[9px] font-black sm:py-1 sm:text-[10px] ${bucketFor(r) === "ESCROW" ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : bucketFor(r) === "HOUSING" ? "border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-200" : "border-cyan-400/40 bg-cyan-500/10 text-cyan-200"}`}>{bucketFor(r) === "ESCROW" ? "DEPOSIT · NOT RENT" : bucketFor(r) === "HOUSING" ? "HOUSING / SECTION 8" : "TENANT"}</span><span className={`rounded-full border px-2 py-0.5 text-[9px] font-black sm:py-1 sm:text-[10px] ${isCredit(r) ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-rose-400/40 bg-rose-500/10 text-rose-200"}`}>{isCredit(r) ? "CREDIT" : "DEBIT"}</span></div>{r.memo ? <div className="mt-1.5 line-clamp-2 max-w-3xl text-[11px] text-slate-400 sm:mt-2 sm:text-xs">{r.memo}</div> : null}</div></div><div className="ml-auto flex-none text-right"><div className={`text-sm font-black sm:text-lg ${isDepositRow(r) ? "text-amber-200" : isCredit(r) ? "text-emerald-300" : "text-rose-200"}`}>{isDepositRow(r) ? "" : isCredit(r) ? "−" : "+"}{money(r.amount)}{isDepositRow(r) ? <div className="text-[9px] font-normal text-amber-200">Not counted toward rent</div> : null}</div><div className="mt-1.5 flex justify-end gap-1 sm:mt-3 sm:gap-2">{r.entry_type==="CHARGE"&&r.category==="LATE_FEE"&&!waivedFeeIds.has(String(r.id))&&!cannotCorrect(r)?<button type="button" onClick={()=>openFeeWaiver(r,String(r.entry_date).slice(0,7))} disabled={busy} className="rounded-lg border border-amber-300/60 px-2 py-1.5 text-[10px] text-amber-100">Waive fee</button>:null}<button disabled={cannotCorrect(r) || busy} onClick={() => editRow(r)} className="rounded-lg border border-cyan-300/60 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-black text-cyan-100 hover:bg-cyan-500/25 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-xs">Correct</button><button disabled={cannotCorrect(r) || busy} onClick={() => remove(r)} className="rounded-lg border border-rose-300/60 bg-rose-500/15 px-2 py-1.5 text-[10px] font-black text-rose-100 hover:bg-rose-500/25 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-xs">Reverse</button></div></div></div></article>) : <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400">No entries match this filter.</div>}</div>
+            {historyPages>1?<nav className="flex items-center justify-between gap-2 py-2 text-xs" aria-label="Ledger history pagination"><button type="button" className="rounded border border-slate-600 px-3 py-2 disabled:opacity-40" disabled={activeHistoryPage===0} onClick={()=>{setLedgerPage(activeHistoryPage-1);setSelectedIds([]);}}>Previous</button><span>Page {activeHistoryPage+1} of {historyPages}</span><button type="button" className="rounded border border-slate-600 px-3 py-2 disabled:opacity-40" disabled={activeHistoryPage+1>=historyPages} onClick={()=>{setLedgerPage(activeHistoryPage+1);setSelectedIds([]);}}>Next</button></nav>:null}
           </> : <div className="mt-5 text-sm text-slate-400">Choose a tenant account above.</div>}
         </section>
         </> : null}
