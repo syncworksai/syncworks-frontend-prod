@@ -426,3 +426,5 @@ nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb img {
 .sw-simple-customer-nav[data-sync-theme="classic"]>button:nth-child(2){color:#e9c68f}
 
 .sw-simple-customer-nav.hidden{display:none!important}
+
+.sw-simple-customer-nav .sw-simple-concierge-mark{width:30px;height:30px;object-fit:contain;border-radius:7px;box-shadow:none!important;filter:none!important;animation:none!important;background:transparent!important}
