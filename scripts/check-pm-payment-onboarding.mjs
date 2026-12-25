@@ -109,7 +109,7 @@ test("PM mobile landing links to monthly cards before optional bank setup and pr
  assert.match(dashboard,/payments\?property=/);
  const page=read("src/pages/PMPayments.jsx");
  assert.match(page,/records.some\(row=>String\(row.id\)===String\(tenant\)\)/);
- assert.match(page,/if\(scoped.length===1\)selectTenant/);
+ assert.match(page,/if\(scoped.length===1\)\{selectTenant\(scoped\[0\].id\);return;\}/);
  assert.ok(page.indexOf("<PMMonthlyLedger")<page.indexOf("Payment & bank setup (optional)"));
  assert.doesNotMatch(page,/Missing November rent/);
  assert.match(page,/a.balance==null\?"Unavailable"/);
