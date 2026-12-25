@@ -142,9 +142,9 @@ export default function PMMonthlyLedger({
     const dueDay = Math.max(1, Math.min(28, Number(payer?.profile?.rent_due_day) || 1));
     return [...rowsByMonth.values()].map((row) => {
       const split = row.scheduled;
-      const abated = String(split?.source_status || "").includes("ABAT") ? val(split?.mha) : 0;
+      const abated = val(split?.abated ?? (String(split?.source_status || "").includes("ABAT") ? split?.mha : 0));
       const leaseEstimate = !split && row.month === thisMonth && billing?.lease ? billing.lease : null;
-      const suggestedHousing = abated ? 0 : split ? val(split.mha) : val(leaseEstimate?.housing_portion);
+      const suggestedHousing = split ? Math.max(0, val(split.mha)-abated) : val(leaseEstimate?.housing_portion);
       const suggestedTenant = split ? val(split.tenant ?? (val(split.rent)-val(split.mha))) : val(leaseEstimate?.tenant_portion);
       const postedRent = row.rentTenant + row.rentHousing;
       const expected = split ? val(split.rent) : leaseEstimate ? val(leaseEstimate.contract_rent) : postedRent;

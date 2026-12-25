@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {compareReceiptMonth,assistanceAfterAbatement} from "../src/components/pm/pmReceiptReviewMath.mjs";
 
 const read = path => readFileSync(path,"utf8");
 
@@ -43,4 +44,18 @@ test("saved five-stage migration appears in both Business and PM, with founder o
   assert.match(shared, /customer_charged/);
   assert.match(shared, /failed_or_refunded_handled/);
   for (const source of [business, pm, founder]) assert.match(source, /PaymentMigrationChecklist/);
+});
+
+
+test("monthly review keeps posted and provisional evidence separate and applies partial abatement only to assistance",()=>{
+  assert.deepEqual(compareReceiptMonth(704,704),{received:704,unmatched:0});
+  assert.deepEqual(compareReceiptMonth(0,2706),{received:2706,unmatched:2706});
+  assert.deepEqual(compareReceiptMonth(1000,null),{received:1000,unmatched:0});
+  assert.deepEqual(compareReceiptMonth(500,1000),{received:1000,unmatched:500});
+  assert.equal(assistanceAfterAbatement(377,97),280);
+  assert.equal(assistanceAfterAbatement(377,377),0);
+  const page=read("src/pages/PMRentCorrection.jsx");
+  assert.match(page,/Add month/); assert.match(page,/scheduleReady/);
+  assert.doesNotMatch(page,/const ownerSchedule/);
+  assert.match(read("src/components/pm/PMTenantReview.jsx"),/posted_by_month/);
 });
