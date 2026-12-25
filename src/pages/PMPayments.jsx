@@ -566,21 +566,21 @@ export default function PMPayments() {
         {message ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm sm:rounded-2xl sm:p-4">{message}</div> : null}
 
         <section className="pm-rent-picker rounded-2xl border border-cyan-500/15 bg-[#07111f]/90 p-3 sm:rounded-[28px] sm:p-5">
-          <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:gap-3"><Field label="Property"><select className={inputClass} value={propertyFilter} onChange={(e) => { setPropertyFilter(e.target.value); selectTenant(""); }}><option value="">All properties</option>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="Tenant"><select className={inputClass} value={filterTenant} onChange={(e) => selectTenant(e.target.value)}><option value="">Choose tenant</option>{tenantRows.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.status === "INACTIVE" ? " · Former" : ""}</option>)}</select></Field></div>
+          <details open={!selectedTenant} className="pm-rent-resident-selector"><summary className="cursor-pointer text-xs font-bold">{selectedTenant?selectedTenant.full_name+" · Change resident":"Select property or resident"}</summary>
+          <div className="mt-2 grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:gap-3"><Field label="Property"><select className={inputClass} value={propertyFilter} onChange={(e) => { setPropertyFilter(e.target.value); selectTenant(""); }}><option value="">All properties</option>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="Tenant"><select className={inputClass} value={filterTenant} onChange={(e) => selectTenant(e.target.value)}><option value="">Choose tenant</option>{tenantRows.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.status === "INACTIVE" ? " · Former" : ""}</option>)}</select></Field></div>
+</details>
           {filterTenant && selectedTenant ? <div className="mt-3 space-y-2">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                ["Tenant paid · recorded", ledgerComplete ? collectedByPayer.tenant : null, "text-emerald-200"],
                 ["Tenant balance · posted", allocation ? Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0)) : null, "text-rose-200"],
                 ["MHA balance · posted", allocation ? Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0)) : null, "text-fuchsia-200"],
-                ["Total posted balance", allocation ? Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0)) +
-                  Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0)) : null, "text-white"],
               ].map(([label,value,color])=><div key={label} className="rounded-lg border border-slate-700 bg-black/20 p-2.5">
                 <div className="text-[10px] text-slate-400">{label}</div><div className={"mt-1 text-base font-black tabular-nums " + color}>{value===null?(ledgerLoading||allocationStatus==="loading"?"Checking…":"Unavailable"):money(value)}</div>
               </div>)}
             </div>
+            <details className="text-xs text-slate-300"><summary className="min-h-9 cursor-pointer font-bold">More posted totals</summary><p>Tenant paid: {ledgerComplete?money(collectedByPayer.tenant):"Unavailable"} · Total balance: {allocation?money(Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0))+Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0))):"Unavailable"}</p></details>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-2.5">
-              <span className="text-[10px] text-amber-100">Posted amounts only. Review each month for payments, adjustments and fees.</span>
+              <span className="text-[10px] text-amber-100">Posted amounts only. All payments remain in the monthly cards.</span>
               {params.get("returnProperty") ? <button type="button" className="min-h-8 rounded-lg border border-cyan-400/35 px-2 text-[10px] font-black text-cyan-100" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")))}>Property details</button> : null}
             </div>
           </div> : null}
@@ -594,7 +594,7 @@ export default function PMPayments() {
         {error ? <button type="button" onClick={load} className="min-h-11 rounded-lg border px-3">Retry ledger</button> : null}
         {filterTenant && workspace && selectedTenant ? <div className="flex flex-wrap items-center justify-between gap-2">
           {(params.get("returnProperty")||propertyFilter)?<button type="button" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")||propertyFilter))} className="min-h-9 rounded border border-slate-600 px-3 text-xs">← Property dashboard</button>:null}
-          <span className="text-[11px] text-slate-400">Monthly ledger cards · optional accountant audit</span>
+          
           <button type="button" className="min-h-9 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-200"
             onClick={() => setViewMode((old) => old === "monthly" ? "advanced" : "monthly")}>
             {viewMode === "monthly" ? "Open optional audit" : "Close optional audit"}
