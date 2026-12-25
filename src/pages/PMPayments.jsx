@@ -246,7 +246,7 @@ export default function PMPayments() {
 
   function startReconcile(monthly) {
     // Never reuse today's assistance allocation for a historical month.
-    const contract = String(auditExpected || monthly.rent || "0.00");
+    const contract = String(monthly.rent || auditExpected || "0.00");
     setRecon({
       month: monthly.key, contract_rent: contract,
       tenant_portion: String(monthly.tenant || "0.00"),
@@ -546,7 +546,7 @@ export default function PMPayments() {
     <div className="min-h-screen text-slate-100">
       <main className="space-y-3 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
         <section className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-[#07111f] to-fuchsia-500/10 p-3.5 sm:rounded-[28px] sm:p-5">
-          <div className="flex flex-wrap justify-between gap-3"><div><div className="hidden text-[10px] font-black uppercase tracking-[.18em] text-cyan-300 sm:block">Tenant accounting</div><h1 className="text-xl font-black sm:mt-2 sm:text-3xl">Monthly Rent Command Center</h1><p className="mt-2 hidden text-sm text-slate-400 sm:block">Simple, color-coded months. Open Advanced Accounting for individual entries, audit history and reconciliations.</p></div><div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap"><button onClick={() => openEntry()} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">+ Record Payment</button><button onClick={() => setDrawer("rules")} disabled={!filterTenant} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-2 text-xs font-black text-fuchsia-100 hover:bg-fuchsia-500/25 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">Lease & Billing Rules</button></div></div>
+          <div className="flex flex-wrap justify-between gap-3"><div><div className="hidden text-[10px] font-black uppercase tracking-[.18em] text-cyan-300 sm:block">Tenant accounting</div><h1 className="text-xl font-black sm:mt-2 sm:text-3xl">Monthly Rent Command Center</h1><p className="mt-2 hidden text-sm text-slate-400 sm:block">Simple, color-coded months. Open a month to view all entries, receipts, credits, waivers and corrections. Optional accountant audit remains available.</p></div><div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap"><button onClick={() => openEntry()} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">+ Record Payment</button><button onClick={() => setDrawer("rules")} disabled={!filterTenant} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-2 text-xs font-black text-fuchsia-100 hover:bg-fuchsia-500/25 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">Lease & Billing Rules</button></div></div>
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 p-3 sm:p-4">
@@ -583,13 +583,14 @@ export default function PMPayments() {
         </section>
 
         {filterTenant && workspace ? <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-400">View: {viewMode === "monthly" ? "Monthly cards" : "Advanced transaction ledger"}</span>
+          {(params.get("returnProperty")||propertyFilter)?<button type="button" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")||propertyFilter))} className="min-h-9 rounded border border-slate-600 px-3 text-xs">← Property dashboard</button>:null}
+          <span className="text-[11px] text-slate-400">Monthly ledger cards · optional accountant audit</span>
           <button type="button" className="min-h-9 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-200"
             onClick={() => setViewMode((old) => old === "monthly" ? "advanced" : "monthly")}>
-            {viewMode === "monthly" ? "Advanced Accounting" : "← Simple Monthly View"}
+            {viewMode === "monthly" ? "Open optional audit" : "Close optional audit"}
           </button>
         </div> : null}
-        {filterTenant && workspace && selectedTenant && ledgerComplete && viewMode === "monthly" ? <PMMonthlyLedger
+        {filterTenant && workspace && selectedTenant && ledgerComplete ? <PMMonthlyLedger
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
           onAddPayment={openMonthlyPayment}
@@ -597,7 +598,12 @@ export default function PMPayments() {
           onHousingEvidence={(month) => { setExternalForm((old) => ({...old, period: month})); setExternalError(""); setDrawer("external"); }}
           onLateFee={openLateReview}
           onWaiveFee={openFeeWaiver}
-          onAdvanced={() => setViewMode("advanced")}
+          onAdvanced={() => setViewMode(old=>old==="advanced"?"monthly":"advanced")}
+          auditOpen={viewMode==="advanced"}
+          onReviewRent={r=>startReconcile({key:r.month,rent:r.expected,tenant:r.rentTenant,housing:r.rentHousing})}
+          onCorrectEntry={editRow}
+          onReverseEntry={remove}
+          canCorrectEntry={r=>!busy&&!cannotCorrect(r)}
           onBillingRules={() => setDrawer("rules")}
           onLeaseBuilder={() => navigate("/pm/lease-builder?tenant=" + filterTenant)}
         /> : null}

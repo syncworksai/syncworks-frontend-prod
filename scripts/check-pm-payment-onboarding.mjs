@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {correctedRentCarry,monthlyAuditGroups} from "../src/components/pm/pmLedgerCardMath.mjs";
 import {loadTenantLedger,matchesLedgerSearch} from "../src/components/pm/pmLedgerHistory.mjs";
 import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds,rentReceiptPayer} from "../src/components/pm/pmReceiptReviewMath.mjs";
 
@@ -79,4 +80,23 @@ test("complete selected-tenant ledger follows numeric pages, exposes historical 
  await assert.rejects(loadTenantLedger({get:async()=>({data:{count:2,results:[{id:1,tenant:8}],next:null}})},headers,"7"),/could not be verified/);
  await assert.rejects(loadTenantLedger({get:async()=>({data:{count:2,results:[{id:1,tenant:7}],next:null}})},headers,"7"),/incomplete/);
  const page=read("src/pages/PMPayments.jsx");assert.match(page,/Ledger history pagination/);assert.match(page,/Waive fee/);assert.match(page,/Search ledger history/);
+});
+
+
+test("monthly cards are the daily ledger and use corrected effective-date rent carry without double counting",()=>{
+ const rows=[{id:1,category:"RENT_TENANT",entry_type:"CHARGE",amount:1000,entry_date:"2026-03-01"},
+ {id:2,category:"RENT_TENANT",entry_type:"CREDIT",amount:200,entry_date:"2026-03-01",reference:"OWNER-REPORTED-RENT-ADJUSTMENT-2026-03"},
+ {id:3,category:"RENT_TENANT",entry_type:"CHARGE",amount:200,entry_date:"2026-12-24",reference:"REVERSAL-2"},
+ {id:4,category:"RENT_TENANT",entry_type:"PAYMENT",amount:200,entry_date:"2026-03-01",reference:"CORRECTION-2-20261224"},
+ {id:5,category:"LATE_FEE",entry_type:"CHARGE",amount:50,entry_date:"2026-04-02"},
+ {id:6,category:"RENT",entry_type:"PAYMENT",payment_method:"HOUSING_AUTHORITY",amount:280,entry_date:"2026-12-24"}];
+ const result=correctedRentCarry(rows,["2026-03","2026-04","2026-12"]);assert.deepEqual(result,{"2026-03":800,"2026-04":800,"2026-12":800});
+ const groups=monthlyAuditGroups([...rows,{id:7,category:"LATE_FEE",entry_type:"CREDIT",amount:50,entry_date:"2026-12-24",reference:"LATE-WAIVE-5"}]);
+ assert.deepEqual(groups["2026-03"].map(row=>row.id),[1,2,3,4]);
+ assert.deepEqual(groups["2026-04"].map(row=>row.id),[5,7]);
+ assert.deepEqual(groups["2026-12"].map(row=>row.id),[6]);
+ assert.equal(groups["2026-03"].find(row=>row.id===3).entry_date,"2026-12-24");
+ const card=read("src/components/pm/PMMonthlyLedger.jsx");assert.match(card,/All transactions for/);assert.match(card,/onCorrectEntry/);assert.match(card,/onReverseEntry/);assert.match(card,/Waive fee/);assert.match(card,/Gross assistance/);
+ const property=read("src/pages/PMPropertyDetail.jsx");assert.match(property,/SharedMonthlyLedger/);assert.doesNotMatch(property,/<PMTenantReview /);
+ const page=read("src/pages/PMPayments.jsx");assert.match(page,/Open optional audit/);assert.match(page,/selectedTenant && ledgerComplete \? <PMMonthlyLedger/);
 });
