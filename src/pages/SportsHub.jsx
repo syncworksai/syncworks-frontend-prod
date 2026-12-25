@@ -1,3 +1,4 @@
+import "./PersonalSocialMobile.css";
 import SoftballGroups from "./SoftballGroups";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -60,13 +61,13 @@ export default function SportsHub({softball=false}) {
 
   if (softball) return <SoftballGroups key={userId} groups={teamGroups.filter(g=>!sportsByGroup.get(Number(g.id))?.sport || sportsByGroup.get(Number(g.id)).sport==="SOFTBALL")} loading={loading} error={error} />;
   return (
-    <div className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
+    <div data-simple-sports-hub="true" className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
       <ModeBar title="Teams & Clubs" subtitle="SyncWorks Social" />
       <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-5">
-        <button type="button" onClick={() => navigate("/connect")} className="min-h-11 rounded-2xl border border-white/10 bg-white/[.04] px-4 text-sm font-black"><ArrowLeft className="mr-2 inline h-4 w-4" />Back to Social</button>
-        <button type="button" onClick={()=>navigate("/connect/softball")} className="ml-2 min-h-11 rounded-2xl bg-lime-300 px-4 text-sm font-black text-black">Softball groups</button>
+        <button type="button" onClick={() => navigate("/connect")} className="sw-sports-hub-link min-h-11 rounded-2xl border border-white/10 bg-white/[.04] px-4 text-sm font-black"><ArrowLeft className="mr-2 inline h-4 w-4" />Back to Social</button>
+        <button type="button" onClick={()=>navigate("/connect/softball")} className="sw-sports-hub-link ml-2 min-h-11 rounded-2xl bg-lime-300 px-4 text-sm font-black text-black">Softball groups</button>
 
-        <section className="overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_85%_5%,rgba(34,211,238,.18),transparent_34%),radial-gradient(circle_at_10%_105%,rgba(139,92,246,.16),transparent_35%),#07111f] p-5 sm:p-7">
+        <section className="sw-sports-hub-intro overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_85%_5%,rgba(34,211,238,.18),transparent_34%),radial-gradient(circle_at_10%_105%,rgba(139,92,246,.16),transparent_35%),#07111f] p-5 sm:p-7">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.15em] text-cyan-100"><Trophy className="h-4 w-4 text-amber-300" />Competition tools inside Social</div>
           <h1 className="mt-4 max-w-3xl text-3xl font-black sm:text-5xl">Softball clubs, leagues, game day and stats.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Your club starts as a SyncWorks Social group. Team tools add lineups, schedules, live scoring, leagues and analytics without creating a separate sports identity.</p>
@@ -81,7 +82,7 @@ export default function SportsHub({softball=false}) {
           <>
             <SportsLeagueManager sportsTeams={sportsTeams} />
 
-            <section className="rounded-[1.65rem] border border-white/10 bg-[#07111f] p-4 sm:p-5">
+            <section className="sw-sports-hub-clubs rounded-[1.65rem] border border-white/10 bg-[#07111f] p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div><h2 className="font-black text-white">Teams & clubs in Social</h2><p className="mt-1 text-sm text-slate-400">Choose one of your Social Team groups to open or set up its softball club tools.</p></div>
                 <Users className="h-5 w-5 text-cyan-300" />

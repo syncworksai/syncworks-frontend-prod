@@ -270,3 +270,29 @@ test("Finance and Projects adopt only the customer phone shell; debt action and 
  assert.match(pcss,/nav\[data-simple-customer-surface="projects"\].*\.sw-projects-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(pcss,/overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain/);
 });
+
+test("Social and Sports hub use the simple phone launcher without changing game, roster or workout routes",()=>{
+ assert.equal(simpleCustomerModule("/connect","CUSTOMER"),"social");
+ assert.equal(simpleCustomerModule("/connect/sports","CUSTOMER"),"sports-hub");
+ for(const route of ["/connect/softball","/connect/groups/12","/connect/groups/12/sports","/connect/groups/12/sports/games/6","/customer/health","/customer/games/softball"])assert.equal(simpleCustomerModule(route,"CUSTOMER"),"");
+ assert.equal(simpleCustomerModule("/connect","SBO"),"");
+ const social=readFileSync("src/pages/Connect.jsx","utf8");
+ const bridge=readFileSync("src/pages/ConnectSportsBridge.jsx","utf8");
+ const sports=readFileSync("src/pages/SportsHub.jsx","utf8");
+ const style=readFileSync("src/pages/PersonalSocialMobile.css","utf8");
+ const health=readFileSync("src/components/customer-health/HealthMobileHome.jsx","utf8");
+ const healthStyle=readFileSync("src/components/customer-health/syncfit.css","utf8");
+ assert.match(social,/TABS\.map\(t=>/);
+ assert.match(social,/sw-social-sports-link[^>]*onClick=\{\(\)=>nav\("\/connect\/sports"\)\}/);
+ assert.match(bridge,/sw-connect-floating-sports/);
+ assert.match(style,/\.sw-social-phone-heading,\.sw-social-sports-link\{display:none\}/);
+ assert.match(style,/\.sw-connect-floating-sports\{display:none!important\}/);
+ assert.match(style,/nav\[data-simple-customer-surface="social"\]/);
+ assert.match(style,/inset:var\(--sw-module-top,115px\) 0 var\(--sw-module-bottom,80px\) 0/);
+ assert.match(sports,/if \(softball\) return <SoftballGroups/);
+ assert.match(sports,/<SportsLeagueManager sportsTeams=\{sportsTeams\}/);
+ assert.match(health,/data-simple-health-lobby=\{phoneMode\?"true":undefined\}/);
+ assert.match(health,/onClick=\{openTodayMission\}/);
+ assert.match(healthStyle,/\.syncfit-lobby-page \[data-simple-health-lobby="true"\]/);
+ assert.match(healthStyle,/\.syncfit-lobby-page:has\(\[data-simple-health-lobby="true"\]\) > main/);
+});
