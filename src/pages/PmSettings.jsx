@@ -4,6 +4,7 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import PMHeader from "../components/pm/PMHeader";
 import Button from "../components/ui/Button";
+import "../components/pm/PMSettingsLeasingMobile.css";
 import PMMessages from "./PMMessages";
 import PMMakeReady from "./PMMakeReady";
 import PMLeads from "./PMLeads";
@@ -137,7 +138,7 @@ export default function PmSettings() {
 
   const locked = Boolean(workspaceId) && !editing && !creatingNew;
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div data-pm-settings-page="true" className="min-h-screen bg-black text-slate-100">
       <PMHeader title={workspace.name || (creatingNew ? "Create Portfolio" : "Property Management Settings")} subtitle="Portfolio identity and communications" />
       <main className="relative z-10 mx-auto max-w-4xl space-y-4 px-4 pb-[calc(13rem+env(safe-area-inset-bottom))] pt-5">
         <section className="rounded-[28px] border border-cyan-400/20 bg-[#07111f]/95 p-4 sm:p-5">

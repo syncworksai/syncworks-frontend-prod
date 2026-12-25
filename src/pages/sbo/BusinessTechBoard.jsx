@@ -6,6 +6,7 @@ import TechnicianJobActions from "../../components/sbo/TechnicianJobActions";
 import TicketQuickMessage from "../../components/tickets/TicketQuickMessage";
 import {getBusinessWorkforce,saveWorkforceMember} from "../../api/workforce";
 import "./BusinessTechBoard.css";
+import {useMobileBusinessViewport} from "../../hooks/useMobileBusinessViewport";
 import "../../styles/BusinessWorkspaceTheme.css";
 import {useBusinessWorkspaceTheme} from "../../hooks/useBusinessWorkspaceTheme";
 const dateNow=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
@@ -14,6 +15,7 @@ export default function BusinessTechBoard({employeeMode=false}){
  const nav=useNavigate(),[params]=useSearchParams();
  const {themeProps}=useBusinessWorkspaceTheme();
  const supportId=params.get("support_business"),support=Boolean(supportId);
+ const pageRef=useMobileBusinessViewport(!employeeMode&&!support);
  const businessId=localStorage.getItem("sw_active_business_id")||"";
  const [date,setDate]=useState(dateNow),[search,setSearch]=useState(""),[skill,setSkill]=useState("");
  const [data,setData]=useState({staff:[],unassigned:[],summary:{}}),[loading,setLoading]=useState(true);
@@ -73,7 +75,7 @@ export default function BusinessTechBoard({employeeMode=false}){
   {!person&&!employeeMode&&!support&&<select aria-label="Assign technician" disabled={busy===String(j.ticket_id)} defaultValue="" onChange={e=>e.target.value&&assign(j.ticket_id,e.target.value)} className="mt-2 w-full rounded-lg border border-white/15 bg-[#09182e] p-2 text-xs"><option value="">Assign technician…</option>{staff.filter(m=>(j.required_skills||[]).every(sk=>(m.skills||[]).some(x=>x.toLowerCase()===sk.toLowerCase()))).map(m=><option key={m.member_id} value={m.member_id}>{m.name}</option>)}</select>}
   {employeeMode&&!person&&<button disabled={busy===String(j.ticket_id)||requestedPickups.includes(String(j.ticket_id))} onClick={()=>pickup(j.ticket_id)} className="mt-2 rounded-lg border border-cyan-400/35 px-3 py-1.5 text-[11px] text-cyan-200 disabled:opacity-50">{requestedPickups.includes(String(j.ticket_id))?"Pickup requested · awaiting dispatch":"Request pickup · dispatch approves"}</button>}
  </article>;
- return <div {...themeProps} className="sw-tech-page relative isolate h-[calc(100dvh-110px)] min-h-0 overflow-hidden p-3 text-white">
+ return <div ref={pageRef} data-sw-business-specialty={!employeeMode&&!support?"technicians":undefined} {...themeProps} className="sw-tech-page relative isolate h-[calc(100dvh-110px)] min-h-0 overflow-hidden p-3 text-white">
   <div aria-hidden className="sw-tech-bg sw-business-themed-photo absolute inset-0 -z-20"/><div aria-hidden className="sw-business-themed-overlay absolute inset-0 -z-10"/>
   <div className="sw-tech-layout mx-auto flex h-full max-w-7xl flex-col gap-3">
    <header className="sw-tech-glass sw-business-themed-card flex flex-wrap items-center justify-between gap-2 rounded-xl p-3">

@@ -1,0 +1,23 @@
+/* Explicit settings/leasing phone surfaces. Existing forms, labels, actions and errors remain intact. */
+@media(max-width:767px){
+ [data-pm-settings-page="true"]>header{position:relative;top:auto;box-shadow:none}
+ [data-pm-settings-page="true"]>header>div{gap:6px;padding:8px 10px}
+ [data-pm-settings-page="true"]>header button[aria-label="Go to Property Management home"]{display:none}
+ [data-pm-settings-page="true"]>header button[aria-label="Open Property Management home"]{width:40px;height:40px}
+ [data-pm-settings-page="true"]>main{padding:8px 10px calc(12rem + env(safe-area-inset-bottom));margin:0 auto;min-width:0}
+ [data-pm-settings-page="true"]>main>section{padding:12px;border-radius:16px}
+ [data-pm-settings-page="true"]>main>section:first-child>div:first-child>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+ [data-pm-settings-page="true"]>main>section:first-child>div:first-child>div:last-child button{min-height:44px;white-space:normal;padding:7px;font-size:11px}
+ [data-pm-settings-page="true"] :is(input,textarea),[data-pm-leasing-page="true"] :is(input,select,textarea){font-size:16px;max-width:100%}
+ [data-pm-leasing-page="true"]>main{padding:8px 10px 12px;min-width:0}
+ [data-pm-leasing-page="true"]>main>.grid:first-child{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ [data-pm-leasing-page="true"]>main>.grid:first-child>div{padding:10px;border-radius:14px;min-width:0}
+ [data-pm-leasing-page="true"]>main>.grid:first-child>div>.text-3xl{font-size:21px;margin-top:3px}
+ [data-pm-leasing-page="true"]>main>.flex.flex-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ [data-pm-leasing-page="true"]>main>.flex.flex-wrap>button{min-height:44px;white-space:normal;padding:6px;font-size:11px}
+ [data-pm-leasing-page="true"]>main section,[data-pm-leasing-page="true"]>main article{padding:12px;border-radius:14px;min-width:0}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has([data-pm-settings-page="true"]) :is(#root,.sw-autoglow,.sw-mobile-route-stage,[data-syncworks-global-header="true"],nav[data-pm-nav="true"],.sw-pm-assist-dock){background:#000!important;border-color:#555!important;box-shadow:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-settings-page="true"]>header{background:#000!important;border-color:#555!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) :is([data-pm-settings-page="true"],[data-pm-leasing-page="true"]) :is(main>section,main article,main>.grid>div,header button){background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) :is([data-pm-settings-page="true"],[data-pm-leasing-page="true"]) :is(input,textarea,select){background:#101010!important;border-color:#606060!important;color:#f7f7f7}
+}
