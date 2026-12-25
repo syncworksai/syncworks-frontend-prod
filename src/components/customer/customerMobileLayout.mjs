@@ -43,7 +43,8 @@ export function simpleCustomerModule(pathname,navMode){
    "/customer/tickets":"requests", "/customer/settings":"settings",
    "/settings":"settings-hub",
    "/customer/finance":"finance", "/customer/projects":"projects",
-   "/connect":"social", "/connect/sports":"sports-hub"
+   "/connect":"social", "/connect/sports":"sports-hub",
+   "/customer/marketplace":"marketplace", "/customer/games":"games-catalog"
  })[path]||"";
 }
 

@@ -44,3 +44,26 @@
  border-color:#d0ac65;
  box-shadow:0 0 0 3px #604334,inset 0 0 0 4px #f4d28f,inset 0 0 0 10px #251e34,0 6px 0 #6c42c0,0 11px 0 #19dbff,0 22px 35px #000d,0 0 25px #9958ff8c;
 }
+
+/* Only the Games catalog, not any actual table, game, room or scoring UI.
+   Keep the existing cover art, beta labels, and all available routes. */
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"]{
+ position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0;
+ height:auto!important;min-height:0!important;width:100%;padding:8px 10px 14px!important;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"]>div>header{margin-bottom:8px}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-game-covers{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-game-covers button{min-width:0;min-height:110px}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-console-hero{padding:12px!important;min-height:0!important}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-console-stage{height:96px!important;max-width:100%;margin:4px auto}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-console-hero-header{flex-wrap:wrap;gap:6px}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-console-main-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+body:has(nav[data-simple-customer-surface="games-catalog"]) [data-simple-games-hub="true"] .sw-console-shortcuts button{min-height:56px}
+body:has(nav[data-simple-customer-surface="games-catalog"]:not([data-sync-theme="light"])) [data-simple-games-hub="true"]{background:#000!important}
+body:has(nav[data-simple-customer-surface="games-catalog"]:not([data-sync-theme="light"])) [data-simple-games-hub="true"] :is(.sw-console-hero,.sw-console-hero-button,.sw-console-shortcuts button,.sw-console-library article,.sw-group-link,.sw-game-covers button,section:not(.sw-console-hero)){
+ background:var(--sw-module-glass)!important;border-color:#606060!important;box-shadow:none!important;
+}
+body:has(nav[data-simple-customer-surface="games-catalog"]:not([data-sync-theme="light"])) [data-simple-games-hub="true"] .sw-console-hero-glow{display:none}

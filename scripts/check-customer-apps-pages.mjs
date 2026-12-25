@@ -296,3 +296,27 @@ test("Social and Sports hub use the simple phone launcher without changing game,
  assert.match(healthStyle,/\.syncfit-lobby-page \[data-simple-health-lobby="true"\]/);
  assert.match(healthStyle,/\.syncfit-lobby-page:has\(\[data-simple-health-lobby="true"\]\) > main/);
 });
+
+test("Marketplace and Games catalog use exact phone shells without changing booking, payment or game routes",()=>{
+ assert.equal(simpleCustomerModule("/customer/marketplace","CUSTOMER"),"marketplace");
+ assert.equal(simpleCustomerModule("/customer/games","CUSTOMER"),"games-catalog");
+ for(const route of ["/tickets","/pm","/customer/new-request","/customer/games/softball","/customer/games/table","/customer/games/clubs/room","/customer/games/manual","/customer/games/library","/sync"])assert.equal(simpleCustomerModule(route,"CUSTOMER"),"");
+ assert.equal(simpleCustomerModule("/customer/marketplace","PM"),"");
+ const marketplace=readFileSync("src/pages/CustomerMarketplaceAvailability.jsx","utf8");
+ const marketcss=readFileSync("src/pages/CustomerMarketplaceAvailability.css","utf8");
+ const games=readFileSync("src/pages/CustomerGamesHome.jsx","utf8");
+ const gamecss=readFileSync("src/pages/CardConsoleTheme.css","utf8");
+ assert.match(marketplace,/data-simple-marketplace="true"/);
+ assert.match(marketplace,/onClick=\{searchAvailability\}/);
+ assert.match(marketplace,/onClick=\{\(\) => book\(business, slot\)\}/);
+ assert.match(marketplace,/onClick=\{requestMatch\}/);
+ assert.match(marketplace,/setDirectoryOpen\(true\)/);
+ assert.match(marketcss,/nav\[data-simple-customer-surface="marketplace"\]/);
+ assert.match(marketcss,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(games,/data-simple-games-hub="true"/);
+ assert.match(games,/nav\("\/customer\/games\/softball"\)/);
+ assert.match(games,/CARD_GAME_CATEGORIES\.map/);
+ assert.match(games,/All chips are virtual\. SyncWorks holds no game funds\./);
+ assert.match(gamecss,/nav\[data-simple-customer-surface="games-catalog"\]/);
+ assert.match(gamecss,/inset:var\(--sw-module-top,115px\) 0 var\(--sw-module-bottom,80px\) 0/);
+});

@@ -17,7 +17,7 @@ export default function CustomerGamesHome(){
  const group=groups.find(g=>String(g.id)===selected);
  const resumed=useMemo(()=>listPracticeGames(user?.id,selected),[user?.id,selected]);
  const quickActions=[{name:"Create Table",icon:Plus,to:group?`/customer/games/clubs/room?group=${group.id}`:"/customer/games/clubs"},{name:"Join Table",icon:Layers,to:group?`/customer/games/clubs/room?group=${group.id}`:"/customer/games/clubs"},{name:"Card Clubs",icon:Users,to:"/customer/games/clubs"},{name:"Practice",icon:Gamepad2,to:group?`/customer/games/table?group=${group.id}`:"/customer/games/table"},{name:"Standings",icon:Trophy,to:group?`/customer/games/clubs?group=${group.id}`:"/customer/games/clubs"}];
- return <main className="sw-console-lobby min-h-dvh px-4 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))] text-white"><div className="mx-auto max-w-6xl">
+ return <main data-simple-games-hub="true" className="sw-console-lobby min-h-dvh px-4 pb-24 pt-[max(1.25rem,env(safe-area-inset-top))] text-white"><div className="mx-auto max-w-6xl">
   <header className="mb-5 flex items-center justify-between gap-3"><button onClick={()=>nav("/customer")} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs"><ArrowLeft size={17}/> Customer</button><span className="text-[10px] font-black tracking-[.2em] text-cyan-300">GAMES</span></header>
   <nav className="sw-game-covers" aria-label="Games">
     <button onClick={()=>nav("/customer/games/softball")}>
