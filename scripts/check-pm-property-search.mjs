@@ -99,4 +99,7 @@ test("Resident preview permits only explicit verified property links for the act
  assert.match(preview,/authorizedResidentPreviewTenants\(summary,property,workspace,\[tenant\]\)/);
  assert.doesNotMatch(preview,/\/tenants\/\d+\/|property=\d+|tenant=\d+|api\.(post|patch|delete|put)\(/);
  assert.doesNotMatch(page,/PilotMilestones/);
+ const rent=readFileSync("src/pages/PMRentIncrease.jsx","utf8");
+ assert.doesNotMatch(rent,/PilotMilestones|property=1&month=/);
+ assert.match(rent,/selectedProperty\.id/);
 });
