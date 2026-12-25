@@ -139,3 +139,32 @@ test("dark mobile Home paints shell and chrome black without leaking to desktop 
  assert.match(responsive,/themeColor\.setAttribute\("content","#000000"\)/);
  assert.match(responsive,/themeColor\.setAttribute\("content",previous\)/);
 });
+
+test("mobile Home mount is read-only with private, bounded and account-matched reads",async()=>{
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const client=readFileSync("src/api/client.js","utf8");
+ const requests=readFileSync("src/pages/CustomerTickets.jsx","utf8");
+ const calendar=readFileSync("src/api/personalCalendarAgenda.js","utf8");
+ const body=responsive.slice(responsive.indexOf("async function loadMobileSnapshot"),responsive.indexOf("const load=()=>phoneMode"));
+ assert.doesNotMatch(body,/api\.(post|patch|put|delete)\(/);
+ assert.match(responsive,/if \(phoneMode \|\| String\(user\?\.email/);
+ assert.match(body,/params:\{scope:"customer"\}/);
+ assert.match(body,/maxDurationMs:10000/);
+ assert.match(body,/getToken\(\)===token/);
+ assert.match(body,/boundedHomeRead/);
+ assert.match(client,/customerTicketListScope\(config\)/);
+ assert.match(client,/path === "\/sync-ai\/assistant\/launcher-access\/"/);
+ assert.match(requests,/params:\{scope:"customer"\}/);
+ assert.match(requests,/ticketOwner===owner&&isAuthed/);
+ assert.match(calendar,/deadline=maxDurationMs>0/);
+ assert.match(calendar,/maxDurationMs=0/);
+ assert.match(calendar,/options\.timeout=Math\.max\(1,remaining\)/);
+ const {boundedHomeRead,validHomeList}=await import("../src/components/customer/mobileHomeReads.mjs");
+ let calls=0;
+ const recovered=await boundedHomeRead(async()=>{calls++;if(calls===1)throw Object.assign(new Error("network"),{code:"ERR_NETWORK"});return ["ok"]},{attemptMs:50});
+ assert.equal(calls,2);assert.deepEqual(recovered,["ok"]);
+ calls=0;await assert.rejects(boundedHomeRead(async()=>{calls++;throw {response:{status:403}}},{attemptMs:50}));assert.equal(calls,1);
+ calls=0;await assert.rejects(boundedHomeRead(()=>{calls++;return new Promise(()=>{});},{attemptMs:5}),/took too long/);assert.equal(calls,2);
+ assert.throws(()=>validHomeList({unrelated:[]}),/Unexpected list response/);
+ assert.deepEqual(validHomeList({results:[]}),[]);
+});

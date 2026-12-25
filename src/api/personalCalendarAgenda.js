@@ -14,7 +14,8 @@ if (typeof window !== 'undefined') {
 function scopeMatches(scope) {
   return scope.token === getToken() && scope.generation === generation;
 }
-async function readActiveEvents(scope) {
+async function readActiveEvents(scope, maxDurationMs=0) {
+  const deadline=maxDurationMs>0?Date.now()+maxDurationMs:0;
   const events = [];
   let next = "/personal-calendar/events/";
   const seen = new Set();
@@ -31,7 +32,11 @@ async function readActiveEvents(scope) {
     } else if (!/^\/personal-calendar\/events\/(?:\?.*)?$/.test(next)) {
       throw new Error("Unexpected calendar pagination path.");
     }
-    const response = await api.get(next, page === 0 ? { params: { status: "ACTIVE", page_size: 200 } } : undefined);
+    const remaining=deadline?deadline-Date.now():0;
+    if(deadline&&remaining<=0){const error=new Error("Calendar read took too long.");error.code="ECONNABORTED";throw error;}
+    const options=page===0?{params:{status:"ACTIVE",page_size:200}}:{};
+    if(deadline)options.timeout=Math.max(1,remaining);
+    const response=await api.get(next,options);
     if (!scopeMatches(scope)) throw new Error("Calendar account context changed.");
     const data = response.data;
     if (!Array.isArray(data) && !Array.isArray(data?.results)) throw new Error("Calendar returned an unexpected response.");
@@ -41,7 +46,7 @@ async function readActiveEvents(scope) {
   if (next) throw new Error("Calendar pagination exceeded its safety limit.");
   return events.filter(event => String(event?.status || "ACTIVE").toUpperCase() === "ACTIVE");
 }
-export async function fetchPersonalCalendarEvents() {
+export async function fetchPersonalCalendarEvents({maxDurationMs=0}={}) {
   const scope = {token: getToken(), generation};
   if (!scope.token) throw new Error("Sign in to load your calendar.");
   if (inFlight && scopeMatches(inFlight.scope)) {
@@ -49,7 +54,7 @@ export async function fetchPersonalCalendarEvents() {
     if (!scopeMatches(scope)) throw new Error("Calendar account context changed.");
     return structuredClone(rows);
   }
-  const entry = {scope, promise: readActiveEvents(scope)};
+  const entry = {scope, promise: readActiveEvents(scope,maxDurationMs)};
   inFlight = entry;
   try {
     const rows = await entry.promise;

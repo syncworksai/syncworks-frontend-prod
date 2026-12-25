@@ -1,7 +1,9 @@
 // src/components/CustomerTickets.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api/client";
+import api,{getToken} from "../api/client";
+import {useAuth} from "../auth/AuthContext";
+import {validHomeList} from "../components/customer/mobileHomeReads.mjs";
 
 function safeList(data) {
   if (!data) return [];
@@ -272,34 +274,38 @@ const FILTERS = [
 
 export default function CustomerTickets({ title = "My Orders", embedded = false }) {
   const nav = useNavigate();
+  const {user,isAuthed}=useAuth();
+  const owner=String(user?.id||"");
+  const generation=useRef(0);
 
   const [loading, setLoading] = useState(false);
   const [tickets, setTickets] = useState([]);
+  const [ticketOwner,setTicketOwner]=useState("");
+  const visibleTickets=ticketOwner===owner&&isAuthed?tickets:[];
   const [err, setErr] = useState("");
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
 
   async function load() {
-    setErr("");
+    const sequence=++generation.current,token=getToken();
+    setTickets([]);setTicketOwner("");setErr("");
+    if(!owner||!isAuthed||!token){setLoading(false);return;}
     setLoading(true);
     try {
-      const r = await api.get("/tickets/");
-      setTickets(safeList(r.data));
+      const r = await api.get("/tickets/",{params:{scope:"customer"}});
+      if(sequence===generation.current&&getToken()===token){setTickets(validHomeList(r.data));setTicketOwner(owner);}
     } catch (e) {
-      setErr(e?.response?.data?.detail || e?.message || "Failed to load tickets");
-      setTickets([]);
+      if(sequence===generation.current&&getToken()===token){setErr(e?.response?.data?.detail || e?.message || "Failed to load tickets");setTickets([]);}
     } finally {
-      setLoading(false);
+      if(sequence===generation.current&&getToken()===token)setLoading(false);
     }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => {load();return()=>{generation.current++;};},[owner,isAuthed]);
 
   const filtered = useMemo(() => {
-    const list = Array.isArray(tickets) ? tickets : [];
+    const list = Array.isArray(visibleTickets) ? visibleTickets : [];
     const qq = q.trim().toLowerCase();
     const st = String(status || "ALL").toUpperCase();
 
@@ -321,16 +327,16 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
         const db = new Date(b?.created_at || 0).getTime() || 0;
         return db - da;
       });
-  }, [tickets, q, status]);
+  }, [visibleTickets, q, status]);
 
   const counts = useMemo(() => {
-    const base = { ALL: tickets.length, ACTIVE: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
-    tickets.forEach((ticket) => {
+    const base = { ALL: visibleTickets.length, ACTIVE: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
+    visibleTickets.forEach((ticket) => {
       const group = statusGroup(ticket?.status);
       if (base[group] !== undefined) base[group] += 1;
     });
     return base;
-  }, [tickets]);
+  }, [visibleTickets]);
 
   const wrapperClass = embedded ? "" : "min-h-screen bg-[#020617] text-slate-100";
 
