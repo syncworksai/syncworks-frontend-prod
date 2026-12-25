@@ -57,3 +57,9 @@ test("Business phone redesign keeps the owner workspace, invoice amount and cust
  assert.match(invoiceCss,/\.sw-invoice-ledger-amounts\{display:flex;grid-column:1;grid-row:2/);
  assert.match(invoices,/Create draft/);
 });
+
+test("Business access check retains explicit owner and membership gate while mobile chrome is neutral",()=>{
+ const gate=readFileSync("src/components/EmployeeBusinessRouteGate.jsx","utf8"),header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),nav=readFileSync("src/components/navigation/RoleAwareMobileNav.css","utf8");
+ assert.match(gate,/data-business-access-check="true"/);assert.match(gate,/actualOwner/);assert.match(gate,/selected\?\.is_active === true && selected\?\.\[permission\] === true/);assert.match(gate,/access === "denied"/);
+ assert.match(header,/data-business-mobile-chrome/);assert.match(nav,/data-business-mobile-chrome="true"/);assert.match(nav,/sw-role-mobile-nav-center-orb\{background:#111!important/);
+});

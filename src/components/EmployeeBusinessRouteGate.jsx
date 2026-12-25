@@ -48,7 +48,7 @@ export default function EmployeeBusinessRouteGate({ children, user }) {
     return () => { cancelled = true; };
   }, [restricted, permission, location.pathname, user?.id]);
   if (!restricted) return children;
-  if (access === "loading") return <div className="grid min-h-[50vh] place-items-center text-sm text-slate-300">Verifying business access…</div>;
+  if (access === "loading") return <div data-business-access-check="true" role="status" aria-live="polite" className="grid min-h-[50vh] place-items-center text-sm text-slate-300">Verifying business access…</div>;
   if (access === "denied") return <Navigate to="/employee" replace />;
   return children;
 }
