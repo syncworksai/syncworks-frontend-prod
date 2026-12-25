@@ -1,3 +1,4 @@
+import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
@@ -298,6 +299,10 @@ function AccountScopedMobileNav() {
     const target = item.target;
     const query = new URL(target, window.location.origin);
     const drawer = query.searchParams.get("workspace");
+    if (navMode === "CUSTOMER" && drawer === "appearance") {
+      requestWorkspaceAppearance();
+      return;
+    }
     if (navMode === "CUSTOMER" && drawer && pathname === "/customer") {
       window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: drawer }));
       return;

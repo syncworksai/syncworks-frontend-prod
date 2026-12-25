@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import NotificationsBell from "../NotificationsBell";
 import api from "../../api/client";
+import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 
 const GOD_MODE_EMAIL = "jacoblord7@outlook.com";
 const MODE_ROUTES = {
@@ -186,7 +187,7 @@ export default function GlobalModeBar() {
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
-          <div className="sw-global-menu-settings"><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);if(location.pathname==="/customer")window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"appearance"}));else navigate("/customer?workspace=appearance");}}>Appearance</button></div>
+          <div className="sw-global-menu-settings"><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button></div>
           <footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>
         </section>
     </div> : null}

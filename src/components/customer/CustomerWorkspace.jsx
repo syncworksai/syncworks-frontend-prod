@@ -96,15 +96,15 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     return () => document.removeEventListener("keydown", onKey);
   }, [panel]);
   useEffect(() => {
-    if (!phoneMode) return;
     const query = new URLSearchParams(location.search);
     const target = query.get("workspace");
     if (["office", "apps", "appearance", "daily", "personal", "business"].includes(target)) {
       setClosing(false);
       setPanel(target);
-      nav(location.pathname, { replace: true });
+      query.delete("workspace");
+      nav({ pathname: location.pathname, search: query.toString(), hash: location.hash }, { replace: true });
     }
-  }, [phoneMode, location.pathname, location.search, nav]);
+  }, [location.pathname, location.search, location.hash, nav]);
   const activeCategory = OFFICE_CATEGORIES.find((category) => category.id === panel);
   // Apps is the complete public catalog; Office categories are filtered views.
   // Deduplicate aliases by destination while retaining the primary app label.

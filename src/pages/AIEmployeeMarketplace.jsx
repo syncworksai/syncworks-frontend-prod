@@ -28,12 +28,22 @@ const executable=new Set(["CHIEF_OF_STAFF","SALES_MANAGER","MARKETING_MANAGER","
 const fmt=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD"});
 const human=s=>s.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,m=>m.toUpperCase());
 export default function AIEmployeeMarketplace(){
- const nav=useNavigate(),{user}=useAuth();
- const pilot=String(user?.email||"").trim().toLowerCase()===PILOT;
+ const {user}=useAuth();
+ return <AccountEmployeeMarketplace key={String(user?.id ?? "")+":"+String(user?.email||"").trim().toLowerCase()} user={user}/>;
+}
+function AccountEmployeeMarketplace({user}){
+ const nav=useNavigate();
+ const candidate=Boolean(user?.id)&&String(user?.email||"").trim().toLowerCase()===PILOT;
+ const [pilot,setPilot]=useState(false);
  const [team,setTeam]=useState([]),[budget,setBudget]=useState(null),[selected,setSelected]=useState("CHIEF_OF_STAFF");
  const [search,setSearch]=useState(""),[filter,setFilter]=useState("all"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [expanded,setExpanded]=useState(false);
- useEffect(()=>{if(!pilot)return;let mounted=true;Promise.allSettled([api.get("/sync-ai/assist/pilot/team/"),api.get("/sync-ai/assist/pilot/budget/")]).then(([t,b])=>{if(!mounted)return;if(t.status==="fulfilled")setTeam(t.value.data?.employees||[]);else setError("Employee configuration unavailable. No account changes were made.");if(b.status==="fulfilled")setBudget(b.value.data||null);});return()=>{mounted=false}},[pilot]);
+ useEffect(()=>{if(!candidate)return;let mounted=true;api.get("/sync-ai/assist/pilot/team/").then(({data})=>{
+   if(!mounted)return;
+   if(data?.pilot_entitlement!=="FREE_TEST_ACCOUNT"||!Array.isArray(data.employees)){setError("Private pilot entitlement could not be verified.");return;}
+   setTeam(data.employees);setPilot(true);
+   return api.get("/sync-ai/assist/pilot/budget/").then(({data})=>{if(mounted)setBudget(data||null);}).catch(()=>{});
+ }).catch(()=>{if(mounted)setError("Private pilot entitlement could not be verified. No account changes were made.");});return()=>{mounted=false;};},[candidate]);
  const titleFor=b=>employeeDisplayTitle(pilot?(PILOT_AGENTS.find(a=>a.id===b.slot)?.workerRole||b.id):b.id,human(b.id));
  const roles=useMemo(()=>BOTS.filter(b=>(filter==="all"||filter==="available"&&pilot&&executable.has(b.id)||filter==="planned"&&(!pilot||!executable.has(b.id)))&&[b.name,pilot?PILOT_AGENTS.find(a=>a.id===b.slot)?.name:"",b.brief,b.id,titleFor(b)].join(" ").toLowerCase().includes(search.toLowerCase())),[search,filter,pilot]);
  const item=BOTS.find(b=>b.id===selected)||BOTS[0],employee=team.find(e=>e.id===item.slot);
@@ -41,7 +51,7 @@ export default function AIEmployeeMarketplace(){
  const nameFor=b=>identityFor(b)?.name||team.find(e=>e.id===b.slot)?.name||b.name;
  const imageFor=b=>{const identity=identityFor(b);if(identity?.photo)return identity.photo;if(identity?.approvedPortrait)return "/jarvis-avatars/"+identity.approvedPortrait;const entry=team.find(e=>e.id===b.slot);if(entry?.photo)return entry.photo;const images={"executive-female":"/jarvis-avatars/Victoria.png","finance-manager":"/jarvis-avatars/Charlotte.png","future-female":"/jarvis-avatars/Elizabeth.png","executive-male":"/jarvis-avatars/Scarlett.png","future-male":"/jarvis-avatars/Sophia.png"};return images[b.slot]||AVATARS.find(a=>a.id===b.slot)?.photo||null;};
  const update=(slot,field,value)=>setTeam(v=>v.map(row=>row.id===slot?{...row,[field]:value}:row));
- const save=async()=>{if(!pilot||busy)return;setBusy(true);setError("");setNotice("");try{const rows=team.map(e=>({id:e.id,name:e.name,role:e.role,photo:e.photo ?? imageFor(BOTS.find(b=>b.slot===e.id)||BOTS[0]) ?? ""}));const {data}=await api.put("/sync-ai/assist/pilot/team/",{employees:rows});setTeam(data.employees||[]);setNotice("Display name saved. Photo and voice settings stayed unchanged.");window.dispatchEvent(new Event("sw:assist-team-updated"));}catch(e){setError(e.response?.data?.detail||"Could not save employee preferences.");}finally{setBusy(false)}};
+ const save=async()=>{if(!pilot||busy)return;setBusy(true);setError("");setNotice("");try{const rows=team.map(e=>({id:e.id,name:e.name,role:e.role,photo:e.photo ?? imageFor(BOTS.find(b=>b.slot===e.id)||BOTS[0]) ?? ""}));const {data}=await api.put("/sync-ai/assist/pilot/team/",{employees:rows});setTeam(data.employees||[]);setNotice("Display name saved. Photo and voice settings stayed unchanged.");window.dispatchEvent(new Event("sw:assist-team-updated"));}catch(e){if(e.response?.status===403||e.response?.status===401){setPilot(false);setTeam([]);setBudget(null);}setError(e.response?.data?.detail||"Could not save employee preferences.");}finally{setBusy(false)}};
  return <div className="sw-ai-team-manager relative flex h-[calc(100dvh-160px)] min-h-[390px] flex-col overflow-hidden p-2 text-white sm:h-[calc(100dvh-112px)] sm:p-4">
  <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-3 overflow-hidden">
  <header className="flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-cyan-300/25 bg-[#07152b]/75 p-3 backdrop-blur-xl">
