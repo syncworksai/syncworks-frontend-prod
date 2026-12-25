@@ -63,3 +63,8 @@ test("Business access check retains explicit owner and membership gate while mob
  assert.match(gate,/data-business-access-check="true"/);assert.match(gate,/actualOwner/);assert.match(gate,/selected\?\.is_active === true && selected\?\.\[permission\] === true/);assert.match(gate,/access === "denied"/);
  assert.match(header,/data-business-mobile-chrome/);assert.match(nav,/data-business-mobile-chrome="true"/);assert.match(nav,/sw-role-mobile-nav-center-orb\{background:#111!important/);
 });
+
+test("Dispatch and technician phone presentation measures chrome and preserves actions and detail",()=>{
+ const dispatch=readFileSync("src/pages/sbo/SboDispatch.jsx","utf8"),tech=readFileSync("src/pages/sbo/BusinessTechBoard.jsx","utf8"),hook=readFileSync("src/hooks/useMobileBusinessViewport.js","utf8"),dc=readFileSync("src/pages/sbo/SboDispatch.css","utf8"),tc=readFileSync("src/pages/sbo/BusinessTechBoard.css","utf8");
+ assert.match(dispatch,/useMobileBusinessViewport\(\)/);assert.match(tech,/useMobileBusinessViewport\(!employeeMode&&!support\)/);assert.match(hook,/pmMobileInsets\(window.innerHeight/);assert.match(hook,/sw-business-assist-dock/);assert.match(dc,/data-sw-business-specialty="dispatch"/);assert.match(dc,/aside>div/);assert.match(tc,/data-sw-business-specialty="technicians"/);assert.match(dispatch,/TechnicianJobActions/);assert.match(tech,/TechnicianJobActions/);assert.match(dc,/data-sw-business-theme="light"/);assert.match(tc,/data-sw-business-theme="light"/);
+});

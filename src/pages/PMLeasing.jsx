@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import Button from "../components/ui/Button";
+import "../components/pm/PMSettingsLeasingMobile.css";
 
 const inputClass = "min-h-11 w-full rounded-2xl border border-slate-700 bg-black/35 px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/70";
 const list = (data) => Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
@@ -74,7 +75,7 @@ export default function PMLeasing() {
     } catch (err) { setError(errorText(err, "Could not convert prospect.")); }
   }
 
-  return <div className="min-h-screen bg-transparent text-slate-100"><main className="space-y-5 px-4 py-6 sm:px-6">
+  return <div data-pm-leasing-page="true" className="min-h-screen bg-transparent text-slate-100"><main className="space-y-5 px-4 py-6 sm:px-6">
     <div className="grid gap-3 sm:grid-cols-4">{[["New Leads",stats.leads],["Applications",stats.applications],["Approved / Showing",stats.approved],["Available Units",stats.available]].map(([l,v]) => <div key={l} className="rounded-3xl border border-cyan-500/15 bg-[#07111f]/95 p-5"><div className="text-[10px] font-black uppercase tracking-[.18em] text-slate-500">{l}</div><div className="mt-3 text-3xl font-black text-white">{v}</div></div>)}</div>
     <div className="flex flex-wrap gap-2">{[["pipeline","Prospect Pipeline"],["new","Add Prospect"],["units","Units & Availability"],["import","Import Guide"]].map(([k,l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-2xl border px-4 py-2 text-sm font-bold ${tab===k ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100" : "border-slate-700 text-slate-400"}`}>{l}</button>)}</div>
     {error ? <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">{error}</div> : null}

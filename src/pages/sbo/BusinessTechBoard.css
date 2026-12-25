@@ -97,3 +97,17 @@
  .sw-tech-page header{min-height:44px}
  .sw-tech-shift{padding:5px 8px}
 }
+
+@media(max-width:767px){
+ [data-sw-business-specialty="technicians"]{position:fixed!important;inset:var(--sw-specialty-top,115px) 0 max(var(--sw-specialty-bottom,88px),env(safe-area-inset-bottom,0px))!important;height:auto!important;min-height:0!important;padding:8px 10px!important;overflow-y:auto!important;overscroll-behavior:contain}
+ [data-sw-business-specialty="technicians"] .sw-tech-layout{min-height:100%;height:auto!important;overflow:visible!important;gap:7px}
+ [data-sw-business-specialty="technicians"] header{min-height:0;max-height:none;overflow:visible;gap:6px!important;padding:8px!important}
+ [data-sw-business-specialty="technicians"] header h1{font-size:18px!important}
+ [data-sw-business-specialty="technicians"] .sw-tech-panels{min-height:140px!important;overflow:visible!important}
+ [data-sw-business-specialty="technicians"] .sw-tech-panels>.sw-tech-glass{overflow:visible!important}
+ [data-sw-business-specialty="technicians"] :is(input,select){min-height:40px;font-size:16px;max-width:100%}
+ [data-sw-business-specialty="technicians"]:not([data-sw-business-theme="light"]){background:#000!important;--sw-business-layer:#101010;--sw-business-outline:#555}
+ [data-sw-business-specialty="technicians"]:not([data-sw-business-theme="light"]) :is(.sw-business-themed-photo,.sw-business-themed-overlay){display:none}
+ [data-sw-business-specialty="technicians"]:not([data-sw-business-theme="light"]) :is(.sw-tech-glass,.sw-tech-job,.sw-business-themed-card){background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}
+ [data-sw-business-specialty="technicians"]:not([data-sw-business-theme="light"]) :is(input,select){background:#101010!important;border-color:#606060!important;color:#f7f7f7}
+}

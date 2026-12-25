@@ -4,6 +4,7 @@ import {ArrowLeft,CalendarDays,Clock3,MapPinned,Plus,RefreshCw,Route,Settings2,X
 import {getLiveOperations,updateDispatchDelay} from "../../api/dispatch";
 import {getBusinessWorkforce} from "../../api/workforce";
 import "./SboDispatch.css";
+import {useMobileBusinessViewport} from "../../hooks/useMobileBusinessViewport";
 import "../../styles/BusinessWorkspaceTheme.css";
 import {useBusinessWorkspaceTheme} from "../../hooks/useBusinessWorkspaceTheme";
 import TechnicianJobActions from "../../components/sbo/TechnicianJobActions";
@@ -31,6 +32,7 @@ function JobLine({job,onOpen,onDelay,onMessage,busy,onSaved}){
 export default function SboDispatch(){
  const nav=useNavigate();
  const {themeProps}=useBusinessWorkspaceTheme();
+ const pageRef=useMobileBusinessViewport();
  const [date,setDate]=useState(()=>isoDate(new Date()));
  const [view,setView]=useState("day"),[data,setData]=useState({staff:[],summary:{},recommendations:[]}),[week,setWeek]=useState([]),[workforce,setWorkforce]=useState([]);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[updated,setUpdated]=useState(null),[drawer,setDrawer]=useState(null),[refreshKey,setRefreshKey]=useState(0);
@@ -62,7 +64,7 @@ export default function SboDispatch(){
    catch(e){setNotice(e?.response?.data?.detail||"Unable to change timing.");}finally{setBusy(false);}
  };
  const stats=[["Available technicians",staff.length],["Scheduled jobs",summary.scheduled_jobs??0],["Working now",summary.active_clocks??0],["At risk",summary.at_risk_or_late??0],["Route conflicts",summary.route_conflicts??0]];
- return <div {...themeProps} className="sw-dispatch-page relative isolate flex h-[calc(100dvh-110px)] min-h-[430px] flex-col overflow-hidden p-3 text-white sm:p-5">
+ return <div ref={pageRef} data-sw-business-specialty="dispatch" {...themeProps} className="sw-dispatch-page relative isolate flex h-[calc(100dvh-110px)] min-h-[430px] flex-col overflow-hidden p-3 text-white sm:p-5">
   <div className="sw-dispatch-photo sw-business-themed-photo absolute inset-0 -z-20"/><div className="sw-business-themed-overlay absolute inset-0 -z-10"/>
   <header className="sw-business-themed-card flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-cyan-300/20 bg-slate-950/40 p-3 backdrop-blur-lg">
    <div><button onClick={()=>nav("/sbo")} className="flex items-center gap-1 text-[11px] text-slate-300"><ArrowLeft size={13}/>Business office</button><h1 className="mt-1 text-xl font-bold sm:text-2xl">Dispatch Board</h1><p className="text-xs text-slate-300">Plan the team’s day, track progress, and review route risk</p></div>
