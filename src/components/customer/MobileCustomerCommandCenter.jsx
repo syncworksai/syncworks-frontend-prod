@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun } from "lucide-react";
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
@@ -78,8 +78,9 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
-        <div><h1>Home</h1><p>Hi, {name} · {now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</p></div>
-        <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button>
+        <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
+        <button type="button" className="sw-simple-weather" onClick={()=>open("/customer/weather")} aria-label={weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast; conditions not loaded"}><CloudSun size={19} aria-hidden="true"/><span>{weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{weatherState==="ready"?(weather?.current?.description||"Recent update"):weatherState==="disabled"?"Off":"Open"}</small></span></button>
+        <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       </header>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><Icon aria-hidden="true" size={24}/><strong>{label}</strong><small>{detail}</small></button>)}</div>

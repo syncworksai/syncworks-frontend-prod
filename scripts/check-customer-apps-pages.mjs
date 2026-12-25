@@ -191,3 +191,31 @@ test("simple three-button navigation expands only to explicit personal phone rou
  const requests=readFileSync("src/pages/CustomerTickets.jsx","utf8");
  assert.match(requests,/data-simple-requests-page=\{!embedded \? "true" : undefined\}/);
 });
+
+test("mobile Home retains compact local clock and Weather without requesting GPS or provider data",async()=>{
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const style=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ const api=readFileSync("src/api/liveContext.js","utf8");
+ assert.match(mobile,/now\.toLocaleDateString/);
+ assert.match(mobile,/now\.toLocaleTimeString/);
+ assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
+ assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\("\/customer\/weather"\)\}/);
+ assert.match(mobile,/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
+ assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
+ assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
+ assert.match(responsive,/weatherProof\.owner===snapshotOwner/);
+ assert.match(style,/\.sw-simple-home-actions\{display:flex/);
+ assert.match(api,/scope&&scope===getToken\(\)/);
+ const {weatherDisplaySnapshot,readWeatherDisplaySnapshot,homeWeatherDisplayAllowed,WEATHER_SNAPSHOT_MAX_AGE_MS}=await import("../src/api/currentWeatherSnapshot.mjs");
+ assert.equal(weatherDisplaySnapshot({current:{temp_f:null}}),null);
+ assert.equal(weatherDisplaySnapshot({current:{temp_f:""}}),null);
+ const weather=weatherDisplaySnapshot({current:{temp_f:0,description:"Cold"},location:{latitude:99},alerts:[{event:"Test",latitude:99}]},1000);
+ assert.equal(weather.current.temp_f,0);assert.equal(weather.location,undefined);assert.equal(weather.alerts[0].latitude,undefined);
+ const entry={scope:"user-a",weather};
+ assert.equal(readWeatherDisplaySnapshot(entry,"user-a",2000).current.temp_f,0);
+ assert.equal(readWeatherDisplaySnapshot(entry,"user-b",2000),null);
+ assert.equal(readWeatherDisplaySnapshot(entry,"user-a",1001+WEATHER_SNAPSHOT_MAX_AGE_MS),null);
+ assert.equal(homeWeatherDisplayAllowed({profiles:{finance_profile:{sync_assistant:{live:{weather_enabled:false}}}}}),false);
+ assert.equal(homeWeatherDisplayAllowed({user:{identity:{use_current_for_weather:false}}}),false);
+});

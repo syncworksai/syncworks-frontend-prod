@@ -1,13 +1,28 @@
-import api from "./client";
+import api,{getToken} from "./client";
+import {weatherDisplaySnapshot,readWeatherDisplaySnapshot} from "./currentWeatherSnapshot.mjs";
+
+let latestAuthorizedWeather=null;
+export function readCurrentWeatherSnapshot(){
+ const token=getToken();
+ const value=readWeatherDisplaySnapshot(latestAuthorizedWeather,token);
+ if(!value)latestAuthorizedWeather=null;
+ return value;
+}
 import { getBrowserCurrentLocation } from "./locationContext";
 
 export async function getLiveWeather(knownLocation = null) {
+  const scope=getToken();
   const current = knownLocation || await getBrowserCurrentLocation({ enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   const response = await api.post("/identity/live-weather/", {
     latitude: current.latitude,
     longitude: current.longitude,
   });
-  return response?.data || {};
+  const data=response?.data||{};
+  if(scope&&scope===getToken()){
+    const weather=weatherDisplaySnapshot(data);
+    latestAuthorizedWeather=weather?{scope,weather}:null;
+  }
+  return data;
 }
 
 export async function getLiveTraffic(destination) {
