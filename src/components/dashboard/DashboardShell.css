@@ -87,3 +87,12 @@ body.sw-business-shell-active {
 @media(prefers-reduced-motion:reduce){
   .sw-business-locked-shell .sw-business-shell-main {scroll-behavior:auto;}
 }
+
+/* Phone-only verified business customer and invoice workspace presentation. */
+@media(max-width:767px){
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]){background:#000!important;--sw-business-layer:rgba(255,255,255,.045);--sw-business-outline:rgba(255,255,255,.13);--sw-business-ink:#f5f5f5;--sw-business-muted:#a3a3a3;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"])>.sw-business-shell-photo,[data-sbo-simple="true"]:not([data-sw-business-theme="light"])>.sw-business-shell-overlay{display:none;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"])>.sw-modebar{background:#000!important;border-color:rgba(255,255,255,.12)!important;}
+ body:has([data-sbo-simple="true"]:not([data-sw-business-theme="light"])) .sw-role-mobile-nav{background:#000!important;border-color:rgba(255,255,255,.12)!important;box-shadow:none!important;}
+ [data-sbo-simple="true"] .sw-business-shell-main{padding:8px 10px calc(130px + env(safe-area-inset-bottom));}
+}

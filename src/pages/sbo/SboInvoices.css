@@ -114,3 +114,17 @@
  .sw-invoice-detail-drawer{animation:none}
  .sw-invoice-ledger-row,.sw-invoice-toolbar-button{transition:none}
 }
+
+/* Phone invoice controls and amounts stay visible inside the anchored shell. */
+@media(max-width:767px){
+ [data-sbo-simple="true"] [data-sw-workspace-content="locked"]:has(.sw-sterling-invoice-office){overflow-y:auto!important;overflow-x:hidden!important;}
+ [data-sbo-simple="true"] .sw-sterling-invoice-office{height:auto;min-height:0;}
+ [data-sbo-simple="true"] .sw-invoice-workspace-list,[data-sbo-simple="true"] .sw-invoice-ledger-list{overflow:visible;flex:none;}
+ [data-sbo-simple="true"] .sw-invoice-office-header>div:last-child{display:flex;flex-wrap:wrap;gap:5px;}
+ [data-sbo-simple="true"] .sw-invoice-office-header .sw-invoice-toolbar-button{min-height:44px;font-size:11px;padding:6px 8px;}
+ [data-sbo-simple="true"] .sw-invoice-ledger-row{grid-template-columns:minmax(0,1fr) auto 14px;gap:5px 8px;padding:9px 2px;}
+ [data-sbo-simple="true"] .sw-invoice-ledger-amounts{display:flex;grid-column:1;grid-row:2;align-items:flex-start;}
+ [data-sbo-simple="true"] .sw-invoice-ledger-row>svg:last-child{grid-column:3;grid-row:1;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) :is(.sw-invoice-office-header,.sw-invoice-summary-grid>div,.sw-invoice-workspace-list,.sw-invoice-tabs){background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.13)!important;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sw-invoice-detail-drawer{background:#101010!important;border-color:rgba(255,255,255,.13)!important;}
+}

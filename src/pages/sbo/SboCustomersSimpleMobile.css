@@ -1,0 +1,26 @@
+/* Exact customer center phone cards: retain all values, sort and row actions. */
+@media(max-width:767px){
+ .sbo-customer-simple{display:block;padding-bottom:0!important;min-width:0;}
+ .sbo-customer-simple>header,.sbo-customer-simple>section{padding:12px;border-radius:16px;}
+ .sbo-customer-simple>header>div:first-child>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px;}
+ .sbo-customer-simple>header>div:first-child button{min-height:44px;padding:6px;font-size:11px;overflow-wrap:anywhere;}
+ .sbo-customer-simple>header>.grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .sbo-customer-simple>header>.grid>div{min-width:0;padding:8px;}
+ .sbo-customer-simple>header>.grid>div>.text-2xl{font-size:17px;}
+ .sbo-customer-table{overflow-x:visible;border:none!important;background:transparent!important;}
+ .sbo-customer-table table,.sbo-customer-table thead,.sbo-customer-table tbody{display:block;min-width:0!important;width:100%;}
+ .sbo-customer-table thead{border-radius:12px;padding:6px;margin-bottom:8px;}
+ .sbo-customer-table thead tr{display:flex;flex-wrap:wrap;gap:4px;}
+ .sbo-customer-table thead th{padding:0;}
+ .sbo-customer-table thead th button{display:block;min-height:40px;padding:6px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font-size:10px;}
+ .sbo-customer-table thead th:last-child{display:none;}
+ .sbo-customer-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px;gap:6px;margin-bottom:8px;}
+ .sbo-customer-table tbody td{display:block;max-width:none;padding:4px;white-space:normal;overflow-wrap:anywhere;font-size:12px;}
+ .sbo-customer-table tbody td::before{content:attr(data-label);display:block;font-size:10px;color:var(--sw-business-muted,#a3a3a3);}
+ .sbo-customer-table tbody td:first-child,.sbo-customer-table tbody td:nth-child(4),.sbo-customer-table tbody td:last-child{grid-column:1/-1;}
+ .sbo-customer-table tbody td:last-child button{min-height:44px;padding:4px 12px;border:1px solid rgba(255,255,255,.14);border-radius:8px;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-simple>header,
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-simple>section,
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-table tbody tr,
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-table thead{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.14)!important;}
+}
