@@ -21,7 +21,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import TeamChatPanel from "../components/sports/TeamChatPanel";
 import { useAuth } from "../auth/AuthContext";
@@ -117,7 +117,9 @@ export default function SocialGroupDashboard() {
   const { user } = useAuth();
   const userId = Number(user?.id || 0);
 
-  const [tab, setTab] = useState("Overview");
+  const [params] = useSearchParams();
+  const initialTab = params.get("tab");
+  const [tab, setTab] = useState(["Chat","Members"].includes(initialTab) ? initialTab : "Overview");
   const [group, setGroup] = useState(null);
   const [memberships, setMemberships] = useState([]);
   const [members, setMembers] = useState([]);

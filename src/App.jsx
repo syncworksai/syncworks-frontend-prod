@@ -354,6 +354,7 @@ export default function App() {
         <Route path="/profile/legacy" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
         <Route path="/upgrade" element={<ProtectedRoute><Upgrade /></ProtectedRoute>} />
         <Route path="/connect" element={<ProtectedRoute><ConnectSportsBridge /></ProtectedRoute>} />
+        <Route path="/connect/softball" element={<ProtectedRoute><SportsHub softball /></ProtectedRoute>} />
         <Route path="/connect/sports" element={<ProtectedRoute><SportsHub /></ProtectedRoute>} />
         <Route path="/connect/events/:eventId" element={<ProtectedRoute><SocialEventDetail /></ProtectedRoute>} />
         <Route path="/connect/groups/:groupId" element={<ProtectedRoute><SocialGroupDashboard /></ProtectedRoute>} />
