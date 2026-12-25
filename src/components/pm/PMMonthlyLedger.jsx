@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
 import {temporaryRentAdjustmentIds, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
+import {correctedRentCarry} from "./pmLedgerCardMath.mjs";
 
 const usd = (v) => Number(v || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const val = (v) => Number(v || 0);
@@ -34,7 +35,8 @@ function Badge({status}) {
 
 export default function PMMonthlyLedger({
   tenant, workspace, entries = [], allocation, payer, onAddPayment, onEditRent,
-  onHousingEvidence, onLateFee, onWaiveFee, onAdvanced, onBillingRules, onLeaseBuilder,
+  onHousingEvidence, onLateFee, onWaiveFee, onAdvanced, onBillingRules, onLeaseBuilder, onReviewRent,
+  onCorrectEntry, onReverseEntry, canCorrectEntry=()=>false, auditOpen=false,
 }) {
   const [schedule, setSchedule] = useState(null);
   const [billing, setBilling] = useState(null);
@@ -140,10 +142,12 @@ export default function PMMonthlyLedger({
     const now = new Date();
     const thisMonth = currentMonth();
     const dueDay = Math.max(1, Math.min(28, Number(payer?.profile?.rent_due_day) || 1));
+    const carries=correctedRentCarry(entries.filter(item=>String(item.tenant)===String(tenantId)),[...rowsByMonth.keys()]);
     return [...rowsByMonth.values()].map((row) => {
       const split = row.scheduled;
       const abated = val(split?.abated ?? (String(split?.source_status || "").includes("ABAT") ? split?.mha : 0));
       const leaseEstimate = !split && row.month === thisMonth && billing?.lease ? billing.lease : null;
+      const grossHousing = split ? val(split.mha) : leaseEstimate ? val(leaseEstimate.housing_portion) : null;
       const suggestedHousing = split ? Math.max(0, val(split.mha)-abated) : val(leaseEstimate?.housing_portion);
       const suggestedTenant = split ? val(split.tenant ?? (val(split.rent)-val(split.mha))) : val(leaseEstimate?.tenant_portion);
       const postedRent = row.rentTenant + row.rentHousing;
@@ -161,9 +165,10 @@ export default function PMMonthlyLedger({
       else if (row.housingOpen > .005 && row.tenantOpen < .005) status = { id: "pending", label: "MHA pending" };
       else status = { id: "pending", label: "Partially paid" };
       return {
-        ...row, status, dueDate, postedRent, ready, abated, expected, suggestedTenant, suggestedHousing,
+        ...row, status, dueDate, postedRent, ready, abated, grossHousing, carriedRent:carries[row.month]??0, expected, suggestedTenant, suggestedHousing,
         mismatch, feeBalance: row.feeOpen, rentOutstanding: row.tenantOpen + row.housingOpen,
-        payments: row.transactions.filter((item) => item.entry_type === "PAYMENT").sort((a,b) => String(b.entry_date).localeCompare(String(a.entry_date))),
+        payments: row.transactions.filter((item) => rentReceiptPayer(item)!==null).sort((a,b) => String(b.entry_date).localeCompare(String(a.entry_date))),
+        cardTransactions:[...new Map([...row.transactions.filter(item=>!/^LATE-WAIVE-(\d+)$/.test(String(item.reference||""))||!chargeMonths.has(/^LATE-WAIVE-(\d+)$/.exec(String(item.reference||""))?.[1])||row.waiverEntries.some(w=>String(w.id)===String(item.id))),...row.waiverEntries].map(item=>[String(item.id),item])).values()].sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date))||Number(a.id)-Number(b.id)),
       };
     }).sort((a,b) => b.month.localeCompare(a.month));
   }, [schedule, billing, entries, allocation, payer, tenantId, fetching, scheduleError]);
@@ -185,11 +190,11 @@ export default function PMMonthlyLedger({
   const exportRows = [
     ["Month","Status","Contract rent (reference)","Tenant portion (schedule)","Housing portion (schedule)","Abated assistance",
       "Tenant net posted rent","Housing net posted rent","Tenant payments dated this month","Housing payments dated this month",
-      "Tenant rent outstanding oldest-first","Housing rent outstanding oldest-first","Late fees charged","Fees waived","Fees outstanding","Note"],
+      "Tenant rent outstanding oldest-first","Housing rent outstanding oldest-first","Carried rent by corrected effective month","Late fees charged","Fees waived","Fees outstanding","Note"],
     ...rows.slice().reverse().map((r) => [
       r.month,r.status.label,r.expected.toFixed(2),r.suggestedTenant.toFixed(2),r.suggestedHousing.toFixed(2),r.abated.toFixed(2),
       r.rentTenant.toFixed(2),r.rentHousing.toFixed(2),r.tenantReceived.toFixed(2),r.housingReceived.toFixed(2),
-      r.tenantOpen.toFixed(2),r.housingOpen.toFixed(2),r.feeCharged.toFixed(2),r.feeWaived.toFixed(2),r.feeOpen.toFixed(2),
+      r.tenantOpen.toFixed(2),r.housingOpen.toFixed(2),r.carriedRent.toFixed(2),r.feeCharged.toFixed(2),r.feeWaived.toFixed(2),r.feeOpen.toFixed(2),
       r.mismatch ? "Saved split differs from posted charges; verify before correction" : "",
     ]),
     [],
@@ -201,13 +206,13 @@ export default function PMMonthlyLedger({
     <div className="rounded-xl border border-cyan-500/25 bg-[#07111f] p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="text-[9px] font-black uppercase tracking-[.19em] text-cyan-300">Monthly rent · Simple view</div>
+          <div className="text-[9px] font-black uppercase tracking-[.19em] text-cyan-300">Monthly rent · Single ledger</div>
           <h2 className="mt-1 text-base font-black text-white">{tenant.full_name || [tenant.first_name,tenant.last_name].filter(Boolean).join(" ")}</h2>
           <p className="text-[10px] text-slate-400">Rent, payments and balances by month.</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => downloadCsv(exportRows,tenant)} className={textButton}>Export CSV</button>
-          <button type="button" onClick={onAdvanced} className={textButton}>Advanced accounting</button>
+          <button type="button" onClick={onAdvanced} className={textButton}>{auditOpen?"Close optional audit":"Optional audit & export"}</button>
         </div>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
@@ -224,7 +229,7 @@ export default function PMMonthlyLedger({
         </select>
         <button type="button" className={textButton} onClick={onBillingRules}>Rent settings</button>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">Green = paid · Red = overdue · Amber = needs review. Balance due excludes MHA.</p>
+      <p className="mt-2 text-[10px] text-slate-500">Green = paid · Red = overdue · Amber = needs review. Carried rent uses corrected effective dates; excludes assistance and fees.</p>
     </div>
     {missingCurrentCharge ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3">
       <div className="space-y-1">
@@ -260,8 +265,9 @@ export default function PMMonthlyLedger({
               ["Assistance due", r.scheduled || (r.month === currentMonth() && billing?.lease) ? r.suggestedHousing : r.rentHousing, "text-fuchsia-200"],
               ["Tenant paid", r.tenantReceived, "text-emerald-200"],
               ["MHA paid", r.housingReceived, "text-emerald-200"],
-              ["Late fee", r.feeCharged, "text-amber-200"],
-              ["Balance due", r.ready ? r.tenantOpen + r.feeOpen : "Not billed", r.ready ? (r.tenantOpen + r.feeOpen > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
+              ["Fee charged / waived", `${usd(r.feeCharged)} / ${usd(r.feeWaived)}`, "text-amber-200"],
+              ["Carried rent", r.carriedRent, r.carriedRent>0?"text-rose-200":"text-slate-100"],
+              ["Open charges now", r.ready ? r.tenantOpen + r.feeOpen : "Not billed", r.ready ? (r.tenantOpen + r.feeOpen > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
             ].map(([label, amount, tone]) => <div key={label}
               className="min-w-0 rounded-md border border-slate-700/70 bg-black/20 px-1.5 py-1.5 sm:px-2">
               <div className="truncate text-[9px] leading-tight text-slate-400">{label}</div>
@@ -286,42 +292,44 @@ export default function PMMonthlyLedger({
               <span className="text-slate-400">Rent open <strong className="text-white">{usd(r.tenantOpen)}</strong></span>
               <span className="text-slate-400">Fee due <strong className="text-amber-200">{usd(r.feeBalance)}</strong></span>
               <span className="text-slate-400">MHA open <strong className="text-fuchsia-200">{usd(r.housingOpen)}</strong></span>
+              <span className="text-slate-400">Gross assistance <strong>{r.grossHousing===null?"Not verified":usd(r.grossHousing)}</strong></span>
+              <span className="text-slate-400">Abated <strong>{usd(r.abated)}</strong></span>
+              <span className="text-slate-400">Carried rent <strong>{usd(r.carriedRent)}</strong></span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" className={textButton} onClick={()=>onAddPayment(r.month,"TENANT")}>+ Add payment</button>
-              <button type="button" className={textButton} onClick={()=>onEditRent(r.month)}>Edit month</button>
+              <button type="button" className={textButton} onClick={()=>onReviewRent?onReviewRent(r):onEditRent(r.month)}>Review / correct rent split</button>
+              <button type="button" className={textButton} onClick={()=>onEditRent(r.month)}>Edit draft schedule</button>
               {(payer?.profile?.section8 || r.suggestedHousing > 0 || r.rentHousing > 0 || r.abated > 0) ? <>
                 <button type="button" className={textButton} onClick={()=>onAddPayment(r.month,"HOUSING")}>+ MHA payment</button>
                 <button type="button" className={textButton} onClick={()=>onHousingEvidence(r.month)}>MHA details</button>
               </> : null}
               <button type="button" className={textButton} onClick={()=>onLateFee(r.month)}>Charge fee</button>
-              <button type="button" className={textButton} onClick={onAdvanced}>History</button>
+              
             </div>
-            {r.feeEntries.length ? <div className="space-y-1.5 rounded-lg border border-amber-500/20 bg-amber-500/[.04] p-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-slate-300">
-                <span>Late-fee history</span><span>Charged {usd(r.feeCharged)} · Waived {usd(r.feeWaived)}</span>
-              </div>
-              {r.feeEntries.map(fee => {
-                const waived = r.waiverEntries.filter(w => w.reference === "LATE-WAIVE-" + fee.id)
-                  .reduce((total, w) => total + val(w.amount), 0);
-                return <div key={fee.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-700/70 px-2 py-1.5 text-[10px]">
-                  <div><span className="font-bold text-slate-100">{usd(fee.amount)} charged</span>
-                    <span className="ml-1 text-slate-400">{fee.entry_date}</span>
-                    {waived > .005 ? <span className="ml-2 font-bold text-emerald-200">{usd(waived)} waived</span> : null}
-                    <p className="mt-1 max-w-sm text-slate-500">{fee.memo || "Late fee entered in accounting"}</p>
+            <div className="space-y-1.5 rounded-lg border border-slate-700 p-2">
+              <h4 className="text-xs font-black text-white">All transactions for {monthTitle(r.month)}</h4>
+              <p className="text-[10px] text-slate-400">Receipt dates and references remain unchanged. Waiver credits are attached to their original fee month, with the actual posted date shown.</p>
+              <p className="text-[10px] font-semibold text-amber-200">Fees charged {usd(r.feeCharged)} · waived {usd(r.feeWaived)} · still open {usd(r.feeBalance)}</p>
+              {r.cardTransactions.length?r.cardTransactions.map(tx=>{
+                const ref=String(tx.reference||"");
+                const fee=tx.category==="LATE_FEE"&&tx.entry_type==="CHARGE";
+                const waived=r.waiverEntries.some(w=>w.reference==="LATE-WAIVE-"+tx.id);
+                const eligible=canCorrectEntry(tx);
+                const label=tx.entry_type==="PAYMENT"?(rentReceiptPayer(tx)==="HOUSING"?"Housing assistance receipt":rentReceiptPayer(tx)==="TENANT"?"Tenant rent receipt":"Other receipt"):ref.startsWith("LATE-WAIVE-")?"Fee waiver":ref.startsWith("REVERSAL-")?"Reversal":ref.startsWith("CORRECTION-")?"Corrected "+tx.entry_type:ref.startsWith("OWNER-REPORTED-RENT-ADJUSTMENT-")?"Temporary non-cash credit":tx.category+" · "+tx.entry_type;
+                return <article key={tx.id} className="space-y-1 rounded-md border border-slate-700/70 p-2 text-[11px]">
+                  <div className="flex justify-between gap-2"><span className="font-bold text-white">{label}</span><strong className={sign(tx)>0?"text-rose-200":"text-emerald-200"}>{sign(tx)>0?"+":"−"}{usd(tx.amount)}</strong></div>
+                  <p className="break-words text-slate-400">#{tx.id} · {tx.entry_date}{tx.payment_method?" · "+tx.payment_method:""}{ref?" · "+ref:""}</p>
+                  {tx.memo?<p className="break-words text-slate-300">{tx.memo}</p>:null}
+                  <div className="flex flex-wrap gap-1">
+                    {fee&&waived?<span className="text-emerald-200">Waiver recorded</span>:null}
+                    {fee&&!waived&&eligible?<button type="button" className={textButton} onClick={()=>onWaiveFee(tx,r.month)}>Waive fee</button>:null}
+                    {eligible&&onCorrectEntry?<button type="button" className={textButton} onClick={()=>onCorrectEntry(tx)}>Correct</button>:null}
+                    {eligible&&onReverseEntry?<button type="button" className={textButton} onClick={()=>onReverseEntry(tx)}>Reverse</button>:null}
                   </div>
-                  {waived < .005 ? <button type="button" className={textButton} onClick={() => onWaiveFee(fee,r.month)}>Waive fee</button> :
-                    <span className="font-semibold text-emerald-200">Waived</span>}
-                </div>;
-              })}
-            </div> : null}
-            {r.payments.length ? <div className="space-y-1">
-              <div className="text-[10px] font-bold text-slate-300">Payments recorded this month</div>
-              {r.payments.map((p) => <div key={p.id} className="flex items-center justify-between gap-2 rounded-md bg-black/20 px-2 py-1.5 text-[10px]">
-                <span className="min-w-0 truncate text-slate-300">{p.entry_date} · {housing(p)?"MHA":"Tenant"} · {p.payment_method||"Other"}{p.reference?" · "+p.reference:""}</span>
-                <strong className="shrink-0 text-emerald-200">{usd(p.amount)}</strong>
-              </div>)}
-            </div> : <p className="text-[10px] text-slate-500">No dated payment recorded for this month.</p>}
+                </article>
+              }):<p className="text-[10px] text-slate-400">No dated ledger entries for this month.</p>}
+            </div>
             <p className="text-[10px] text-slate-500">Payments apply to the oldest unpaid balance first.</p>
           </section></div> : null}
         </article>;
@@ -329,6 +337,6 @@ export default function PMMonthlyLedger({
     </div>
     {pages>1?<nav aria-label="Rent month pagination" className="flex items-center justify-between gap-2 text-xs"><button type="button" className={textButton} disabled={currentPage===0} onClick={()=>{setOpened("");setPage(currentPage-1)}}>Previous</button><span>Page {currentPage+1} of {pages}</span><button type="button" className={textButton} disabled={currentPage+1>=pages} onClick={()=>{setOpened("");setPage(currentPage+1)}}>Next</button></nav>:null}
     {!filtered.length && <div className="rounded-xl border border-dashed border-slate-700 p-4 text-xs text-slate-400">No months match. Clear the month search or choose a different status.</div>}
-    <p className="text-[10px] text-slate-500">Advanced Accounting keeps all original entries, corrections and agency records.</p>
+    <p className="text-[10px] text-slate-500">All monthly transaction cards preserve original entries and audited corrections. Optional raw audit is available for export and reconciliation.</p>
   </section>;
 }

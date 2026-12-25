@@ -6,14 +6,22 @@ import PMPropertyDetailsDrawer from "../components/pm/PMPropertyDetailsDrawer";
 import PMProperty360Snapshot from "../components/pm/PMProperty360Snapshot";
 import SarahPropertyActionDesk from "../components/pm/SarahPropertyActionDesk";
 import "../components/pm/SarahPropertyActionDesk.css";
-import PMTenantReview from "../components/pm/PMTenantReview";
 import PMTenantPilotPreview from "../components/pm/PMTenantPilotPreview";
 import { ROXANA_RENT_REVIEW_DATE, isRoxanaPilotProperty } from "../components/pm/roxanaPilotMilestones";
 
 const list = (data) => Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
 const money = (value) => Number(value || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const tabs = ["overview", "review", "tenantpreview", "units", "tenants", "ledger", "maintenance", "projects", "messages", "correspondence", "documents", "reports"];
-const tabLabels = {overview:"Overview",review:"Tenant Review",tenantpreview:"Resident Preview",units:"Units",tenants:"Tenants",ledger:"Advanced Ledger",maintenance:"Work",projects:"Projects",messages:"Inbox",correspondence:"Briefings",documents:"Files",reports:"Owners"};
+const tabLabels = {overview:"Overview",review:"Monthly Rent & Ledger",tenantpreview:"Resident Preview",units:"Units",tenants:"Tenants",ledger:"Advanced Ledger",maintenance:"Work",projects:"Projects",messages:"Inbox",correspondence:"Briefings",documents:"Files",reports:"Owners"};
+
+function SharedMonthlyLedger({propertyId,tenants,navigate}) {
+  const single=tenants.length===1?String(tenants[0].id):"";
+  const target=id=>"/pm/payments?tenant="+encodeURIComponent(String(id))+"&returnProperty="+encodeURIComponent(String(propertyId));
+  useEffect(()=>{if(single)navigate(target(single),{replace:true});},[single,propertyId,navigate]);
+  return <Panel title="Monthly rent and ledger" subtitle="One shared view for payment history, assistance, late fees and corrections.">
+    {single?<p className="text-xs text-slate-300">Opening complete monthly ledger…</p>:tenants.length?<div className="grid gap-2 sm:grid-cols-2">{tenants.map(t=><Button tone="cyan" key={t.id} onClick={()=>navigate(target(t.id))}>{t.full_name||[t.first_name,t.last_name].filter(Boolean).join(" ")}</Button>)}</div>:<p className="text-xs text-slate-400">No resident records are linked to this property.</p>}
+  </Panel>;
+}
 
 function Panel({ title, subtitle, action, children }) {
   return <section className="rounded-xl border border-cyan-500/15 bg-[#07111f]"><div className="flex flex-wrap items-start justify-between gap-2 border-b border-cyan-500/10 px-3 py-3"><div><h2 className="text-sm font-black text-white">{title}</h2>{subtitle ? <p className="mt-1 text-[11px] text-slate-500">{subtitle}</p> : null}</div>{action}</div><div className="p-3">{children}</div></section>;
@@ -231,7 +239,7 @@ export default function PMPropertyDetail() {
       </select>
     </section>}
 
-    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex scroll-mt-24 gap-1.5 overflow-x-auto rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}>{tabs.filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
+    <nav id="pm-property-sections" aria-label="Property 360 sections" className={`pm-property-tabs sticky top-[max(4rem,env(safe-area-inset-top))] z-20 flex scroll-mt-24 gap-1.5 overflow-x-auto rounded-xl p-1.5 backdrop-blur ${tab === "correspondence" ? "sarah-property-tabs" : ""}`}>{tabs.filter(item=>item!=="ledger").filter(item => item !== "tenantpreview" || isRoxanaPilotProperty(property)).map((item) => <button key={item} type="button" onClick={() => { setTab(item); nav(`/pm/properties/${propertyId}?tab=${item}`); }} className={`pm-property-tab min-h-9 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-black ${item === tab ? "sarah-tab-selected" : ""}`}>{tabLabels[item]}</button>)}</nav>
 
     {tab === "overview" ? <div className="pm-overview-actions">
       <div><strong>Property operations</strong><span>Manage details in their dedicated tabs; this overview shows only the key snapshot.</span></div>
@@ -243,7 +251,7 @@ export default function PMPropertyDetail() {
       </div>
     </div> : null}
 
-    {tab === "review" ? <PMTenantReview property={property} tenants={tenants} workspace={workspace} ledger={propertyLedger} navigate={nav} /> : null}
+    {(tab === "review" || tab === "ledger") ? <SharedMonthlyLedger propertyId={propertyId} tenants={tenants} navigate={nav}/> : null}
     {tab === "tenantpreview" && isRoxanaPilotProperty(property) ? <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-slate-400">Only Roxana is enabled for this pilot. The resident's invitation email stays unchanged.</p>
         <Button onClick={() => nav("/pm/tenants?property=" + propertyId)}>Switch tenant</Button></div>
@@ -254,7 +262,7 @@ export default function PMPropertyDetail() {
       {summary?.tenants?.find(x=>Number(x.id)===Number(tenant.id))?.link_status==="REVIEW_NAME_MATCH" ?
         <button type="button" onClick={()=>confirmTenantLink(tenant.id)} className="mt-2 min-h-9 rounded-lg border border-amber-400/40 bg-amber-500/5 px-2.5 text-[11px] font-black text-amber-100">Verify & link existing tenant</button> : null}
       </div><Badge tone={tenant.status === "INACTIVE" ? "amber" : "green"}>{tenant.status || "ACTIVE"}</Badge></div></article>)}</div> : <Empty text="No tenant record is connected to this property." />}</Panel> : null}
-    {tab === "ledger" ? <Panel title="Tenant Ledger" action={<div className="flex flex-wrap gap-2"><Button tone="cyan" onClick={() => nav(`/pm/payments?property=${propertyId}&add=1`)}>+ Add Entry</Button><Button onClick={() => nav(`/pm/payments?property=${propertyId}`)}>Open Full Ledger</Button><Button tone="amber" onClick={() => nav(`/pm/lease-builder?tenant=${tenants[0]?.id||""}`)}>Lease Builder</Button></div>}>{propertyLedger.length ? <div className="space-y-2">{propertyLedger.slice(0, 20).map((item) => <div key={item.id} className="flex items-center justify-between rounded-2xl border border-slate-800 bg-black/25 p-4"><div><div className="font-black text-white">{item.category || item.entry_type}</div><div className="mt-1 text-xs text-slate-500">{item.memo || item.reference || "Ledger entry"}</div></div><div className="font-black text-white">{money(item.amount)}</div></div>)}</div> : <Empty text="No ledger entries for the property’s tenant records." />}</Panel> : null}
+
     {tab === "maintenance" ? <Panel title="Maintenance & Work Orders" subtitle="Property-scoped work remains here even when the property is vacant." action={<Button tone="cyan" onClick={() => nav(`/pm/work-orders?property=${propertyId}&create=1`)}>Create Work Order</Button>}>{workOrders.length ? <div className="grid gap-3 md:grid-cols-2">{workOrders.map((item) => <article key={item.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4"><div className="flex items-start justify-between gap-3"><div className="font-black text-white">{item.title}</div><Badge tone={item.priority === "URGENT" ? "rose" : "amber"}>{item.status}</Badge></div><p className="mt-2 text-sm text-slate-400">{item.description || "No description."}</p></article>)}</div> : <Empty text="No maintenance or work orders for this property." />}</Panel> : null}
     {tab === "projects" ? <Panel title="Property Projects" action={<Button tone="purple" onClick={() => nav(`/pm/projects?property=${propertyId}&create=1`)}>Create Project</Button>}>{projects.length ? <div className="space-y-3">{projects.map((item) => <article key={item.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4"><div className="flex items-center justify-between"><div className="font-black text-white">{item.title}</div><Badge>{String(item.status).replaceAll("_", " ")}</Badge></div><div className="mt-2 text-xs text-slate-500">Progress {item.progress_percent || 0}% · Target {item.target_date || "not set"}</div></article>)}</div> : <Empty text="No projects are connected to this property." />}</Panel> : null}
     {tab === "messages" ? <div className="space-y-3">
