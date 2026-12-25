@@ -37,3 +37,23 @@ test("Invoice Center preserves invoice mutations in an accessible bounded drawer
   assert.match(invoices,/invoiceAction/);
   assert.match(invoices,/setSelected\(null\)/);
 });
+
+
+test("Business phone redesign keeps the owner workspace, invoice amount and customer controls",()=>{
+ const compact=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8");
+ const compactCss=readFileSync("src/components/sbo/SboCompactOffice.css","utf8");
+ const customers=readFileSync("src/pages/sbo/SboCustomers.jsx","utf8");
+ const customerCss=readFileSync("src/pages/sbo/SboCustomersSimpleMobile.css","utf8");
+ const invoiceCss=readFileSync("src/pages/sbo/SboInvoices.css","utf8");
+ assert.match(shell,/\["\/sbo\/customers","\/sbo\/invoices"\]\.includes\(pathname\)/);
+ assert.match(css,/@media\(max-width:767px\)[\s\S]*\[data-sbo-simple="true"\]:not\(\[data-sw-business-theme="light"\]\)/);
+ assert.match(compactCss,/body\.sw-sbo-mobile-locked:has\(\.sw-sbo-compact:not\(\.sw-sbo-light\)\)/);
+ for(const dest of ["/sbo/tech-board","/sbo/invoices","/sbo/leads","/sbo/growth"])assert.ok(compact.includes(dest));
+ for(const label of ["Import customer CSV","Export loaded CSV","Load more customers"])assert.ok(customers.includes(label));
+ assert.match(customers,/data-label=\{label\}/);
+ assert.match(customers,/chooseSort\(k\)/);
+ assert.match(customerCss,/@media\(max-width:767px\)/);
+ assert.match(customerCss,/tbody td::before\{content:attr\(data-label\)/);
+ assert.match(invoiceCss,/\.sw-invoice-ledger-amounts\{display:flex;grid-column:1;grid-row:2/);
+ assert.match(invoices,/Create draft/);
+});
