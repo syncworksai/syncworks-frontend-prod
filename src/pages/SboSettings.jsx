@@ -898,7 +898,7 @@ export default function SboSettings() {
 }
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-sbo-standalone-detail="true" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Business Settings"
         subtitle="Profile, coverage, offerings, inbox automation, digital card, and marketplace setup"

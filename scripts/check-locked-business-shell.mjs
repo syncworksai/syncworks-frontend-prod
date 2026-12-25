@@ -45,7 +45,7 @@ test("Business phone redesign keeps the owner workspace, invoice amount and cust
  const customers=readFileSync("src/pages/sbo/SboCustomers.jsx","utf8");
  const customerCss=readFileSync("src/pages/sbo/SboCustomersSimpleMobile.css","utf8");
  const invoiceCss=readFileSync("src/pages/sbo/SboInvoices.css","utf8");
- assert.match(shell,/\["\/sbo\/customers","\/sbo\/invoices","\/sbo\/settings"\]\.includes\(pathname\)/);
+ assert.match(shell,/\["\/sbo\/customers","\/sbo\/invoices","\/sbo\/settings","\/sbo\/finance","\/sbo\/appointments"/);
  assert.match(css,/@media\(max-width:767px\)[\s\S]*\[data-sbo-simple="true"\]:not\(\[data-sw-business-theme="light"\]\)/);
  assert.match(compactCss,/body\.sw-sbo-mobile-locked:has\(\.sw-sbo-compact:not\(\.sw-sbo-light\)\)/);
  for(const dest of ["/sbo/tech-board","/sbo/invoices","/sbo/leads","/sbo/growth"])assert.ok(compact.includes(dest));
@@ -72,4 +72,9 @@ test("Dispatch and technician phone presentation measures chrome and preserves a
 test("Sydney command center and Business Settings adopt neutral phone styles without replacing controls",()=>{
  const sync=readFileSync("src/pages/SyncAssistant.jsx","utf8"),ss=readFileSync("src/components/sync/SyncAssistTheme.css","utf8"),hub=readFileSync("src/pages/SboSettingsHub.jsx","utf8");
  assert.match(sync,/sw-sync-command-center/);assert.match(sync,/Toggle speech/);assert.match(sync,/AI unavailable/);assert.match(ss,/sw-sync-command-center:not\(\[data-assist-theme="light"\]\)/);assert.match(hub,/sw-sbo-settings-simple/);assert.match(hub,/CARDS.map/);assert.match(hub,/nav\(route\)/);assert.match(css,/sw-sbo-settings-simple/);
+});
+
+test("Business specialty form routes preserve real workflows and phone-only styling",()=>{
+ const intake=readFileSync("src/pages/sbo/BusinessQuickIntake.jsx","utf8"),settings=readFileSync("src/pages/SboSettings.jsx","utf8"),catalog=readFileSync("src/pages/SboCatalog.jsx","utf8"),intakeCSS=readFileSync("src/pages/sbo/BusinessQuickIntake.css","utf8");
+ assert.match(shell,/data-sbo-simple-detail/);assert.match(shell,/\/sbo\/settings\/practice\/automation/);assert.match(intake,/useMobileBusinessViewport\(!supportMode\)/);assert.match(intakeCSS,/data-sw-business-specialty="intake"/);assert.match(settings,/data-sbo-standalone-detail="true"/);assert.match(catalog,/data-sbo-standalone-detail="true"/);assert.match(settings,/saveSettings/);assert.match(css,/data-business-mobile-chrome="true"/);assert.match(css,/data-menu-theme="light"/);
 });

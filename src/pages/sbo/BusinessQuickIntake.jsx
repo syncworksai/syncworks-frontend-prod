@@ -4,6 +4,7 @@ import {CheckCircle2,ChevronDown,ChevronRight,ClipboardList,Clock3,MapPin,Plus,S
 import api from "../../api/client";
 import {useAuth} from "../../auth/AuthContext";
 import "./BusinessQuickIntake.css";
+import {useMobileBusinessViewport} from "../../hooks/useMobileBusinessViewport";
 import "../../styles/BusinessWorkspaceTheme.css";
 import {useBusinessWorkspaceTheme} from "../../hooks/useBusinessWorkspaceTheme";
 import PlaceSearchField from "../../components/PlaceSearchField";
@@ -17,6 +18,7 @@ export default function BusinessQuickIntake(){
  const nav=useNavigate(),[params]=useSearchParams(),{activeBusinessId}=useAuth();
  const {themeProps}=useBusinessWorkspaceTheme();
  const supportId=params.get("support_business"),supportMode=Boolean(supportId);
+ const pageRef=useMobileBusinessViewport(!supportMode);
  const businessId=String(activeBusinessId||localStorage.getItem("sw_active_business_id")||"");
  const base=supportMode?`/platform/businesses/${encodeURIComponent(supportId)}/assist`:"/business";
  const [form,setForm]=useState(EMPTY),[customers,setCustomers]=useState([]),[staff,setStaff]=useState([]),[services,setServices]=useState([]),[partners,setPartners]=useState([]),[partnerId,setPartnerId]=useState("");
@@ -104,7 +106,7 @@ export default function BusinessQuickIntake(){
   }catch(e){setError(errText(e));}finally{setSaving(false);}
  };
  const modal=(title,children)=><div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#020817]/70 p-2 backdrop-blur-md sm:items-center" onMouseDown={e=>{if(e.target===e.currentTarget)setPanel(null);}}><section role="dialog" aria-modal="true" aria-label={title} className="sw-intake-panel flex max-h-[92%] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-cyan-400/40 p-4 text-white shadow-2xl"><div className="mb-3 flex items-center justify-between"><h2 className="font-bold">{title}</h2><button type="button" onClick={()=>setPanel(null)} aria-label="Close panel" className="rounded-lg border border-white/10 p-2"><X size={17}/></button></div><div className="min-h-0 space-y-3 overflow-y-auto">{children}</div></section></div>;
- return <div {...themeProps} className="sw-intake-root relative isolate h-[calc(100dvh-172px)] min-h-[390px] overflow-hidden px-3 py-3 text-white sm:h-[calc(100dvh-110px)]">
+ return <div ref={pageRef} data-sw-business-specialty={!supportMode?"intake":undefined} {...themeProps} className="sw-intake-root relative isolate h-[calc(100dvh-172px)] min-h-[390px] overflow-hidden px-3 py-3 text-white sm:h-[calc(100dvh-110px)]">
   <div className="sw-intake-background sw-business-themed-photo absolute inset-0 -z-20"/><div className="sw-business-themed-overlay absolute inset-0 -z-10"/>
   <form onSubmit={save} className="mx-auto flex h-full w-full max-w-5xl flex-col gap-2">
    <header className="sw-intake-glass sw-business-themed-card flex shrink-0 items-center justify-between rounded-2xl p-3"><div><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">SYNCWORKS · Business Intake</div><h1 className="text-lg font-bold sm:text-2xl">New Request</h1></div><button type="button" onClick={()=>nav(supportMode?"/platform":"/sbo/dispatch")} className="rounded-xl border border-white/15 px-3 py-2 text-xs">Back</button></header>

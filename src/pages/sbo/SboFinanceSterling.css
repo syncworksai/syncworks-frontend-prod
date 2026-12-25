@@ -185,3 +185,8 @@
  .sw-sbo-finance-drawer{width:100vw;padding:10px 10px 85px!important}
  .sw-sbo-finance-drawer-heading{margin:-10px -10px 9px;top:-10px;padding:12px}
 }
+
+@media(max-width:767px){[data-sbo-simple-detail="true"]:not([data-sw-business-theme="light"]) .sw-sbo-finance-cockpit{--fin-border:#555;--fin-glass:#0a0a0a;--fin-glass-strong:#101010;--fin-accent:#ddd;background:#000!important}
+ [data-sbo-simple-detail="true"]:not([data-sw-business-theme="light"]) :is(.sw-sbo-finance-sterling-rail,.sw-sbo-finance-drawer){background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}}
+
+@media(max-width:767px) and (max-height:740px){[data-sbo-simple-detail="true"]>main.sw-sbo-finance-shell{overflow-y:auto!important;overscroll-behavior:contain}[data-sbo-simple-detail="true"] .sw-sbo-finance-cockpit{min-height:440px}}
