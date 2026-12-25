@@ -97,3 +97,14 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer .sw-global-menu-drawer{background:#020202!important;border-color:#606060!important;box-shadow:0 20px 60px #0009!important}
 body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer .sw-global-menu-shade{background:rgba(0,0,0,.75)!important}
 body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) .sw-global-menu-layer :is(.sw-global-menu-item.is-active,.sw-global-menu-tabs button.is-active){background:#090909!important;border-color:#909090!important;color:#fff!important}
+
+/* Header-only clock and Weather: no wide card or obstruction of quick tiles. */
+.sw-simple-home-title{flex:1 1 auto;min-width:0}
+.sw-simple-home-title .sw-simple-greeting{margin:2px 0 0}
+.sw-simple-home-title .sw-simple-local-clock{font-size:.75rem;line-height:1.25;margin:2px 0 0;color:var(--simple-muted);font-variant-numeric:tabular-nums}
+.sw-simple-home-actions{display:flex;align-items:center;gap:7px;flex:none}
+.sw-simple-weather{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:66px;max-width:105px;padding:4px 7px;border:1px solid var(--simple-line);border-radius:12px;background:var(--simple-glass)!important;color:var(--simple-ink);text-align:left;font-size:.75rem;font-weight:800}
+.sw-simple-weather>svg{flex:none;color:var(--simple-accent)}
+.sw-simple-weather>span{max-width:66px;min-width:0;overflow:hidden}
+.sw-simple-weather small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.64rem;font-weight:500;color:var(--simple-muted);line-height:1.2}
+@media(max-width:360px){.sw-simple-home-actions{gap:5px}.sw-simple-weather{padding:4px 5px;min-width:60px;max-width:80px}.sw-simple-weather>svg{width:15px}.sw-simple-home-title .sw-simple-local-clock{font-size:.7rem}}

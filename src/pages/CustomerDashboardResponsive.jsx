@@ -10,8 +10,8 @@ import api, {getToken} from "../api/client";
 import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeReads.mjs";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { getIdentityProfile } from "../api/identity";
-import { getBrowserCurrentLocation } from "../api/locationContext";
-import { getLiveWeather } from "../api/liveContext";
+import { readCurrentWeatherSnapshot } from "../api/liveContext";
+import { homeWeatherDisplayAllowed } from "../api/currentWeatherSnapshot.mjs";
 import { useAuth } from "../auth/AuthContext";
 import {readPokerResume} from "../games/pokerResume.mjs";
 import {readFeatureResumes} from "../utils/featureResume.mjs";
@@ -41,17 +41,19 @@ export default function CustomerDashboardResponsive() {
   const location = useLocation();
   const conciergeOpen = new URLSearchParams(location.search).get("concierge") === "1";
   const conciergeOverlay = conciergeOpen ? <div className="sw-concierge-dashboard-overlay" role="region" aria-label="Service request pop-out"><CustomerNewRequest embedded /></div> : null;
-  const { user, isAuthed } = useAuth();
+  const { user, isAuthed, profiles, customerSettings } = useAuth();
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
   const [tickets, setTickets] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [identity, setIdentity] = useState(null);
   const [calendarEvents, setCalendarEvents] = useState([]);
-  const [liveWeather, setLiveWeather] = useState(null);
-  const [weatherState, setWeatherState] = useState("loading");
+  const [weatherProof,setWeatherProof]=useState({owner:"",weather:null});
   const [loading, setLoading] = useState(true);
   const phoneMode = useCustomerPhoneMode();
   const snapshotOwner=String(user?.id||user?.email||"");
+  const weatherEnabled=homeWeatherDisplayAllowed({user,profiles,customerSettings});
+  const liveWeather=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.weather:null;
+  const weatherState=!weatherEnabled?"disabled":liveWeather?"ready":"unavailable";
   const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tickets:"loading",invoices:"loading"});
   const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tickets:"loading",invoices:"loading"};
   const snapshotGeneration=useRef(0);
@@ -187,17 +189,17 @@ export default function CustomerDashboardResponsive() {
     window.addEventListener("syncworks:tasks-changed",refreshCalendar);
     return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
   }, [user?.id,phoneMode]);
-  useEffect(() => {
-    if (!phoneMode) return undefined;
-    let active = true;
-    // Browser permission governs whether the dashboard can show location weather.
-    // If denied or unavailable, show an honest fallback rather than invented values.
-    getBrowserCurrentLocation({ enableHighAccuracy:false, timeout:9000, maximumAge:300000 })
-      .then((position) => getLiveWeather(position))
-      .then((data) => { if (active) { setLiveWeather(data || null); setWeatherState(data ? "ready" : "unavailable"); } })
-      .catch(() => { if (active) { setLiveWeather(null); setWeatherState("unavailable"); } });
-    return () => { active = false; };
-  }, [phoneMode]);
+  useEffect(()=>{
+    if(!phoneMode)return;
+    // Reuse only already-authorized, fresh in-memory conditions. Home never
+    // requests GPS, calls a weather provider, or provisions identity settings.
+    const update=()=>setWeatherProof({owner:snapshotOwner,weather:isAuthed&&weatherEnabled?readCurrentWeatherSnapshot():null});
+    update();
+    window.addEventListener("focus",update);
+    document.addEventListener("visibilitychange",update);
+    const timer=window.setInterval(update,60000);
+    return()=>{window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",update);window.clearInterval(timer);};
+  },[phoneMode,isAuthed,snapshotOwner,weatherEnabled]);
 
   const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
   const dueInvoices = useMemo(() => invoices.filter((item) => !["PAID", "VOID"].includes(String(item?.derived_state || item?.status || "").toUpperCase())), [invoices]);
