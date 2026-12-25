@@ -222,7 +222,7 @@ function AccountScopedAssistantLauncher() {
 
   return (
     <>
-      <div className={`fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
+      <div className={`sw-global-sync-launcher fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
         {showChief && !commandOpen && !showBusinessDock && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief} style={launcherStyle}

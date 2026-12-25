@@ -1,6 +1,7 @@
 import "../components/customer/DesktopCustomerCockpit.css";
 import "../components/customer/DesktopTeamDockV29.css";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {createPortal} from "react-dom";
 import "../styles/personalMidnight.css";
 import { Activity, Home, Inbox, LayoutGrid, MoreHorizontal } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -17,9 +18,9 @@ import CustomerDashboard from "./CustomerDashboard.jsx";
 import MobileCustomerCommandCenter from "../components/customer/MobileCustomerCommandCenter";
 import CustomerWorkspace, { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import SyncAssistantStickyDock from "../components/sync/SyncAssistantStickyDock";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 
 const DAY_TRADING_EMAIL = "jacoblord7@outlook.com";
-const PHONE_UA = /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|IEMobile|Opera Mini/i;
 
 function safeList(value) {
   if (Array.isArray(value)) return value;
@@ -32,38 +33,6 @@ function firstName(user) {
   if (name) return name.split(/\s+/)[0];
   const email = String(user?.email || "").trim();
   return email ? email.split("@")[0] : "there";
-}
-
-function readViewportMode() {
-  if (typeof window === "undefined" || typeof navigator === "undefined") return "landscape";
-  const width = window.innerWidth || document.documentElement.clientWidth || 0;
-  const height = window.innerHeight || document.documentElement.clientHeight || 0;
-  const phoneUa = PHONE_UA.test(String(navigator.userAgent || ""));
-  const coarse = window.matchMedia?.("(pointer: coarse)")?.matches;
-  const narrow = width < 768;
-  const portraitPhone = (phoneUa || coarse) && width < 900 && height >= width;
-  return narrow || portraitPhone ? "portrait" : "landscape";
-}
-
-function useViewportMode() {
-  const [mode, setMode] = useState(readViewportMode);
-
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => setMode(readViewportMode()));
-    };
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-    };
-  }, []);
-
-  return mode;
 }
 
 export default function CustomerDashboardResponsive() {
@@ -80,8 +49,9 @@ export default function CustomerDashboardResponsive() {
   const [liveWeather, setLiveWeather] = useState(null);
   const [weatherState, setWeatherState] = useState("loading");
   const [loading, setLoading] = useState(true);
-  const viewportMode = useViewportMode();
-  const phoneMode = viewportMode === "portrait";
+  const phoneMode = useCustomerPhoneMode();
+  const [snapshotStatus,setSnapshotStatus]=useState({calendar:"loading",tickets:"loading",invoices:"loading"});
+  const snapshotGeneration=useRef(0);
   const dayTradingEnabled = String(user?.email || "").trim().toLowerCase() === DAY_TRADING_EMAIL;
 
   // Preserve one-screen command center on desktop as well. Only its three
@@ -112,21 +82,23 @@ export default function CustomerDashboardResponsive() {
 
 
   async function load() {
-    setLoading(true);
-    const [ticketResult, invoiceResult, identityResult, calendarResult] = await Promise.allSettled([
-      api.get("/tickets/"),
-      api.get("/sync-ai/customer/invoices/"),
-      getIdentityProfile(),
-      fetchPersonalCalendarEvents(),
+    const generation=++snapshotGeneration.current;
+    setLoading(true);setSnapshotStatus({calendar:"loading",tickets:"loading",invoices:"loading"});
+    const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotStatus(old=>({...old,[key]:status}));};
+    const read=async(key,promise,save)=>{
+      try{const value=await promise;if(generation!==snapshotGeneration.current)return;const status=save(value)||"ready";update(key,status);}
+      catch{if(generation!==snapshotGeneration.current)return;save(null);update(key,"unavailable");}
+    };
+    await Promise.all([
+      read("tickets",api.get("/tickets/"),value=>{setTickets(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
+      read("invoices",api.get("/sync-ai/customer/invoices/"),value=>{setInvoices(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
+      read("identity",getIdentityProfile(),setIdentity),
+      read("calendar",fetchPersonalCalendarEvents(),value=>setCalendarEvents(safeList(value))),
     ]);
-    setTickets(ticketResult.status === "fulfilled" ? safeList(ticketResult.value?.data) : []);
-    setInvoices(invoiceResult.status === "fulfilled" ? safeList(invoiceResult.value?.data) : []);
-    setIdentity(identityResult.status === "fulfilled" ? identityResult.value : null);
-    setCalendarEvents(calendarResult.status === "fulfilled" ? safeList(calendarResult.value) : []);
-    setLoading(false);
+    if(generation===snapshotGeneration.current)setLoading(false);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); return()=>{snapshotGeneration.current++}; }, [user?.id]);
   useEffect(() => {
     if (String(user?.email||"").trim().toLowerCase() !== "jacoblord7@outlook.com") return;
     let active=true;
@@ -150,11 +122,11 @@ export default function CustomerDashboardResponsive() {
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
   }, [user?.email]);
   useEffect(() => {
-    const refreshCalendar = () => { fetchPersonalCalendarEvents().then(setCalendarEvents).catch(() => {}); };
+    const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotStatus(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotStatus(old=>({...old,calendar:"unavailable"}));}); };
     window.addEventListener("focus", refreshCalendar);
     window.addEventListener("syncworks:tasks-changed",refreshCalendar);
     return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
-  }, []);
+  }, [user?.id]);
   useEffect(() => {
     if (!phoneMode) return undefined;
     let active = true;
@@ -167,20 +139,14 @@ export default function CustomerDashboardResponsive() {
     return () => { active = false; };
   }, [phoneMode]);
 
-  const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
+  const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
   const dueInvoices = useMemo(() => invoices.filter((item) => !["PAID", "VOID"].includes(String(item?.derived_state || item?.status || "").toUpperCase())), [invoices]);
   const totalDue = useMemo(() => dueInvoices.reduce((sum, item) => sum + Number(item?.balance_due ?? item?.total ?? 0), 0), [dueInvoices]);
   const profilePhotoUrl = String(identity?.identity?.profile_photo_url || "").trim();
-  const todayEvents = calendarEvents.filter(item => !["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase()) && item?.start_at && new Date(item.start_at).toDateString() === new Date().toDateString());
+  const todayEvents = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && !["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase()) && item?.start_at && new Date(item.start_at).toDateString() === new Date().toDateString());
   const overdueCount = dueInvoices.filter(item => ["OVERDUE", "PAST_DUE"].includes(String(item?.derived_state || item?.status || "").toUpperCase())).length;
   const weatherAlerts = Array.isArray(liveWeather?.alerts) ? liveWeather.alerts : [];
-  const calendarTasks = calendarEvents.filter(item => String(item?.metadata?.entity_type || "").toUpperCase() === "TASK" && String(item?.metadata?.task_status || "OPEN").toUpperCase() === "OPEN");
-  // Local-only legacy tasks are still visible to this browser until migrated.
-  let localTasks = [];
-  try {
-    const saved = JSON.parse(window.localStorage.getItem("syncworks.personal.tasks.v1") || "[]");
-    localTasks = Array.isArray(saved) ? saved.filter(item => !item.done && !item.archived) : [];
-  } catch { /* blocked storage */ }
+  const calendarTasks = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && String(item?.metadata?.entity_type || "").toUpperCase() === "TASK" && String(item?.metadata?.task_status || "OPEN").toUpperCase() === "OPEN");
   const futureEvents = calendarEvents.filter(item => {
     if (!item?.start_at || ["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase())) return false;
     const time = new Date(item.start_at).getTime();
@@ -191,10 +157,15 @@ export default function CustomerDashboardResponsive() {
     ...(overdueCount ? [{ id: "overdue", label: `${overdueCount} overdue payment${overdueCount === 1 ? "" : "s"}`, route: "/customer/finance", kind: "finance" }] : []),
     ...(dueInvoices.length > overdueCount ? [{ id: "payments", label: `${dueInvoices.length - overdueCount} payment${dueInvoices.length - overdueCount === 1 ? "" : "s"} to review`, route: "/customer/finance", kind: "finance" }] : []),
     ...weatherAlerts.slice(0, 1).map((item) => ({ id: "weather-alert", label: String(item?.event || item?.headline || "Weather advisory"), route: "/customer/weather", kind: "weather" })),
-    ...(calendarTasks.length || localTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length + localTasks.length} open to-do${calendarTasks.length + localTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
+    ...(snapshotStatus.calendar==="ready" && calendarTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length} open to-do${calendarTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
     ...(nextAppointment ? [{ id: `upcoming-${nextAppointment.id}`, label: `${nextAppointment.title || "Appointment"} · ${new Date(nextAppointment.start_at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`, route: "/calendar", kind: "calendar" }] : []),
   ];
-  const mobileBrief = [todayEvents.length ? `${todayEvents.length} event${todayEvents.length === 1 ? "" : "s"} scheduled today.` : "Your calendar is clear today.", overdueCount ? `${overdueCount} overdue payment${overdueCount === 1 ? "" : "s"} need attention.` : dueInvoices.length ? `${dueInvoices.length} payment item${dueInvoices.length === 1 ? "" : "s"} to review.` : "No urgent payment alerts.", openTickets.length ? `${openTickets.length} active service request${openTickets.length === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ");
+  // Brief is rules-based: do not call AI or claim an empty feed while a read failed.
+  const mobileBrief = [
+    snapshotStatus.calendar==="ready"?(todayEvents.length?`${todayEvents.length} event${todayEvents.length===1?"":"s"} today.`:"No scheduled events today."):"Calendar not yet verified.",
+    snapshotStatus.invoices==="ready"?(overdueCount?`${overdueCount} overdue payment${overdueCount===1?"":"s"} need attention.`:dueInvoices.length?`${dueInvoices.length} payment item${dueInvoices.length===1?"":"s"} to review.`:"No urgent payment alerts."):"Payment summary not yet verified.",
+    snapshotStatus.tickets==="ready"?(openTickets.length?`${openTickets.length} active service request${openTickets.length===1?"":"s"}.`:"No active service requests."):"Requests not yet verified."
+  ].join(" ");
 
   if (!phoneMode) {
     return (
@@ -208,7 +179,7 @@ export default function CustomerDashboardResponsive() {
   }
 
   return (
-    <div className="sw-workspace-root sw-customer-mobile-viewport px-3 text-slate-100" data-workspace-theme={workspaceAppearance.theme} data-workspace-motion={workspaceAppearance.motion} data-workspace-compact={workspaceAppearance.compact} data-sw-layout="portrait" data-sw-visual="midnight">
+    <div className="sw-workspace-root sw-customer-mobile-viewport sw-customer-simple-viewport px-3 text-slate-100" data-customer-mobile-home="true" data-workspace-theme={workspaceAppearance.theme} data-workspace-motion={workspaceAppearance.motion} data-workspace-compact={workspaceAppearance.compact} data-sw-layout="portrait" data-sw-visual="midnight">
       <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} phoneMode dayTradingEnabled={dayTradingEnabled} />
       <MobileCustomerCommandCenter
         name={firstName(user)}
@@ -224,6 +195,9 @@ export default function CustomerDashboardResponsive() {
         weatherState={weatherState}
         notifications={notificationItems}
         taskRows={calendarTasks}
+        snapshotStatus={snapshotStatus}
+        onAskSydney={text=>nav("/sync?return="+encodeURIComponent("/customer"),{state:text?{victoriaPrompt:text}:undefined})}
+        onRefresh={load}
         founderPilot={String(user?.email||"").trim().toLowerCase()==="jacoblord7@outlook.com"}
         workout={null}
         minimums={totalDue.toLocaleString("en-US", { style: "currency", currency: "USD" })}
@@ -234,7 +208,7 @@ export default function CustomerDashboardResponsive() {
         onOpenWorkspace={area => window.dispatchEvent(new CustomEvent("sw:workspace-open", { detail: area }))}
       />
 
-      {conciergeOverlay}
+      {conciergeOverlay?createPortal(conciergeOverlay,document.body):null}
       {/* App-level RoleAwareMobileNav owns the single bottom bar and its SYNC action.
            Do not render a second sticky nav here. */}
     </div>
