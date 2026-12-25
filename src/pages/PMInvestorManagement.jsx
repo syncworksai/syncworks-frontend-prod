@@ -33,7 +33,7 @@ export default function PMInvestorManagement(){
  const eligible=props.filter(p=>currentOwner?.properties?.includes(p.id));
  const selectedForSharing=owners.find(x=>String(x.id)===String(shared.owner_id));
  const ownedIds=selectedForSharing?.properties||[];
- return <PMShell><main className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-28 sm:px-5">
+ return <PMShell><main data-pm-owner-investors="true" className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-28 sm:px-5">
  <div className="flex items-start justify-between gap-2"><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-fuchsia-300">Owner relations</div><h1 className="text-xl font-black">Property Owners & Payouts</h1><p className="mt-1 text-xs text-slate-400">Owner access, statements, shared documents, and communication in one place.</p></div><button onClick={()=>nav("/pm")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs">Dashboard</button></div>
  {err?<p role="alert" className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-3 text-xs">{err}</p>:null}{notice?<p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">{notice}</p>:null}
  <div className="grid grid-cols-3 gap-2">{[["Owner records",owners.length],["Connected owners",grants.filter(x=>x.status==="ACCEPTED").length],["Statements",statements.length]].map(([k,v])=><div className="rounded-lg border border-slate-700 bg-[#07111f] p-2.5" key={k}><div className="text-[10px] text-slate-400">{k}</div><div className="mt-1 text-xl font-black">{loaded?v:"—"}</div></div>)}</div>
