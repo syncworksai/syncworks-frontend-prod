@@ -124,11 +124,12 @@ function PMRootShell({ children }) {
       const top=Math.max(0,el.getBoundingClientRect().top);
       const header=visibleRect("[data-syncworks-global-header]")||visibleRect(".sw-modebar");
       const bottom=header?Math.max(0,header.bottom):top;
-      const dockRects=[visibleRect("nav.sw-role-mobile-nav"),visibleRect(".sw-pm-assist-dock")].filter(Boolean);
+      const dockRects=[visibleRect("nav.sw-role-mobile-nav"),visibleRect(".sw-pm-assist-dock"),visibleRect(".sw-mobile-bots-dock")].filter(Boolean);
       const insets=pmMobileInsets(window.innerHeight,bottom,dockRects.map(r=>r.top));
       setPx("--pm-shell-top",top);
       setPx("--pm-header-overlap",Math.max(0,bottom-top));
       setPx("--pm-mobile-top",insets.top);
+      if(pathname==="/pm"&&viewport.phone)document.body.style.setProperty("--pm-home-launcher-top",`${insets.top}px`);
       setPx("--pm-mobile-bottom",insets.bottom);
     };
     const schedule=()=>{if(!frame)frame=window.requestAnimationFrame(measure)};
@@ -137,7 +138,7 @@ function PMRootShell({ children }) {
     const observer=new ResizeObserver(schedule);observer.observe(el);
     const mutations=new MutationObserver(schedule);
     mutations.observe(document.body,{childList:true,subtree:true});
-    return()=>{window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);observer.disconnect();mutations.disconnect();if(frame)window.cancelAnimationFrame(frame)};
+    return()=>{window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);observer.disconnect();mutations.disconnect();if(frame)window.cancelAnimationFrame(frame);if(pathname==="/pm")document.body.style.removeProperty("--pm-home-launcher-top")};
   },[anchored,pathname,viewport.phone]);
   const propertyProfile = /^\/pm\/properties\/\d+$/.test(pathname);
   const view = new URLSearchParams(location.search).get("view");

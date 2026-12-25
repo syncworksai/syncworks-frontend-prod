@@ -103,3 +103,14 @@ test("Resident preview permits only explicit verified property links for the act
  assert.doesNotMatch(rent,/PilotMilestones|property=1&month=/);
  assert.match(rent,/selectedProperty\.id/);
 });
+
+test("PM Home leads with verified portfolio metrics and ends with six compact links",()=>{
+ const page=readFileSync("src/pages/PropertyManagerDashboard.jsx","utf8");const css=readFileSync("src/components/pm/PMSimpleMobile.css","utf8");
+ assert.ok(page.indexOf('aria-label="Portfolio performance"')<page.indexOf('aria-label="Quick updates"'));
+ assert.ok(page.indexOf('aria-label="Quick updates"')<page.indexOf('aria-label="Property management apps"'));
+ assert.match(page,/!data\|\|loading\|\|value==null/);
+ assert.match(page,/createPortal\(drawer,document.body\)/);
+ assert.match(css,/margin-top:auto;gap:6px;grid-template-rows:repeat\(3/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/button\[title="SYNC Alerts"\]/);
+});
