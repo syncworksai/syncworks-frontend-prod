@@ -83,6 +83,21 @@ export default function CustomerDashboardResponsive() {
   }, [phoneMode]);
 
 
+  // Set the supported browser/PWA theme-color only while the dark phone Home
+  // is mounted. Static manifest and iOS status-bar settings stay unchanged.
+  useEffect(() => {
+    if (!phoneMode || workspaceAppearance.theme === "light") return undefined;
+    const themeColor=document.querySelector('meta[name="theme-color"]');
+    if(!themeColor)return undefined;
+    const previous=themeColor.getAttribute("content");
+    themeColor.setAttribute("content","#000000");
+    return ()=>{
+      if(themeColor.getAttribute("content")!=="#000000")return;
+      if(previous===null)themeColor.removeAttribute("content");
+      else themeColor.setAttribute("content",previous);
+    };
+  }, [phoneMode,workspaceAppearance.theme]);
+
   async function load() {
     const generation=++snapshotGeneration.current;
     setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});

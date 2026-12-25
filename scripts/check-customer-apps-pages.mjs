@@ -126,3 +126,16 @@ test("Sydney bubble denies unverified, loading, migrated and other-account acces
  assert.equal(verifiedSydneyAccess({user_id:42,access:true},"42",true,true),true);
  for(const [response,owner,token,authed] of [[{}, "42",true,true],[{user_id:42,access:false},"42",true,true],[{user_id:7,access:true},"42",true,true],[{user_id:42,access:true},"42",false,true],[{user_id:42,access:true},"42",true,false],[{user_id:42,access:"true"},"42",true,true]])assert.equal(verifiedSydneyAccess(response,owner,token,authed),false);
 });
+test("dark mobile Home paints shell and chrome black without leaking to desktop or light theme",()=>{
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const style=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ const marker='[data-customer-mobile-home="true"]:not([data-workspace-theme="light"])';
+ const black=style.slice(style.indexOf("/* True-black mobile Customer Home chrome."));
+ for(const selector of ['html:has('+marker+')','body:has('+marker+') #root','body:has('+marker+') [data-syncworks-global-header="true"]','body:has('+marker+') nav[data-simple-customer-nav="true"]','body:has('+marker+') .sw-global-menu-layer'])assert.ok(black.includes(selector),selector);
+ assert.match(black,/background:#000!important/);
+ assert.match(black,/--simple-line:#606060/);
+ assert.match(black,/button\[aria-current="page"\]/);
+ assert.match(responsive,/if \(!phoneMode \|\| workspaceAppearance\.theme === "light"\) return undefined/);
+ assert.match(responsive,/themeColor\.setAttribute\("content","#000000"\)/);
+ assert.match(responsive,/themeColor\.setAttribute\("content",previous\)/);
+});
