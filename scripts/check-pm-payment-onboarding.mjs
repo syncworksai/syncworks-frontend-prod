@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {loadTenantLedger,matchesLedgerSearch} from "../src/components/pm/pmLedgerHistory.mjs";
 import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds,rentReceiptPayer} from "../src/components/pm/pmReceiptReviewMath.mjs";
 
 const read = path => readFileSync(path,"utf8");
@@ -65,4 +66,17 @@ test("monthly review keeps posted and provisional evidence separate and applies 
   assert.match(page,/Add month/); assert.match(page,/scheduleReady/);
   assert.doesNotMatch(page,/const ownerSchedule/);
   assert.match(read("src/components/pm/PMTenantReview.jsx"),/posted_by_month/);
+});
+
+
+test("complete selected-tenant ledger follows numeric pages, exposes historical entries and fails closed on incomplete/foreign data",async()=>{
+ const calls=[];const pages=[{count:3,results:[{id:3,tenant:7},{id:2,tenant:7}],next:"https://untrusted.example/"},{count:3,results:[{id:1,tenant:7,entry_date:"2026-03-01"}],next:null}];
+ const headers={"X-PM-Workspace-ID":"5"};
+ const api={get:async(path,opts)=>{calls.push([path,opts]);return {data:pages[opts.params.page-1]};}};
+ const rows=await loadTenantLedger(api,headers,"7");
+ assert.deepEqual(rows.map(r=>r.id),[3,2,1]); assert(matchesLedgerSearch(rows[2],"#1")); assert(!matchesLedgerSearch(rows[0],"#1"));
+ assert.deepEqual(calls.map(([path,opt])=>[path,opt.params.tenant,opt.params.page,opt.headers]),[["/pm-hub/ledger/","7",1,headers],["/pm-hub/ledger/","7",2,headers]]);
+ await assert.rejects(loadTenantLedger({get:async()=>({data:{count:2,results:[{id:1,tenant:8}],next:null}})},headers,"7"),/could not be verified/);
+ await assert.rejects(loadTenantLedger({get:async()=>({data:{count:2,results:[{id:1,tenant:7}],next:null}})},headers,"7"),/incomplete/);
+ const page=read("src/pages/PMPayments.jsx");assert.match(page,/Ledger history pagination/);assert.match(page,/Waive fee/);assert.match(page,/Search ledger history/);
 });
