@@ -245,3 +245,28 @@ test("phone Apps anchors below actual header and above nav, true-black catalog a
  assert.match(nav,/simpleHome&&simpleAppsOpen&&\(id==="home"\|\|id==="concierge"\).*sw:workspace-close/);
  assert.match(ui,/window\.addEventListener\("sw:workspace-close",dismiss\)/);
 });
+
+test("Finance and Projects adopt only the customer phone shell; debt action and existing panels remain reachable",()=>{
+ assert.equal(simpleCustomerModule("/customer/finance","CUSTOMER"),"finance");
+ assert.equal(simpleCustomerModule("/customer/projects","CUSTOMER"),"projects");
+ assert.equal(simpleCustomerModule("/customer/finance","PM"),"");
+ assert.equal(simpleCustomerModule("/customer/projects","SBO"),"");
+ assert.equal(simpleCustomerModule("/customer/health","CUSTOMER"),"");
+ const finance=readFileSync("src/pages/CustomerFinanceBase.jsx","utf8");
+ const payment=readFileSync("src/pages/CustomerFinanceRealtime.jsx","utf8");
+ const fcss=readFileSync("src/pages/FinanceOneScreenV36.css","utf8");
+ const projects=readFileSync("src/pages/CustomerProjects.jsx","utf8");
+ const pcss=readFileSync("src/pages/CustomerProjects.css","utf8");
+ assert.match(finance,/if \(!hasFinanceAccess\) return/);
+ assert.match(finance,/mobilePaymentAction \? <div className="sw-finance-mobile-payment">/);
+ assert.match(payment,/sw-finance-payment-inline[^>]*onClick=\{\(\) => setPickerOpen\(true\)\}/);
+ assert.match(payment,/sw-finance-payment-floating/);
+ assert.match(fcss,/\.sw-finance-mobile-payment\{display:none\}/);
+ assert.match(fcss,/nav\[data-simple-customer-surface="finance"\].*sw-finance-payment-floating\{display:none!important\}/);
+ assert.match(fcss,/inset:var\(--sw-module-top,115px\) 0 var\(--sw-module-bottom,80px\) 0!important/);
+ assert.match(projects,/if\(!pilotAccess\)return/);
+ assert.match(projects,/onClick=\{\(\)=>setCreating\(true\)\}/);
+ assert.match(projects,/onClick=\{\(\)=>setSelected\(project\)\}/);
+ assert.match(pcss,/nav\[data-simple-customer-surface="projects"\].*\.sw-projects-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(pcss,/overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain/);
+});

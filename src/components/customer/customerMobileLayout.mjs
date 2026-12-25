@@ -41,7 +41,8 @@ export function simpleCustomerModule(pathname,navMode){
    "/calendar":"calendar", "/customer/tasks":"tasks",
    "/customer/inbox":"inbox", "/inbox":"inbox",
    "/customer/tickets":"requests", "/customer/settings":"settings",
-   "/settings":"settings-hub"
+   "/settings":"settings-hub",
+   "/customer/finance":"finance", "/customer/projects":"projects"
  })[path]||"";
 }
 

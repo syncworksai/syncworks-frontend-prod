@@ -56,13 +56,15 @@ export default function CustomerFinanceRealtime() {
 
   return (
     <>
-      <CustomerFinanceBase key={refreshKey} />
+      <CustomerFinanceBase key={refreshKey} mobilePaymentAction={liabilities.length ? (
+        <button type="button" className="sw-finance-payment-inline" onClick={() => setPickerOpen(true)} aria-label="Record a debt payment"><CreditCard className="h-4 w-4" />Record payment</button>
+      ) : null} />
 
       {liabilities.length ? (
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="fixed bottom-[9.5rem] left-3 z-[68] inline-flex min-h-10 items-center gap-2 rounded-full border border-cyan-300/30 bg-[#062338]/95 px-4 text-xs font-black text-cyan-50 shadow-2xl backdrop-blur sm:bottom-6 sm:left-auto sm:right-6"
+          className="sw-finance-payment-floating fixed bottom-[9.5rem] left-3 z-[68] inline-flex min-h-10 items-center gap-2 rounded-full border border-cyan-300/30 bg-[#062338]/95 px-4 text-xs font-black text-cyan-50 shadow-2xl backdrop-blur sm:bottom-6 sm:left-auto sm:right-6"
           aria-label="Record a debt payment"
         >
           <CreditCard className="h-4 w-4" />

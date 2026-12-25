@@ -22,3 +22,39 @@
 .sw-projects-form input,.sw-projects-form textarea,.sw-projects-form select,.sw-projects-addtask input{background:#171f27;border-color:#52606c}
 .sw-projects-task button,.sw-projects-addtask button{border-color:var(--pc-line,#52606c);color:var(--pc-ink,#e7edf2)}
 @media(max-width:900px){.sw-projects-grid{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}.sw-projects-column{flex-shrink:0;max-height:42dvh;min-height:170px}.sw-projects-executive{max-height:none}.sw-projects-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sw-projects-metrics>div{padding:8px 12px;gap:3px}.sw-projects-metrics strong{font-size:21px}.sw-projects-root{padding:72px 10px 95px}.sw-projects-shell{gap:9px}}
+
+/* Exact Projects phone route: one anchored content scroller, no nested
+   shortened columns or hidden action buttons. Desktop and forms retained. */
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-root{
+ position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0;
+ width:100%;height:auto!important;min-height:0!important;padding:8px 10px!important;
+ overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-shell{height:auto;min-height:100%;gap:8px}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-top{padding:8px;gap:6px}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-top h1{font-size:18px;line-height:1.2}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-top button{min-height:44px;padding:8px}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-actions button{justify-content:center;min-height:44px;text-align:center}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-actions button:last-child{grid-column:1/-1}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-grid{
+ display:flex;flex-direction:column;flex:none;overflow:visible;gap:8px;
+}
+body:has(nav[data-simple-customer-surface="projects"]) :is(.sw-projects-column,.sw-projects-list){
+ flex:none;max-height:none;min-height:0;overflow:visible;
+}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-drawer{
+ height:calc(100dvh - env(safe-area-inset-top,0px));margin-top:env(safe-area-inset-top,0px);
+ padding:12px 12px max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;
+}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-drawer :is(input,select,textarea){font-size:16px}
+body:has(nav[data-simple-customer-surface="projects"]) .sw-projects-root button{min-height:44px}
+body:has(nav[data-simple-customer-surface="projects"]:not([data-sync-theme="light"])) .sw-projects-root{
+ --pc-surface:var(--sw-module-glass);--pc-ink:#f7f7f7;--pc-line:#606060;--pc-accent:#a8d5f0;
+ background:#000!important;color:#f7f7f7;
+}
+body:has(nav[data-simple-customer-surface="projects"]:not([data-sync-theme="light"])) .sw-projects-root :is(.sw-projects-item,.sw-projects-task,.sw-projects-actions button,.sw-projects-top button,.sw-projects-executive button){
+ background:var(--sw-module-glass)!important;border-color:#606060!important;color:#f7f7f7;
+}
+body:has(nav[data-simple-customer-surface="projects"]:not([data-sync-theme="light"])) .sw-projects-drawer{background:#030303!important}
+body:has(nav[data-simple-customer-surface="projects"]:not([data-sync-theme="light"])) .sw-projects-drawer :is(input,select,textarea){background:#090909;border-color:#606060}
