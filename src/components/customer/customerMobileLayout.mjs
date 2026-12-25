@@ -27,3 +27,7 @@ export function todayCalendarSnapshot(rows,now,status){
  const upcoming=events.filter(event=>event.all_day||new Date(event.start_at)>=now||(event.end_at&&new Date(event.end_at)>now)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
  return {state:upcoming.length?"ready":events.length?"finished":"empty",events:upcoming.slice(0,3)};
 }
+
+export function verifiedSydneyAccess(response,owner,tokenMatches,isAuthenticated){
+ return Boolean(isAuthenticated&&tokenMatches&&owner&&response?.access===true&&String(response.user_id)===String(owner));
+}

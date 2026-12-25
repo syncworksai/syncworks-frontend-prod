@@ -1,0 +1,40 @@
+import {useAuth} from "../../auth/AuthContext";
+import api,{getToken} from "../../api/client";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {verifiedSydneyAccess} from "./customerMobileLayout.mjs";
+
+// Home-only read; account and token must still match when a response resolves.
+// Never infer access from founder email, a paid module, or user-editable profile.
+export default function useSydneyLauncherAccess(){
+ const {user,isAuthed}=useAuth();
+ const owner=String(user?.id||"");
+ const [proof,setProof]=useState({owner:"",access:false});
+ const generation=useRef(0),controller=useRef(null),verifiedToken=useRef(null);
+ const verify=useCallback(async()=>{
+  const current=++generation.current;
+  controller.current?.abort();
+  verifiedToken.current=null;
+  setProof({owner,access:false});
+  const token=getToken();
+  if(!isAuthed||!owner||!token)return false;
+  const request=new AbortController();controller.current=request;
+  try{
+   const response=await api.get("/sync-ai/assistant/launcher-access/",{signal:request.signal,timeout:8000});
+   if(current!==generation.current)return false;
+   const access=verifiedSydneyAccess(response.data,owner,getToken()===token,isAuthed);
+   if(access)verifiedToken.current=token;
+   setProof({owner,access});
+   return access;
+  }catch{
+   if(current===generation.current)setProof({owner,access:false});
+   return false;
+  }
+ },[owner,isAuthed]);
+ useEffect(()=>{
+  const recheck=()=>{if(document.visibilityState!=="hidden")void verify();};
+  void verify();
+  window.addEventListener("focus",recheck);document.addEventListener("visibilitychange",recheck);
+  return()=>{generation.current++;controller.current?.abort();verifiedToken.current=null;window.removeEventListener("focus",recheck);document.removeEventListener("visibilitychange",recheck);};
+ },[verify]);
+ return {visible:Boolean(isAuthed&&owner&&proof.owner===owner&&proof.access&&verifiedToken.current&&verifiedToken.current===getToken()),verify};
+}
