@@ -2,3 +2,38 @@
 /* Fixed viewport with compact desktop search; overflow only in results when possible. */
 @media(min-width:1024px){.sw-marketplace-anchored{height:calc(100dvh - 120px);max-height:calc(100dvh - 120px);padding:6px 8px 12px;gap:8px;overflow:hidden}.sw-marketplace-anchored>section{padding:9px 14px}.sw-marketplace-anchored>section:first-child>div{margin-top:5px}.sw-marketplace-anchored .sw-marketplace-results:not(:empty){flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.sw-marketplace-anchored>section:last-child{margin:0}.sw-marketplace-anchored>section:first-child h1{font-size:22px}}
 @media(min-width:1024px) and (max-height:760px){.sw-marketplace-anchored{overflow:auto}.sw-marketplace-anchored .sw-marketplace-results:not(:empty){flex:none}}
+
+/* Exact personal Marketplace route, not business or PM marketplaces.
+ * Preserve profile banners, search inputs, result evidence and explicit
+ * request/booking actions in one reachable mobile scroll region. */
+body:has(nav[data-simple-customer-surface="marketplace"]) [data-sw-shell="dashboard"]:has([data-simple-marketplace="true"]){
+ position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0;
+ height:auto!important;min-height:0!important;width:100%;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]) [data-sw-shell="dashboard"]:has([data-simple-marketplace="true"])>main{
+ padding:8px 10px 14px!important;min-width:0;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]):has([data-syncworks-global-header="true"]) [data-sw-shell="dashboard"]:has([data-simple-marketplace="true"]) .sw-modebar{display:none!important}
+body:has(nav[data-simple-customer-surface="marketplace"]) [data-simple-marketplace="true"]{
+ max-height:none!important;height:auto!important;overflow:visible!important;padding:0!important;gap:8px;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]) [data-simple-marketplace="true"]>section{padding:12px!important;border-radius:15px!important}
+body:has(nav[data-simple-customer-surface="marketplace"]) .sw-marketplace-links,
+body:has(nav[data-simple-customer-surface="marketplace"]) .sw-marketplace-search-fields{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]) :is(.sw-marketplace-links button,[data-simple-marketplace="true"] button){
+ min-height:44px;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]) [data-simple-marketplace="true"] :is(input,select){
+ font-size:16px!important;max-width:100%;min-width:0;min-height:44px;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]:not([data-sync-theme="light"])) [data-sw-shell="dashboard"]:has([data-simple-marketplace="true"]){
+ background:#000!important;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]:not([data-sync-theme="light"])) [data-sw-shell="dashboard"]:has([data-simple-marketplace="true"])>div.pointer-events-none.fixed{display:none}
+body:has(nav[data-simple-customer-surface="marketplace"]:not([data-sync-theme="light"])) [data-simple-marketplace="true"] :is(section,article,.sw-marketplace-links button,.sw-marketplace-results .grid>div){
+ background:var(--sw-module-glass)!important;border-color:#606060!important;box-shadow:none!important;
+}
+body:has(nav[data-simple-customer-surface="marketplace"]:not([data-sync-theme="light"])) [data-simple-marketplace="true"] :is(input,select){background:#090909!important;border-color:#606060!important}
+body:has(nav[data-simple-customer-surface="marketplace"]:not([data-sync-theme="light"])) [data-simple-marketplace="true"] :is(.text-slate-400,.text-slate-500){color:#bcbcbc!important}

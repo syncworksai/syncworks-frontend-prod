@@ -149,10 +149,10 @@ export default function CustomerMarketplaceAvailability() {
 
   return (
     <DashboardShell modeBarTitle="Personal" modeBarSubtitle="Marketplace availability">
-      <div className="sw-marketplace-anchored mx-auto max-w-6xl">
+      <div data-simple-marketplace="true" className="sw-marketplace-anchored mx-auto max-w-6xl">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_8%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <button type="button" onClick={() => nav("/customer/new-request")} className="inline-flex items-center gap-2 text-xs font-black text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" />Back to requests</button>
-          <div className="flex flex-wrap gap-2 mt-2"><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>nav("/customer/rolodex")}>My Rolodex</button><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>setDirectoryOpen(true)}>Browse local businesses</button></div>
+          <div className="sw-marketplace-links flex flex-wrap gap-2 mt-2"><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>nav("/customer/rolodex")}>My Rolodex</button><button type="button" className="rounded-xl border border-white/20 px-3 py-2 text-sm text-white" onClick={()=>setDirectoryOpen(true)}>Browse local businesses</button></div>
           <div className="mt-4 flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><CalendarClock className="h-6 w-6" /></div>
             <div>
@@ -164,7 +164,7 @@ export default function CustomerMarketplaceAvailability() {
         </section>
 
         <section className="rounded-[1.75rem] border border-white/10 bg-slate-950/60 p-4 sm:p-5">
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <div className="sw-marketplace-search-fields grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-bold text-slate-400">Service
               <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-slate-900 px-3 text-sm text-white">
                 <option value="">Choose service...</option>
