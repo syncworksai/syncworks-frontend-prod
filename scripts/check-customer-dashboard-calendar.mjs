@@ -73,7 +73,7 @@ test("calendar concurrent reads isolate accounts, reject malformed pages and inv
 
 test("full calendar uses the same feed and does not persist unscoped account events",()=>{
  const full=readFileSync("src/pages/CalendarPageV3.jsx","utf8");
- assert.match(full,/await fetchPersonalCalendarEvents\(\)/);
+ assert.match(full,/phoneMode \? await fetchPersonalCalendarEvents\(\{maxDurationMs:12000\}\) : await fetchPersonalCalendarEvents\(\)/);
  assert.doesNotMatch(full,/syncworks_calendar_last_good_v3/);
  assert.doesNotMatch(full,/attempt < 3/);
  assert.match(full,/key=\{String\(user.id\)\}/);
@@ -144,4 +144,25 @@ test("Tasks compact workspace retains canonical CRUD and adds filtering",()=>{
  assert.match(records,/api\.post\("\/personal-calendar\/events\//);
  assert.match(records,/api\.patch\(`\/personal-calendar\/events\//);
  assert.match(source,/recurrence==="DAILY"/);
+});
+
+test("phone calendar preserves single actions and measured safe-area layout",()=>{
+ const full=readFileSync("src/pages/CalendarPageV3.jsx","utf8");
+ const ui=readFileSync("src/components/calendar/CalendarImmersiveCockpit.jsx","utf8");
+ const style=readFileSync("src/pages/CalendarSimpleMobile.css","utf8");
+ assert.match(full,/data-calendar-mobile=\{phoneMode \? "true" : undefined\}/);
+ assert.match(full,/useCustomerPhoneMode\(\)/);
+ assert.match(full,/--sw-cal-mobile-top/);
+ assert.match(full,/--sw-cal-mobile-bottom/);
+ assert.match(full,/onRetry=\{\(\) => loadEvents\(\)\}/);
+ assert.match(ui,/aria-label="Add event"/);
+ assert.match(ui,/aria-label="Scheduling assistant"/);
+ assert.match(ui,/aria-label="Calendar connections"/);
+ assert.match(ui,/className="sw-cal-mobile-retry" onClick=\{onRetry\}/);
+ assert.match(ui,/Previously loaded items; refresh to verify/);
+ for(const control of ["Calendar view","Calendar filters","Previous period","Next period","To-do list","Refresh Calendar","Show hours"])assert.ok(ui.includes(control),control);
+ assert.match(style,/\[data-calendar-mobile="true"\] \.sw-cal-bottom-actions \.sw-cal-duplicate-action\{display:none!important\}/);
+ assert.match(style,/\.sw-cal-cockpit:not\(\[data-theme="light"\]\)/);
+ assert.match(style,/background:#000!important/);
+ assert.match(style,/overflow-y:auto!important/);
 });

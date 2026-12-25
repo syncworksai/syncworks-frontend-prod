@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import { readWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import {
   AlertTriangle,
@@ -35,6 +36,7 @@ import "./CalendarMobileWorkspace.css";
 import "./CalendarPortalFix.css";
 import "./CalendarCompactEditorV31.css";
 import "./CalendarViewportAnchorV33.css";
+import "./CalendarSimpleMobile.css";
 import { getCalendarConnections } from "../api/calendarConnections";
 import { getCustomerHealthProfile, patchCustomerHealthProfile } from "../api/customerHealth";
 import CalendarConnectionsDrawer from "../components/CalendarConnectionsDrawer";
@@ -466,6 +468,37 @@ export default function CalendarPageV3() {
 
 function AccountCalendar() {
   const navigate = useNavigate();
+  const phoneMode = useCustomerPhoneMode();
+  useEffect(() => {
+    if (!phoneMode) return;
+    const root = document.documentElement;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const header = document.querySelector("[data-syncworks-global-header]");
+      const nav = document.querySelector("nav[data-simple-customer-nav], nav.sw-role-mobile-nav");
+      if (header && header.getBoundingClientRect().height) root.style.setProperty("--sw-cal-mobile-top", `${Math.ceil(header.getBoundingClientRect().bottom)}px`);
+      if (nav && nav.getBoundingClientRect().height) root.style.setProperty("--sw-cal-mobile-bottom", `${Math.max(0, window.innerHeight - nav.getBoundingClientRect().top)}px`);
+    };
+    const queue = () => { if (!frame) frame = window.requestAnimationFrame(measure); };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
+    const observe = () => {
+      for (const selector of ["[data-syncworks-global-header]", "nav[data-simple-customer-nav], nav.sw-role-mobile-nav"]) {
+        const element = document.querySelector(selector);
+        if (element) observer?.observe(element);
+      }
+      queue();
+    };
+    observe();
+    window.addEventListener("resize", queue);
+    window.visualViewport?.addEventListener("resize", queue);
+    return () => {
+      observer?.disconnect(); window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", queue);
+      window.visualViewport?.removeEventListener("resize", queue);
+      root.style.removeProperty("--sw-cal-mobile-top"); root.style.removeProperty("--sw-cal-mobile-bottom");
+    };
+  }, [phoneMode]);
   useEffect(() => {
     document.documentElement.classList.add("sw-calendar-viewport-locked");
     document.body.classList.add("sw-calendar-viewport-locked");
@@ -512,7 +545,7 @@ function AccountCalendar() {
     if (!silent) setLoading(true);
     setError("");
     try {
-      const rows = await fetchPersonalCalendarEvents();
+      const rows = phoneMode ? await fetchPersonalCalendarEvents({maxDurationMs:12000}) : await fetchPersonalCalendarEvents();
       if (sequence !== loadSequence.current || token !== getToken()) return [];
       eventsRef.current = rows;
       setEvents(rows);
@@ -524,7 +557,7 @@ function AccountCalendar() {
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
     }
-  }, []);
+  }, [phoneMode]);
 
   const loadConnections = useCallback(async () => {
     setConnectionLoading(true);
@@ -925,7 +958,7 @@ function AccountCalendar() {
   const nextDriveUrl = nextEvent ? eventDriveUrl(nextEvent) : "";
 
   return (
-    <div className="sw-calendar-page min-h-screen bg-[#020617] text-slate-100">
+    <div className="sw-calendar-page min-h-screen bg-[#020617] text-slate-100" data-calendar-mobile={phoneMode ? "true" : undefined}>
 
       <main className="sw-calendar-workspace mx-auto w-full max-w-[1680px] px-3 py-3 pb-28 sm:px-4 lg:px-6 lg:pb-8">
         <div className="mb-2 flex items-center justify-between gap-2"><button type="button" onClick={() => navigate("/customer?view=office")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-slate-950/90 px-3 text-xs font-bold text-cyan-100"><ChevronLeft size={16}/> Back to Office</button><button type="button" onClick={() => navigate("/customer")} className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-slate-950/80 px-3 text-xs text-slate-200">Home</button></div>
@@ -939,6 +972,7 @@ function AccountCalendar() {
           onRoute={openRouteEditor}
           onConnect={() => setDrawerOpen(true)}
           onRefresh={() => { loadEvents(); loadConnections(); loadHealth(); }}
+          onRetry={() => loadEvents()}
           onCapture={prepareCapture}
           captureText={captureText}
           setCaptureText={setCaptureText}

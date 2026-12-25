@@ -58,7 +58,7 @@ function layoutTimedEvents(events,day){
 }
 function routeAddress(e){return e?.metadata?.routing_address_override||[e?.location_name,e?.address_line1,e?.city,e?.state,e?.postal_code].filter(Boolean).join(", ");}
 const filters=[["ALL","All"],["PERSONAL","Personal"],["TASK","Tasks"],["TICKET","Services"],["HEALTH","Health"],["BUSINESS","Business"]];
-export default function CalendarImmersiveCockpit({events,loading,error,notice,onCreate,onEdit,onRoute,onConnect,onRefresh,onCapture,captureText,setCaptureText,onVoice,nextEvent,onUpdated}) {
+export default function CalendarImmersiveCockpit({events,loading,error,notice,onCreate,onEdit,onRoute,onConnect,onRefresh,onRetry,onCapture,captureText,setCaptureText,onVoice,nextEvent,onUpdated}) {
   const navigate=useNavigate();
   const [appearance,setAppearance]=useState(readWorkspaceAppearance);
   const [focusDate,setFocusDate]=useState(()=>new Date());
@@ -108,12 +108,12 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
           <span className="sw-cal-subtitle">{loading?"Loading schedule":error?"Schedule not verified":`${eventsThisWeek} items this week`} · {new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</span>
         </div>
         <div className="sw-cal-title-actions">
-          <button type="button" className="sw-cal-primary" onClick={()=>onCreate("EVENT",focusDate)}><Plus size={17}/> <span>Add Event</span></button>
+          <button type="button" className="sw-cal-primary" aria-label="Add event" onClick={()=>onCreate("EVENT",focusDate)}><Plus size={17}/> <span>Add Event</span></button>
           <button type="button" aria-label="Scheduling assistant" title="Scheduling assistant" onClick={()=>setDrawer("assistant")}><Sparkles size={19}/></button>
           <button type="button" aria-label="Calendar connections" title="Calendar connections" onClick={onConnect}><Link2 size={19}/></button>
         </div>
       </header>
-      {(error||notice)&&<div className={`sw-cal-notice ${error?"sw-cal-error":""}`} role={error?"alert":"status"}>{error||notice}</div>}
+      {(error||notice)&&<div className={`sw-cal-notice ${error?"sw-cal-error":""}`} role={error?"alert":"status"}><span>{error||notice}</span>{error&&<button type="button" className="sw-cal-mobile-retry" onClick={onRetry}>Retry</button>}</div>}
       <div className="sw-cal-controls">
         <div className="sw-cal-views" role="group" aria-label="Calendar view">
           {["day","week","month"].map(v=><button type="button" key={v} aria-pressed={view===v} className={view===v?"selected":""} onClick={()=>setView(v)}>{v==="day"?"Day":v==="week"?"Week":"Month"}</button>)}
@@ -133,7 +133,8 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
       <div className="sw-cal-filters" role="group" aria-label="Calendar filters">
         {filters.map(([key,title])=><button type="button" aria-pressed={filter===key} className={filter===key?"selected":""} key={key} onClick={()=>setFilter(key)}>{title}</button>)}
       </div>
-      <div className="sw-cal-agenda" aria-label="Schedule list">
+      <div className="sw-cal-agenda" aria-label="Schedule list" aria-busy={loading}>
+        {error&&events.length>0&&<p className="sw-cal-mobile-stale" role="status">Previously loaded items; refresh to verify the current schedule.</p>}
         {view==="day" ? <>
           <div className="sw-cal-agenda-heading"><strong>{focusDate.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</strong><span>{loading?"Loading…":error?"Not verified":`${chosenDay.length} scheduled`}</span><button type="button" aria-pressed={showHours} className="rounded-lg border border-white/20 px-3 py-1 text-xs" onClick={()=>setShowHours(v=>!v)}>{showHours?"Agenda":"Show hours"}</button></div>
           {chosenDay.some(event=>event.all_day) && <div className="sw-cal-all-day-events">
@@ -174,9 +175,9 @@ export default function CalendarImmersiveCockpit({events,loading,error,notice,on
         </div>}
       </div>
       <nav className="sw-cal-bottom-actions" aria-label="Calendar quick actions">
-        <button type="button" onClick={()=>onCreate("EVENT",focusDate)}><Plus size={17}/> Event</button>
+        <button className="sw-cal-duplicate-action" type="button" onClick={()=>onCreate("EVENT",focusDate)}><Plus size={17}/> Event</button>
         <button type="button" onClick={()=>navigate("/customer/tasks")}><ListTodo size={17}/> To-do list</button>
-        <button type="button" onClick={()=>setDrawer("assistant")}><Sparkles size={17}/> SYNC Assistant</button>
+        <button className="sw-cal-duplicate-action" type="button" onClick={()=>setDrawer("assistant")}><Sparkles size={17}/> SYNC Assistant</button>
         <button type="button" onClick={onRefresh} aria-label="Refresh Calendar" title="Refresh Calendar"><RefreshCw size={17}/></button>
       </nav>
       {drawer&&<div className="sw-cal-drawer-backdrop" onMouseDown={close} role="presentation">
