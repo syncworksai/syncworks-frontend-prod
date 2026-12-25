@@ -313,7 +313,7 @@ export default function PropertyManagerDashboard() {
             </div>
           </div>
           <button type="button" className="pm-v3-primary" onClick={()=>setOperationsOpen(true)}><Plus size={19}/> Open Quick Operations</button>
-          <button type="button" className="pm-simple-back" onClick={()=>window.dispatchEvent(new Event("sw:pm-menu-open"))}>All PM tools</button>
+          <button type="button" className="pm-simple-back" aria-label="Open Property Management navigation" onClick={()=>window.dispatchEvent(new Event("sw:pm-menu-open"))}>All PM tools</button>
         </>}
       </div>
     </section>}
