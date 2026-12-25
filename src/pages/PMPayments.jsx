@@ -7,6 +7,7 @@ import PMBillingPolicyEditor from "../components/pm/PMBillingPolicyEditor";
 import PMDepositReviewCard from "../components/pm/PMDepositReviewCard";
 import PMOwnerPaymentReview from "../components/pm/PMOwnerPaymentReview";
 import PMMonthlyLedger from "../components/pm/PMMonthlyLedger";
+import {temporaryRentAdjustmentIds} from "../components/pm/pmReceiptReviewMath.mjs";
 
 const inputClass = "min-h-10 w-full rounded-xl border border-slate-700 bg-black/35 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/70 sm:min-h-11 sm:rounded-2xl sm:px-3.5 sm:py-2.5";
 const list = (d) => (Array.isArray(d?.results) ? d.results : Array.isArray(d) ? d : []);
@@ -201,6 +202,7 @@ export default function PMPayments() {
 
   // Read-only reconciliation view: charges are NOT evidence that money was paid.
   const monthlyAudit = useMemo(() => {
+    const temporaryIds=temporaryRentAdjustmentIds(tenantEntries);
     const start = new Date();
     start.setDate(1);
     start.setMonth(start.getMonth() - 5 - auditMonthsBack * 6);
@@ -209,7 +211,7 @@ export default function PMPayments() {
       const month = new Date(start.getFullYear(), start.getMonth() + i, 1);
       const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
       const rows = tenantEntries.filter((r) => String(r.entry_date || "").startsWith(key));
-      const rent = rows.filter((r) => ["RENT", "RENT_TENANT", "RENT_HOUSING"].includes(String(r.category).toUpperCase()) && r.entry_type !== "PAYMENT");
+      const rent = rows.filter((r) => ["RENT", "RENT_TENANT", "RENT_HOUSING"].includes(String(r.category).toUpperCase()) && r.entry_type !== "PAYMENT" && !temporaryIds.has(String(r.id)));
       const tenantRent = rent.filter((r) => bucketFor(r) === "TENANT");
       const housingRent = rent.filter((r) => bucketFor(r) === "HOUSING");
       const late = rows.filter((r) => String(r.category).toUpperCase() === "LATE_FEE" && r.entry_type !== "PAYMENT");
@@ -579,7 +581,7 @@ export default function PMPayments() {
           onLeaseBuilder={() => navigate("/pm/lease-builder?tenant=" + filterTenant)}
         /> : null}
         {viewMode === "advanced" ? <>
-        {filterTenant && workspace ? <PMOwnerPaymentReview tenantId={filterTenant} workspaceId={workspace.id} ledgerCount={entries.length}
+        {filterTenant && workspace ? <PMOwnerPaymentReview tenantId={filterTenant} workspaceId={workspace.id} ledgerRevision={entries}
           onRecordPayment={() => {
             openEntry(filterTenant);
             setEntry({ ...blankEntry, tenant: filterTenant, entry_date: "", amount: "", entry_type: "PAYMENT",

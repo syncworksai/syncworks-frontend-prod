@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
+import {compareReceiptMonth, assistanceAfterAbatement, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
 
 const usd = (value) => Number(value || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const number = (value) => Number(value || 0);
@@ -27,7 +28,7 @@ function saveCsv(filename, rows) {
 
 export default function PMTenantReview({ property, tenants = [], workspace, ledger = [], navigate }) {
   const [tenantId, setTenantId] = useState("");
-  const [details, setDetails] = useState({ schedule: null, owner: null, external: [] });
+  const [details, setDetails] = useState({ schedule: null, owner: null, external: [], posted: null, temporaryCredits: {}, fees: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -43,7 +44,7 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
     let alive = true;
     setLoading(true);
     setError("");
-    setDetails({ schedule: null, owner: null, external: [] });
+    setDetails({ schedule: null, owner: null, external: [], posted: null, temporaryCredits: {}, fees: null });
     const headers = { "X-PM-Workspace-ID": String(workspace.id) };
     Promise.allSettled([
       api.get("/pm-hub/billing/tenants/" + tenantId + "/simple-schedule/", { headers }),
@@ -54,6 +55,9 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
       setDetails({
         schedule: schedule.status === "fulfilled" ? schedule.value.data?.schedule : null,
         owner: owner.status === "fulfilled" ? owner.value.data?.report : null,
+        posted: owner.status === "fulfilled" ? owner.value.data?.posted_by_month ?? null : null,
+        temporaryCredits: owner.status === "fulfilled" ? owner.value.data?.temporary_credit_by_month ?? {} : {},
+        fees: owner.status === "fulfilled" ? owner.value.data?.existing_late_fees ?? null : null,
         external: external.status === "fulfilled" ? external.value.data?.records || [] : [],
       });
       if (schedule.status === "rejected" && owner.status === "rejected") {
@@ -67,26 +71,29 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
     String(entry.tenant) === String(tenantId) && !isDeposit(entry)), [ledger, tenantId]);
   const rows = useMemo(() => {
     const sourceRows = (details.schedule?.months || []).map((item) => {
-      const abated = item.source_status === "ABATED_NOT_RECEIVABLE" ? number(item.mha) : 0;
-      return { month: item.month, rent: number(item.rent), housing: abated ? 0 : number(item.mha),
+      const abated = number(item.abated ?? (item.source_status === "ABATED_NOT_RECEIVABLE" ? item.mha : 0));
+      return { month: item.month, rent: number(item.rent), housing: assistanceAfterAbatement(item.mha,abated),
         tenant: Number.isFinite(Number(item.tenant)) ? number(item.tenant) : number(item.rent) - number(item.mha),
-        abated, paid: null, tenantPaid: null,
+        abated, history: item.source_status === "HISTORICAL_REFERENCE", paid: null, tenantPaid: null,
         note: abated ? "Housing assistance abated and excluded from current receivables." : item.source_status || "Saved monthly allocation" };
     });
     let running = 0;
     return sourceRows.map((row) => {
       const report = details.owner?.months?.find((item) => item.month === row.month);
       const monthEntries = tenantLedger.filter((entry) => String(entry.entry_date || "").slice(0, 7) === row.month);
-      const receipts = monthEntries.filter((entry) => entry.entry_type === "PAYMENT");
-      const postedTenant = receipts.filter((entry) => !isHousing(entry)).reduce((sum, entry) => sum + number(entry.amount), 0);
-      const postedHousing = receipts.filter(isHousing).reduce((sum, entry) => sum + number(entry.amount), 0);
-      const received = report ? number(report.reported_tenant_paid) :
-        row.tenantPaid === null ? postedTenant : number(row.tenantPaid);
+      const receipts = monthEntries.filter((entry) => rentReceiptPayer(entry)!==null);
+      const visibleTenant = receipts.filter((entry) => rentReceiptPayer(entry)==="TENANT").reduce((sum, entry) => sum + number(entry.amount), 0);
+      const postedTenant = details.posted ? number(details.posted[row.month]?.tenant) : number(report?.tenant_paid_already_posted ?? visibleTenant);
+      const postedHousing = details.posted ? number(details.posted[row.month]?.housing) : receipts.filter((entry)=>rentReceiptPayer(entry)==="HOUSING").reduce((sum, entry) => sum + number(entry.amount), 0);
+      const reported = report ? number(report.reported_tenant_paid) : null;
+      // Never add a historical report to receipts from the same period: use the larger amount pending receipt matching.
+      const temporaryCredit=number(details.temporaryCredits[row.month]);
+      const {received,unmatched}=compareReceiptMonth(postedTenant,reported,temporaryCredit);
       const reportedTotal = report ? number(report.owner_reported_paid_total) : row.paid;
       if (!row.history) running += row.tenant - received;
-      return { ...row, reportedTotal, received, postedTenant, postedHousing, receipts,
+      return { ...row, reportedTotal, received, postedTenant, postedHousing, temporaryCredit, receipts,
         running: row.history ? null : Math.round(running * 100) / 100,
-        unmatched: report ? number(report.tenant_payment_not_yet_posted) : Math.max(0, received - postedTenant),
+        unmatched,
       };
     });
   }, [details, tenantLedger]);
@@ -94,12 +101,13 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
   const currentRows = rows.filter((row) => !row.history);
   const totalDue = currentRows.reduce((sum, row) => sum + row.tenant, 0);
   const totalPaid = currentRows.reduce((sum, row) => sum + row.received, 0);
-  const totalFees = tenantLedger.filter((entry) => String(entry.category || "").toUpperCase() === "LATE_FEE")
+  const visibleFees = tenantLedger.filter((entry) => String(entry.category || "").toUpperCase() === "LATE_FEE")
     .reduce((sum, entry) => sum + (["CHARGE", "ADJUSTMENT"].includes(entry.entry_type) ? 1 : -1) * number(entry.amount), 0);
+  const totalFees = details.fees === null ? visibleFees : number(details.fees);
   const tenantRentBalance = totalDue - totalPaid;
-  const postedReceipts = tenantLedger.filter((entry) => entry.entry_type === "PAYMENT" && !isHousing(entry))
-    .reduce((sum, entry) => sum + number(entry.amount), 0);
-  const outstandingPosted = currentRows.filter((row) => row.month >= "2026-03" || !details.owner).reduce((sum, row) => sum + row.received - row.postedTenant, 0);
+  const postedAccountRent = details.owner?.posted_rent_balance == null ? null : number(details.owner.posted_rent_balance);
+  const postedReceipts = details.posted ? Object.values(details.posted).reduce((sum,row)=>sum+number(row.tenant),0) : tenantLedger.filter((entry) => rentReceiptPayer(entry)==="TENANT").reduce((sum, entry) => sum + number(entry.amount), 0);
+  const outstandingPosted = currentRows.reduce((sum, row) => sum + row.unmatched, 0);
   const download = () => {
     const data = [
       ["SyncWorks Property Management — Tenant Review", property?.name || "", tenant?.full_name || [tenant?.first_name, tenant?.last_name].filter(Boolean).join(" ")],
@@ -152,12 +160,13 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
       {loading && <p className="mt-2 text-xs text-slate-400">Checking existing schedule and receipt evidence…</p>}
       {error && <p role="alert" className="mt-2 text-xs text-amber-200">{error}</p>}
 
-      <p className="mt-3 text-xs text-amber-200">Owner-reported payments are not automatically bank-verified or added to the live ledger. Figures below are provisional until receipts, rent splits, prior-manager records and late fees are reconciled.</p>
+      <p className="mt-3 text-xs text-amber-200">Owner-reported payments are not automatically bank-verified or added to the live ledger. Monthly comparisons avoid adding same-month reports to receipts; cross-month receipt references still require matching. Figures are provisional until receipts, splits and fees are reconciled.</p>
     </div>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {[
-        ["Tenant rent scheduled", totalDue, "Excludes January prior-manager reference"],
-        ["Tenant payments reported", totalPaid, "Not all receipt dates are matched"],
+        ["Tenant rent scheduled", totalDue, "Excludes months explicitly marked reference-only"],
+        ["Tenant payments considered", totalPaid, "Largest same-month report or posted total; date matches pending"],
+        ...(postedAccountRent === null ? [] : [["Posted rent balance",postedAccountRent,"Ledger only; excludes recorded late fees"]]),
         ["Unpaid tenant rent · provisional", tenantRentBalance, "Carryovers included; no MHA receivables"],
         ["Rent + recorded late fees", tenantRentBalance + totalFees, "Fee validity requires lease review"],
       ].map(([label, value, hint]) => <div key={label} className="rounded-xl border border-slate-700 bg-[#07111f] p-3">
@@ -182,11 +191,12 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
         <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg border border-cyan-400/10 bg-black/20 p-2">
           <div><div className="text-[10px] text-slate-500">MHA share</div><div className="text-xs font-bold text-cyan-200">{row.abated ? "Abated " + usd(row.abated) : usd(row.housing)}</div></div>
           <div><div className="text-[10px] text-slate-500">Tenant due</div><div className="text-xs font-bold text-white">{usd(row.tenant)}</div></div>
-          <div><div className="text-[10px] text-slate-500">Paid reported</div><div className="text-xs font-bold text-emerald-200">{row.reportedTotal === null ? "Not supplied" : usd(row.reportedTotal)}</div></div>
+          <div><div className="text-[10px] text-slate-500">Posted tenant receipts</div><div className="text-xs font-bold text-emerald-200">{usd(row.postedTenant)}</div>{row.reportedTotal !== null ? <div className="text-[10px] text-slate-400">Owner report: {usd(row.reportedTotal)}</div> : null}</div>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span className="text-slate-400">Carried tenant rent balance: <strong className="text-white">{row.running === null ? "Prior manager" : row.running < 0 ? usd(-row.running) + " credit" : usd(row.running)}</strong></span>
-          {row.unmatched > .005 && !row.history ? <span className="text-amber-200">{usd(row.unmatched)} reported but not posted this month</span> : null}
+          {row.temporaryCredit > .005 ? <span className="text-amber-200">{usd(row.temporaryCredit)} temporary non-cash credit; reverse before posting actual receipts</span> : null}
+          {row.unmatched > .005 && !row.history ? <span className="text-amber-200">{usd(row.unmatched)} requires dated receipt matching</span> : null}
         </div>
         {row.note && <p className="mt-2 text-[10px] leading-4 text-slate-400">{row.note}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -199,7 +209,7 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
           {row.receipts.length ? row.receipts.map((entry) => <div key={entry.id} className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-300">
             <span>{entry.entry_date} · {isHousing(entry) ? "MHA" : "Tenant"} · {entry.payment_method || "Other"}{entry.reference ? " · " + entry.reference : ""}</span>
             <strong>{usd(entry.amount)}</strong>
-          </div>) : <p className="text-xs text-slate-500">No individually dated receipt is posted for this payment month yet.</p>}
+          </div>) : <p className="text-xs text-slate-500">No receipt detail in this view. Posted totals include all authorized ledger records; open Full Ledger for dates.</p>}
         </div>}
       </article>)}</div> : <div className="rounded-xl border border-dashed border-slate-700 p-4 text-xs text-slate-400">
         No monthly schedule has been entered for this tenant. Use Edit monthly rent splits to create the first draft, and import former-manager history before claiming a final balance.
@@ -222,7 +232,7 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
         <strong>Security deposit and PM fees are separate.</strong> Match the historical Adair owner statement, contracted management fees, deposit transfer, bank payouts and MHA remittances before marking any amount reconciled.
         {details.external.length ? <span className="block mt-1 text-cyan-200">{details.external.length} external evidence record(s) available in the full ledger.</span> : null}
       </div>
-      {Math.abs(outstandingPosted) > .01 && <p className="mt-2 text-[11px] text-amber-200">Owner-reported and individually posted tenant receipt totals differ by {usd(Math.abs(outstandingPosted))} for the displayed periods. Only enter the missing receipts after matching real dates and bank references.</p>}
+      {Math.abs(outstandingPosted) > .01 && <p className="mt-2 text-[11px] text-amber-200">Owner-reported and individually posted tenant receipt totals differ by {usd(Math.abs(outstandingPosted))} for the displayed periods. Only enter missing receipts after matching real dates and bank references.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={action} onClick={() => navigate("/pm/handoff?property=" + property.id)}>Setup & transfer</button>
         <button type="button" className={action} onClick={() => navigate("/pm/payments?tenant=" + tenantId)}>Full ledger & evidence</button>
