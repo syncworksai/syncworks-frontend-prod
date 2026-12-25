@@ -579,7 +579,7 @@ export default function PMPayments() {
           onLeaseBuilder={() => navigate("/pm/lease-builder?tenant=" + filterTenant)}
         /> : null}
         {viewMode === "advanced" ? <>
-        {filterTenant && workspace ? <PMOwnerPaymentReview tenantId={filterTenant} workspaceId={workspace.id} ledgerCount={entries.length}
+        {filterTenant && workspace ? <PMOwnerPaymentReview tenantId={filterTenant} workspaceId={workspace.id} ledgerRevision={entries}
           onRecordPayment={() => {
             openEntry(filterTenant);
             setEntry({ ...blankEntry, tenant: filterTenant, entry_date: "", amount: "", entry_type: "PAYMENT",
