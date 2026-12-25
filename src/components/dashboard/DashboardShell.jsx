@@ -53,7 +53,7 @@ export default function DashboardShell({
       )}
       data-sw-shell="dashboard"
       data-sw-locked={isLocked ? "true" : undefined}
-      data-sbo-simple={isLocked && ["/sbo/customers","/sbo/invoices"].includes(pathname) ? "true" : undefined}
+      data-sbo-simple={isLocked && ["/sbo/customers","/sbo/invoices","/sbo/settings"].includes(pathname) ? "true" : undefined}
       {...(isLocked?themeProps:{})}
     >
       {isLocked ? <>

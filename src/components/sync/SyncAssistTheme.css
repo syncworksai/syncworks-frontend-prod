@@ -512,3 +512,22 @@
 @media(max-width:1023px){
  .sw-sync-command-center .sw-sync-desktop-link{display:none!important}
 }
+
+/* The SYNC command center alone adopts the approved phone Classic surface. Preserve
+   dedicated employee/workday routes, voice controls, permission and assistant state. */
+@media(max-width:767px){
+ html:has(.sw-sync-command-center:not([data-assist-theme="light"])),body:has(.sw-sync-command-center:not([data-assist-theme="light"])),body:has(.sw-sync-command-center:not([data-assist-theme="light"])) :is(#root,.sw-autoglow,.sw-mobile-route-stage){background:#000!important;color-scheme:dark}
+ body:has(.sw-sync-command-center:not([data-assist-theme="light"])) [data-syncworks-global-header="true"]{--sw-header-bg:#000;--sw-header-border:#555;--sw-header-text:#f7f7f7;--sw-header-accent:#dedede;--sw-header-action:#101010;background:#000!important;border-color:#555!important;box-shadow:none!important}
+ body:has(.sw-sync-command-center:not([data-assist-theme="light"])) [data-syncworks-global-header="true"] :is(button[aria-label="Open SyncWorks app navigation"],button[aria-label="Back to previous SyncWorks section"]){background:#101010!important;border-color:#606060!important;color:#f7f7f7!important}
+ body:has(.sw-sync-command-center:not([data-assist-theme="light"])) .sw-role-mobile-nav{background:#000!important;border-color:#555!important;box-shadow:none!important}
+ body:has(.sw-sync-command-center:not([data-assist-theme="light"])) .sw-role-mobile-nav-grid>button{color:#c9c9c9!important}
+ body:has(.sw-sync-command-center:not([data-assist-theme="light"])) .sw-role-mobile-nav-grid>button.active{background:#101010!important;color:#fff!important}
+ .sw-sync-command-center:not([data-assist-theme="light"]){--assist-accent:195,195,195;--assist-accent-soft:#333;--assist-glass:#0a0a0a;--assist-glass-strong:#101010;--assist-ink:#f7f7f7;background:#000!important}
+ .sw-sync-command-center:not([data-assist-theme="light"])::before,.sw-sync-command-center:not([data-assist-theme="light"])>div.pointer-events-none.absolute{display:none}
+ .sw-sync-command-center:not([data-assist-theme="light"]) :is(.sw-sync-main-console,.sw-sync-utility-controls>button,.sw-sync-command-tray,.sw-sync-top-actions>button,.sw-assist-panel,.sw-assist-surface){background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}
+ .sw-sync-command-center:not([data-assist-theme="light"]) :is(input,textarea,select){background:#101010!important;border-color:#606060!important;color:#f7f7f7}
+ .sw-sync-command-center .sw-sync-workspace{overflow-y:auto!important;overscroll-behavior:contain;min-height:0;padding-inline:10px!important}
+ .sw-sync-command-center .sw-sync-main-console{border-radius:16px!important;padding:10px!important}
+ .sw-sync-command-center .sw-sync-main-console h1{font-size:18px!important}
+ .sw-sync-command-center .sw-sync-main-console textarea{font-size:16px!important}
+}

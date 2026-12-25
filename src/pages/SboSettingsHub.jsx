@@ -119,7 +119,7 @@ export default function SboSettingsHub() {
 
   return (
     <DashboardShell modeBarTitle="Business" modeBarSubtitle="Settings">
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="sw-sbo-settings-simple mx-auto max-w-5xl space-y-4">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_10%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.92)] p-5 sm:p-7">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.22em] text-cyan-200">
             <Settings2 className="h-4 w-4" /> Business control center
