@@ -52,6 +52,7 @@ test("monthly review keeps posted and provisional evidence separate and applies 
   assert.deepEqual(compareReceiptMonth(0,2706),{received:2706,unmatched:2706});
   assert.deepEqual(compareReceiptMonth(1000,null),{received:1000,unmatched:0});
   assert.deepEqual(compareReceiptMonth(500,1000),{received:1000,unmatched:500});
+  assert.deepEqual(compareReceiptMonth(0,2706,2706),{received:2706,unmatched:2706});
   assert.equal(assistanceAfterAbatement(377,97),280);
   assert.equal(assistanceAfterAbatement(377,377),0);
   const page=read("src/pages/PMRentCorrection.jsx");

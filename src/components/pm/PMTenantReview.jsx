@@ -28,7 +28,7 @@ function saveCsv(filename, rows) {
 
 export default function PMTenantReview({ property, tenants = [], workspace, ledger = [], navigate }) {
   const [tenantId, setTenantId] = useState("");
-  const [details, setDetails] = useState({ schedule: null, owner: null, external: [], posted: null, fees: null });
+  const [details, setDetails] = useState({ schedule: null, owner: null, external: [], posted: null, temporaryCredits: {}, fees: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -44,7 +44,7 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
     let alive = true;
     setLoading(true);
     setError("");
-    setDetails({ schedule: null, owner: null, external: [], posted: null, fees: null });
+    setDetails({ schedule: null, owner: null, external: [], posted: null, temporaryCredits: {}, fees: null });
     const headers = { "X-PM-Workspace-ID": String(workspace.id) };
     Promise.allSettled([
       api.get("/pm-hub/billing/tenants/" + tenantId + "/simple-schedule/", { headers }),
@@ -56,6 +56,7 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
         schedule: schedule.status === "fulfilled" ? schedule.value.data?.schedule : null,
         owner: owner.status === "fulfilled" ? owner.value.data?.report : null,
         posted: owner.status === "fulfilled" ? owner.value.data?.posted_by_month ?? null : null,
+        temporaryCredits: owner.status === "fulfilled" ? owner.value.data?.temporary_credit_by_month ?? {} : {},
         fees: owner.status === "fulfilled" ? owner.value.data?.existing_late_fees ?? null : null,
         external: external.status === "fulfilled" ? external.value.data?.records || [] : [],
       });
@@ -86,10 +87,11 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
       const postedHousing = details.posted ? number(details.posted[row.month]?.housing) : receipts.filter(isHousing).reduce((sum, entry) => sum + number(entry.amount), 0);
       const reported = report ? number(report.reported_tenant_paid) : null;
       // Never add a historical report to receipts from the same period: use the larger amount pending receipt matching.
-      const {received,unmatched}=compareReceiptMonth(postedTenant,reported);
+      const temporaryCredit=number(details.temporaryCredits[row.month]);
+      const {received,unmatched}=compareReceiptMonth(postedTenant,reported,temporaryCredit);
       const reportedTotal = report ? number(report.owner_reported_paid_total) : row.paid;
       if (!row.history) running += row.tenant - received;
-      return { ...row, reportedTotal, received, postedTenant, postedHousing, receipts,
+      return { ...row, reportedTotal, received, postedTenant, postedHousing, temporaryCredit, receipts,
         running: row.history ? null : Math.round(running * 100) / 100,
         unmatched,
       };
@@ -193,7 +195,8 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span className="text-slate-400">Carried tenant rent balance: <strong className="text-white">{row.running === null ? "Prior manager" : row.running < 0 ? usd(-row.running) + " credit" : usd(row.running)}</strong></span>
-          {row.unmatched > .005 && !row.history ? <span className="text-amber-200">{usd(row.unmatched)} reported but not posted this month</span> : null}
+          {row.temporaryCredit > .005 ? <span className="text-amber-200">{usd(row.temporaryCredit)} temporary non-cash credit; reverse before posting actual receipts</span> : null}
+          {row.unmatched > .005 && !row.history ? <span className="text-amber-200">{usd(row.unmatched)} requires dated receipt matching</span> : null}
         </div>
         {row.note && <p className="mt-2 text-[10px] leading-4 text-slate-400">{row.note}</p>}
         <div className="mt-3 flex flex-wrap gap-2">

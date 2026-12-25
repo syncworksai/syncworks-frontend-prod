@@ -21,6 +21,7 @@ export default function PMOwnerPaymentReview({tenantId,workspaceId,ledgerRevisio
  const fees=Number(review.existing_late_fees||0);
  const reportRows=new Map((review.months||[]).map(r=>[r.month,r]));
  const allMonths=[...new Set([...reportRows.keys(),...Object.keys(postedMonths)])].sort();
+ const temporaryTotal=(review.months||[]).reduce((sum,row)=>sum+Number(row.temporary_reconciliation_credit||0),0);
  return <section className="rounded-xl border border-amber-400/30 bg-[#07111f] p-3 sm:p-4" aria-label="Owner reported payment reconciliation">
   <div className="flex flex-wrap items-start justify-between gap-2">
    <div><div className="text-[10px] font-black uppercase tracking-wider text-amber-200">Reconciliation · Owner's updated spreadsheet</div>
@@ -31,7 +32,8 @@ export default function PMOwnerPaymentReview({tenantId,workspaceId,ledgerRevisio
   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
    {[
     ["Tenant owed · posted",review.posted_tenant_balance],
-    ["New payments to match",pending],
+    ["Receipts requiring actual dates",pending],
+    ["Temporary non-cash credits",temporaryTotal],
     ["Tenant owed · if verified",review.provisional_tenant_balance_if_verified],
     ["Rent only · if verified",Number(review.provisional_tenant_balance_if_verified||0)-fees],
     ["Posted housing unpaid",housingUnpaid],
@@ -42,18 +44,20 @@ export default function PMOwnerPaymentReview({tenantId,workspaceId,ledgerRevisio
    </div>)}
   </div>
   <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[480px] text-left text-[11px]">
-   <thead><tr className="border-b border-slate-700 text-slate-400"><th className="p-2">Month</th><th className="p-2">Reported tenant</th><th className="p-2">Posted in SyncWorks</th><th className="p-2">To match</th></tr></thead>
+   <thead><tr className="border-b border-slate-700 text-slate-400"><th className="p-2">Month</th><th className="p-2">Reported tenant</th><th className="p-2">Posted in SyncWorks</th><th className="p-2">Temporary credit</th><th className="p-2">Dates to match</th></tr></thead>
    <tbody>{allMonths.map(month=>{const row=reportRows.get(month);return <tr key={month} className="border-b border-slate-800">
     <td className="p-2 font-bold">{month}</td>
     <td className="p-2">{row?dollars(row.reported_tenant_paid):"Not reported"}</td>
     <td className="p-2">{dollars(postedMonths[month]?.tenant??row?.tenant_paid_already_posted??0)}</td>
+    <td className="p-2">{row?dollars(row.temporary_reconciliation_credit??0):"—"}</td>
     <td className="p-2 font-bold">{row?dollars(row.tenant_payment_not_yet_posted):"—"}</td>
    </tr>})}</tbody>
   </table></div>
   <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-500/5 p-2.5 text-[11px] text-amber-100">
    <strong>Late fees:</strong> {dollars(review.existing_late_fees)} already posted. Up to {dollars(review.potential_additional_late_fees_unposted)} more was previously identified for review, <strong>not assessed</strong>. Unmatched receipts need exact dates before assessing additional fees. Existing fee dates require verification against the signed lease.
   </div>
-  {pending>0?<button type="button" onClick={onRecordPayment} className="mt-3 min-h-10 w-full rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-100">Record confirmed individual receipt dates →</button>:null}
+  {temporaryTotal>0?<p role="alert" className="mt-2 text-[11px] text-amber-200">Temporary reconciliation credits are non-cash accounting entries already included in the posted balance. Reverse before entering actual dated receipts.</p>:null}
+  {pending>0&&temporaryTotal===0?<button type="button" onClick={onRecordPayment} className="mt-3 min-h-10 w-full rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-100">Record confirmed individual receipt dates →</button>:null}
   <p className="mt-2 text-[10px] leading-4 text-slate-500">This review does not apply any deposit or create receipts. Enter only individual actual receipt dates and amounts. Historical housing claims are not the current posted housing balance.</p>
  </section>;
 }
