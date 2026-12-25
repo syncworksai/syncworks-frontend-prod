@@ -138,7 +138,7 @@ test("PM phone chrome, current Request mark, and persistent month navigation hav
  assert.match(monthly,/Month charges cleared/);
  assert.doesNotMatch(monthly,/Paid in full/);
  const dashboard=read("src/pages/PropertyManagerDashboard.jsx");
- assert.match(dashboard,/onToggle=\{event=>\{if\(event.currentTarget.open&&!summaryRequested&&!loading\)load\(\)/);
+ assert.match(dashboard,/window\.matchMedia\("\(max-width:767px\)"\)\.matches&&!summaryRequested&&!loading\)load\(\)/);
  assert.doesNotMatch(dashboard,/useEffect\(\(\) => \{ load\(\); \}, \[\]\)/);
 });
 

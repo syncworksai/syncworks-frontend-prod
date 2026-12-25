@@ -273,7 +273,7 @@ export default function PropertyManagerDashboard() {
                 ["Outstanding",financials.outstanding_balance==null?null:compactMoney(financials.outstanding_balance),WalletCards,"/pm/payments"],
                 ["Work Orders",kpis.open_work_orders,Wrench,"/pm/work-orders"],
               ].map(([label,value,Icon,href])=><button type="button" key={label} onClick={()=>nav(href)}><Icon size={16}/><strong>{!data||loading||value==null?"—":value}</strong><span>{label}</span></button>)}</div>
-            {error?<button type="button" className="pm-home-retry" onClick={load}>Retry portfolio summary</button>:null}
+            {error?<div className="pm-home-error" role="status"><span>Property records and tools can still be opened independently.</span><button type="button" className="pm-home-retry" onClick={load}>Retry portfolio summary</button></div>:null}
           </section>
           <section className="pm-home-quick" aria-label="Quick updates">
             <div className="pm-home-section-head"><h2>Quick updates</h2><button type="button" onClick={()=>{setMobileView("reports");if(!summaryRequested&&!loading)load()}}>Full dashboard →</button></div>
