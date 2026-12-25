@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds} from "../src/components/pm/pmReceiptReviewMath.mjs";
+import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds,rentReceiptPayer} from "../src/components/pm/pmReceiptReviewMath.mjs";
 
 const read = path => readFileSync(path,"utf8");
 
@@ -55,6 +55,10 @@ test("monthly review keeps posted and provisional evidence separate and applies 
   assert.deepEqual(compareReceiptMonth(0,2706,2706),{received:2706,unmatched:2706});
   assert.equal(assistanceAfterAbatement(377,97),280);
   assert.equal(assistanceAfterAbatement(377,377),0);
+  assert.equal(rentReceiptPayer({entry_type:"PAYMENT",category:"RENT",payment_method:"CASH"}),"TENANT");
+  assert.equal(rentReceiptPayer({entry_type:"PAYMENT",category:"RENT",payment_method:"HOUSING_AUTHORITY"}),"HOUSING");
+  assert.equal(rentReceiptPayer({entry_type:"PAYMENT",category:"UTILITY",payment_method:"CASH"}),null);
+  assert.equal(rentReceiptPayer({entry_type:"PAYMENT",category:"LATE_FEE",payment_method:"CASH"}),null);
   const tagged={id:10,entry_date:"2026-03-01",category:"RENT_TENANT",entry_type:"CREDIT",reference:"OWNER-REPORTED-RENT-ADJUSTMENT-2026-03"};
   assert.deepEqual([...temporaryRentAdjustmentIds([tagged,{id:11,entry_type:"CHARGE",reference:"REVERSAL-10"}])],["10","11"]);
   const page=read("src/pages/PMRentCorrection.jsx");

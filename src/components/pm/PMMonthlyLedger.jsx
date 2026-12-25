@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
-import {temporaryRentAdjustmentIds} from "./pmReceiptReviewMath.mjs";
+import {temporaryRentAdjustmentIds, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
 
 const usd = (v) => Number(v || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const val = (v) => Number(v || 0);
@@ -104,10 +104,8 @@ export default function PMMonthlyLedger({
           row.postedFees -= val(item.amount);
         }
       }
-      if (item.entry_type === "PAYMENT") {
-        if (housing(item)) row.housingReceived += val(item.amount);
-        else row.tenantReceived += val(item.amount);
-      }
+      if (rentReceiptPayer(item)==="HOUSING") row.housingReceived += val(item.amount);
+      if (rentReceiptPayer(item)==="TENANT") row.tenantReceived += val(item.amount);
     }
     // The waiver is posted on the day it is approved, but it belongs visually
     // to the original month's fee, not the waiver transaction's calendar month.

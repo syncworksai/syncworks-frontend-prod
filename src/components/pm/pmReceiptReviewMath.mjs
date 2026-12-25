@@ -19,3 +19,11 @@ export function temporaryRentAdjustmentIds(entries) {
   for(const row of entries||[])if(row.entry_type==="CHARGE"&&reversals.has(row.reference))ids.add(String(row.id));
   return ids;
 }
+
+export function rentReceiptPayer(row){
+  if(row.entry_type!=="PAYMENT")return null;
+  const category=String(row.category||"").toUpperCase().replaceAll(" ","_");
+  if(category==="RENT_HOUSING"||(category==="RENT"&&row.payment_method==="HOUSING_AUTHORITY"))return "HOUSING";
+  if(["RENT","RENT_TENANT"].includes(category)&&row.payment_method!=="HOUSING_AUTHORITY")return "TENANT";
+  return null;
+}

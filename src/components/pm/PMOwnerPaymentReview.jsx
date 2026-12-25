@@ -18,7 +18,6 @@ export default function PMOwnerPaymentReview({tenantId,workspaceId,ledgerRevisio
  if(error)return null;
  if(!review||resultKey!==requestKey)return null;
  const pending=Number(review.pending_tenant_receipts_without_dated_transactions||0);
- const fees=Number(review.existing_late_fees||0);
  const reportRows=new Map((review.months||[]).map(r=>[r.month,r]));
  const allMonths=[...new Set([...reportRows.keys(),...Object.keys(postedMonths)])].sort();
  const temporaryTotal=(review.months||[]).reduce((sum,row)=>sum+Number(row.temporary_reconciliation_credit||0),0);
@@ -35,7 +34,7 @@ export default function PMOwnerPaymentReview({tenantId,workspaceId,ledgerRevisio
     ["Receipts requiring actual dates",pending],
     ["Temporary non-cash credits",temporaryTotal],
     ["Tenant owed · if verified",review.provisional_tenant_balance_if_verified],
-    ["Rent only · if verified",Number(review.provisional_tenant_balance_if_verified||0)-fees],
+    ["Rent only · if verified",review.provisional_rent_balance_if_verified??null],
     ["Posted housing unpaid",housingUnpaid],
     ["Historical housing claim · verify separately",review.housing_separate]
    ].map(([title,val],i)=><div key={title} className="rounded-lg border border-slate-700 bg-black/25 p-2.5">

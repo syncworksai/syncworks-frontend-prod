@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
-import {compareReceiptMonth, assistanceAfterAbatement} from "./pmReceiptReviewMath.mjs";
+import {compareReceiptMonth, assistanceAfterAbatement, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
 
 const usd = (value) => Number(value || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const number = (value) => Number(value || 0);
@@ -81,10 +81,10 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
     return sourceRows.map((row) => {
       const report = details.owner?.months?.find((item) => item.month === row.month);
       const monthEntries = tenantLedger.filter((entry) => String(entry.entry_date || "").slice(0, 7) === row.month);
-      const receipts = monthEntries.filter((entry) => entry.entry_type === "PAYMENT");
-      const visibleTenant = receipts.filter((entry) => !isHousing(entry)).reduce((sum, entry) => sum + number(entry.amount), 0);
+      const receipts = monthEntries.filter((entry) => rentReceiptPayer(entry)!==null);
+      const visibleTenant = receipts.filter((entry) => rentReceiptPayer(entry)==="TENANT").reduce((sum, entry) => sum + number(entry.amount), 0);
       const postedTenant = details.posted ? number(details.posted[row.month]?.tenant) : number(report?.tenant_paid_already_posted ?? visibleTenant);
-      const postedHousing = details.posted ? number(details.posted[row.month]?.housing) : receipts.filter(isHousing).reduce((sum, entry) => sum + number(entry.amount), 0);
+      const postedHousing = details.posted ? number(details.posted[row.month]?.housing) : receipts.filter((entry)=>rentReceiptPayer(entry)==="HOUSING").reduce((sum, entry) => sum + number(entry.amount), 0);
       const reported = report ? number(report.reported_tenant_paid) : null;
       // Never add a historical report to receipts from the same period: use the larger amount pending receipt matching.
       const temporaryCredit=number(details.temporaryCredits[row.month]);
@@ -105,8 +105,8 @@ export default function PMTenantReview({ property, tenants = [], workspace, ledg
     .reduce((sum, entry) => sum + (["CHARGE", "ADJUSTMENT"].includes(entry.entry_type) ? 1 : -1) * number(entry.amount), 0);
   const totalFees = details.fees === null ? visibleFees : number(details.fees);
   const tenantRentBalance = totalDue - totalPaid;
-  const postedAccountRent = details.owner?.posted_tenant_balance == null ? null : number(details.owner.posted_tenant_balance) - totalFees;
-  const postedReceipts = details.posted ? Object.values(details.posted).reduce((sum,row)=>sum+number(row.tenant),0) : tenantLedger.filter((entry) => entry.entry_type === "PAYMENT" && !isHousing(entry)).reduce((sum, entry) => sum + number(entry.amount), 0);
+  const postedAccountRent = details.owner?.posted_rent_balance == null ? null : number(details.owner.posted_rent_balance);
+  const postedReceipts = details.posted ? Object.values(details.posted).reduce((sum,row)=>sum+number(row.tenant),0) : tenantLedger.filter((entry) => rentReceiptPayer(entry)==="TENANT").reduce((sum, entry) => sum + number(entry.amount), 0);
   const outstandingPosted = currentRows.reduce((sum, row) => sum + row.unmatched, 0);
   const download = () => {
     const data = [
