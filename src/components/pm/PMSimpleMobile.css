@@ -1,0 +1,79 @@
+/* Simple PM phone phase 1: exact owner Home + property inventory; Payments
+   owns a separate standalone viewport. Business roles, portal pages, other
+   PM screens, desktop, Clean Light, status semantics and data are unchanged. */
+@media(max-width:767px){
+ [data-pm-ledger-page="true"]{
+  position:fixed!important;inset:var(--pm-ledger-top,115px) 0 max(var(--pm-ledger-bottom,84px),env(safe-area-inset-bottom,0px))!important;
+  width:100%;height:auto!important;min-height:0!important;max-width:100%;margin:0!important;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ }
+ [data-pm-ledger-page="true"] .pm-rent-main{padding:8px 10px 14px!important;min-width:0}
+ [data-pm-ledger-page="true"] .pm-month-toolbar{position:sticky;top:0;z-index:15;box-shadow:0 4px 12px #0006}
+ [data-pm-ledger-page="true"] .pm-month-select{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+ [data-pm-ledger-page="true"] :is(.pm-rent-primary-actions button,.pm-month-select button,.pm-month-select select,.pm-month-toolbar input,.pm-month-toolbar select,.pm-rent-picker select){min-height:44px}
+ [data-pm-ledger-page="true"] :is(.pm-rent-picker select,.pm-month-toolbar input){font-size:16px}
+ [data-pm-ledger-page="true"] .pm-month-select select{min-width:0;width:100%;font-size:16px}
+ [data-pm-ledger-page="true"] .pm-month-detail{max-height:85dvh;overflow-y:auto;overscroll-behavior:contain}
+ [data-pm-ledger-drawer="true"]{top:var(--pm-ledger-top,115px)!important}
+ [data-pm-simple-surface="true"] [data-pm-property-inventory]{height:100%;min-height:0;gap:8px;padding:8px 10px}
+ [data-pm-simple-surface="true"] .pm-property-inventory-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ [data-pm-simple-surface="true"] .pm-property-toolbar-actions{flex-wrap:wrap;gap:6px}
+ [data-pm-simple-surface="true"] :is(.pm-property-toolbar-actions>button,.pm-property-search,.pm-property-thumbnail-bottom button,.pm-property-pagination button){min-height:44px}
+ [data-pm-simple-surface="true"] .pm-property-search input{font-size:16px}
+ [data-pm-simple-surface="true"] .pm-property-photo-action{min-width:44px;min-height:44px}
+ [data-pm-simple-surface="true"] .pm-simple-summary summary{min-height:44px;display:flex;align-items:center}
+ /* Neutral true-black visual matches personal Home only when dark is chosen. */
+ html:has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])):not(:has(body[data-sw-office-theme="light"])):not(:has([data-syncworks-global-header][data-menu-theme="light"])),
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])),
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) :is(#root,.sw-autoglow,.sw-mobile-route-stage){
+  background:#000!important;color-scheme:dark
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) :is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"]){
+  --pm-neutral-glass:linear-gradient(145deg,rgba(255,255,255,.036),rgba(255,255,255,.008) 42%,transparent 70%),#020202;
+  --pm-scene-image:none!important;--pm-scene-ink:#f7f7f7;--pm-scene-muted:#c8c8c8;
+  --pm-scene-glass:#030303!important;--pm-scene-line:#606060!important;--pm-scene-accent:#ddd!important;
+  --sw-unified-panel:#030303!important;--sw-unified-border:#606060!important;--sw-unified-ink:#f7f7f7!important;--sw-unified-accent:#ddd!important;
+  --pm-ui-surface:#030303;--pm-ui-border:#606060;--pm-ui-ink:#f7f7f7;--pm-ui-accent:#ddd;
+  background:#000!important;background-image:none!important;color:#f7f7f7
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) [data-syncworks-global-header="true"]{
+  --sw-header-bg:#000;--sw-header-border:#555;--sw-header-text:#f7f7f7;--sw-header-accent:#dedede;--sw-header-action:#050505;
+  background:#000!important;border-color:#555!important;box-shadow:none!important;color:var(--sw-header-text)!important
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) [data-syncworks-global-header="true"] button[aria-label="Open SyncWorks app navigation"]{
+  background:#050505!important;border-color:#606060!important;color:#e6e6e6!important;box-shadow:none!important
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) :is(nav[data-pm-nav="true"],.sw-pm-assist-dock){
+  background:#000!important;border-color:#606060!important;box-shadow:none!important;backdrop-filter:none
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) nav[data-pm-nav="true"] :is(.sw-role-mobile-nav-grid,.sw-role-mobile-nav-center-orb){
+  background:#000!important;border-color:#606060!important;box-shadow:none!important
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) nav[data-pm-nav="true"] .sw-role-mobile-nav-grid>button{color:#c9c9c9}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) nav[data-pm-nav="true"] .sw-role-mobile-nav-grid>button.active{background:#101010!important;color:#fff!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) .sw-global-menu-layer{
+  --gm-accent:#ddd;--gm-text:#f5f5f5;--gm-muted:#c1c1c1;--gm-glass:#030303;--gm-tile:#050505;--gm-edge:#606060;--gm-image:none
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])):has(:is([data-pm-simple-surface="true"],[data-pm-ledger-page="true"])) .sw-global-menu-layer .sw-global-menu-drawer{background:#020202!important;border-color:#606060!important;box-shadow:0 20px 60px #0009!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] :is(.pm-simple-grid>button,.pm-simple-summary,.pm-simple-property,.pm-v3-section,.pm-v3-refresh,.pm-v3-tools button,.pm-v3-primary,.pm-simple-back,.pm-property-primary-actions button,.pm-property-thumbnail,.pm-property-inventory-toolbar,.pm-property-toolbar-actions>button,.pm-property-search,.pm-category-drawer,.pm-quick-drawer,.pm-quick-grid button,.pm-quick-footer button,.pm-v3-kpis button){
+  background:var(--pm-neutral-glass)!important;border-color:#606060!important;box-shadow:inset 0 1px rgba(255,255,255,.04);backdrop-filter:none;color:#f7f7f7
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(1)>svg{color:#86bff4}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(2)>svg{color:#7bc7af}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(3)>svg{color:#c4a7ee}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(4)>svg{color:#ebbd72}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(5)>svg{color:#a7c7fa}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] .pm-simple-grid>button:nth-child(6)>svg{color:#e3ccb3}
+ /* Opaque neutral accounting surfaces; retain the existing late/cleared/review
+    border, labels, and status colors; no changes to ledger calculations. */
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] :is(.pm-rent-title,.pm-rent-picker,.pm-month-toolbar,.pm-month-detail,.pm-rent-optional,.pm-rent-main>details,.pm-rent-main>section[class*="bg-[#07111f]"]){
+  background:#090909!important;background-image:none!important;border-color:#606060!important;color:#f7f7f7
+ }
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] .pm-month-ledger article{background:#0b0b0b!important;background-image:none!important;backdrop-filter:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] .pm-month-ledger article div[class*="bg-black/20"]{background:#050505!important;border-color:#484848!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] :is(.text-slate-400,.text-slate-500){color:#c8c8c8!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#090909!important;border-color:#606060!important;color:#f7f7f7!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] .pm-rent-primary-actions button{background:#101010!important;border:1px solid #909090!important;color:#fff!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] .pm-rent-primary-actions button:first-child{border-color:#86bff4!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-drawer="true"] :is(aside,aside>div:first-child){background:#030303!important;border-color:#606060!important;box-shadow:none!important}
+}
