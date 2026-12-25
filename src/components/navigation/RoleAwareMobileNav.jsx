@@ -413,6 +413,7 @@ function AccountScopedMobileNav() {
           const label=id==="home"?"Home":id==="concierge"?"Concierge":"Apps";
           return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":id==="apps"&&moduleSurface?"location":undefined} onClick={()=>{
             setAiTeamOpen(false);
+            if(simpleHome&&simpleAppsOpen&&(id==="home"||id==="concierge"))window.dispatchEvent(new Event("sw:workspace-close"));
             if(id==="home")navigate("/customer");
             if(id==="concierge")navigate("/customer?concierge=1");
             if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}

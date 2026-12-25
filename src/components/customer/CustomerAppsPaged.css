@@ -112,28 +112,61 @@
  .sw-workspace-overlay-themed[data-workspace-panel="apps"] .sw-workspace-app-pagination {position:static!important;margin:0;min-height:32px;}
 }
 
-/* The phone launcher is a searchable, bounded two-column menu. The existing
-   desktop paged catalog and the other office drawers are unchanged. */
-.sw-workspace-overlay-themed[data-simple-apps="true"][data-workspace-panel="apps"] .sw-office-theme-drawer{
- height:min(82dvh,760px)!important;max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)))!important;
- width:min(100%,540px)!important;overflow:hidden!important;gap:7px;
- background:#151b23!important;background-image:none!important;color:#edf4fb!important;border-color:#536478!important;
- padding:12px!important;
+
+/* Phone Customer Apps is a full anchored catalog between the measured shared
+   header and current three-tab nav. Desktop and other drawers retain paging. */
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-workspace-panel="apps"][data-motion-layout="phone"]{
+ inset:var(--sw-apps-top,115px) 0 var(--sw-apps-bottom,78px)!important;
+ align-items:stretch!important;justify-content:center!important;
+ padding:0!important;background:#000!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-.sw-workspace-overlay-themed[data-simple-apps="true"][data-office-drawer-theme="light"] .sw-office-theme-drawer{background:#f4f1eb!important;color:#253544!important;border-color:#bebbb3!important}
-.sw-simple-app-controls{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
-.sw-simple-app-filter{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 9px;border:1px solid #607084;border-radius:11px;color:inherit}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-workspace-panel="apps"][data-motion-layout="phone"] .sw-office-theme-drawer{
+ flex:1 1 auto;box-sizing:border-box;height:100%!important;max-height:100%!important;min-height:0!important;
+ width:min(100%,540px)!important;overflow:hidden!important;gap:8px;
+ padding:10px 12px!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ color:#f4f4f4!important;background:#000!important;background-image:none!important;
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-office-theme-drawer>header{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;gap:8px;min-height:44px;margin:0}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-office-theme-drawer>header h2{font-size:1.25rem;line-height:1.2;margin:0;color:inherit}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-close{width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"]{
+ --app-catalog-panel:#020202;
+ --app-catalog-glass:linear-gradient(145deg,rgba(255,255,255,.036),rgba(255,255,255,.008) 42%,transparent 70%),#020202;
+ --app-catalog-edge:#606060;--app-catalog-active:#909090;--app-catalog-ink:#f4f4f4;--app-catalog-muted:#c6c6c6;
+ --office-drawer-text:var(--app-catalog-ink);--office-drawer-muted:var(--app-catalog-muted);
+ --office-drawer-tile:var(--app-catalog-panel);--office-drawer-border:var(--app-catalog-edge);
+ --office-drawer-accent:#ddd;
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-office-drawer-theme="light"]{
+ --app-catalog-panel:#f6f2eb;--app-catalog-glass:linear-gradient(145deg,#fffdf9,#e8e1d8);
+ --app-catalog-edge:#aaa59e;--app-catalog-active:#6c777e;--app-catalog-ink:#253544;--app-catalog-muted:#555;
+ --office-drawer-accent:#365a75;background:#ece8e2!important;
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-office-drawer-theme="light"] .sw-office-theme-drawer{background:#ece8e2!important;color:#253544!important}
+.sw-simple-app-controls{display:flex;flex-direction:column;gap:7px;flex:0 0 auto;min-width:0}
+.sw-simple-app-filter{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 9px;border:1px solid var(--app-catalog-edge);border-radius:11px;color:var(--app-catalog-ink);background:var(--app-catalog-panel)}
+.sw-simple-app-filter svg{flex:none;color:var(--app-catalog-muted)}
 .sw-simple-app-filter input{min-width:0;flex:1;height:42px;border:0!important;background:transparent!important;color:inherit!important;font-size:16px;outline:none}
-.sw-simple-app-filter input::placeholder{color:inherit;opacity:.6}
+.sw-simple-app-filter input::placeholder{color:var(--app-catalog-muted);opacity:1}
 .sw-simple-app-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.sw-simple-app-groups button,.sw-simple-app-dashboards{min-height:38px;border:1px solid #607084;border-radius:9px;font-size:11px;font-weight:800;color:inherit}
-.sw-simple-app-groups button[aria-pressed="true"]{background:#405875;color:#fff;border-color:#a1c5ec}
+.sw-simple-app-groups button,.sw-simple-app-dashboards{min-height:44px;border:1px solid var(--app-catalog-edge);border-radius:11px;font-size:.75rem;font-weight:800;color:var(--app-catalog-ink);background:var(--app-catalog-panel);min-width:0}
+.sw-simple-app-groups button[aria-pressed="true"]{background:var(--app-catalog-glass);color:var(--app-catalog-ink);border-color:var(--app-catalog-active);box-shadow:inset 0 1px rgba(255,255,255,.06)}
 .sw-simple-app-dashboards{display:flex;align-items:center;justify-content:space-between;padding-inline:10px}
-.sw-workspace-overlay-themed[data-simple-apps="true"] .sw-workspace-app-pages{min-height:0;flex:1 1 auto;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.sw-workspace-overlay-themed[data-simple-apps="true"] .sw-workspace-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:minmax(55px,auto);align-items:stretch;align-content:start;flex:0 0 auto;gap:7px}
-.sw-workspace-overlay-themed[data-simple-apps="true"] .sw-workspace-app-grid button{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;text-align:left;align-items:center;gap:8px;min-width:0;height:auto!important;min-height:55px!important;padding:8px!important;background:#232c37!important;color:#f0f5fa!important;border:1px solid #54677a!important;border-radius:11px!important;font-size:12px!important}
-.sw-workspace-overlay-themed[data-simple-apps="true"] .sw-workspace-app-grid button svg{width:19px;height:19px;color:#99c4f5!important}
-.sw-workspace-overlay-themed[data-simple-apps="true"] .sw-workspace-app-grid button span{white-space:normal;line-height:1.2}
-.sw-workspace-overlay-themed[data-simple-apps="true"][data-office-drawer-theme="light"] .sw-workspace-app-grid button{background:#fffaf0!important;color:#263544!important;border-color:#b2b3ad!important}
-.sw-workspace-overlay-themed[data-simple-apps="true"][data-office-drawer-theme="light"] .sw-workspace-app-grid button svg{color:#3c6a9b!important}
-.sw-simple-app-empty{padding:12px 0;font-size:12px}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-pages{min-height:0;flex:1 1 auto;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:1px 0 8px;box-sizing:border-box}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:minmax(56px,1fr);align-items:stretch;align-content:start;flex:0 0 auto;gap:7px}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;text-align:left;align-items:center;gap:8px;min-width:0;height:100%!important;min-height:56px!important;padding:9px!important;background:var(--app-catalog-glass)!important;color:var(--app-catalog-ink)!important;border:1px solid var(--app-catalog-edge)!important;border-radius:12px!important;font-size:.8rem!important;box-shadow:inset 0 1px rgba(255,255,255,.04)!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button svg{width:20px;height:20px;flex:none;color:#c6c6c6!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button[data-mobile-app-tone="mint"] svg{color:#7bc7af!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button[data-mobile-app-tone="sky"] svg{color:#86bff4!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button[data-mobile-app-tone="violet"] svg{color:#c4a7ee!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button[data-mobile-app-tone="amber"] svg{color:#ebbd72!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-office-drawer-theme="light"] .sw-workspace-app-grid button svg{color:#365a75!important}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-app-grid button span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] :is(button,input):focus-visible{outline:2px solid var(--office-drawer-accent);outline-offset:1px}
+.sw-simple-app-empty{padding:12px 0;font-size:12px;color:var(--app-catalog-muted)}
+/* On very short/keyboard viewports, intentionally scroll the complete drawer
+   so search, category controls and all rows can still be reached. */
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-apps-short="true"] .sw-office-theme-drawer{overflow-y:auto!important;overscroll-behavior:contain}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-apps-short="true"] .sw-workspace-app-pages{flex:0 0 auto;overflow:visible!important}
+@media(max-width:360px){.sw-simple-app-groups button{font-size:.7rem}.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-office-theme-drawer{padding:8px!important}}
