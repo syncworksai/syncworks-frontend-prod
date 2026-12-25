@@ -388,16 +388,16 @@ function AccountScopedMobileNav() {
         </div>
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
-      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-sync-theme={customerTheme} aria-label="Home, Sydney and Apps">
+      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-sync-theme={customerTheme} aria-label="Home, Concierge and Apps">
         {SIMPLE_CUSTOMER_TABS.map(id=>{
-          const Icon=id==="home"?Home:id==="sydney"?Sparkles:LayoutGrid;
-          const label=id==="home"?"Home":id==="sydney"?"Sydney":"Apps";
-          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen)||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="sydney"&&simpleSydney)?"page":undefined} onClick={()=>{
+          const Icon=id==="home"?Home:LayoutGrid;
+          const label=id==="home"?"Home":id==="concierge"?"Concierge":"Apps";
+          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":undefined} onClick={()=>{
             setAiTeamOpen(false);
             if(id==="home")navigate("/customer");
-            if(id==="sydney"&&!simpleSydney)navigate("/sync?return="+encodeURIComponent("/customer"));
+            if(id==="concierge")navigate("/customer?concierge=1");
             if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}
-          }}><Icon size={23} aria-hidden="true"/><span>{label}</span>{id==="sydney"&&assistantCounts.workday>0&&<i aria-label="New workday results">{Math.min(99,assistantCounts.workday)}</i>}</button>
+          }}>{id==="concierge"?<img className="sw-simple-concierge-mark" src="/brands/syncworks new logo.jpg" alt=""/>:<Icon size={23} aria-hidden="true"/>}<span>{label}</span></button>
         })}
       </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
         <div className="sw-role-mobile-nav-grid">

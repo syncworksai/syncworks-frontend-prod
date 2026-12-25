@@ -26,40 +26,21 @@
 .sw-simple-home-heading p{font-size:12px;color:var(--simple-muted);margin:2px 0 0}
 .sw-simple-icon{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--simple-line);border-radius:12px;background:var(--simple-panel);color:var(--simple-ink)}
 .sw-simple-badge{position:absolute;top:-4px;right:-3px;background:#b42945;color:white;padding:2px 5px;border-radius:999px;font-size:10px;line-height:1.1}
-.sw-simple-need,.sw-simple-ask,.sw-simple-app-search,.sw-simple-brief,.sw-simple-more button{
- border:1px solid var(--simple-line);border-radius:13px;background:var(--simple-panel);color:var(--simple-ink)
-}
-.sw-simple-need{display:flex;align-items:center;text-align:left;gap:9px;min-height:53px;padding:7px 10px;border-color:var(--simple-accent)}
-.sw-simple-need span{min-width:0;flex:1}
-.sw-simple-need strong,.sw-simple-need small{display:block}
-.sw-simple-need strong{font-size:14px;font-weight:800}
-.sw-simple-need small{font-size:11px;color:var(--simple-muted)}
-.sw-simple-need>svg:first-child,.sw-simple-ask>svg,.sw-simple-app-search>svg{color:var(--simple-accent);flex:none}
-.sw-simple-ask,.sw-simple-app-search{display:flex;align-items:center;gap:8px;padding:0 8px;min-height:45px}
-.sw-simple-ask input,.sw-simple-app-search input{min-width:0!important;flex:1 1 auto;height:42px;border:0!important;background:transparent!important;color:var(--simple-ink)!important;font-size:16px;outline:none}
-.sw-simple-ask input::placeholder,.sw-simple-app-search input::placeholder{color:var(--simple-muted)}
-.sw-simple-ask button,.sw-simple-app-search button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;min-width:44px;color:var(--simple-accent);font-size:12px;font-weight:800}
-.sw-simple-updates h2{font-size:13px;font-weight:800;margin:2px 0 5px}
-.sw-simple-update-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.sw-simple-update-grid>button{min-width:0;min-height:75px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 9px;text-align:left;border:1px solid var(--simple-line);border-radius:13px;background:var(--simple-panel);color:var(--simple-ink)}
-.sw-simple-update-grid strong{font-size:13px;font-weight:800;line-height:1.1}
-.sw-simple-update-grid small{font-size:11px;color:var(--simple-muted);line-height:1.2}
+
+.sw-simple-updates{min-width:0}
+.sw-simple-update-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:100px;gap:10px}
+.sw-simple-update-grid>button{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:10px 12px;text-align:left;border:1px solid var(--simple-line);border-radius:15px;background:var(--simple-panel);color:var(--simple-ink)}
+.sw-simple-update-grid strong{font-size:15px;font-weight:800;line-height:1.1}
+.sw-simple-update-grid small{font-size:12px;color:var(--simple-muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sw-simple-update-grid button[data-tone="tasks"] svg{color:#7bc7af}
 .sw-simple-update-grid button[data-tone="calendar"] svg{color:#86bff4}
 .sw-simple-update-grid button[data-tone="inbox"] svg{color:#c4a7ee}
 .sw-simple-update-grid button[data-tone="requests"] svg{color:#ebbd72}
+.sw-simple-update-grid button[data-tone="sydney"] svg{color:#a7c7fa}
+.sw-simple-update-grid button[data-tone="brief"] svg{color:#e3ccb3}
 .sw-simple-mobile-home[data-simple-theme="light"] .sw-simple-update-grid button svg{color:#365a75}
-.sw-simple-brief{padding:6px 9px}
-.sw-simple-brief summary{display:flex;align-items:center;gap:7px;min-height:34px;list-style:none;cursor:pointer;font-size:13px;font-weight:800}
-.sw-simple-brief summary svg:last-child{margin-left:auto}
-.sw-simple-brief[open] summary svg:last-child{transform:rotate(90deg)}
-.sw-simple-brief p{font-size:12px;color:var(--simple-muted);margin:6px 0}
-.sw-simple-brief-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.sw-simple-brief-actions button{min-height:44px;color:var(--simple-ink);border:1px solid var(--simple-line);border-radius:8px;font-size:11px}
-.sw-simple-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.sw-simple-more button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;font-size:11px;font-weight:700;white-space:nowrap}
 .sw-simple-mobile-home :is(button,input,summary):focus-visible{outline:2px solid var(--simple-accent);outline-offset:2px}
-@media(max-width:360px){.sw-simple-mobile-home{padding:6px 8px;gap:6px}.sw-simple-update-grid>button{min-height:65px;padding:5px 8px}.sw-simple-home-heading h1{font-size:21px}}
+@media(max-width:360px){.sw-simple-mobile-home{padding:6px 8px;gap:6px}.sw-simple-update-grid{grid-auto-rows:82px;gap:7px}.sw-simple-update-grid>button{padding:5px 8px}.sw-simple-home-heading h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.sw-simple-mobile-home *{scroll-behavior:auto!important;transition:none!important}}
 /* The simple home owns an explicit AI and alerts entry; hide only its floating
    launcher, never the existing dialogs or desktop/submodule launchers. */

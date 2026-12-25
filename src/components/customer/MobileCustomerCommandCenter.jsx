@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Plus, Search, ArrowUpRight, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Settings, Users } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper } from "lucide-react";
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
@@ -11,8 +11,6 @@ import {quickUpdateLabel} from "./customerMobileLayout.mjs";
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
-  const [sydneyDraft,setSydneyDraft]=useState("");
-  const [appsQuery,setAppsQuery]=useState("");
   const [inboxCount,setInboxCount]=useState(null);
   const homeRef=useRef(null);
   useEffect(()=>{
@@ -70,6 +68,8 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
     {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Inbox,tone:"inbox",route:"/customer/inbox"},
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardList,tone:"requests",route:"/customer/tickets"},
+    {label:"Sydney",detail:"Talk to Sydney",icon:Sparkles,tone:"sydney",action:()=>onAskSydney?.()},
+    {label:"Daily Brief",detail:"Your day at a glance",icon:Newspaper,tone:"brief",action:()=>setActivePanel("brief")},
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
@@ -77,31 +77,20 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         <div><h1>Home</h1><p>Hi, {name} · {now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</p></div>
         <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button>
       </header>
-      <button type="button" className="sw-simple-need" onClick={()=>open("/customer?concierge=1")}><Plus size={21}/><span><strong>Need Someone?</strong><small>Request a service in seconds</small></span><ChevronRight size={20}/></button>
-      <form className="sw-simple-ask" onSubmit={event=>{event.preventDefault();onAskSydney?.(sydneyDraft.trim());}}>
-        <Sparkles size={20} aria-hidden="true"/><input aria-label="Ask Sydney" placeholder="Ask Sydney…" value={sydneyDraft} maxLength={3000} onChange={event=>setSydneyDraft(event.target.value)}/>
-        <button type="submit" aria-label="Open Sydney conversation with draft"><ArrowUpRight size={21}/></button>
-      </form>
       <section className="sw-simple-updates" aria-label="Quick Updates">
-        <h2>Quick Updates</h2>
-        <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route})=><button key={label} type="button" onClick={()=>open(route)} data-tone={tone}><Icon aria-hidden="true" size={20}/><strong>{label}</strong><small>{detail}</small></button>)}</div>
+        <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><Icon aria-hidden="true" size={24}/><strong>{label}</strong><small>{detail}</small></button>)}</div>
       </section>
-      <form className="sw-simple-app-search" onSubmit={event=>{event.preventDefault();onOpenWorkspace({area:"apps",query:appsQuery.trim()});}}>
-        <Search size={20} aria-hidden="true"/><input aria-label="Search apps" placeholder="Search apps…" value={appsQuery} maxLength={100} onChange={event=>setAppsQuery(event.target.value)}/><button type="submit" aria-label="Open Apps search">Apps <ChevronRight size={16}/></button>
-      </form>
-      <details className="sw-simple-brief"><summary><Sparkles size={16}/> Daily brief <ChevronRight size={16}/></summary>
-        <p>{brief}</p>
-        <div className="sw-simple-brief-actions"><button type="button" onClick={()=>setActivePanel("day")}>My day</button><button type="button" onClick={()=>setActivePanel("updates")}>Review updates</button><button type="button" onClick={()=>open("/customer/weather")}>Weather</button><button type="button" onClick={onRefresh}>Refresh</button></div>
-      </details>
-      <div className="sw-simple-more"><button type="button" onClick={()=>onOpenWorkspace("appearance")}><Settings size={16}/> Settings</button><button type="button" onClick={()=>onOpenWorkspace("office")}><LayoutGrid size={16}/> Office</button><button type="button" onClick={()=>window.dispatchEvent(new Event("sw:mobile-ai-team-open"))}><Users size={16}/> AI team</button></div>
       {activePanel && createPortal(<div className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
-        <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : "Needs attention"} onClick={e => e.stopPropagation()}>
+        <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
           <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">
-            <strong>{activePanel === "day" ? "Your day" : activePanel === "archive" ? "Attention archive" : "Needs attention"}</strong>
+            <strong>{activePanel === "day" ? "Your day" : activePanel === "archive" ? "Attention archive" : activePanel === "brief" ? "Daily Brief" : "Needs attention"}</strong>
             <button type="button" onClick={() => setActivePanel(null)} aria-label="Close notifications"><X size={19}/></button>
           </div>
           <div className="sw-mobile-attention-scroll">
-            {activePanel === "day" ? <>
+            {activePanel === "brief" ? <>
+              <p>{brief}</p>
+              <button type="button" onClick={()=>setActivePanel("day")}>My day</button><button type="button" onClick={()=>open("/customer/weather")}>Weather</button><button type="button" onClick={onRefresh}>Refresh brief</button>
+            </> : activePanel === "day" ? <>
               <p>{snapshotStatus.calendar==="ready"?(todayEvents ? `${todayEvents} calendar event(s) today.` : "No events on your calendar today."):"Calendar is not verified yet. Open the calendar to check."}</p>
               <button type="button" onClick={() => open("/calendar")}><CalendarDays size={18}/> Open calendar</button>
               <button type="button" onClick={() => open("/customer/tasks")}><LayoutGrid size={18}/> Open to-dos</button>
