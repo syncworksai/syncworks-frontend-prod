@@ -53,3 +53,45 @@ html.sw-finance-locked,body.sw-finance-locked{height:100%;max-width:100%;overflo
 .sw-finance-page[data-finance-theme="light"]::before{background:linear-gradient(130deg,#202a3455,#202a3433),url("/office-themes/clean-light.webp") center/cover no-repeat}
 .sw-finance-page:is([data-finance-theme="modern"],[data-finance-theme="classic"],[data-finance-theme="light"]) :is(.sw-finance-overview-trigger,.sw-finance-overview-drawer,.sw-finance-viewport-body section){background:var(--finance-glass)!important;border-color:var(--finance-stroke)!important}
 .sw-finance-page:is([data-finance-theme="modern"],[data-finance-theme="classic"],[data-finance-theme="light"]) .sw-finance-overview-trigger button{background:#ffffff12;border-color:var(--finance-stroke);color:#f1f5f9}
+
+/* Adopt the explicitly migrated customer phone route only. Payment entry
+   belongs in the content flow, not over the user's financial records. */
+.sw-finance-mobile-payment{display:none}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page .sw-finance-main{
+ position:absolute;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0!important;
+ height:auto!important;min-height:0!important;max-width:100%!important;padding:8px 10px!important;gap:7px!important;
+}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header > .mt-3 button{min-height:44px}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-mobile-payment{display:block;margin:0 0 8px}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-payment-inline{
+ display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;
+ border:1px solid currentColor;border-radius:12px;color:#a4e7c3;font-weight:750;
+}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-payment-floating{display:none!important}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-overview-drawer.is-open{
+ inset:var(--sw-module-top,115px) 10px var(--sw-module-bottom,80px) 10px!important;
+}
+body:has(nav[data-simple-customer-surface="finance"]) [data-finance-signup="true"]{
+ position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0;
+ min-height:0!important;overflow-y:auto;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="finance"]) [data-finance-signup="true"] main{padding:8px 10px 14px!important}
+body:has(nav[data-simple-customer-surface="finance"]):has([data-syncworks-global-header="true"]) [data-finance-signup="true"] .sw-modebar{display:none!important}
+body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page > .fixed > div{
+ max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);
+ overflow-y:auto;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-page{
+ --finance-glass:var(--sw-module-glass);--finance-stroke:#606060;background:#000!important;
+}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-page::before{background:none!important}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) :is(.sw-finance-header,.sw-finance-viewport-body section,.sw-finance-viewport-body .grid.grid-cols-2>div.rounded-xl,.sw-finance-overview-trigger,.sw-finance-overview-drawer,.sw-finance-payment-inline,.sw-finance-payment-sheet){
+ background:var(--sw-module-glass)!important;border-color:#606060!important;box-shadow:none!important;backdrop-filter:none;
+}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-page :is(.text-slate-500,.text-slate-400){color:#bcbcbc!important}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-header button[aria-label="Refresh Finance"],
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-header .grid button{
+ border:1px solid #606060;background:#030303!important;color:#d8d8d8!important;
+}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-header .grid button[aria-current="page"]{background:#151515!important;border-color:#aaa;color:white!important}
+body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"]{background:#000!important}

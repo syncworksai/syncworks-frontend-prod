@@ -187,7 +187,7 @@ function Field({ label, wide = false, children }) {
   return <label className={wide ? "sm:col-span-2" : ""}><span className="text-[11px] font-bold text-slate-400">{label}</span>{children}</label>;
 }
 
-export default function CustomerFinance() {
+export default function CustomerFinance({mobilePaymentAction}) {
   const nav = useNavigate();
   const [appearance] = useWorkspaceAppearance();
   const { moduleAccess, isGod } = useAuth();
@@ -543,7 +543,7 @@ export default function CustomerFinance() {
     } finally { setSavingManual(false); }
   };
 
-  if (!hasFinanceAccess) return <div className="min-h-screen bg-[#030712] text-white"><ModeBar /><main className="mx-auto max-w-5xl px-3 pb-24 pt-4"><FinanceSignupScreen onBack={() => nav("/customer/dashboard")} /></main></div>;
+  if (!hasFinanceAccess) return <div data-finance-signup="true" className="min-h-screen bg-[#030712] text-white"><ModeBar /><main className="mx-auto max-w-5xl px-3 pb-24 pt-4"><FinanceSignupScreen onBack={() => nav("/customer/dashboard")} /></main></div>;
 
   const tabs = [["overview", "Overview"], ["plan", "Plan"], ["accounts", "Accounts"], ["household", "Household"]];
   const currentTarget = personalPlan?.first_target;
@@ -558,10 +558,11 @@ export default function CustomerFinance() {
             <div className="flex min-w-0 items-center gap-2.5"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-400/20 bg-cyan-500/10"><Landmark className="h-4.5 w-4.5 text-cyan-200" /></div><div className="min-w-0"><div className="text-[9px] font-black uppercase tracking-[.18em] text-cyan-200">Personal Finance</div><h1 className="truncate text-lg font-black sm:text-xl">Financial Command Center</h1></div></div>
             <button type="button" onClick={syncAll} disabled={syncing || loading} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.03] text-slate-300" aria-label="Refresh Finance"><RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} /></button>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">{tabs.map(([key, label]) => <button key={key} type="button" onClick={() => { setTab(key); setOverviewDrawerOpen(false); }} className={`rounded-lg px-1.5 py-2 text-[10px] font-black sm:text-xs ${tab === key ? "bg-cyan-500/15 text-cyan-100" : "text-slate-500"}`}>{label}</button>)}</div>
+          <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">{tabs.map(([key, label]) => <button key={key} type="button" aria-current={tab===key?"page":undefined} onClick={() => { setTab(key); setOverviewDrawerOpen(false); }} className={`rounded-lg px-1.5 py-2 text-[10px] font-black sm:text-xs ${tab === key ? "bg-cyan-500/15 text-cyan-100" : "text-slate-500"}`}>{label}</button>)}</div>
         </section>
 
         <div className="sw-finance-viewport-body">
+        {mobilePaymentAction ? <div className="sw-finance-mobile-payment">{mobilePaymentAction}</div> : null}
         {error ? <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-500/[.07] p-3 text-xs leading-5 text-amber-100"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span></div> : null}
 
         {!dashboard && <div role="status" className="rounded-xl border border-white/15 p-4 text-sm">{loading?"Loading your financial records…":"Financial records are unavailable. No balances have been verified."}{!loading&&<button type="button" className="ml-3 rounded-lg border border-white/20 px-3 py-2" onClick={()=>loadFinance()}>Retry</button>}</div>}
