@@ -118,14 +118,14 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name]) => dayTradingEnabled || name !== "Day Trade"),
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
-    ...(privateExecutivePilot && (panel === "personal" || (phoneMode && panel==="apps")) ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
+    ...(privateExecutivePilot && panel === "personal" ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
   ];
   const appsPerPage=narrowApps?6:9;
   const appsPages=Math.max(1,Math.ceil(apps.length/appsPerPage));
   const currentAppsPage=Math.min(appsPage,appsPages-1);
   const visibleApps=panel==="apps"?apps.slice(currentAppsPage*appsPerPage,(currentAppsPage+1)*appsPerPage):apps;
   const mobileAppPanel=phoneMode&&panel==="apps";
-  const mobileApps=[...new Map([...apps,["Requests","/customer/tickets",LayoutGrid],["Sydney","/sync?return=%2Fcustomer",Sparkles],["AI Workforce","/sync/assist/employees",Users],["SYNCSPORTS","/connect/sports",Trophy],["Appearance","/customer?workspace=appearance",Palette],...(forgeEnabled?[["Sydney briefing","/sync/assist/chief",Sparkles]]:[])].map(row=>[row[1],row])).values()];
+  const mobileApps=[...new Map([...apps,["Requests","/customer/tickets",LayoutGrid],["Sydney","/sync?return=%2Fcustomer",Sparkles],["AI Workforce","/sync/assist/employees",Users],["SYNCSPORTS","/connect/sports",Trophy],["Appearance","/customer?workspace=appearance",Palette],...(forgeEnabled?[["Sydney briefing","/sync/assist/chief",Sparkles]]:[]),...(privateExecutivePilot?[["Executive Closet","/customer/executive-closet",ShoppingBag]]:[])].map(row=>[row[1],row])).values()];
   const appGroup=path=>["/sbo","/pm","/customer/freelance","/customer/projects"].some(prefix=>path===prefix||path.startsWith(prefix+"/"))?"Business":["/connect/sports","/customer/games","/customer/store","/customer/weather","/customer/traffic","/customer/discover"].some(prefix=>path===prefix||path.startsWith(prefix+"/"))?"Other":"Personal";
   const filteredMobileApps=mobileApps.filter(([name,path])=>(mobileAppGroup==="All"||appGroup(path)===mobileAppGroup)&&matchesMobileApp(name,path,mobileAppQuery));
   const displayedApps=mobileAppPanel?filteredMobileApps:visibleApps;

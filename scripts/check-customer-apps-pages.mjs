@@ -73,7 +73,7 @@ test("phone Apps replaces pagination only on phone and searches authorized exist
  assert.match(ui,/mobileAppPanel=phoneMode&&panel==="apps"/);
  assert.match(ui,/displayedApps=mobileAppPanel\?filteredMobileApps:visibleApps/);
  assert.match(ui,/\["SYNCSPORTS","\/connect\/sports",Trophy\]/);
- assert.match(ui,/privateExecutivePilot && \(panel === "personal" \|\| \(phoneMode && panel==="apps"\)\)/);
+ assert.match(ui,/privateExecutivePilot\?\[\["Executive Closet","\/customer\/executive-closet",ShoppingBag\]\]/);
  assert.match(ui,/data-simple-apps=/);
  assert.match(css,/grid-auto-rows:minmax\(55px,auto\)/);
  assert.match(css,/overflow-y:auto!important/);
