@@ -131,7 +131,9 @@ function QuickOperations({ open, onClose, navigate, firstProperty }) {
 
 export default function PropertyManagerDashboard() {
   const nav = useNavigate();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [summaryRequested,setSummaryRequested]=useState(false);
+  const [workspaceLabel,setWorkspaceLabel]=useState("");
   const [error, setError] = useState("");
   const [data, setData] = useState(null);
   const [operationsOpen, setOperationsOpen] = useState(false);
@@ -146,13 +148,15 @@ export default function PropertyManagerDashboard() {
   const [lastRefresh,setLastRefresh]=useState(null);
   const [ledgerAlerts, setLedgerAlerts] = useState({ missing: [], unlinkedTenants: 0 });
   async function load() {
-    setLoading(true); setError(""); setData(null); setLastRefresh(null); setAllProperties([]); setPropertyStatus("loading"); setPropertyRefresh(n=>n+1);
+    if(loading)return;
+    setSummaryRequested(true);setLoading(true);setError("");setData(null);setLastRefresh(null);
     try {
       // Resolve the authorized PM workspace once, then scope both API paths to it.
       const workspace = (await api.get("/pm-hub/workspaces/current/")).data;
       if (!workspace?.id) throw new Error("No current portfolio could be resolved.");
       const headers = { "X-PM-Workspace-ID": String(workspace.id) };
-      try { setData((await api.get("/pm-hub/dashboard/command-center/", { headers })).data); }
+      setWorkspaceLabel(workspace.name||"");
+      try { setData((await api.get("/pm-hub/dashboard/command-center/", { headers, timeout: 30000 })).data); }
       catch (caught) {
         if (caught?.response?.status !== 404) throw caught;
         setData(await loadLegacyCommandCenter(workspace));
@@ -165,7 +169,6 @@ export default function PropertyManagerDashboard() {
     }
     finally { setLoading(false); }
   }
-  useEffect(() => { load(); }, []);
   useEffect(() => {
     let active=true;
     setPropertyStatus("loading");
@@ -176,6 +179,7 @@ export default function PropertyManagerDashboard() {
         const workspace=(await api.get("/pm-hub/workspaces/current/")).data;
         if(!active)return;
         if(!workspace?.id)throw new Error("No current workspace");
+        setWorkspaceLabel(workspace.name||"");
         const r=await api.get("/pm-hub/properties/search/",{
           headers:{"X-PM-Workspace-ID":String(workspace.id)},
           params:{q:propertySearch.trim()},
@@ -227,7 +231,7 @@ export default function PropertyManagerDashboard() {
   const section8 = data?.section8 || {};
   const cases = data?.cases || {};
   const email = data?.email || {};
-  const firstProperty = data?.properties?.[0];
+  const firstProperty = data?.properties?.[0] || (allProperties[0]?{...allProperties[0],href:`/pm/properties/${allProperties[0].id}`} : null);
   const operationCounts = data?.operations_summary || {};
   const priorityItems = data?.priority_queue || [];
   const matchingProperties = allProperties;
@@ -248,11 +252,10 @@ export default function PropertyManagerDashboard() {
   return <PMShell><main data-pm-screen="dashboard" data-pm-mobile-view={mobileView} className="pm-dashboard-main space-y-3 px-3 py-3 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-5">
     {mobileView!=="reports" && <section className="pm-v3-cockpit" aria-label="Property Management mobile command center">
       <div className="pm-v3-intro">
-        <div><div className="pm-v3-eyebrow">PROPERTY MANAGEMENT</div>
-          <h1>{data?.workspace?.name || "Property Management"}</h1>
-          <p>{data?.workspace?.name ? "Your workspace" : "Portfolio workspace"} · {loading ? "Checking summary…" : lastRefresh ? "Updated "+lastRefresh.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) : "Summary unavailable"}</p>
+        <div><h1>Property Management</h1>
+          <p>{workspaceLabel || data?.workspace?.name || "Portfolio workspace"}{mobileView==="properties" ? (propertyStatus==="ready"?" · Properties loaded":propertyStatus==="loading"?" · Loading properties…":" · Property list unavailable") : ""}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1"><button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={load} disabled={loading}><RefreshCw size={20} className={loading ? "animate-spin" : ""}/></button></div>
+        <div className="flex shrink-0 items-center gap-1"><button type="button" className="pm-v3-refresh" aria-label="Refresh property dashboard" onClick={()=>{setPropertyRefresh(n=>n+1);if(summaryRequested)load()}} disabled={propertyStatus==="loading"||loading}><RefreshCw size={20} className={propertyStatus==="loading"||loading ? "animate-spin" : ""}/></button></div>
       </div>
       {mobileView!=="overview" && <button type="button" className="pm-simple-back" onClick={()=>setMobileView("overview")}>← Property Management</button>}
       <div className="pm-v3-pane" data-view={mobileView} key={mobileView}>
@@ -267,17 +270,17 @@ export default function PropertyManagerDashboard() {
               ["Settings & Inbox", "Portfolio preferences", Mail, ()=>nav("/pm/settings")],
             ].map(([label,detail,Icon,action])=><button type="button" key={label} onClick={action}><Icon size={22}/><strong>{label}</strong><small>{detail}</small></button>)}
           </div>
-          <details className="pm-simple-summary"><summary>Portfolio summary{loading?" · Loading…":error?" · Unavailable":""}</summary>
+          <details className="pm-simple-summary" onToggle={event=>{if(event.currentTarget.open&&!summaryRequested&&!loading)load()}}><summary>Portfolio summary{loading?" · Loading…":error?" · Unavailable":lastRefresh?" · Updated":" · Tap to load"}</summary>
             {error ? <p role="status">Summary unavailable. Property records and tools can still be opened independently. <button type="button" onClick={load}>Retry summary</button></p> :
               <div className="pm-v3-kpis">{[
                 ["Properties",kpis.properties,Building2,"/pm/properties"],
-                ["Occupancy",kpis.occupancy_rate==null?null:`${kpis.occupancy_rate}%`,Gauge,"/pm/properties"],
+                ["Occupancy",kpis.units>0&&kpis.occupancy_rate!=null?`${kpis.occupancy_rate}%`:null,Gauge,"/pm/properties"],
                 ["Outstanding",financials.outstanding_balance==null?null:compactMoney(financials.outstanding_balance),WalletCards,"/pm/payments"],
                 ["Work Orders",kpis.open_work_orders,Wrench,"/pm/work-orders"],
               ].map(([label,value,Icon,href])=><button type="button" key={label} onClick={()=>nav(href)}><Icon size={19}/><strong>{loading||value==null?"—":value}</strong><span>{label}</span></button>)}</div>}
             <button type="button" className="pm-simple-back" onClick={()=>setOperationsOpen(true)}>Quick operations</button>
             <button type="button" className="pm-simple-back" onClick={()=>nav("/pm/team")}>View priorities and work queue</button>
-            <button type="button" className="pm-simple-back" onClick={()=>setMobileView("reports")}>Full portfolio dashboard</button>
+            <button type="button" className="pm-simple-back" onClick={()=>{setMobileView("reports");if(!summaryRequested&&!loading)load()}}>Full portfolio dashboard</button>
           </details>
         </> : mobileView === "properties" ? <>
           <div className="pm-v3-section">
@@ -318,7 +321,8 @@ export default function PropertyManagerDashboard() {
       </div>
     </section>}
     {mobileView==="reports" && <button type="button" className="pm-simple-back" onClick={()=>setMobileView("overview")}>← Property Management</button>}
-    <div className="pm-v3-legacy">
+    {mobileView==="reports"&&!data?<div className="pm-simple-summary" role="status">{loading?"Loading portfolio reports…":error||"Portfolio summary has not loaded."}{!loading&&<button type="button" className="pm-simple-back" onClick={load}>Retry summary</button>}</div>:null}
+    <div className="pm-v3-legacy" data-report-ready={data?"true":"false"}>
     <div className="pm-dashboard-tabs" role="group" aria-label="Property dashboard view"><button type="button" aria-pressed={mobileView === "overview"} onClick={() => setMobileView("overview")}>Overview</button><button type="button" aria-pressed={mobileView === "more"} onClick={() => setMobileView("more")}>Operations & Insights</button></div>
     <Card className="pm-dashboard-hero overflow-hidden bg-[radial-gradient(circle_at_12%_20%,rgba(34,211,238,.16),transparent_30%),radial-gradient(circle_at_88%_0%,rgba(217,70,239,.16),transparent_32%),#07111f] p-2.5 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4"><div className="flex items-center gap-2.5 sm:gap-4"><div className="relative grid h-10 w-10 flex-none place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl border border-cyan-300/25 bg-cyan-500/10"><BarChart3 className="h-6 w-6 text-cyan-200" /><span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#07111f] bg-emerald-400" /></div><div><div className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">Live portfolio pulse</div><div className="mt-1 flex flex-wrap items-baseline gap-2"><h2 className="text-xl font-black text-white">{data?.workspace?.name || "Your portfolio"}</h2><span className={`rounded-full border px-2.5 py-1 text-[9px] font-black ${Number(data?.health?.score || 0) >= 85 ? tones.emerald : tones.amber}`}>{data?.health?.score ?? "—"} health</span></div><p className="mt-1 hidden text-xs text-slate-400 sm:block">Revenue, residents, work, cases, messages, and this week—one operating view.</p></div></div><div className="flex flex-wrap gap-2"><button type="button" onClick={load} disabled={loading} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-black/20 text-slate-300 disabled:opacity-40" aria-label="Refresh command center"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button><button type="button" onClick={() => nav("/pm/settings?view=leads&connect=email")} className={`hidden min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-black sm:inline-flex ${email.pm_routing_enabled ? tones.emerald : tones.fuchsia}`}><Mail className="h-4 w-4" />{email.pm_routing_enabled ? `${email.account_count} email routed` : "Connect email"}</button><button type="button" onClick={() => setOperationsOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-400 px-4 text-xs font-black text-slate-950"><Plus className="h-4 w-4" />Quick operations</button></div></div></Card>
     {error ? <div className="pm-dashboard-error flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100"><span>{error}</span><button type="button" onClick={load} className="rounded-xl border border-rose-300/30 px-3 py-2 text-xs font-black">Try again</button></div> : null}

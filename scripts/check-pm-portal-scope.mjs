@@ -26,7 +26,7 @@ test("resident account, invitation, communications and document requests are use
 test("dashboard scopes current and legacy reads to the same resolved portfolio", () => {
   const code = readFileSync(new URL("../src/pages/PropertyManagerDashboard.jsx", import.meta.url), "utf8");
   assert.ok(code.includes('api.get("/pm-hub/workspaces/current/")'));
-  assert.ok(code.includes('api.get("/pm-hub/dashboard/command-center/", { headers })'));
+  assert.ok(code.includes('api.get("/pm-hub/dashboard/command-center/", { headers, timeout: 30000 })'));
   assert.ok(code.includes('loadLegacyCommandCenter(workspace)'));
   assert.ok(code.includes('caught?.response?.status !== 404'));
 });

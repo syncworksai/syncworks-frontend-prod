@@ -128,21 +128,22 @@ export default function PMPayments() {
       if(loadId!==ledgerLoadId.current)return;
       setWorkspace(ws);
       const h = { "X-PM-Workspace-ID": String(ws.id) };
-      const [t,b] = await Promise.allSettled([
-        api.get("/pm-hub/tenants/", { headers: h }),
-        api.get("/pm-hub/billing/summary/", { headers: h }),
-      ]);
+      const t=await api.get("/pm-hub/tenants/", { headers: h });
       if(loadId!==ledgerLoadId.current)return;
-      if(t.status!=="fulfilled")throw t.reason;
-      const records=list(t.value.data);
+      const records=list(t.data);
       setTenants(records);
-      setBilling(b.status==="fulfilled" ? b.value.data || {} : {tenants:[]});
+      setBilling({tenants:[]});
       if(!tenant){
         setEntries([]);
         const scoped=propertyFilter ? records.filter(row=>String(row.property_id || row.property || row.property_name)===String(propertyFilter)) : [];
-        if(scoped.length===1)selectTenant(scoped[0].id);
-        return;
+        if(scoped.length===1){selectTenant(scoped[0].id);return;}
       }
+      // Portfolio-wide totals are not required to open a selected resident's
+      // ledger. A slow summary must not delay or suppress dated receipts.
+      api.get("/pm-hub/billing/summary/", { headers: h }).then(result=>{
+        if(loadId===ledgerLoadId.current)setBilling(result.data||{tenants:[]});
+      }).catch(()=>{if(loadId===ledgerLoadId.current)setBilling({tenants:[]})});
+      if(!tenant)return;
       if(!records.some(row=>String(row.id)===String(tenant)))throw new Error("The requested tenant is not in the active portfolio. Select an available tenant.");
       const history=await loadTenantLedger(api,h,tenant);
       if(loadId!==ledgerLoadId.current)return;
@@ -558,8 +559,8 @@ export default function PMPayments() {
   return (
     <div className="min-h-screen text-slate-100">
       <main className="pm-rent-main space-y-3 px-3 py-3 sm:space-y-5 sm:px-6 sm:py-6">
-        <section className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-[#07111f] to-fuchsia-500/10 p-3.5 sm:rounded-[28px] sm:p-5">
-          <div className="flex flex-wrap justify-between gap-3"><div><div className="hidden text-[10px] font-black uppercase tracking-[.18em] text-cyan-300 sm:block">Tenant accounting</div><h1 className="text-xl font-black sm:mt-2 sm:text-3xl">Rent & Ledger</h1><p className="mt-2 hidden text-sm text-slate-400 sm:block">Simple, color-coded months. Open a month to view all entries, receipts, credits, waivers and corrections. Optional accountant audit remains available.</p></div><div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap"><button onClick={() => openEntry()} disabled={!selectedTenant||!ledgerComplete} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">+ Record Payment</button><button onClick={() => setDrawer("rules")} disabled={!filterTenant} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-2 text-xs font-black text-fuchsia-100 hover:bg-fuchsia-500/25 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">Lease & Billing Rules</button></div></div>
+        <section className="pm-rent-title rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-[#07111f] to-fuchsia-500/10 p-3.5 sm:rounded-[28px] sm:p-5">
+          <div className="flex flex-wrap justify-between gap-3"><div><div className="hidden text-[10px] font-black uppercase tracking-[.18em] text-cyan-300 sm:block">Tenant accounting</div><h1 className="text-xl font-black sm:mt-2 sm:text-3xl">Rent & Ledger</h1><p className="mt-2 hidden text-sm text-slate-400 sm:block">Simple, color-coded months. Open a month to view all entries, receipts, credits, waivers and corrections. Optional accountant audit remains available.</p></div><div className="pm-rent-primary-actions grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:flex-wrap"><button onClick={() => openEntry()} disabled={!selectedTenant||!ledgerComplete} className="rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 hover:bg-cyan-300 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">+ Record Payment</button><button onClick={() => setDrawer("rules")} disabled={!filterTenant} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-2 text-xs font-black text-fuchsia-100 hover:bg-fuchsia-500/25 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">Lease & Billing Rules</button></div></div>
         </section>
 
         {error ? <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm sm:rounded-2xl sm:p-4">{error}</div> : null}
@@ -570,7 +571,7 @@ export default function PMPayments() {
           <div className="mt-2 grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:gap-3"><Field label="Property"><select className={inputClass} value={propertyFilter} onChange={(e) => { setPropertyFilter(e.target.value); selectTenant(""); }}><option value="">All properties</option>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="Tenant"><select className={inputClass} value={filterTenant} onChange={(e) => selectTenant(e.target.value)}><option value="">Choose tenant</option>{tenantRows.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.status === "INACTIVE" ? " · Former" : ""}</option>)}</select></Field></div>
 </details>
           {filterTenant && selectedTenant ? <div className="mt-3 space-y-2">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-2">
               {[
                 ["Tenant balance · posted", allocation ? Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0)) : null, "text-rose-200"],
                 ["MHA balance · posted", allocation ? Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0)) : null, "text-fuchsia-200"],
@@ -579,10 +580,7 @@ export default function PMPayments() {
               </div>)}
             </div>
             <details className="text-xs text-slate-300"><summary className="min-h-9 cursor-pointer font-bold">More posted totals</summary><p>Tenant paid: {ledgerComplete?money(collectedByPayer.tenant):"Unavailable"} · Total balance: {allocation?money(Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0))+Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0))):"Unavailable"}</p></details>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-2.5">
-              <span className="text-[10px] text-amber-100">Posted amounts only. All payments remain in the monthly cards.</span>
-              {params.get("returnProperty") ? <button type="button" className="min-h-8 rounded-lg border border-cyan-400/35 px-2 text-[10px] font-black text-cyan-100" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")))}>Property details</button> : null}
-            </div>
+            <p className="text-[11px] text-slate-300">Posted amounts only; monthly cards retain all payments and adjustments.</p>
           </div> : null}
 
           {!filterTenant ? <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 md:grid-cols-2 xl:grid-cols-3">{tenantRows.map((t) => { const a = summaryMap.get(String(t.id)) || {}; return <button key={t.id} onClick={() => selectTenant(t.id)} className={`rounded-xl border p-3 text-left transition sm:rounded-2xl sm:p-4 ${String(filterTenant) === String(t.id) ? "border-cyan-300 bg-cyan-500/15 shadow-lg shadow-cyan-950/20" : "border-slate-700 bg-slate-900/40 hover:border-cyan-500/40"}`}><div className="truncate text-sm font-black sm:text-base">{t.full_name}</div><div className="mt-0.5 truncate text-[11px] text-slate-400 sm:mt-1 sm:text-xs">{t.property_name || "No property"}</div><div className="mt-2 text-xs font-semibold sm:mt-3 sm:text-sm">Balance {a.balance==null?"Unavailable":money(a.balance)}</div></button>; })}</div> : null}
@@ -592,14 +590,6 @@ export default function PMPayments() {
         {!filterTenant && !ledgerLoading && !error && tenantRows.length===0 ? <p role="status">No residents are linked to the selected property.</p> : null}
         {filterTenant && ledgerLoading ? <p role="status">Loading complete monthly ledger…</p> : null}
         {error ? <button type="button" onClick={load} className="min-h-11 rounded-lg border px-3">Retry ledger</button> : null}
-        {filterTenant && workspace && selectedTenant ? <div className="flex flex-wrap items-center justify-between gap-2">
-          {(params.get("returnProperty")||propertyFilter)?<button type="button" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")||propertyFilter))} className="min-h-9 rounded border border-slate-600 px-3 text-xs">← Property dashboard</button>:null}
-          
-          <button type="button" className="min-h-9 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-200"
-            onClick={() => setViewMode((old) => old === "monthly" ? "advanced" : "monthly")}>
-            {viewMode === "monthly" ? "Open optional audit" : "Close optional audit"}
-          </button>
-        </div> : null}
         {filterTenant && workspace && selectedTenant && ledgerComplete ? <PMMonthlyLedger
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
@@ -617,12 +607,13 @@ export default function PMPayments() {
           onBillingRules={() => setDrawer("rules")}
           onLeaseBuilder={() => navigate("/pm/lease-builder?tenant=" + filterTenant)}
         /> : null}
-        <details className="rounded-xl border border-indigo-400/25 bg-indigo-500/10 p-3"><summary className="cursor-pointer text-xs font-bold">Payment & bank setup (optional)</summary>        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 p-3 sm:p-4">
+        {!ledgerLoading && <details className="pm-rent-optional rounded-xl border border-indigo-400/25 bg-indigo-500/10 p-3"><summary className="cursor-pointer text-xs font-bold">Payment & bank setup (optional)</summary>        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 p-3 sm:p-4">
           <div><div className="text-sm font-black text-indigo-100">Online rent collection setup</div><p className="mt-1 text-xs text-slate-300">Choose a connected bank, existing processor, or manual payment method. Rent payment links remain disabled until payout and fee verification.</p></div>
           <a href="/pm/payment-setup" className="inline-flex min-h-11 items-center rounded-xl bg-indigo-400 px-4 text-xs font-black text-slate-950">Payment & Bank Setup</a>
         </div>
 
-</details>
+</details>}
+        {(params.get("returnProperty")||propertyFilter) && <button type="button" onClick={()=>navigate("/pm/properties/"+encodeURIComponent(params.get("returnProperty")||propertyFilter))} className="min-h-11 rounded-lg border px-3 text-xs">← Property dashboard</button>}
         {viewMode === "advanced" ? <>
         {filterTenant && workspace ? <PMOwnerPaymentReview tenantId={filterTenant} workspaceId={workspace.id} ledgerRevision={entries}
           onRecordPayment={() => {

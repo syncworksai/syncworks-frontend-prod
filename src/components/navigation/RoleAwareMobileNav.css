@@ -399,3 +399,14 @@
 .sw-mobile-bots-dock[data-sync-theme="light"] button{color:#263644;text-shadow:0 1px 3px #fff;}
 .sw-mobile-bots-dock[data-sync-theme="modern"] .sw-mobile-bots-more-icon{background:#29343d;border-color:#8299aa;}
 }
+
+/* PM Request uses the same unanimated current mark as the global header. */
+nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb {
+  background:#0a111b!important;border:1px solid var(--sw-unified-border,#526678)!important;
+  box-shadow:none!important;animation:none!important;border-radius:14px!important;
+}
+nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb::after {display:none!important;}
+nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb img {
+  width:100%!important;height:100%!important;padding:4px;object-fit:contain!important;
+  box-shadow:none!important;filter:none!important;transform:none!important;border-radius:14px;
+}
