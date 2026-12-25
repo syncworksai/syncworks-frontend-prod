@@ -46,9 +46,10 @@ export default function PMMonthlyLedger({
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState("ALL");
   const [page,setPage]=useState(0);
+  const [focusedMonth,setFocusedMonth]=useState("");
   const [pageSize,setPageSize]=useState(()=>window.innerWidth<768?2:4);
   useEffect(()=>{const resize=()=>setPageSize(window.innerWidth<768?2:4);window.addEventListener("resize",resize);return()=>window.removeEventListener("resize",resize)},[]);
-  useEffect(()=>{setPage(0);setOpened("")},[search,only,tenant?.id]);
+  useEffect(()=>{setPage(0);setOpened("");setFocusedMonth("")},[search,only,tenant?.id]);
   const tenantId = tenant?.id;
   const workspaceId = workspace?.id;
   useEffect(() => {
@@ -162,7 +163,7 @@ export default function PMMonthlyLedger({
       let status = { id: "review", label: "Not yet billed" };
       if (fetching || scheduleError || !allocation) status = { id: "review", label: "Verify account" };
       else if (!ready || mismatch) status = { id: "pending", label: mismatch ? "Review split" : row.month === thisMonth ? "Rent not posted" : "Not billed" };
-      else if (unpaid < .005) status = { id: "full", label: "Paid in full" };
+      else if (unpaid < .005) status = { id: "full", label: "Month charges cleared" };
       else if (now > dueDate && (row.tenantOpen > .005 || row.feeOpen > .005)) status = { id: "late", label: "Past due" };
       else if (row.housingOpen > .005 && row.tenantOpen < .005) status = { id: "pending", label: "MHA pending" };
       else status = { id: "pending", label: "Partially paid" };
@@ -176,7 +177,7 @@ export default function PMMonthlyLedger({
   }, [schedule, billing, entries, allocation, payer, tenantId, fetching, scheduleError]);
 
   const currentRow = rows.find(row => row.month === currentMonth());
-  const missingCurrentCharge = !!billing?.lease && currentRow && !currentRow.ready;
+  const missingCurrentCharge = !!allocation && !fetching && !!billing?.lease && currentRow && !currentRow.ready;
   const billingInactive = !billing?.setup?.active;
   const assistHorizon = billing?.setup?.verified_through || "";
   const housingNotVerified = !!billing?.lease?.section8 && assistHorizon < currentMonth();
@@ -184,6 +185,8 @@ export default function PMMonthlyLedger({
     (only === "ALL" || row.status.id === only));
   const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
   const currentPage=Math.min(page,pages-1);
+  const visibleMonths=filtered.slice(currentPage*pageSize,(currentPage+1)*pageSize);
+  const selectedMonth=visibleMonths.some(row=>row.month===focusedMonth)?focusedMonth:visibleMonths[0]?.month||"";
   const totals = {
     overdue: rows.filter((row) => row.status.id === "late").length,
     full: rows.filter((row) => row.status.id === "full").length,
@@ -205,34 +208,39 @@ export default function PMMonthlyLedger({
       .map((r) => [r.entry_date,housing(r)?"HOUSING":"TENANT",val(r.amount).toFixed(2),r.payment_method,r.reference,r.memo]),
   ];
   return <section className="pm-month-ledger space-y-2" aria-label="Compact monthly tenant rent ledger"><style>{`.pm-month-detail{background:var(--sw-unified-panel,#151d25);border-color:var(--sw-unified-border,#45525c);color:var(--pm-ui-ink,#edf3f6)}.pm-month-ledger article{background:var(--sw-unified-panel,#151d25)}.pm-month-ledger button:disabled{opacity:.4}.pm-month-ledger button:focus-visible{outline:2px solid var(--pm-ui-accent,#aac5ce);outline-offset:2px}`}</style>
-    <div className="rounded-xl border border-cyan-500/25 bg-[#07111f] p-3 sm:p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="pm-month-toolbar rounded-xl border border-cyan-500/25 bg-[#07111f] p-2.5 sm:p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-[9px] font-black uppercase tracking-[.19em] text-cyan-300">Monthly rent · Single ledger</div>
-          <h2 className="mt-1 text-base font-black text-white">{tenant.full_name || [tenant.first_name,tenant.last_name].filter(Boolean).join(" ")}</h2>
-          <p className="text-[10px] text-slate-400">Rent, payments and balances by month.</p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => downloadCsv(exportRows,tenant)} className={textButton}>Export CSV</button>
-          <button type="button" onClick={onAdvanced} className={textButton}>{auditOpen?"Close optional audit":"Optional audit & export"}</button>
+          <h2 className="text-base font-black text-white">Monthly ledger</h2>
+          <p className="text-[10px] text-slate-400">Charges cleared ≠ whole account paid.</p>
         </div>
       </div>
-      <details className="mt-2"><summary className="min-h-9 cursor-pointer text-xs font-bold text-slate-300">Month filters, status and rent settings</summary>
+      <nav aria-label="Rent month pagination" className="pm-month-select mt-2 text-xs">
+        <button type="button" aria-label="Newer months" className={textButton} disabled={currentPage===0} onClick={()=>{setOpened("");setFocusedMonth("");setPage(currentPage-1)}}>←</button>
+        <select aria-label="Jump to rent month" value={selectedMonth} onChange={event=>{const month=event.target.value;const index=filtered.findIndex(row=>row.month===month);if(index>=0){setOpened("");setFocusedMonth(month);setPage(Math.floor(index/pageSize));}}}>
+          {!filtered.length&&<option value="">No matching months</option>}
+          {filtered.map(row=><option key={row.month} value={row.month}>{monthTitle(row.month)}</option>)}
+        </select>
+        <button type="button" aria-label="Older months" className={textButton} disabled={currentPage+1>=pages} onClick={()=>{setOpened("");setFocusedMonth("");setPage(currentPage+1)}}>→</button>
+      </nav>
+      <p className="text-[10px] text-slate-400">Page {currentPage+1} of {pages} · newest first</p>
+      <details className="mt-2"><summary className="min-h-9 cursor-pointer text-xs font-bold text-slate-300">Month filters, status, export and rent settings</summary>
+      <div className="mt-2 flex flex-wrap gap-1.5"><button type="button" onClick={()=>downloadCsv(exportRows,tenant)} className={textButton}>Export CSV</button><button type="button" onClick={onAdvanced} className={textButton}>{auditOpen?"Close optional audit":"Open optional audit"}</button></div>
       <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
         {[
           ["Overdue",totals.overdue,"text-rose-200 border-rose-500/30 bg-rose-500/10"],
-          ["Paid",totals.full,"text-emerald-200 border-emerald-500/30 bg-emerald-500/10"],
+          ["Cleared",totals.full,"text-emerald-200 border-emerald-500/30 bg-emerald-500/10"],
           ["Review",totals.pending,"text-amber-200 border-amber-500/30 bg-amber-500/10"],
         ].map(([name,value,tone])=><div key={name} className={"rounded-lg border p-2 "+tone}><div className="text-[10px] font-medium">{name}</div><div className="text-lg font-black">{value}</div></div>)}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input aria-label="Search rent months" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search month" className="min-h-9 min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-white sm:max-w-xs" />
         <select aria-label="Filter month status" className="min-h-9 rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white" value={only} onChange={(e)=>setOnly(e.target.value)}>
-          <option value="ALL">All months</option><option value="late">Past due</option><option value="full">Paid in full</option><option value="pending">Review / pending</option><option value="review">Unverified</option>
+          <option value="ALL">All months</option><option value="late">Past due</option><option value="full">Month charges cleared</option><option value="pending">Review / pending</option><option value="review">Unverified</option>
         </select>
         <button type="button" className={textButton} onClick={onBillingRules}>Rent settings</button>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">Green = paid · Red = overdue · Amber = needs review. Carried rent uses corrected effective dates; excludes assistance and fees.</p>
+      <p className="mt-2 text-[10px] text-slate-500">Green = this month’s charges cleared, not necessarily the whole account. Carried rent is cumulative through that month, excludes assistance and fees, and may be paid by later receipts. Payments apply oldest-first.</p>
       </details>
     </div>
     {missingCurrentCharge ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3">
@@ -270,11 +278,11 @@ export default function PMMonthlyLedger({
               ["Tenant paid", r.tenantReceived, "text-emerald-200"],
               ["MHA paid", r.housingReceived, "text-emerald-200"],
               ["Fee charged / waived", `${usd(r.feeCharged)} / ${usd(r.feeWaived)}`, "text-amber-200"],
-              ["Carried rent", r.carriedRent, r.carriedRent>0?"text-rose-200":"text-slate-100"],
-              ["Open charges now", r.ready ? r.tenantOpen + r.feeOpen : "Not billed", r.ready ? (r.tenantOpen + r.feeOpen > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
+              ["Rent carried through month", r.carriedRent, r.carriedRent>0?"text-rose-200":"text-slate-100"],
+              ["Month charges open", r.ready ? r.tenantOpen + r.feeOpen : !allocation ? "Unverified" : "Not billed", r.ready ? (r.tenantOpen + r.feeOpen > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
             ].map(([label, amount, tone]) => <div key={label}
               className="min-w-0 rounded-md border border-slate-700/70 bg-black/20 px-1.5 py-1.5 sm:px-2">
-              <div className="truncate text-[9px] leading-tight text-slate-400">{label}</div>
+              <div className="min-h-[1.8em] whitespace-normal text-[9px] leading-tight text-slate-400">{label}</div>
               <div className={"mt-0.5 truncate text-[11px] font-black tabular-nums sm:text-xs " + tone}>{typeof amount === "string" ? amount : usd(amount)}</div>
             </div>)}
           </div>
@@ -290,7 +298,7 @@ export default function PMMonthlyLedger({
             <span className="shrink-0 text-slate-500">{r.payments.length} receipt{r.payments.length===1?"":"s"}</span>
           </div>
           {active ? <div className="fixed inset-0 z-[390] flex items-center justify-end bg-black/60 p-2" onMouseDown={e=>{if(e.target===e.currentTarget)setOpened("")}}><section role="dialog" aria-modal="false" aria-label={monthTitle(r.month)+" details"} className="pm-month-detail w-full max-w-xl rounded-2xl border p-3 space-y-2 overflow-auto max-h-[85dvh]"><header className="flex items-center justify-between gap-2"><h3 className="font-bold">{monthTitle(r.month)} details</h3><button type="button" className={textButton} onClick={()=>setOpened("")}>Close ×</button></header>
-            {!r.ready && r.month === currentMonth() ? <p className="rounded-lg border border-amber-500/30 p-2 text-[10px] text-amber-200">Estimated from current lease. Charges have not posted; the separate tenant payment shown is still recorded and applies oldest-first.</p> : null}
+            {!r.ready && allocation && r.month === currentMonth() ? <p className="rounded-lg border border-amber-500/30 p-2 text-[10px] text-amber-200">Estimated from current lease. Charges have not posted; the separate tenant payment shown is still recorded and applies oldest-first.</p> : null}
             {r.mismatch && <p className="rounded-lg border border-amber-500/30 p-2 text-[10px] text-amber-200">The saved monthly split differs from posted rent. Review before correcting it. A rent schedule is not a payment receipt.</p>}
             <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700/70 p-2 text-[10px]">
               <span className="text-slate-400">Rent open <strong className="text-white">{usd(r.tenantOpen)}</strong></span>
@@ -339,7 +347,6 @@ export default function PMMonthlyLedger({
         </article>;
       })}
     </div>
-    {pages>1?<nav aria-label="Rent month pagination" className="flex items-center justify-between gap-2 text-xs"><button type="button" className={textButton} disabled={currentPage===0} onClick={()=>{setOpened("");setPage(currentPage-1)}}>Previous</button><span>Page {currentPage+1} of {pages}</span><button type="button" className={textButton} disabled={currentPage+1>=pages} onClick={()=>{setOpened("");setPage(currentPage+1)}}>Next</button></nav>:null}
     {!filtered.length && <div className="rounded-xl border border-dashed border-slate-700 p-4 text-xs text-slate-400">No months match. Clear the month search or choose a different status.</div>}
     <p className="text-[10px] text-slate-500">All monthly transaction cards preserve original entries and audited corrections. Optional raw audit is available for export and reconciliation.</p>
   </section>;

@@ -166,3 +166,38 @@ body:has([data-pm-anchored="true"]){overflow:hidden!important}
 [data-pm-command-shell] main[data-pm-mobile-view="reports"] {overflow-y:auto!important;overscroll-behavior:contain;}
 [data-pm-command-shell] main[data-pm-mobile-view="reports"] .pm-v3-legacy{display:contents!important}
 [data-pm-command-shell] main[data-pm-mobile-view="reports"] .pm-dashboard-tabs{display:none!important}
+
+/* Mobile acceptance: the PM workspace starts below the global header and ends
+   at the first visible dock. No second header, page height, or blanket footer
+   estimate is reserved. The workspace itself owns the only content scroll. */
+@media(max-width:767px){
+ [data-pm-command-shell][data-pm-phone="true"][data-pm-route]{position:fixed!important;inset:var(--pm-mobile-top,115px) 0 max(var(--pm-mobile-bottom,0px),env(safe-area-inset-bottom,0px))!important;height:auto!important;max-height:none!important;min-height:0!important;width:100%;padding:0!important;margin:0!important;box-sizing:border-box;overflow:hidden!important}
+ [data-pm-command-shell][data-pm-phone="true"] :is(.pm-theme-topbar,.pm-theme-portfolio-header){display:none!important}
+ [data-pm-command-shell][data-pm-phone="true"] .pm-shell-workspace{flex:1 1 auto;min-height:0!important;height:100%;display:flex;flex-direction:column;overflow:hidden!important}
+ [data-pm-command-shell][data-pm-phone="true"] .pm-command-content{min-height:0;flex:1 1 auto;overflow-y:auto!important;overflow-x:hidden!important;padding:0 0 8px!important;scroll-padding:8px;overscroll-behavior:contain}
+ [data-pm-command-shell][data-pm-phone="true"][data-pm-route="/pm"] .pm-command-content{padding:0!important;overflow:hidden!important}
+ [data-pm-command-shell][data-pm-phone="true"][data-pm-route="/pm"] main.pm-dashboard-main{padding:6px 10px!important;min-height:0;height:100%!important}
+ [data-pm-command-shell][data-pm-phone="true"] .pm-v3-cockpit{background:none!important;padding:0!important}
+ [data-pm-command-shell][data-pm-phone="true"] .pm-v3-pane{flex:1 1 auto;min-height:0;overflow:auto!important}
+ [data-pm-command-shell][data-pm-phone="true"] .pm-rent-main{padding:6px 8px 10px!important}
+}
+[data-pm-command-shell] .pm-rent-main {color:#eef5fc}
+[data-pm-command-shell] .pm-rent-main :is(.pm-rent-title,.pm-rent-picker,.pm-month-toolbar,.pm-month-ledger article,.pm-month-detail,.pm-rent-optional){background:#19232e!important;border-color:#536577!important;}
+[data-pm-command-shell] .pm-month-ledger article{background:#19232e!important}
+[data-pm-command-shell] .pm-month-ledger article :is(div)[class*="bg-black/20"]{background:#101923!important;border-color:#405365!important}
+[data-pm-command-shell] .pm-rent-main :is(.text-slate-400,.text-slate-500){color:#d2dfeb!important}
+[data-pm-command-shell] .pm-month-ledger article :is(.text-slate-400,.text-slate-500){color:#d2dfeb!important}
+[data-pm-command-shell] .pm-month-toolbar{position:sticky;top:0;z-index:15;box-shadow:0 4px 14px #0005;}
+[data-pm-command-shell] .pm-month-select{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}
+[data-pm-command-shell] .pm-month-select :is(button,select){min-height:44px}
+[data-pm-command-shell] .pm-month-select select{width:100%;min-width:0;color:#fff!important;background:#101923!important;font-size:14px}
+[data-pm-command-shell] .pm-rent-title .pm-rent-primary-actions button{min-height:44px}
+[data-pm-command-shell] .pm-rent-optional{padding:8px}
+
+[data-pm-command-shell] main[data-pm-mobile-view="reports"] .pm-v3-legacy[data-report-ready="false"]{display:none!important}
+
+/* Outrank the older shared glass compatibility rule only inside the accounting
+   screen. Financial amounts must not reveal the office wallpaper underneath. */
+[data-pm-command-shell] .pm-command-content .pm-rent-main :is(.pm-rent-title,.pm-rent-picker,.pm-month-toolbar,.pm-month-ledger article,.pm-month-detail,.pm-rent-optional){background:#19232e!important;border-color:#536577!important;color:#eef5fc}
+[data-pm-command-shell] .pm-command-content .pm-rent-main .pm-month-ledger article{background:#19232e!important}
+[data-pm-command-shell] .pm-command-content .pm-rent-main .pm-month-ledger article div[class*="bg-black/20"]{background:#101923!important;border-color:#405365!important}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {pmMobileInsets} from "../src/components/pm/pmViewportMath.mjs";
 import {correctedRentCarry,monthlyAuditGroups} from "../src/components/pm/pmLedgerCardMath.mjs";
 import {loadTenantLedger,matchesLedgerSearch} from "../src/components/pm/pmLedgerHistory.mjs";
 import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds,rentReceiptPayer} from "../src/components/pm/pmReceiptReviewMath.mjs";
@@ -98,7 +99,7 @@ test("monthly cards are the daily ledger and use corrected effective-date rent c
  assert.equal(groups["2026-03"].find(row=>row.id===3).entry_date,"2026-12-24");
  const card=read("src/components/pm/PMMonthlyLedger.jsx");assert.match(card,/All transactions for/);assert.match(card,/onCorrectEntry/);assert.match(card,/onReverseEntry/);assert.match(card,/Waive fee/);assert.match(card,/Gross assistance/);
  const property=read("src/pages/PMPropertyDetail.jsx");assert.match(property,/SharedMonthlyLedger/);assert.doesNotMatch(property,/<PMTenantReview /);
- const page=read("src/pages/PMPayments.jsx");assert.match(page,/Open optional audit/);assert.match(page,/selectedTenant && ledgerComplete \? <PMMonthlyLedger/);
+ const page=read("src/pages/PMPayments.jsx");assert.match(card,/Open optional audit/);assert.match(page,/onAdvanced=/);assert.match(page,/selectedTenant && ledgerComplete \? <PMMonthlyLedger/);
 });
 
 test("PM mobile landing links to monthly cards before optional bank setup and preserves scoped tenant selection",()=>{
@@ -117,4 +118,32 @@ test("PM mobile landing links to monthly cards before optional bank setup and pr
  assert.match(read("src/components/navigation/RoleAwareMobileNav.jsx"),/brands\/syncworks new logo.jpg/);
  const dock=read("src/components/sync/BusinessAssistantDock.jsx");assert.match(dock,/visibleAgents=agents.slice\(0,1\)/);assert.match(dock,/expanded&&/);
  const css=read("src/components/pm/PMThemeRefinements.css");assert.match(css,/pm-header-overlap/);assert.match(css,/pm-simple-grid/);
+});
+
+test("PM phone chrome, current Request mark, and persistent month navigation have one implementation",()=>{
+ const shell=read("src/components/pm/PMShell.jsx");
+ assert.match(shell,/viewport\.desktop && <header className="pm-theme-topbar/);
+ assert.match(shell, /data-pm-phone=/);
+ assert.match(shell,/--pm-mobile-bottom/);
+ assert.match(shell,/visibleRect\("nav\.sw-role-mobile-nav"\)/);
+ const css=read("src/components/pm/PMThemeRefinements.css");
+ assert.match(css,/position:fixed!important;inset:var\(--pm-mobile-top/);
+ assert.match(css,/\.pm-month-toolbar\{position:sticky;top:0/);
+ assert.match(css,/\.pm-month-ledger article\{background:#19232e!important/);
+ const nav=read("src/components/navigation/RoleAwareMobileNav.jsx");
+ assert.doesNotMatch(nav,/syncworks-icon-192\.png/);
+ assert.match(nav,/sw-role-mobile-nav-center-orb[\s\S]*?brands\/syncworks new logo.jpg/);
+ const monthly=read("src/components/pm/PMMonthlyLedger.jsx");
+ assert.match(monthly,/Jump to rent month/);
+ assert.match(monthly,/Month charges cleared/);
+ assert.doesNotMatch(monthly,/Paid in full/);
+ const dashboard=read("src/pages/PropertyManagerDashboard.jsx");
+ assert.match(dashboard,/onToggle=\{event=>\{if\(event.currentTarget.open&&!summaryRequested&&!loading\)load\(\)/);
+ assert.doesNotMatch(dashboard,/useEffect\(\(\) => \{ load\(\); \}, \[\]\)/);
+});
+
+test("measured PM viewport reserves actual header once and only visible docks",()=>{
+ assert.deepEqual(pmMobileInsets(844,115,[730,670]),{top:115,bottom:180});
+ assert.deepEqual(pmMobileInsets(844,115,[]),{top:115,bottom:0});
+ assert.deepEqual(pmMobileInsets(390,57,[312,290,0,400]),{top:57,bottom:106});
 });
