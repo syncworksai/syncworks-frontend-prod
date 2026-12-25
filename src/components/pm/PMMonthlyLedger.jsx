@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
 import {temporaryRentAdjustmentIds, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
-import {correctedRentCarry} from "./pmLedgerCardMath.mjs";
+import {correctedRentCarry,monthlyAuditGroups} from "./pmLedgerCardMath.mjs";
 
 const usd = (v) => Number(v || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const val = (v) => Number(v || 0);
@@ -142,7 +142,9 @@ export default function PMMonthlyLedger({
     const now = new Date();
     const thisMonth = currentMonth();
     const dueDay = Math.max(1, Math.min(28, Number(payer?.profile?.rent_due_day) || 1));
-    const carries=correctedRentCarry(entries.filter(item=>String(item.tenant)===String(tenantId)),[...rowsByMonth.keys()]);
+    const scopedTransactions=entries.filter(item=>String(item.tenant)===String(tenantId)&&!escrow(item));
+    const carries=correctedRentCarry(scopedTransactions,[...rowsByMonth.keys()]);
+    const auditGroups=monthlyAuditGroups(scopedTransactions);
     return [...rowsByMonth.values()].map((row) => {
       const split = row.scheduled;
       const abated = val(split?.abated ?? (String(split?.source_status || "").includes("ABAT") ? split?.mha : 0));
@@ -168,7 +170,7 @@ export default function PMMonthlyLedger({
         ...row, status, dueDate, postedRent, ready, abated, grossHousing, carriedRent:carries[row.month]??0, expected, suggestedTenant, suggestedHousing,
         mismatch, feeBalance: row.feeOpen, rentOutstanding: row.tenantOpen + row.housingOpen,
         payments: row.transactions.filter((item) => rentReceiptPayer(item)!==null).sort((a,b) => String(b.entry_date).localeCompare(String(a.entry_date))),
-        cardTransactions:[...new Map([...row.transactions.filter(item=>!/^LATE-WAIVE-(\d+)$/.test(String(item.reference||""))||!chargeMonths.has(/^LATE-WAIVE-(\d+)$/.exec(String(item.reference||""))?.[1])||row.waiverEntries.some(w=>String(w.id)===String(item.id))),...row.waiverEntries].map(item=>[String(item.id),item])).values()].sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date))||Number(a.id)-Number(b.id)),
+        cardTransactions:(auditGroups[row.month]||[]).slice().sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date))||Number(a.id)-Number(b.id)),
       };
     }).sort((a,b) => b.month.localeCompare(a.month));
   }, [schedule, billing, entries, allocation, payer, tenantId, fetching, scheduleError]);
@@ -309,7 +311,7 @@ export default function PMMonthlyLedger({
             </div>
             <div className="space-y-1.5 rounded-lg border border-slate-700 p-2">
               <h4 className="text-xs font-black text-white">All transactions for {monthTitle(r.month)}</h4>
-              <p className="text-[10px] text-slate-400">Receipt dates and references remain unchanged. Waiver credits are attached to their original fee month, with the actual posted date shown.</p>
+              <p className="text-[10px] text-slate-400">Receipt dates and references remain unchanged. Waiver credits and reversals are attached to their original transaction month, with the actual posted date shown.</p>
               <p className="text-[10px] font-semibold text-amber-200">Fees charged {usd(r.feeCharged)} · waived {usd(r.feeWaived)} · still open {usd(r.feeBalance)}</p>
               {r.cardTransactions.length?r.cardTransactions.map(tx=>{
                 const ref=String(tx.reference||"");

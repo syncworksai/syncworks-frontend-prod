@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {correctedRentCarry} from "../src/components/pm/pmLedgerCardMath.mjs";
+import {correctedRentCarry,monthlyAuditGroups} from "../src/components/pm/pmLedgerCardMath.mjs";
 import {loadTenantLedger,matchesLedgerSearch} from "../src/components/pm/pmLedgerHistory.mjs";
 import {compareReceiptMonth,assistanceAfterAbatement,temporaryRentAdjustmentIds,rentReceiptPayer} from "../src/components/pm/pmReceiptReviewMath.mjs";
 
@@ -91,6 +91,11 @@ test("monthly cards are the daily ledger and use corrected effective-date rent c
  {id:5,category:"LATE_FEE",entry_type:"CHARGE",amount:50,entry_date:"2026-04-02"},
  {id:6,category:"RENT",entry_type:"PAYMENT",payment_method:"HOUSING_AUTHORITY",amount:280,entry_date:"2026-12-24"}];
  const result=correctedRentCarry(rows,["2026-03","2026-04","2026-12"]);assert.deepEqual(result,{"2026-03":800,"2026-04":800,"2026-12":800});
+ const groups=monthlyAuditGroups([...rows,{id:7,category:"LATE_FEE",entry_type:"CREDIT",amount:50,entry_date:"2026-12-24",reference:"LATE-WAIVE-5"}]);
+ assert.deepEqual(groups["2026-03"].map(row=>row.id),[1,2,3,4]);
+ assert.deepEqual(groups["2026-04"].map(row=>row.id),[5,7]);
+ assert.deepEqual(groups["2026-12"].map(row=>row.id),[6]);
+ assert.equal(groups["2026-03"].find(row=>row.id===3).entry_date,"2026-12-24");
  const card=read("src/components/pm/PMMonthlyLedger.jsx");assert.match(card,/All transactions for/);assert.match(card,/onCorrectEntry/);assert.match(card,/onReverseEntry/);assert.match(card,/Waive fee/);assert.match(card,/Gross assistance/);
  const property=read("src/pages/PMPropertyDetail.jsx");assert.match(property,/SharedMonthlyLedger/);assert.doesNotMatch(property,/<PMTenantReview /);
  const page=read("src/pages/PMPayments.jsx");assert.match(page,/Open optional audit/);assert.match(page,/selectedTenant && ledgerComplete \? <PMMonthlyLedger/);

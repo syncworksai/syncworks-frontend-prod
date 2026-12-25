@@ -24,3 +24,17 @@ export function correctedRentCarry(entries, months) {
  for(const month of ordered){running+=changeByMonth.get(month)||0;carry[month]=running/100;}
  return carry;
 }
+
+// Group linked audit records with their original effective month, retaining the actual posted date in each row.
+export function monthlyAuditGroups(entries) {
+ const rows=entries||[];const byId=new Map(rows.map(row=>[String(row.id),row]));const groups={};
+ for(const row of rows){
+   const ref=/^(?:REVERSAL|LATE-WAIVE)-(\d+)$/.exec(String(row.reference||""))?.[1];
+   const original=ref?byId.get(ref):null;
+   const sameTenant=original&&String(original.tenant)===String(row.tenant);
+   const month=String(sameTenant?original.entry_date:row.entry_date||"").slice(0,7);
+   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))continue;
+   (groups[month]??=[]).push(row);
+ }
+ return groups;
+}
