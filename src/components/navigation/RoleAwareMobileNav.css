@@ -428,3 +428,19 @@ nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb img {
 .sw-simple-customer-nav.hidden{display:none!important}
 
 .sw-simple-customer-nav .sw-simple-concierge-mark{width:30px;height:30px;object-fit:contain;border-radius:7px;box-shadow:none!important;filter:none!important;animation:none!important;background:transparent!important}
+
+/* Exact business verification and workspace chrome; role-specific actions stay unchanged. */
+@media(max-width:767px){
+ html:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])),
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])),
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) :is(#root,.sw-autoglow,.sw-mobile-route-stage){background:#000!important;color-scheme:dark}
+ [data-business-mobile-chrome="true"]:not([data-menu-theme="light"]){--sw-header-bg:#000;--sw-header-border:#555;--sw-header-text:#f7f7f7;--sw-header-accent:#dedede;--sw-header-action:#111;background:#000!important;border-color:#555!important;box-shadow:none!important}
+ [data-business-mobile-chrome="true"]:not([data-menu-theme="light"]) :is(button[aria-label="Open SyncWorks app navigation"],button[aria-label="Back to previous SyncWorks section"]){background:#101010!important;color:#f7f7f7!important;border-color:#606060!important;box-shadow:none!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) [data-business-access-check="true"]{background:#000;color:#c8c8c8;min-height:50dvh}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav{background:#000!important;border-color:#555!important;box-shadow:none!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav-grid>button{color:#c9c9c9!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav-grid>button.active{background:#101010!important;color:#fff!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav-center-orb{background:#111!important;border:1px solid #777!important;color:#fff!important;box-shadow:none!important;animation:none!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav-center-orb::after{display:none!important}
+ body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-global-menu-drawer{background:#020202!important;border-color:#606060!important;box-shadow:0 20px 60px #0009!important}
+}

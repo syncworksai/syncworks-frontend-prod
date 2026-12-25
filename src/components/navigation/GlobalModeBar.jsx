@@ -150,7 +150,7 @@ export default function GlobalModeBar() {
 
   return createPortal(<>
     <style>{`[data-pm-command-shell] > header{top:${BAR_HEIGHT}px!important}[data-pm-command-shell] > aside{top:${BAR_HEIGHT}px!important}@media(max-width:639px){[data-pm-command-shell] > header{top:${MOBILE_SHELL_TOP}px!important}[data-pm-command-shell] > aside{top:${MOBILE_SHELL_TOP}px!important}}`}</style>
-    <div ref={rootRef} data-syncworks-global-header="true" data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+    <div ref={rootRef} data-syncworks-global-header="true" data-business-mobile-chrome={/^\/(?:sbo(?:\/|$)|team\/invites(?:\/|$))/.test(location.pathname)?"true":undefined} data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
       <div className="mx-auto flex h-full max-w-[1900px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
