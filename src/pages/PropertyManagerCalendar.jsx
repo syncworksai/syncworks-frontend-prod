@@ -1,7 +1,8 @@
 // src/pages/PropertyManagerCalendar.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ROXANA_RENT_REVIEW_EVENT } from "../components/pm/roxanaPilotMilestones";
+import { authorizedCalendarProperty, scopedCalendarEvents } from "../components/pm/pmCalendarScope.mjs";
+import "../components/pm/PMCalendarSimpleMobile.css";
 import api from "../api/client";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
@@ -171,7 +172,10 @@ export default function PropertyManagerCalendar() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("ALL");
   const [status, setStatus] = useState("OPEN"); // default to Open to reduce noise
-  const [propertyId, setPropertyId] = useState(params.get("property") || "ALL");
+  const [propertyId, setPropertyId] = useState("ALL");
+  const [workspaceId, setWorkspaceId] = useState(null);
+  const [workspaceError, setWorkspaceError] = useState("");
+  const sequence = useRef(0);
 
   // Properties list for filter dropdown (optional until backend exists)
   const [properties, setProperties] = useState([]);
@@ -191,71 +195,63 @@ export default function PropertyManagerCalendar() {
     notes: "",
   });
 
-  async function tryList(paths, params = {}) {
-    let last = null;
-    for (const p of paths) {
-      try {
-        const r = await api.get(p, { params });
-        const data = r.data;
-        if (Array.isArray(data?.results)) return data.results;
-        if (Array.isArray(data)) return data;
-        return [];
-      } catch (e) {
-        last = e;
-      }
-    }
-    throw last || new Error("Not found");
-  }
-
   async function loadProperties() {
-    // We'll wire this later; until then it silently falls back to empty.
+    setWorkspaceError("");
+    setWorkspaceId(null);
+    setEvents([]);
+    setLoading(true);
+    sequence.current++;
     try {
-      const list = await tryList(["/pm-hub/properties/", "/pm/properties/", "/properties/"]);
+      const { data: workspace } = await api.get("/pm-hub/workspaces/current/");
+      if (!workspace?.id) throw new Error("No authorized portfolio is selected.");
+      const headers = { "X-PM-Workspace-ID": String(workspace.id) };
+      const { data } = await api.get("/pm-hub/properties/", { headers });
+      const list = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : null;
+      if (!list) throw new Error("Could not verify portfolio properties.");
       setProperties(list);
-    } catch {
+      const requested = params.get("property");
+      setPropertyId(requested && authorizedCalendarProperty(list, requested) ? String(requested) : "ALL");
+      setAddForm(prev => ({...prev, property_id:""}));
+      setWorkspaceId(String(workspace.id));
+    } catch (e) {
       setProperties([]);
+      setWorkspaceError(e?.response?.data?.detail || e?.message || "Could not verify the selected portfolio. Retry.");
+      setLoading(false);
     }
   }
 
   async function loadEvents() {
+    if (!workspaceId) return;
+    const token = ++sequence.current;
     setLoading(true);
     setErr("");
     setOk("");
-
     const from = ymd(monthStart(viewDate));
-    const toDate = addMonths(viewDate, 1);
-    const to = ymd(toDate);
-
-    const params = {
-      from,
-      to,
-      search: search || undefined,
+    const to = ymd(addMonths(viewDate, 1));
+    if (propertyId !== "ALL" && !authorizedCalendarProperty(properties, propertyId)) {
+      setEvents([]);
+      setErr("Choose a property from this portfolio.");
+      setLoading(false);
+      return;
+    }
+    const requestParams = {
+      from, to, search: search || undefined,
       type: type !== "ALL" ? type : undefined,
       status: status !== "ALL" ? status : undefined,
       property_id: propertyId !== "ALL" ? propertyId : undefined,
     };
-
     try {
-      const list = await tryList(["/pm/events/", "/events/"], params);
-      const pilot = (type === "ALL" || type === "RENT_REVIEW") &&
-        (status === "ALL" || status === "OPEN") &&
-        (propertyId === "ALL" || String(propertyId) === "1") &&
-        (!search || [ROXANA_RENT_REVIEW_EVENT.title, ROXANA_RENT_REVIEW_EVENT.property_name, ROXANA_RENT_REVIEW_EVENT.tenant_name].join(" ").toLowerCase().includes(search.toLowerCase())) ? [ROXANA_RENT_REVIEW_EVENT] : [];
-      setEvents([...list.filter(e => e.id !== ROXANA_RENT_REVIEW_EVENT.id), ...pilot]);
+      const {data} = await api.get("/pm/events/", { params: requestParams, headers: {"X-PM-Workspace-ID":workspaceId} });
+      if (token !== sequence.current) return;
+      const list = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : null;
+      if (!list) throw new Error("Could not verify calendar records.");
+      setEvents(scopedCalendarEvents(list, properties, workspaceId));
     } catch (e) {
-      // Graceful “UI-first” message
-      const msg = e?.response?.data?.detail || e?.message || "Failed to load calendar events.";
-      const pilot = (type === "ALL" || type === "RENT_REVIEW") && (status === "ALL" || status === "OPEN") &&
-        (propertyId === "ALL" || String(propertyId) === "1") &&
-        (!search || ROXANA_RENT_REVIEW_EVENT.title.toLowerCase().includes(search.toLowerCase()) ||
-          ROXANA_RENT_REVIEW_EVENT.property_name.toLowerCase().includes(search.toLowerCase()))
-        ? [ROXANA_RENT_REVIEW_EVENT] : [];
-      setEvents(pilot);
-      setErr(e?.response?.status === 404
-        ? "Other PM event syncing is not connected yet. The Roxana rent-review pilot reminder is visible locally; it does not send notifications."
-        : msg);
+      if (token !== sequence.current) return;
+      setEvents([]);
+      setErr(e?.response?.status === 404 ? "Calendar syncing is not connected for this portfolio yet." : e?.response?.data?.detail || e?.message || "Failed to load calendar events.");
     } finally {
-      setLoading(false);
+      if (token === sequence.current) setLoading(false);
     }
   }
 
@@ -278,6 +274,11 @@ export default function PropertyManagerCalendar() {
       return;
     }
 
+    if (!workspaceId || (addForm.property_id && !authorizedCalendarProperty(properties, addForm.property_id))) {
+      setErr("Choose an authorized portfolio property before adding an event.");
+      setAdding(false);
+      return;
+    }
     const payload = {
       title,
       type: addForm.type,
@@ -286,46 +287,31 @@ export default function PropertyManagerCalendar() {
       notes: addForm.notes?.trim() || "",
     };
 
-    let last = null;
-    for (const p of ["/pm/events/", "/events/"]) {
-      try {
-        const r = await api.post(p, payload);
-        const created = r.data;
-        setEvents((prev) => [created, ...prev]);
-        setOk("Event created.");
-        setShowAdd(false);
-        setAddForm((x) => ({ ...x, title: "", notes: "" }));
-        setAdding(false);
-        return;
-      } catch (e) {
-        last = e;
-      }
+    try {
+      await api.post("/pm/events/", payload, {headers:{"X-PM-Workspace-ID":workspaceId}});
+      setShowAdd(false);
+      setAddForm((x) => ({ ...x, title: "", notes: "" }));
+      await loadEvents();
+      setOk("Event created.");
+    } catch (e) {
+      setErr(e?.response?.status === 404 ? "Calendar event creation is not connected for this portfolio yet." : e?.response?.data?.detail || e?.message || "Failed to create event.");
+    } finally {
+      setAdding(false);
     }
-
-    setErr(
-      last?.response?.status === 404
-        ? "Quick-add will work after backend /pm/events/ is wired. For now, events will be generated automatically from leases/documents once backend exists."
-        : last?.response?.data?.detail || last?.message || "Failed to create event."
-    );
-    setAdding(false);
   }
 
   useEffect(() => {
     loadProperties();
+    return () => { sequence.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    loadEvents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewDate]);
-
-  // We reload events when filters change, but debounce slightly so typing doesn't spam
-  useEffect(() => {
+    if (!workspaceId) return undefined;
     const t = setTimeout(() => loadEvents(), 250);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); sequence.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, type, status, propertyId]);
+  }, [workspaceId, viewDate, search, type, status, propertyId]);
 
   const month = useMemo(() => buildMonthGrid(viewDate), [viewDate]);
 
@@ -367,7 +353,7 @@ export default function PropertyManagerCalendar() {
   }, [properties]);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-pm-calendar-simple className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="PM Calendar"
         subtitle="Leases • Signatures • Inspections • Section 8 • Compliance"
@@ -376,10 +362,10 @@ export default function PropertyManagerCalendar() {
             <Button tone="slate" onClick={() => nav("/pm")}>
               Back
             </Button>
-            <Button tone="slate" onClick={loadEvents} disabled={loading}>
+            <Button tone="slate" onClick={workspaceId ? loadEvents : loadProperties} disabled={loading}>
               Refresh
             </Button>
-            <Button tone="cyan" onClick={() => setShowAdd(true)}>
+            <Button tone="cyan" onClick={() => setShowAdd(true)} disabled={!workspaceId}>
               Add Event
             </Button>
           </div>
@@ -387,13 +373,9 @@ export default function PropertyManagerCalendar() {
       />
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-4">
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
-          <div><div className="text-xs font-black text-amber-200">Roxana · 2027 rent eligibility review</div>
-            <p className="mt-1 text-[11px] text-slate-300">Jan 4, 2027 · Review month-to-month lease, Section 8 notice requirements and administrator approval. No new rent is applied.</p>
-            <p className="text-[10px] text-slate-500">Pilot planning milestone, not an automatic reminder or tenant notice.</p>
-          </div>
-          <button type="button" className="min-h-9 rounded-lg border border-amber-400/50 px-3 text-xs font-bold text-amber-100"
-            onClick={() => { setViewDate(new Date("2027-01-04T12:00:00")); setPropertyId("1"); setType("RENT_REVIEW"); setStatus("OPEN"); }}>View January</button>
+        {workspaceError ? <section className="rounded-2xl border border-rose-500/30 p-3 text-sm text-rose-100" role="alert">{workspaceError}<Button tone="slate" onClick={loadProperties}>Retry portfolio</Button></section> : null}
+        <section className="pm-calendar-context rounded-2xl border border-slate-800 p-3 text-sm">
+          <strong>Portfolio calendar</strong><p className="text-xs text-slate-400 mt-1">Choose a property or view all authorized portfolio events.</p>
         </section>
         {/* Filters */}
         <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-5">
@@ -447,17 +429,14 @@ export default function PropertyManagerCalendar() {
               Built for scale: filters keep this usable at 100+ properties.
             </div>
             <div className="text-xs text-slate-400">
-              {loading ? "Loading…" : `${events.length} events in view`}
+              {loading ? "Loading…" : err || workspaceError ? "Calendar unavailable" : `${events.length} events in view`}
             </div>
           </div>
 
           {err ? (
             <div className="mt-4 text-sm text-red-300 bg-red-900/20 border border-red-800 rounded-2xl p-3">
               {err}
-              <div className="text-[11px] text-red-200/80 mt-2">
-                Next backend step: create a single endpoint <span className="text-red-100">/pm/events/</span> and this
-                page “turns on” immediately.
-              </div>
+              <Button tone="slate" onClick={loadEvents}>Retry calendar</Button>
             </div>
           ) : null}
 
@@ -486,7 +465,7 @@ export default function PropertyManagerCalendar() {
               </div>
             }
           >
-            <div className="grid grid-cols-7 gap-2 text-[11px] text-slate-400 mb-2">
+            <div className="pm-calendar-week grid grid-cols-7 gap-2 text-[11px] text-slate-400 mb-2">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((x) => (
                 <div key={x} className="px-2">
                   {x}
@@ -494,7 +473,7 @@ export default function PropertyManagerCalendar() {
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-2">
+            <div className="pm-calendar-week grid grid-cols-7 gap-2">
               {month.days.map(({ date, inMonth }) => {
                 const key = ymd(date);
                 const dayEvents = eventsByDay.get(key) || [];
@@ -503,11 +482,11 @@ export default function PropertyManagerCalendar() {
                   <div
                     key={key}
                     className={[
-                      "rounded-2xl border p-2 min-h-[86px] cursor-default",
+                      "pm-calendar-day rounded-2xl border p-2 min-h-[86px] cursor-default",
                       inMonth ? "bg-slate-950/50 border-slate-800" : "bg-slate-950/20 border-slate-900/60",
                       isToday ? "ring-1 ring-cyan-500/40" : "",
                     ].join(" ")}
-                    title={dayEvents.length ? `${dayEvents.length} event(s)` : "No events"}
+                    title={loading ? "Loading events" : err || workspaceError ? "Calendar unavailable" : dayEvents.length ? `${dayEvents.length} event(s)` : "No events"}
                   >
                     <div className="flex items-center justify-between">
                       <div className={inMonth ? "text-sm text-slate-200" : "text-sm text-slate-500"}>
@@ -555,7 +534,7 @@ export default function PropertyManagerCalendar() {
                 <div className="text-sm text-slate-400">Loading…</div>
               ) : upcoming.length === 0 ? (
                 <div className="text-sm text-slate-400">
-                  No upcoming items in this window yet.
+                  {loading ? "Loading calendar…" : err || workspaceError ? "Calendar unavailable. Retry to check upcoming items." : "No upcoming items in this window yet."}
                   <div className="text-[11px] text-slate-500 mt-2">
                     Once backend is wired, leases/documents will auto-generate events.
                   </div>
