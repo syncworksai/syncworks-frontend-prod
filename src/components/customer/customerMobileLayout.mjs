@@ -42,7 +42,8 @@ export function simpleCustomerModule(pathname,navMode){
    "/customer/inbox":"inbox", "/inbox":"inbox",
    "/customer/tickets":"requests", "/customer/settings":"settings",
    "/settings":"settings-hub",
-   "/customer/finance":"finance", "/customer/projects":"projects"
+   "/customer/finance":"finance", "/customer/projects":"projects",
+   "/connect":"social", "/connect/sports":"sports-hub"
  })[path]||"";
 }
 

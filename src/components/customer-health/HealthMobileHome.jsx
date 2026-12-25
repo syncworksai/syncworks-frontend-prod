@@ -1,3 +1,4 @@
+import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -131,6 +132,7 @@ export default function HealthMobileHome({
   onEditDailyGoals,
 }) {
   const navigate = useNavigate();
+  const phoneMode = useCustomerPhoneMode();
   const [dayKey, setDayKey] = useState(() => localYmd());
   const [desktopPanel, setDesktopPanel] = useState("today");
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -288,7 +290,7 @@ export default function HealthMobileHome({
   }
 
   return (
-    <section className="syncfit-lobby" aria-label="SYNCFIT training lobby">
+    <section className="syncfit-lobby" data-simple-health-lobby={phoneMode?"true":undefined} aria-label="SYNCFIT training lobby">
       <header className="syncfit-lobby-head">
         <div><small>ATHLETE HQ · SYNCFIT</small><strong>{firstName}</strong></div>
         <div className="syncfit-head-actions"><button type="button" className="syncfit-desktop-home" onClick={() => navigate("/customer")} aria-label="Return to SyncWorks home"><Home size={20}/></button><button type="button" onClick={() => onOpen?.("planner")} aria-label="Workout planner and calendar"><CalendarDays size={20}/></button><button type="button" onClick={() => onOpen?.("progress")} aria-label="Workout progress"><BarChart3 size={20}/></button><button type="button" onClick={() => setToolsOpen(true)} aria-label="Open training tools"><Menu size={22}/></button></div>

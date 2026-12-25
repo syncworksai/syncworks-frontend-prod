@@ -1,0 +1,48 @@
+
+/* Scope to exact Social and sports catalog phone routes. Team, player,
+   scorebook, invite landing, game and workout pages are not included. */
+.sw-social-phone-heading,.sw-social-sports-link{display:none}
+body:has(nav[data-simple-customer-surface="social"]) [data-simple-connect="true"],
+body:has(nav[data-simple-customer-surface="sports-hub"]) [data-simple-sports-hub="true"]{
+ position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,80px) 0;
+ width:100%;height:auto!important;min-height:0!important;padding:0!important;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+body:has(nav[data-simple-customer-surface="social"]) [data-simple-connect="true"]>main,
+body:has(nav[data-simple-customer-surface="sports-hub"]) [data-simple-sports-hub="true"]>main{
+ padding:8px 10px 14px!important;margin:0 auto!important;min-width:0;
+}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-phone-heading{
+ display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-phone-heading h1{font-size:22px;font-weight:800}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-phone-heading button{
+ display:grid;place-items:center;width:44px;height:44px;border:1px solid #606060;border-radius:12px;
+}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-tab-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;overflow:visible;
+}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-tab-grid button{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;
+ padding:8px;font-size:13px;font-weight:750;text-align:center;white-space:normal;
+}
+body:has(nav[data-simple-customer-surface="social"]) .sw-social-tab-grid .sw-social-desktop-refresh,
+body:has(nav[data-simple-customer-surface="social"]) .sw-connect-floating-sports{display:none!important}
+body:has(nav[data-simple-customer-surface="social"]) [data-simple-connect="true"] :is(input,select,textarea){font-size:16px;max-width:100%}
+body:has(nav[data-simple-customer-surface="sports-hub"]):has([data-syncworks-global-header="true"]) [data-simple-sports-hub="true"] .sw-modebar{display:none!important}
+body:has(nav[data-simple-customer-surface="sports-hub"]) .sw-sports-hub-link{min-height:44px;margin:0 6px 0 0!important;padding:8px 12px}
+body:has(nav[data-simple-customer-surface="sports-hub"]) .sw-sports-hub-intro{padding:12px}
+body:has(nav[data-simple-customer-surface="sports-hub"]) .sw-sports-hub-intro h1{font-size:23px;line-height:1.2;margin-top:8px}
+body:has(nav[data-simple-customer-surface="sports-hub"]) .sw-sports-hub-intro p{font-size:13px;line-height:1.45;margin-top:6px}
+body:has(nav[data-simple-customer-surface="social"]:not([data-sync-theme="light"])) [data-simple-connect="true"],
+body:has(nav[data-simple-customer-surface="sports-hub"]:not([data-sync-theme="light"])) [data-simple-sports-hub="true"]{background:#000!important}
+body:has(nav[data-simple-customer-surface="social"]:not([data-sync-theme="light"])) :is(.sw-social-tab-grid button,.sw-connect-card,[data-simple-connect="true"] main>div>div>section),
+body:has(nav[data-simple-customer-surface="sports-hub"]:not([data-sync-theme="light"])) [data-simple-sports-hub="true"] :is(main>section,.sw-sports-hub-clubs button){
+ background:var(--sw-module-glass)!important;border:1px solid #606060!important;color:#f7f7f7!important;box-shadow:none!important;
+}
+body:has(nav[data-simple-customer-surface="social"]:not([data-sync-theme="light"])) .sw-social-tab-grid button[aria-current="page"]{
+ background:#151515!important;border-color:#b0b0b0!important;color:#fff!important;
+}
+body:has(nav[data-simple-customer-surface="social"]:not([data-sync-theme="light"])) [data-simple-connect="true"] :is(.text-slate-500,.text-slate-600),
+body:has(nav[data-simple-customer-surface="sports-hub"]:not([data-sync-theme="light"])) [data-simple-sports-hub="true"] .text-slate-500{color:#bcbcbc!important}
+body:has(nav[data-simple-customer-surface="social"]:not([data-sync-theme="light"])) [data-simple-connect="true"] :is(input,select,textarea):not([type="checkbox"]):not([type="file"]){background:#090909!important;border-color:#606060!important}

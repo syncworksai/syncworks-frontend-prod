@@ -555,3 +555,25 @@ body:has(>.syncfit-measurement-viewport) .sw-role-mobile-nav{visibility:hidden!i
 
 /* Review stage visibility must override legacy flex/grid rules. */
 .syncfit-review-stage-content > [hidden]{display:none!important}
+
+/* Phone lobby only: keep dedicated gym artwork, workout flow and coaching
+   navigation; improve true-black glass touch targets and small-height fallback. */
+.syncfit-lobby-page:has([data-simple-health-lobby="true"]) > main{
+ overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;align-items:flex-start;
+}
+.syncfit-lobby-page [data-simple-health-lobby="true"]{
+ min-height:100%;height:auto!important;grid-template-rows:auto minmax(90px,1fr) auto auto auto!important;
+}
+.syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-head-actions button{width:44px;height:44px}
+.syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-mission-grid button{min-height:58px!important;border-radius:14px!important}
+.syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-objectives>button{min-height:38px!important}
+.syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-objectives>div button{min-height:44px}
+.syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-start-mission{min-height:44px!important}
+body:has(nav[data-syncfit-route="true"]:not([data-sync-theme="light"])) .syncfit-lobby-page [data-simple-health-lobby="true"] :is(.syncfit-mission-grid button,.syncfit-objectives,.syncfit-head-actions button,.sw-health-tool-item){
+ background:linear-gradient(145deg,rgba(255,255,255,.035),transparent 65%),#030303!important;
+ border-color:#606060!important;box-shadow:inset 0 1px rgba(255,255,255,.05)!important;
+}
+body:has(nav[data-syncfit-route="true"]:not([data-sync-theme="light"])) .syncfit-lobby-page [data-simple-health-lobby="true"] .syncfit-objectives > button small{color:#dedede}
+@media(max-height:620px){
+ .syncfit-lobby-page [data-simple-health-lobby="true"]{gap:7px!important}
+}
