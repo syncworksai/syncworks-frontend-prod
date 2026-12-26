@@ -9,6 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {verifiedSarahAccess, SYNCFIT_SARAH_AVATAR, SYNCFIT_COACH_ACCESS, SYNCFIT_COACH_ACCESS_REQUEST, SYNCFIT_DOCK_OPEN} from "../components/customer-health/healthCoachDock.mjs";
 import HealthAppHeader from "../components/customer-health/HealthAppHeader";
 import { useAuth } from "../auth/AuthContext";
 
@@ -732,6 +734,15 @@ export default function CustomerHealth() {
 function OwnedCustomerHealth({owner}) {
   const nav = useNavigate();
   const {theme:classicHealthTheme}=useBusinessWorkspaceTheme();
+  const phoneMode=useCustomerPhoneMode();
+  useEffect(()=>{
+    if(!phoneMode)return;
+    const themeColor=document.querySelector('meta[name="theme-color"]');
+    if(!themeColor)return;
+    const previous=themeColor.getAttribute("content");
+    themeColor.setAttribute("content","#080808");
+    return()=>{if(themeColor.getAttribute("content")!=="#080808")return;if(previous===null)themeColor.removeAttribute("content");else themeColor.setAttribute("content",previous);};
+  },[phoneMode]);
 
   const {
     user,
@@ -753,7 +764,7 @@ function OwnedCustomerHealth({owner}) {
     !!moduleAccess?.customer_health ||
     !!moduleAccess?.customerHealth;
 
-  const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false});
+  const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false,sarahAllowed:false});
   const [drawer, setDrawer] = useState("");
   const [intakePlanRequest,setIntakePlanRequest]=useState(null);
   const [openWorkoutCheck,setOpenWorkoutCheck]=useState({status:"idle",message:"",resume:null});
@@ -762,18 +773,25 @@ function OwnedCustomerHealth({owner}) {
   useEffect(()=>{if(drawer!=="open-workout"){++openWorkoutAttempt.current;openWorkoutBusy.current=false;}},[drawer]);
   useEffect(() => {
     let cancelled = false;
-    setAdaptiveAccess({owner:resumeOwner,allowed:false});
-    if (!resumeOwner || !hasHealthAccess) return;
+    setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false});
+    if (!resumeOwner || !hasHealthAccess || getToken()!==authToken) return;
     getHealthAiStatus().then(status => {
-      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:status?.has_ai_access === true});
+      if (!cancelled && getToken()===authToken) setAdaptiveAccess({owner:resumeOwner,allowed:status?.has_ai_access === true,sarahAllowed:verifiedSarahAccess(status,true)});
     }).catch(() => {
-      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:false});
+      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false});
     });
     return () => { cancelled = true; };
-  }, [resumeOwner,hasHealthAccess,drawer]);
+  }, [resumeOwner,hasHealthAccess,drawer,authToken]);
+  const sarahAllowed = hasHealthAccess && adaptiveAccess.owner === resumeOwner && adaptiveAccess.sarahAllowed === true && getToken()===authToken;
 
   const [healthView, setHealthView] = useState("home");
   const [quickLogType, setQuickLogType] = useState("");
+  useEffect(()=>{
+    const publish=()=>window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS,{detail:{owner:resumeOwner,healthAccess:hasHealthAccess===true,sarahAllowed:sarahAllowed===true&&getToken()===authToken}}));
+    const request=event=>{if(String(event.detail?.owner??"")===resumeOwner)publish();};
+    publish();window.addEventListener(SYNCFIT_COACH_ACCESS_REQUEST,request);
+    return()=>{window.removeEventListener(SYNCFIT_COACH_ACCESS_REQUEST,request);window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS,{detail:{owner:resumeOwner,healthAccess:false,sarahAllowed:false}}));};
+  },[resumeOwner,hasHealthAccess,sarahAllowed,authToken]);
   const [syncStatus, setSyncStatus] =
     useState("local");
   const [workoutReceipt, setWorkoutReceipt] = useState(null);
@@ -786,6 +804,14 @@ function OwnedCustomerHealth({owner}) {
     releaseUpdateOpen,
     setReleaseUpdateOpen,
   ] = useState(false);
+  useEffect(()=>{
+    const open=event=>{
+      if(String(event.detail?.owner??"")!==resumeOwner || getToken()!==authToken || !hasHealthAccess || drawer || quickLogType || releaseUpdateOpen)return;
+      setDrawer(sarahAllowed?"coach-chat":"plan-today");
+    };
+    window.addEventListener(SYNCFIT_DOCK_OPEN,open);
+    return()=>window.removeEventListener(SYNCFIT_DOCK_OPEN,open);
+  },[resumeOwner,authToken,hasHealthAccess,sarahAllowed,drawer,quickLogType,releaseUpdateOpen]);
 
   const [
     activePlannerItem,
@@ -3393,7 +3419,7 @@ function OwnedCustomerHealth({owner}) {
     !!syncedSnapshot?.coach_plan_proposal;
 
   return (
-    <div data-classic-health-theme={classicHealthTheme} className={`syncfit-theme health-ui-polish health-obsidian-electric min-h-dvh overflow-x-hidden bg-[#020617] pb-24 text-slate-100 lg:pb-0 ${hasHealthAccess && healthView === "home" ? "syncfit-lobby-page" : ""} ${drawer || quickLogType || releaseUpdateOpen ? "syncfit-modal-open" : ""}`}>
+    <div data-syncfit-mobile-canvas={phoneMode?"true":undefined} data-classic-health-theme={classicHealthTheme} className={`syncfit-theme health-ui-polish health-obsidian-electric min-h-dvh overflow-x-hidden bg-[#020617] pb-24 text-slate-100 lg:pb-0 ${hasHealthAccess && healthView === "home" ? "syncfit-lobby-page" : ""} ${drawer || quickLogType || releaseUpdateOpen ? "syncfit-modal-open" : ""}`}>
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
         <div
           className="absolute inset-0 sw-health-environment-image"
@@ -3513,6 +3539,7 @@ function OwnedCustomerHealth({owner}) {
               />
             </div>
           ) : (            <HealthPremiumHome
+              sarahAllowed={sarahAllowed}
               profile={profile}
               snapshot={syncedSnapshot}
               history={history}
@@ -4151,6 +4178,7 @@ function OwnedCustomerHealth({owner}) {
           />
 
           <CoachChatDrawer
+            sarahAllowed={sarahAllowed}
             planningOwner={resumeOwner}
             intakePlanRequest={intakePlanRequest}
             onConsumeIntakeRequest={()=>setIntakePlanRequest(null)}
@@ -4325,7 +4353,7 @@ function OwnedCustomerHealth({owner}) {
             setSnapshot={setSnapshot}
           />
 
-          {healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open SYNCFIT fitness coach" onClick={() => handleDashboardOpen("coach-chat")}><img src="/jarvis-avatars/sarahgym1.png" alt="" /><span>SYNCFIT</span></button>}
+          {sarahAllowed && !phoneMode && healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open Sarah, SYNCFIT coach" onClick={() => handleDashboardOpen("coach-chat")}><img src={SYNCFIT_SARAH_AVATAR} alt="" /><span>Sarah</span></button>}
 
         </>
       ) : null}
