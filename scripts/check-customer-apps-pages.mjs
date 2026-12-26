@@ -200,7 +200,7 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.match(mobile,/now\.toLocaleDateString/);
  assert.match(mobile,/now\.toLocaleTimeString/);
  assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
- assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\("\/customer\/weather"\)\}/);
+ assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile":"\/customer\/weather"\)\}/);
  assert.match(mobile,/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
  assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
  assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
@@ -336,4 +336,15 @@ test("Home glance shows only fresh authorized forecast and explicit verified tas
  const rows=[{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:new Date(now-60000).toISOString(),task_priority:"URGENT"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_unscheduled:true},start_at:new Date(now-300000).toISOString()},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"DONE",task_deadline:new Date(now-60000).toISOString()}}];
  assert.deepEqual(homeTaskGlance(rows,new Date(now),"ready"),{verified:true,urgent:1,overdue:1});assert.equal(homeTaskGlance(rows,new Date(now),"unavailable").verified,false);
  const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
+});
+
+test("Free Home forecast shows NWS forecast not current observations, with honest unavailable state",async()=>{
+ const {normalizeFreeHomeForecast,freeForecastLabel}=await import("../src/api/freeHomeForecast.mjs");
+ const now=Date.UTC(2026,5,1,12),raw={available:true,source:"NWS",kind:"FORECAST",location_type:"SAVED_HOME_COARSE",fetched_at:new Date(now-60000).toISOString(),forecast:{name:"Today",description:"Partly cloudy",temp_f:0,precipitation_probability:0,start:new Date(now-3600000).toISOString(),end:new Date(now+3600000).toISOString()}};
+ const result=normalizeFreeHomeForecast(raw,now);assert.equal(result.available,true);assert.equal(result.forecast.temp_f,0);assert.equal(result.forecast.precipitation_probability,0);assert.equal(freeForecastLabel(result,now).source,"NWS forecast");assert.equal(freeForecastLabel(result,now).rain,"0% precip");assert.equal(freeForecastLabel(result,now+7200000),null);
+ assert.equal(normalizeFreeHomeForecast({...raw,source:"UNKNOWN"},now).available,false);assert.equal(normalizeFreeHomeForecast({available:false,reason:"SAVED_HOME_REQUIRED"},now).reason,"SAVED_HOME_REQUIRED");
+ assert.equal(normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,precipitation_probability:null}},now).forecast.precipitation_probability,null);
+ const source=readFileSync("src/api/homeForecast.js","utf8"),home=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(source,/api.get\("\/identity\/home-forecast\/",\{timeout:12000\}\)/);assert.match(source,/entry\?\.scope===scope/);assert.match(source,/scope!==getToken\(\)/);assert.match(source,/inFlight\?\.scope===scope/);assert.doesNotMatch(source,/localStorage|navigator\.geolocation|getLiveWeather/);
+ assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/Home · NWS · \{freeForecast.freshness\}/);assert.match(mobile,/Set Home in Profile/);
 });
