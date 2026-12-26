@@ -1,6 +1,7 @@
 // src/components/customer-health/HealthPremiumHome.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import HealthMobileHome from "./HealthMobileHome";
+import {getToken} from "../../api/client";
 import { loadCloudWorkoutHistory } from "./healthWorkoutCloudSync";
 import { currentDayWorkout, localYmd } from "./healthWorkoutDateLifecycle";
 import { chooseRecoverySafeWorkout } from "./healthWorkoutRecoveryGuard";
@@ -50,11 +51,13 @@ export default function HealthPremiumHome({
 
   useEffect(() => {
     let cancelled = false;
+    const authToken=getToken();
 
     async function refreshHistory() {
       try {
-        const result = await loadCloudWorkoutHistory();
-        if (cancelled) return;
+        if(!authToken||getToken()!==authToken)return;
+        const result = await loadCloudWorkoutHistory(authToken);
+        if (cancelled || getToken()!==authToken) return;
         setCloudHistory(
           Array.isArray(result?.results)
             ? result.results
@@ -162,6 +165,7 @@ export default function HealthPremiumHome({
   }, [snapshot, decision]);
 
   function guardedStartWorkout(requestedWorkout) {
+    if(requestedWorkout?.resume_existing_active_workout){onStartWorkout?.(requestedWorkout);return;}
     if (decision?.revised) {
       if (decision.needsRebuild) {
         onOpen?.("plan-today");

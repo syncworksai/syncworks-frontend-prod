@@ -112,7 +112,7 @@ import {
 
 import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
 import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
-import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validReportedSet,addUserRequestedSet} from "./healthUserLedTraining.mjs";
+import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validReportedSet,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
 import {getToken} from "../../api/client";
 
 
@@ -305,7 +305,7 @@ function persistedSessionHasProgress(persisted) {
     : 0;
 
   return Boolean(
-    session.paused ||
+    session.paused || session.set_active ||
     completedSets > 0 ||
       activeSeconds >= 30 ||
       pendingSet ||
@@ -4609,10 +4609,8 @@ export default function ActiveWorkoutSessionDrawer({
         ),
       });
     } else {
-      const addedExercise = buildAdaptiveExercise(
-        catalogExercise,
-        mode
-      );
+      const builtExercise = buildAdaptiveExercise(catalogExercise,mode);
+      const addedExercise = followMyLead ? {...builtExercise,planned_sets:1,planned_reps:"",current_target_reps:"",current_target_weight:"",planned_weight:""} : builtExercise;
 
       setSession((previous) => {
         const currentIndex =
@@ -4869,7 +4867,7 @@ export default function ActiveWorkoutSessionDrawer({
               ?.completed_scheduled_workout_count || 0
           ) + (completedPlannerItem ? 1 : 0),
         workout_adherence_log: [
-          {
+          ...(result.finishedSession.source==="user_led_workout" && !completedPlannerItem ? [] : [{
             id: `workout-completed-${result.finishedSession.id}`,
             workout_id: completedPlannerId,
             workout_name:
@@ -4880,7 +4878,7 @@ export default function ActiveWorkoutSessionDrawer({
             created_at: completedAt,
             session_id: result.finishedSession.id,
             source: "active_workout_completion",
-          },
+          }]),
           ...(
             Array.isArray(result.nextSnapshot?.workout_adherence_log)
               ? result.nextSnapshot.workout_adherence_log
@@ -5067,6 +5065,7 @@ export default function ActiveWorkoutSessionDrawer({
     );
   }
 
+  const followRestRecap=useMemo(()=>followMyLead && session?.rest_active && !session?.pending_set_logging ? userLedRestRecap(session,history):null,[followMyLead,session?.id,session?.rest_active,session?.pending_set_logging,session?.current_exercise_index,session?.exercises,history]);
   if (!open) return null;
 
   return createPortal(
@@ -5232,7 +5231,7 @@ export default function ActiveWorkoutSessionDrawer({
         </header>
 
         <main className="health-active-workout-main mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-2.5 py-2.5 pb-[calc(7.2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-40">
-              {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” or “rep 12” while supported local speech is listening. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} rest left</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
+              {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && session.source==="user_led_workout" && !warmupReady && <button type="button" onClick={skipPreparation} className="mt-2 min-h-11 w-full rounded-lg border border-[#805b49] text-xs">I have warmed up — skip the guided warm-up</button>}{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” or “rep 12” while supported local speech is listening. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} suggested rest left</div><div className="text-[11px] text-slate-300">Elapsed since set end: {formatSeconds(session.current_rest_seconds||0)}</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followRestRecap && <div className="mt-2 rounded-xl border border-[#805b49]/50 bg-white/[.03] p-2 text-xs leading-5"><div className="font-bold text-white">Set recap</div><div>Just logged: {followRestRecap.last}</div><div>{followRestRecap.prior?`Previous recorded set: ${followRestRecap.prior}${followRestRecap.comparable?"":" (load basis or unit may differ)"}`:"No comparable previous working set recorded."}</div><p className="mt-1 text-[#e2b5a0]">{followRestRecap.advice}</p></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
           {!session ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-sm text-slate-300">
               No active workout selected.
@@ -6308,6 +6307,7 @@ export default function ActiveWorkoutSessionDrawer({
           open={!!adaptationMode}
           onClose={() => setAdaptationMode("")}
           mode={adaptationMode}
+          userLed={followMyLead}
           session={session}
           currentExercise={currentExercise}
           onSelect={selectAdaptiveExercise}

@@ -52,6 +52,7 @@ export default function LiveWorkoutAdaptationDrawer({
   session,
   currentExercise,
   onSelect,
+  userLed = false,
 }) {
   const [search, setSearch] = useState("");
 
@@ -115,7 +116,7 @@ export default function LiveWorkoutAdaptationDrawer({
               <div className="text-[8px] font-black uppercase tracking-[0.16em] text-cyan-200">Live Coach Adaptation</div>
               <h3 className="mt-1 text-lg font-black text-white sm:text-2xl">{titles[mode] || "Choose Exercise"}</h3>
               <p className="mt-1 truncate text-[11px] font-bold text-slate-400">
-                Replacing: {currentExercise?.substitute_name || currentExercise?.name || "Current exercise"}
+                {userLed && mode==="variation" ? "Choose the next movement yourself" : `Replacing: ${currentExercise?.substitute_name || currentExercise?.name || "Current exercise"}`}
               </p>
             </div>
             <button type="button" onClick={onClose} className="h-9 shrink-0 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-[10px] font-black text-white">Close</button>
@@ -125,7 +126,8 @@ export default function LiveWorkoutAdaptationDrawer({
             autoFocus
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search exercise, muscle, equipment..."
+            maxLength={80}
+            placeholder={userLed?"Search or enter a movement":"Search exercise, muscle, equipment..."}
             className="mt-3 h-10 w-full rounded-xl border border-white/10 bg-slate-950 px-3 text-xs font-bold text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/40 sm:h-12 sm:text-sm"
           />
         </header>
@@ -142,6 +144,7 @@ export default function LiveWorkoutAdaptationDrawer({
             <span>{list.length} options</span>
           </div>
 
+          {userLed && mode==="variation" && search.trim() && !list.some(e=>e.name.toLowerCase()===search.trim().toLowerCase()) && <button type="button" onClick={()=>onSelect?.({name:search.trim()},mode)} className="mb-2 min-h-11 w-full rounded-lg border border-[#805b49] px-3 text-left text-xs text-white">Use “{search.trim()}” as a custom movement</button>}
           <div className="grid gap-2">
             {list.map((exercise) => (
               <button
@@ -157,7 +160,7 @@ export default function LiveWorkoutAdaptationDrawer({
                       {(exercise.primary_muscles || []).join(", ") || "Similar movement"} · {exercise.equipment || "Equipment varies"}
                     </div>
                     <div className="mt-1 text-[9px] font-bold text-cyan-100">
-                      {exercise.sets} sets × {exercise.reps} · {exercise.rest}
+                      {userLed ? "One set at a time · you choose reps and load" : `${exercise.sets} sets × ${exercise.reps} · ${exercise.rest}`}
                     </div>
                   </div>
                   <div className="shrink-0 rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-2 text-[8px] font-black uppercase tracking-[0.1em] text-cyan-100">Use</div>

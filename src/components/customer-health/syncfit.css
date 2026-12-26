@@ -577,3 +577,8 @@ body:has(nav[data-syncfit-route="true"]:not([data-sync-theme="light"])) .syncfit
 @media(max-height:620px){
  .syncfit-lobby-page [data-simple-health-lobby="true"]{gap:7px!important}
 }
+
+.syncfit-start-actions {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-width:0;}
+.syncfit-start-actions > .syncfit-start-mission,.syncfit-start-actions > .syncfit-open-workout {grid-column:auto;grid-row:auto;min-width:0;min-height:44px;padding:5px 8px;font-size:11px;letter-spacing:.04em;text-align:center;}
+.syncfit-open-workout {display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #805b49;border-radius:12px;background:rgba(19,15,13,.85);color:#e2b5a0;font-weight:900;}
+@media(min-width:1024px){.syncfit-lobby-page .syncfit-start-actions{grid-column:2;grid-row:3}}
