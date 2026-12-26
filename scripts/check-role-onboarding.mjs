@@ -142,3 +142,18 @@ test("employee email link preserves clean code through login and registration",(
   assert.match(login,/useState\(\(\) => employeeInvite\)/);
   assert.match(register,/returnTo.startsWith\("\/employee\/invite\?code="\)/);
 });
+
+
+test("both business creation routes leave Marketplace consent off unless explicitly selected",()=>{
+  const add=read("src/pages/AddBusiness.jsx");
+  const register=read("src/pages/Register.jsx");
+  assert.match(add,/accepts_marketplace_tickets:false,/);
+  assert.match(add,/checked=\{form\.accepts_marketplace_tickets\} onChange=\{e=>set\("accepts_marketplace_tickets",e\.target\.checked\)\}/);
+  assert.match(add,/accepts_marketplace_tickets:form\.accepts_marketplace_tickets,/);
+  assert.match(register,/acceptsMarketplace: false,/);
+  assert.match(register,/checked=\{form\.acceptsMarketplace\}/);
+  assert.match(register,/update\("acceptsMarketplace", event\.target\.checked\)/);
+  assert.match(register,/accepts_marketplace_tickets: business\.acceptsMarketplace,/);
+  assert.match(add,/optional; change later in Business Settings/);
+  assert.match(register,/Optional\. Allow nearby customers/);
+});
