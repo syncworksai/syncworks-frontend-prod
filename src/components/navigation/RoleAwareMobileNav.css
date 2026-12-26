@@ -455,3 +455,9 @@ nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-s
 nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-center-orb:after{display:none!important}
 nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-center-orb img{width:28px!important;height:28px!important;object-fit:contain!important;filter:none!important;transform:none!important}
 }
+
+.sw-simple-customer-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px 5px}
+.sw-simple-customer-nav>button{min-height:50px;font-size:10px;line-height:1.15;padding:3px 1px;overflow-wrap:anywhere;text-align:center}
+.sw-simple-customer-nav>button>svg{width:21px;height:21px;flex:none}
+.sw-simple-customer-nav .sw-simple-concierge-mark{width:28px;height:28px}
+@media(max-width:340px){.sw-simple-customer-nav{gap:0;padding:4px 2px}.sw-simple-customer-nav>button{font-size:9px}.sw-simple-customer-nav>button>svg{width:19px;height:19px}}

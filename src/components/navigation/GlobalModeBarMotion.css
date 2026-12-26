@@ -319,3 +319,8 @@
 @media(prefers-reduced-motion:reduce){.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-drawer{animation:none!important}}
 
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-settings>.sw-global-menu-item:only-child{grid-column:1/-1}
+
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=sky]{color:#94bff1!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=mint]{color:#85d8b4!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=amber]{color:#e8c086!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=violet]{color:#c8b4ee!important}

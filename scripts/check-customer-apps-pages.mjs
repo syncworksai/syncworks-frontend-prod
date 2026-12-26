@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -177,11 +177,11 @@ test("simple three-button navigation expands only to explicit personal phone rou
  for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
  for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/profile","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
  assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
- assert.match(nav,/SIMPLE_CUSTOMER_TABS\.map/);
+ assert.match(nav,/simpleCustomerTabs\(simpleContext\)\.map/);
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
  assert.match(nav,/--sw-module-top/);
  assert.match(nav,/--sw-module-bottom/);
- assert.match(nav,/These saved shortcuts still apply/);
+ assert.match(nav,/four saved classic shortcuts remain available/);
  assert.match(header,/Open Home to verify assistant access/);
  assert.match(header,/View existing employee plans and access/);
  assert.match(header,/simpleModule&&/);
@@ -242,7 +242,7 @@ test("phone Apps anchors below actual header and above nav, true-black catalog a
  assert.equal(mobileAppTone("/customer/inbox"),"violet");
  assert.equal(mobileAppTone("/pm"),"amber");
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
- assert.match(nav,/simpleHome&&simpleAppsOpen&&\(id==="home"\|\|id==="concierge"\).*sw:workspace-close/);
+ assert.match(nav,/simpleHome&&simpleAppsOpen&&id!=="apps".*sw:workspace-close/);
  assert.match(ui,/window\.addEventListener\("sw:workspace-close",dismiss\)/);
 });
 
@@ -356,3 +356,5 @@ test("Business settings phone overview preserves all twelve destinations and use
 test("Personal mobile settings groups and workspace menu retain distinct business destination",()=>{const p=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.match(p,/Account & profile/);assert.match(p,/Privacy & support/);assert.match(p,/Businesses/);assert.match(p,/onboarding\/business/);assert.match(p,/onboarding\/property-management/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/phoneMode\?"\/customer\/settings":"\/settings"/);assert.match(g,/Business Settings/);const n=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");assert.match(n,/data-role-theme/);const l=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");assert.ok(l.includes("phoneMode&&"));});
 
 test("Phone removes redundant Appearance entry while preserving existing display preferences",()=>{const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/\{!phoneMode&&<button[^>]*[\s\S]*?requestWorkspaceAppearance\(\);\}\}>Appearance<\/button>\}/);const page=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.match(page,/Navigation & preferences/);assert.match(page,/\["appearance","Appearance","Themes and motion"/);assert.match(page,/WorkspaceAppearancePanel settings=\{workspaceAppearance\}/);const w=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");assert.doesNotMatch(w,/\["Appearance","\/customer\?workspace=appearance"/);});
+
+test("Five personal sticky buttons preserve fixed actions and validate two optional distinct choices",()=>{assert.deepEqual(simpleCustomerTabs(null),["home","schedule","concierge","inbox","apps"]);assert.deepEqual(simpleCustomerTabs(["tasks","requests"]),["home","tasks","concierge","requests","apps"]);assert.deepEqual(simpleCustomerTabs(["inbox","inbox"]),["home","schedule","concierge","inbox","apps"]);assert.deepEqual(simpleCustomerTabs(["home","apps"]),["home","schedule","concierge","inbox","apps"]);const n=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");assert.match(n,/sw_mobile_simple_context_v1/);assert.match(n,/sw_mobile_nav_v3/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/showPersonalSettingsNotifications/);assert.match(g,/MenuGlyph/);});
