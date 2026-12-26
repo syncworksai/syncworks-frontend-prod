@@ -444,3 +444,14 @@ nav.sw-role-mobile-nav[data-pm-nav="true"] .sw-role-mobile-nav-center-orb img {
  body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-role-mobile-nav-center-orb::after{display:none!important}
  body:has([data-business-mobile-chrome="true"]:not([data-menu-theme="light"])) .sw-global-menu-drawer{background:#020202!important;border-color:#606060!important;box-shadow:0 20px 60px #0009!important}
 }
+
+/* Role-specific actions remain intact; legacy dock chrome uses the current mark and equal tap targets. */
+@media(max-width:899px){
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]){background:#000!important;border-color:#606060!important;box-shadow:none!important;left:.55rem;right:.55rem;bottom:calc(.45rem + env(safe-area-inset-bottom));padding:6px!important;border-radius:17px}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-grid>button{min-height:51px!important;transform:none!important;color:#d0d0d0!important;background:#000!important;border:1px solid transparent!important;font-size:10px!important}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-grid>button.active{background:#111!important;border-color:#777!important;color:#fff!important}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-center-orb{width:30px!important;height:30px!important;border:0!important;border-radius:7px!important;background:#000!important;box-shadow:none!important;animation:none!important}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-center-orb:after{display:none!important}
+nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-center-orb img{width:28px!important;height:28px!important;object-fit:contain!important;filter:none!important;transform:none!important}
+}

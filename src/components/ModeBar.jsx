@@ -1577,7 +1577,7 @@ export default function ModeBar({
       }`;
 
     nav(
-      `/settings?return=${encodeURIComponent(
+      `${phoneMode&&/^\/(?:customer|profile)(?:\/|$)/.test(pathname)?"/customer/settings":"/settings"}?return=${encodeURIComponent(
         from
       )}`
     );

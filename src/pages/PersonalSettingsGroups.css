@@ -1,0 +1,13 @@
+[data-simple-customer-settings=true] .sw-personal-settings-group{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:74px;padding:11px;border-radius:14px;text-align:left;border:1px solid #ffffff38;background:#ffffff0a}
+[data-simple-customer-settings=true] .sw-personal-settings-group small{font-size:11px;opacity:.8}
+[data-simple-customer-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group{background:linear-gradient(145deg,#151515,#060606);border-color:#606060}
+dialog[data-personal-settings-phone=true]{inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))!important;height:auto!important;width:100%!important;max-height:none!important;border-radius:16px 16px 0 0}
+dialog[data-personal-settings-phone=true][open]{animation:sw-personal-sheet-enter 180ms ease-out both}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]){background:#050505!important;border-color:#606060!important}
+.sw-personal-settings-options{display:grid;gap:8px}
+.sw-personal-settings-options>button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:58px;padding:12px;border:1px solid #ffffff38;border-radius:12px;background:#ffffff09}
+.sw-personal-settings-options>button small,.sw-personal-settings-options>button strong{display:block}
+.sw-personal-settings-options>button small{font-size:11px;opacity:.8;margin-top:4px}
+@keyframes sw-personal-sheet-enter{from{opacity:.4;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){dialog[data-personal-settings-phone=true][open]{animation:none!important}}
+body:has([data-syncworks-global-header=true][data-header-motion=off]) dialog[data-personal-settings-phone=true][open]{animation:none!important}
