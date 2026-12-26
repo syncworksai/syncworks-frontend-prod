@@ -16,9 +16,11 @@
 .sw-sbo-settings-options>button>span{flex:1;min-width:0}
 .sw-sbo-settings-options strong,.sw-sbo-settings-options small{display:block}
 [data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-settings-phone,[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-settings-panel{background:#000!important}
-[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-setting-grid>button,[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-settings-options>button{background:linear-gradient(145deg,#141414,#060606);border-color:#606060}
+[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-setting-grid>button,[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-settings-options>button{background:var(--sw-classic-glass);border-color:var(--sw-classic-edge)}
 @keyframes sw-settings-slide{from{opacity:.4;transform:translateX(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sw-sbo-settings-panel{animation:none!important}}
 body:has([data-sbo-settings-phone=true]) .sw-business-shell-main{overflow:hidden!important}
 
 .sw-sbo-settings-overview[hidden]{display:none!important}
+
+[data-sw-business-theme]:not([data-sw-business-theme=light]) .sw-sbo-settings-phone :is(.sw-sbo-setting-grid,.sw-sbo-settings-options)>button>svg{color:var(--sw-classic-gold)}

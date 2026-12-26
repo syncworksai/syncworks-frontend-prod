@@ -22,5 +22,5 @@
  [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-simple>header,
  [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-simple>section,
  [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-table tbody tr,
- [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-table thead{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.14)!important;}
+ [data-sbo-simple="true"]:not([data-sw-business-theme="light"]) .sbo-customer-table thead{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;}
 }

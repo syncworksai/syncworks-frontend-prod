@@ -36,7 +36,7 @@ test("PM true-black phone shell is bounded to owner Home, inventory and standalo
  assert.match(css,/data-menu-theme="light"/);
  assert.match(css,/background:#000!important/);
  assert.match(css,/overflow-y:auto/);
- assert.match(css,/\.pm-month-ledger article\{background:#0b0b0b!important/);
+ assert.match(css,/\.pm-month-ledger article\{background:var\(--sw-classic-glass\)!important/);
  assert.doesNotMatch(css,/\.pm-month-ledger article\{[^}]*border-color/);
  assert.match(pay,/Record Payment/);
  assert.match(pay,/Lease & Billing Rules/);
