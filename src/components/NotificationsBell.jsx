@@ -1,3 +1,4 @@
+import "./MobileNotifications.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -65,7 +66,7 @@ function Toggle({ label, detail, checked, onChange, disabled = false }) {
   );
 }
 
-export default function NotificationsBell({ inline = false }) {
+export default function NotificationsBell({ inline = false, mobileBusiness = false }) {
   const nav = useNavigate();
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
@@ -135,6 +136,7 @@ export default function NotificationsBell({ inline = false }) {
     if (!open) return undefined;
     computePosition();
     loadAll();
+    if(mobileBusiness)requestAnimationFrame(()=>panelRef.current?.focus());
 
     const onResize = () => computePosition();
     const onOutside = (event) => {
@@ -154,6 +156,7 @@ export default function NotificationsBell({ inline = false }) {
       window.removeEventListener("scroll", onResize, true);
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
+      if(mobileBusiness)requestAnimationFrame(()=>buttonRef.current?.focus());
     };
   }, [open]);
 
@@ -205,6 +208,8 @@ export default function NotificationsBell({ inline = false }) {
       className={inline
         ? "relative z-[70] flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/25 bg-slate-950/90 text-slate-200 shadow-[0_0_24px_rgba(34,211,238,.12)] transition hover:border-cyan-400/40 hover:bg-cyan-500/10"
         : "fixed right-[7.75rem] top-3 z-[70] flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-500/25 bg-slate-950/90 text-slate-200 shadow-[0_0_24px_rgba(34,211,238,.12)] backdrop-blur transition hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-100 xl:right-[calc((100vw-80rem)/2+7.75rem)]"}
+      data-business-phone-notification={mobileBusiness?"true":undefined}
+      aria-expanded={open}
       title="Notifications"
       aria-label={visibleUnread ? `${visibleUnread} unread notifications` : "Notifications"}
     >
@@ -221,6 +226,8 @@ export default function NotificationsBell({ inline = false }) {
   const panel = open ? createPortal(
     <section
       ref={panelRef}
+      data-business-phone-notification-panel={mobileBusiness?"true":undefined}
+      tabIndex={-1}
       className="fixed z-[99999] max-h-[78dvh] overflow-hidden rounded-[1.75rem] border border-cyan-400/20 bg-[#020617] shadow-[0_24px_90px_rgba(0,0,0,.72)]"
       style={position}
       role="dialog"
@@ -239,6 +246,7 @@ export default function NotificationsBell({ inline = false }) {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
+          {mobileBusiness&&<button type="button" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-200" onClick={()=>{setOpen(false);window.dispatchEvent(new Event("sync-assistant:open-alerts"));}}>SYNC alerts</button>}
           <button type="button" disabled={loading} onClick={loadAll} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-[10px] font-black text-slate-200 disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />Refresh</button>
           <button type="button" disabled={saving || !visibleUnread} onClick={markAllRead} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/[.07] px-3 py-2 text-[10px] font-black text-emerald-100 disabled:opacity-40"><CheckCheck className="h-3.5 w-3.5" />Mark all read</button>
         </div>

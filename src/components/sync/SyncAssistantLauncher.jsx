@@ -241,7 +241,7 @@ function AccountScopedAssistantLauncher() {
           onClick={() => setAlertsOpen(true)}
           className="relative grid h-12 w-12 place-items-center rounded-full border border-violet-300/35 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-violet-100 shadow-[0_0_28px_rgba(139,92,246,0.28)] transition hover:scale-105"
           aria-label={`Open SYNC alerts${unread ? `, ${unread} unread` : ""}`}
-          title="SYNC Alerts" style={launcherStyle}
+          data-floating-sync-alert="true" title="SYNC Alerts" style={launcherStyle}
         >
           <Bell aria-hidden="true" className="h-5 w-5" />
           {unread ? <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white ring-2 ring-slate-950">{unread > 99 ? "99+" : unread}</span> : null}
