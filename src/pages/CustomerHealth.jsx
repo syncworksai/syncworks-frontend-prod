@@ -15,6 +15,7 @@ import { useAuth } from "../auth/AuthContext";
 import {
   getCustomerHealthProfile,
   getHealthActiveWorkout,
+  saveManualHealthWorkout,
   getHealthAiStatus,
   patchCustomerHealthProfile,
   redeemHealthAccessCode,
@@ -57,6 +58,8 @@ import AiCoachDrawer from "../components/customer-health/AiCoachDrawer";
 import CoachChatDrawer from "../components/customer-health/CoachChatDrawer";
 import ActiveWorkoutSessionDrawer from "../components/customer-health/ActiveWorkoutSessionDrawer";
 import OpenWorkoutStartDrawer from "../components/customer-health/OpenWorkoutStartDrawer";
+import ManualWorkoutHistoryDrawer from "../components/customer-health/ManualWorkoutHistoryDrawer";
+import {matchesManualHistoryReceipt} from "../components/customer-health/healthManualHistory.mjs";
 import {buildOpenWorkoutItem,decideOpenWorkoutLaunch} from "../components/customer-health/healthOpenWorkout.mjs";
 
 import SyncWorksAffiliateStore from "../components/store/SyncWorksAffiliateStore";
@@ -2189,6 +2192,17 @@ function OwnedCustomerHealth({owner}) {
     setQuickLogType("");
   }
 
+  async function saveReportedPastWorkout(payload) {
+    if(!hasHealthAccess||!resumeOwner||getToken()!==authToken)throw new Error("Sign back in before recording history.");
+    const receipt=await saveManualHealthWorkout(payload,authToken);
+    if(getToken()!==authToken)throw new Error("Signed-in account changed.");
+    const record=receipt?.session;
+    if(!receipt?.saved||!matchesManualHistoryReceipt(record,payload))throw new Error("The exact workout receipt could not be verified. Check History before retrying.");
+    skipNextCloudSaveRef.current=true;
+    setHistory(previous=>[record,...(Array.isArray(previous)?previous:[]).filter(row=>(row?.session?.id||row?.id)!==record.id)]);
+    return receipt;
+  }
+
   function openOwnWorkout() {
     if(!hasHealthAccess || !resumeOwner || getToken()!==authToken)return;
     ++openWorkoutAttempt.current;openWorkoutBusy.current=false;
@@ -4271,7 +4285,9 @@ function OwnedCustomerHealth({owner}) {
             }
           />
 
+          {drawer==="manual-workout-history" && <ManualWorkoutHistoryDrawer onClose={()=>setDrawer("workout-history")} onSave={saveReportedPastWorkout}/>}
           <WorkoutHistoryDrawer
+            onLogPastWorkout={()=>setDrawer("manual-workout-history")}
             open={
               drawer === "workout-history"
             }

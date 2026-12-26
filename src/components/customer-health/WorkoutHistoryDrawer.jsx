@@ -1,3 +1,4 @@
+import {formatManualHistoryDate} from "./healthManualHistory.mjs";
 // src/components/customer-health/WorkoutHistoryDrawer.jsx
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { saveHealthWorkoutSession } from "../../api/customerHealth";
@@ -12,7 +13,7 @@ function num(value) {
 }
 
 function fmtDate(value) {
-  const date = new Date(value);
+  const date = new Date(formatManualHistoryDate(value));
   return Number.isNaN(date.getTime())
     ? "Date unavailable"
     : date.toLocaleDateString(undefined, {
@@ -23,6 +24,7 @@ function fmtDate(value) {
 }
 
 function fmtTime(seconds) {
+  if(seconds===null||seconds===undefined||seconds==="")return "Not recorded";
   const total = Math.max(0, Math.floor(num(seconds)));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
@@ -132,12 +134,13 @@ function summarize(entry) {
       session.name ||
       "Completed Workout",
     completedAt: getCompletedAt(entry),
-    totalSeconds: num(session.total_seconds),
-    activeSeconds: num(session.active_seconds),
-    restSeconds: num(session.rest_seconds),
+    totalSeconds: session.manual_entry && session.total_seconds==null?null:num(session.total_seconds),
+    activeSeconds: session.manual_entry && session.active_seconds==null?null:num(session.active_seconds),
+    restSeconds: session.manual_entry && session.rest_seconds==null?null:num(session.rest_seconds),
+    manual:session.manual_entry===true,
     workingSets,
     warmupSets,
-    volume,
+    volume:session.manual_entry ? null : volume,
     failures,
     painFlags,
     exercises: details,
@@ -203,6 +206,8 @@ function buildTrainingArchiveInsights(records = []) {
   const sum = (rows, field) =>
     rows.reduce((total, row) => total + num(row[field]), 0);
 
+  const hasUnknownVolume=[...last7,...previous7].some(record=>record.volume===null);
+  const hasUnknownActive=last7.some(record=>record.activeSeconds===null);
   const recentVolume = sum(last7, "volume");
   const previousVolume = sum(previous7, "volume");
   const recentSets = sum(last7, "workingSets");
@@ -225,7 +230,7 @@ function buildTrainingArchiveInsights(records = []) {
       )
     : 0;
 
-  const volumeTrend =
+  const volumeTrend = hasUnknownVolume ? null :
     previousVolume > 0
       ? Math.round(
           ((recentVolume - previousVolume) / previousVolume) * 100
@@ -287,10 +292,11 @@ function buildTrainingArchiveInsights(records = []) {
 
   if (recentVolume > 0) {
     learned.push(
-      `Last 7 days volume: ${Math.round(recentVolume).toLocaleString()} lb.`
+      `Last 7 days recorded volume: ${Math.round(recentVolume).toLocaleString()}${hasUnknownVolume?" (manual workouts excluded)":"."}`
     );
   }
 
+  if (hasUnknownVolume)learned.push("Some historical workouts have no comparable volume calculation; volume trend is incomplete.");
   if (volumeTrend > 0 && previousVolume > 0) {
     learned.push(`Volume is up ${volumeTrend}% versus the prior week.`);
   } else if (volumeTrend < 0 && previousVolume > 0) {
@@ -304,7 +310,7 @@ function buildTrainingArchiveInsights(records = []) {
       `${recentPain} pain/form flags need safer exercise choices.`
     );
   } else if (recentSets > 0) {
-    learned.push("No pain flags in the last 7 days.");
+    learned.push(last7.some(record=>record.manual)?"No pain flags reported; some historical sets have no pain information.":"No pain flags in the last 7 days.");
   }
 
   let recommendation =
@@ -313,10 +319,10 @@ function buildTrainingArchiveInsights(records = []) {
   if (recentPain > 0) {
     recommendation =
       "Next phase: protect joints. Repeat loads, slow the tempo, and swap anything that causes pain.";
-  } else if (averageScore >= 85 && volumeTrend >= 0) {
+  } else if (averageScore >= 85 && volumeTrend!==null && volumeTrend >= 0) {
     recommendation =
       "Next phase: progress one variable. Add a small amount of weight, one rep, or cleaner tempo.";
-  } else if (recent.length >= 3 && volumeTrend < -20) {
+  } else if (recent.length >= 3 && volumeTrend!==null && volumeTrend < -20) {
     recommendation =
       "Next phase: rebuild consistency. Keep workouts shorter and protect the next scheduled session.";
   } else if (recent.length >= 2) {
@@ -330,6 +336,7 @@ function buildTrainingArchiveInsights(records = []) {
     recentVolume: Math.round(recentVolume),
     previousVolume: Math.round(previousVolume),
     volumeTrend,
+    hasUnknownVolume,hasUnknownActive,
     recentSets,
     recentMinutes,
     recentPain,
@@ -372,9 +379,9 @@ function TrainingArchiveInsights({ records }) {
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Stat label="Workouts" value={insights.workouts7} tone="cyan" />
         <Stat label="Sets" value={insights.recentSets} tone="fuchsia" />
-        <Stat label="Active Min" value={insights.recentMinutes} tone="lime" />
+        <Stat label={insights.hasUnknownActive?"Known Active Min":"Active Min"} value={insights.recentMinutes} tone="lime" />
         <Stat
-          label="Volume"
+          label={insights.hasUnknownVolume?"Known Volume":"Volume"}
           value={insights.recentVolume.toLocaleString()}
           tone="cyan"
         />
@@ -391,7 +398,7 @@ function TrainingArchiveInsights({ records }) {
             7-Day Volume Trend
           </div>
           <Chip tone={insights.volumeTrend >= 0 ? "lime" : "amber"}>
-            {insights.previousVolume
+            {insights.hasUnknownVolume?"Incomplete":insights.previousVolume
               ? `${insights.volumeTrend >= 0 ? "+" : ""}${insights.volumeTrend}%`
               : "Baseline"}
           </Chip>
@@ -743,6 +750,7 @@ function SetEditor({
 export default function WorkoutHistoryDrawer({
   open,
   onClose,
+  onLogPastWorkout,
   history,
   setHistory,
   setSnapshot,
@@ -1049,6 +1057,7 @@ export default function WorkoutHistoryDrawer({
             </button>
           </div>
 
+          {onLogPastWorkout && <button type="button" onClick={onLogPastWorkout} className="mt-3 min-h-11 w-full rounded-xl border border-[#805b49] bg-black/30 px-3 text-sm font-bold text-[#e2b5a0]">Log past workout</button>}
           <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
             <input
               value={search}
@@ -1136,7 +1145,7 @@ export default function WorkoutHistoryDrawer({
                       >
                         {record.painFlags
                           ? `${record.painFlags} pain`
-                          : "Clear"}
+                          : record.manual?"Reported":"Clear"}
                       </Chip>
                     </div>
 
@@ -1166,9 +1175,7 @@ export default function WorkoutHistoryDrawer({
                           Volume
                         </div>
                         <div className="mt-1 truncate text-xs font-black text-white">
-                          {Math.round(
-                            record.volume
-                          ).toLocaleString()}
+                          {record.volume===null?"Not calculated":Math.round(record.volume).toLocaleString()}
                         </div>
                       </div>
                     </div>
@@ -1201,9 +1208,10 @@ export default function WorkoutHistoryDrawer({
                           <button
                             type="button"
                             onClick={beginEdit}
+                            disabled={selected.manual}
                             className="health-primary-action h-11 rounded-2xl border px-4 text-sm font-black"
                           >
-                            Edit Workout
+                            {selected.manual?"Reported workout":"Edit Workout"}
                           </button>
                         </div>
 
@@ -1230,9 +1238,7 @@ export default function WorkoutHistoryDrawer({
                           />
                           <Stat
                             label="Volume"
-                            value={Math.round(
-                              selected.volume
-                            ).toLocaleString()}
+                            value={selected.volume===null?"Not calculated":Math.round(selected.volume).toLocaleString()}
                             tone="cyan"
                           />
                         </div>
@@ -1358,13 +1364,7 @@ export default function WorkoutHistoryDrawer({
                                     </div>
 
                                     <div className="mt-2 text-base font-black text-white">
-                                      {setLog.weight ||
-                                      setLog.weight ===
-                                        0
-                                        ? `${setLog.weight} lb`
-                                        : "Bodyweight"}{" "}
-                                      x{" "}
-                                      {setLog.reps || "-"}
+                                      {setLog.weight_basis==="bodyweight"?"Bodyweight":(setLog.weight !== "" && setLog.weight!=null)?`${setLog.weight}${setLog.weight_unit ? " "+setLog.weight_unit : " (unit unknown)"}${setLog.weight_basis==="per_hand"?" per hand":setLog.weight_basis==="per_side"?" per side":""}`:"Load not recorded"}{" × "}{setLog.reps || "-"}{setLog.reps_basis==="each_side"?" each side":""}
                                       {setLog.rpe
                                         ? ` Â· RPE ${setLog.rpe}`
                                         : ""}
