@@ -20,6 +20,8 @@ import {
   WalletCards,
 } from "lucide-react";
 
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import "./IdentitySettingsMobile.css";
 import ModeBar from "../components/ModeBar";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -149,6 +151,8 @@ export default function SettingsHub() {
   const { user, profiles, myBusinesses, moduleAccess, isGod } = useAuth();
   const queryTab = useMemo(() => String(new URLSearchParams(location.search || "").get("tab") || "").toUpperCase(), [location.search]);
   const validTabs = ["ACCOUNT", "CONNECTIONS", "FEES", "NAVIGATION", "ACCESS", "AI_USAGE"];
+  const phone=useCustomerPhoneMode();
+  const [opened,setOpened]=useState(validTabs.includes(queryTab));
   const [tab, setTab] = useState(validTabs.includes(queryTab) ? queryTab : "CONNECTIONS");
   const [registry, setRegistry] = useState(null);
   const [billingMessage, setBillingMessage] = useState("");
@@ -215,7 +219,7 @@ export default function SettingsHub() {
   ];
 
   return (
-    <div data-simple-settings-hub="true" className="min-h-dvh bg-[#020617] text-slate-100">
+    <div data-simple-settings-hub="true" data-mobile-settings-overview={phone&&!opened?"true":undefined} className="min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Settings & connections" />
       <main className="mx-auto max-w-7xl space-y-4 px-3 pb-28 pt-5 sm:px-5 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -232,19 +236,21 @@ export default function SettingsHub() {
           </div>
         </div>
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="sw-settings-registry-summary grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-cyan-400/15 bg-cyan-500/[.05] p-4"><div className="text-[10px] font-black uppercase tracking-wider text-slate-500">Workspaces</div><div className="mt-2 text-2xl font-black text-white">{workspaceCount}</div><div className="mt-1 text-xs text-slate-400">Active on this account</div></div>
           <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.05] p-4"><div className="text-[10px] font-black uppercase tracking-wider text-slate-500">Services</div><div className="mt-2 text-2xl font-black text-white">{connectedServiceCount}</div><div className="mt-1 text-xs text-slate-400">Ready for SYNC context</div></div>
           <div className="rounded-2xl border border-violet-400/15 bg-violet-500/[.05] p-4"><div className="text-[10px] font-black uppercase tracking-wider text-slate-500">Unread</div><div className="mt-2 text-2xl font-black text-white">{registry?.messages?.unread ?? "—"}</div><div className="mt-1 text-xs text-slate-400">Personal messages</div></div>
           <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-[10px] font-black uppercase tracking-wider text-slate-500">Registry refresh</div><div className="mt-2 text-sm font-black text-white">{registry?.loadedAt ? new Date(registry.loadedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : registryLoading ? "Loading…" : "Unavailable"}</div><div className="mt-1 text-xs text-slate-400">Live connection check</div></div>
         </section>
 
-        <div className="overflow-x-auto rounded-3xl border border-white/10 bg-slate-950/55 p-2">
+        {phone&&opened&&<button type="button" className="sw-identity-return" onClick={()=>setOpened(false)}>← All settings</button>}
+        <div className="sw-settings-hub-tabs overflow-x-auto rounded-3xl border border-white/10 bg-slate-950/55 p-2">
           <div className="flex min-w-max gap-2">
-            {tabs.map(([key, label]) => <button key={key} type="button" onClick={() => setTab(key)} className={cx("rounded-2xl border px-4 py-2 text-xs font-black transition", tab === key ? "border-cyan-400/25 bg-cyan-500/10 text-cyan-100" : "border-transparent text-slate-400 hover:border-white/10 hover:text-white")}>{label}</button>)}
+            {tabs.map(([key, label]) => <button key={key} type="button" onClick={() => {setTab(key);setOpened(true)}} className={cx("rounded-2xl border px-4 py-2 text-xs font-black transition", tab === key ? "border-cyan-400/25 bg-cyan-500/10 text-cyan-100" : "border-transparent text-slate-400 hover:border-white/10 hover:text-white")}>{label}</button>)}
           </div>
         </div>
 
+        <div className="sw-settings-hub-detail space-y-4">
         {tab === "CONNECTIONS" ? (
           <>
             <Card title="Connected workspaces" subtitle="These statuses come from your account access and role profiles.">
@@ -332,6 +338,7 @@ export default function SettingsHub() {
         ) : null}
 
         <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-xs text-slate-500"><span>SYNC now has one connection-status surface to build on.</span><button type="button" onClick={() => nav("/upgrade")} className="font-black text-cyan-200">View upgrades</button></div>
+      </div>
       </main>
     </div>
   );
