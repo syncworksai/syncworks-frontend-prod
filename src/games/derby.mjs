@@ -1,3 +1,4 @@
+import {exhibitionLine,sprayChart} from './softballStats.mjs';
 import {exhibitionSlot} from './softballSave.mjs';
 import {lineScore,newMatch,resolvePitch,cpuShot,flightPlay,positions,bags} from './softballMatch.mjs';
 import { ballPosition } from './softballFlight.mjs';
@@ -247,7 +248,25 @@ export function mountDerby(root,userId) {
       const footer=table(teams[side]+' · Batting',['Player',...columns.map(k=>k.toUpperCase())],rows);
       footer(['Total',...totals[side]]);
     }
+    const keys=['avg','obp','slg','ops','hr'];
+    table('Exhibition rates',['Team',...keys.map(k=>k.toUpperCase())],teams.map((name,i)=>{
+      const stats=exhibitionLine(match,i);
+      return [name,...keys.map(k=>stats[k])];
+    }));
+    const spray=document.createElement('details');
+    spray.className='sb-spray';
+    spray.innerHTML='<summary>Spray chart · fair contact</summary>';
+    for(const side of [1,0]){
+      const contacts=match.contacts[side];
+      const card=document.createElement('div');
+      card.innerHTML='<b>'+teams[side]+' · '+contacts.length+' fair</b>'+
+        (contacts.length?sprayChart(contacts):'<p>No fair contact yet</p>');
+      spray.append(card);
+    }
+    spray.insertAdjacentHTML('beforeend','<p>Green ● hit · Gold ● HR · × out</p>');
+    target.append(spray);
     sheet.showModal();
+    sheet.scrollTop=0;
   };
   let player=editor(root,userId,(updated,persisted)=>{
     player=updated;

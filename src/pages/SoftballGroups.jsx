@@ -1,3 +1,4 @@
+import {practiceLine} from '../games/softballStats.mjs';
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
 import {results,scoreBook} from '../games/softballQab.mjs';
@@ -14,6 +15,7 @@ function Trial(){
   const [runs,setRuns]=useState(2);
   const [walkOff,setWalkOff]=useState(false);
   const {rows,remaining,total,average}=scoreBook(plays,limit);
+  const stats=practiceLine(rows);
   const last=rows.at(-1);
   const ended=last?.walkOff&&last.grade==='A';
   const batter=hitters[plays.length%hitters.length];
@@ -22,7 +24,7 @@ function Trial(){
     setPlays([...plays,{batter,result,keeper,runs,walkOff:result==='Home run'&&walkOff&&remaining>0}]);
     setWalkOff(false);
   }
-  return <section className="sg-trial">
+  return <section id="practice" className="sg-trial">
     <small>MEN’S SLOW PITCH · SIMULATION</small>
     <h2>Saturday Classic</h2>
     <p>Sample teams only. This practice book resets when you leave. No invitations or permissions are sent.</p>
@@ -34,7 +36,8 @@ function Trial(){
     <details><summary>Players, lineup & quick stats</summary>
       <ol>{hitters.map(name=>{
         const line=rows.filter(r=>r.batter===name);
-        return <li key={name}>{name} · {line.length} PA · QAB {line.length?(line.reduce((sum,r)=>sum+r.points,0)/line.length).toFixed(2):'—'}</li>;
+        const player=practiceLine(line);
+        return <li key={name}>{name} · {player.h} for {player.ab} · {line.length} PA · QAB {line.length?(line.reduce((sum,r)=>sum+r.points,0)/line.length).toFixed(2):'—'}</li>;
       })}</ol>
       <p>Sample scouting report · Lane pulled 6 of 10 tracked balls in play. Limited sample.</p>
     </details>
@@ -55,6 +58,10 @@ function Trial(){
         {last?<><b>{last.batter} · {last.grade} ({last.points})</b><p>{last.reason}</p></>:<b>Record the first plate appearance</b>}
         Team QAB · {total} points / {rows.length} PA · Avg {average?.toFixed(2)??'—'}
       </div>
+      <details><summary>Practice stats · {stats.h} for {stats.ab}</summary>
+        <p>AVG {stats.avg} · OBP {stats.obp} · SLG {stats.slg} · OPS {stats.ops}</p>
+        <p>{stats.hr} HR · {stats.tb} total bases · {stats.pa} PA</p>
+      </details>
       {!ended&&<>
         <div className="sg-grid">
           <label>Home run value<select disabled={!remaining} value={runs} onChange={e=>setRuns(Number(e.target.value))}>
@@ -79,11 +86,14 @@ function Trial(){
 }
 
 export default function SoftballGroups({groups,loading,error}){
+  React.useEffect(()=>{
+    if(window.location.hash==='#practice'&&!loading) document.getElementById('practice')?.scrollIntoView();
+  },[loading]);
   return <main className="sg-page"><div>
-    <nav className="sg-row"><Link to="/customer/games">← Games</Link><Link to="/connect/sports">Teams & leagues →</Link></nav>
+    <nav className="sg-row"><Link to="/customer/games">← Games</Link><Link to="/connect/sports?view=clubs">Teams & leagues →</Link></nav>
     <small>SYNCWORKS / ADULT SLOW PITCH</small>
     <h1>Softball groups</h1>
-    <div className="sg-grid"><Link to="/connect">Social & invites</Link><Link to="/connect/sports">League setup</Link></div>
+    <div className="sg-grid"><Link to="/connect">Social & invites</Link><Link to="/connect/sports?view=clubs">League setup</Link></div>
     <h2>My teams</h2>
     {loading?<p>Loading teams…</p>:error?<p role="alert">Teams unavailable. The practice book works offline once loaded.</p>:groups.length?groups.map(g=>
       <section key={g.id}><h3>{g.name}</h3><div className="sg-grid">

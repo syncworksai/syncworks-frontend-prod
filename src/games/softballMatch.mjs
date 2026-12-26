@@ -19,7 +19,7 @@ export function lineScore(game,side){
 
 export function newMatch(){
   return {inning:1,side:0,lastPitch:null,outs:0,balls:1,strikes:1,grace:true,bases:[null,null,null],
-    batting:[lineup(),lineup()],score:[0,0],lines:[[0,0,0],[0,0,0]],order:[0,0],done:false};
+    contacts:[[],[]],batting:[lineup(),lineup()],score:[0,0],lines:[[0,0,0],[0,0,0]],order:[0,0],done:false};
 }
 
 export function flightPlay(shot){
@@ -81,6 +81,9 @@ export function resolvePitch(m,shot){
   else batter.ab++;
   if(label==='Strikeout')batter.k++;
   if(play.advance)batter.h++;
+  if(shot.feet && !shot.foul) {
+    m.contacts[side].push({feet:shot.feet,angle:shot.angle,advance:play.advance});
+  }
   const runs=scorers.length;
   for(const id of scorers)rows[id].r++;
   batter.rbi+=runs;
