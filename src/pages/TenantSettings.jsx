@@ -140,7 +140,7 @@ function TenantSettingsEditor({ accountId }) {
   }, [clearRedirectTimer, load]);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-portal-settings="tenant" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Tenant Settings"
         subtitle="Profile • Contact preferences • Invite linking"

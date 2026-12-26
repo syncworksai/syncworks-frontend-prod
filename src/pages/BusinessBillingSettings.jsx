@@ -4,7 +4,7 @@ import StripeConnectCTA from "../components/StripeConnectCTA";
 
 export default function BusinessBillingSettings() {
   return (
-    <div className="mx-auto max-w-3xl p-4">
+    <div data-classic-billing="setup" className="mx-auto max-w-3xl p-4">
       <div className="mb-4">
         <h1 className="text-xl font-semibold text-white">Billing & Payouts</h1>
         <p className="mt-1 text-sm text-white/70">
