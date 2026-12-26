@@ -1,0 +1,6 @@
+@media(max-width:899px){
+[data-business-alert-phone=true]{position:fixed!important;inset:0!important;z-index:99998!important;background:rgba(0,0,0,.62);padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-start}
+[data-business-alert-phone=true] [data-business-alert-panel=true]{position:relative!important;inset:auto!important;width:100%!important;max-height:100%!important;min-height:0;flex:0 1 auto}
+body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) [data-business-alert-phone=true] [data-business-alert-panel=true]{background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important;box-shadow:none!important;backdrop-filter:none}
+body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) [data-business-alert-phone=true] [data-business-alert-panel=true] button{min-height:42px}
+}
