@@ -179,14 +179,22 @@ function milestoneRows({
   });
 }
 
-export default function HealthGoalProgressCard({
+import {useAuth} from "../../auth/AuthContext";
+
+export default function HealthGoalProgressCard(props){
+  const {user}=useAuth();
+  const owner=String(user?.id || user?.email || "");
+  return owner ? <OwnedHealthGoalProgressCard key={owner} {...props} owner={owner}/> : null;
+}
+function OwnedHealthGoalProgressCard({
+  owner,
   profile,
   snapshot,
   history,
   onOpen,
 }) {
   const initialContext =
-    readHealthCoachingContext();
+    readHealthCoachingContext(owner);
 
   const [primaryGoal, setPrimaryGoal] = useState(
     initialContext?.identity?.primary_goal ||
@@ -227,7 +235,7 @@ export default function HealthGoalProgressCard({
             Math.round((sleep / sleepGoal) * 100)
           )
         : 70;
-    const context = readHealthCoachingContext();
+    const context = readHealthCoachingContext(owner);
     const painCount = Array.isArray(
       context?.health_constraints?.active_pain_areas
     )
@@ -282,7 +290,7 @@ export default function HealthGoalProgressCard({
   );
 
   function saveGoal() {
-    const current = readHealthCoachingContext();
+    const current = readHealthCoachingContext(owner);
 
     writeHealthCoachingContext({
       ...current,
@@ -306,13 +314,13 @@ export default function HealthGoalProgressCard({
         calculated_at:
           new Date().toISOString(),
       },
-    });
+    },owner);
 
     setPublished(false);
   }
 
   function publishToSync() {
-    const current = readHealthCoachingContext();
+    const current = readHealthCoachingContext(owner);
     const summary = {
       primary_goal:
         primaryGoal.trim() ||
@@ -360,7 +368,7 @@ export default function HealthGoalProgressCard({
         next_best_action:
           summary.next_best_action,
       },
-    });
+    },owner);
 
     setPublished(true);
   }

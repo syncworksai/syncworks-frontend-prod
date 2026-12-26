@@ -2,7 +2,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { speakCoachText } from "./healthCoachVoice";
-import { readHealthCoachingContext } from "./healthCoachingContext";
 
 function numeric(value) {
   const parsed = Number(

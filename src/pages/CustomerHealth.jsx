@@ -940,8 +940,8 @@ function OwnedCustomerHealth({owner}) {
   );
 
   useEffect(() => {
-    ensureHealthCoachingContext(profile);
-  }, [profile]);
+    ensureHealthCoachingContext(profile,owner);
+  }, [profile,owner]);
 
   useEffect(() => {
     document.body.dataset.syncworksModule =

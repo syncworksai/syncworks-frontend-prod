@@ -254,13 +254,21 @@ function EquipmentChecklist({ selected, onToggle }) {
   );
 }
 
-export default function WorkoutLocationCheckInDrawer({
+import {useAuth} from "../../auth/AuthContext";
+
+export default function WorkoutLocationCheckInDrawer(props){
+  const {user}=useAuth();
+  const owner=String(user?.id || user?.email || "");
+  return owner ? <OwnedWorkoutLocationCheckInDrawer key={owner} {...props} owner={owner}/> : null;
+}
+function OwnedWorkoutLocationCheckInDrawer({
+  owner,
   open,
   workout,
   onClose,
   onConfirm,
 }) {
-  const [savedGyms, setSavedGyms] = useState(() => readSavedGyms());
+  const [savedGyms, setSavedGyms] = useState(() => readSavedGyms(owner));
   const [selectedId, setSelectedId] = useState("");
   const [showAddGym, setShowAddGym] = useState(false);
   const [gymName, setGymName] = useState("");
@@ -313,7 +321,7 @@ export default function WorkoutLocationCheckInDrawer({
 
     const next = [...savedGyms, gym];
     setSavedGyms(next);
-    writeSavedGyms(next);
+    writeSavedGyms(next,owner);
     setSelectedId(gym.id);
     setShowAddGym(false);
     setGymName("");
@@ -337,9 +345,9 @@ export default function WorkoutLocationCheckInDrawer({
       gym?.id === location.id ? { ...gym, last_used_at: now } : gym
     );
 
-    writeSavedGyms(nextGyms);
+    writeSavedGyms(nextGyms,owner);
 
-    const context = readHealthCoachingContext();
+    const context = readHealthCoachingContext(owner);
     writeHealthCoachingContext({
       ...context,
       current_location: {
@@ -354,7 +362,7 @@ export default function WorkoutLocationCheckInDrawer({
         workout_location_id: location.id,
         next_best_action: "Complete pre-workout readiness check",
       },
-    });
+    },owner);
 
     onConfirm?.(location);
   }
