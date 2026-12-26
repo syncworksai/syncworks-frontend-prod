@@ -323,3 +323,98 @@
 
 /* Keep department links inside their own panels, including when metrics warn. */
 @media(min-width:1024px){.sw-god-scene .sw-god-department{overflow:hidden;min-height:0}.sw-god-scene .sw-god-department-links{min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin}.sw-god-scene .sw-god-department-links button{min-height:30px;flex-shrink:0}.sw-god-scene .sw-god-data-alert{flex:none;padding:5px 10px;font-size:11px}.sw-god-scene .sw-god-workarea{min-height:0;overflow:hidden}.sw-god-scene .sw-god-action-panel{overflow-y:auto;overscroll-behavior:contain}}
+
+
+/* Founder phone parity: black glass, compact command center, measured chrome.
+   Desktop retains its original office scene. */
+@media(max-width:1023px) {
+  body:has([data-platform-mobile-chrome="true"][data-phone-menu="true"]) {
+    background:#000!important;
+  }
+  [data-syncworks-global-header="true"][data-platform-mobile-chrome="true"][data-phone-menu="true"] {
+    background:#000!important; border-color:rgba(215,193,159,.20)!important; box-shadow:none!important;
+  }
+  [data-platform-mobile-chrome="true"][data-phone-menu="true"] a[aria-label="Open SyncWorks home"] img {
+    border-color:rgba(215,193,159,.25)!important; box-shadow:none!important;
+  }
+  [data-platform-mobile-chrome="true"][data-phone-menu="true"] :is(button[aria-label="Open SyncWorks app navigation"],button[data-business-phone-notification="true"]) {
+    background:rgba(255,255,255,.065)!important; border-color:rgba(215,193,159,.26)!important; color:#dbc39f!important;
+  }
+  .sw-god-scene {
+    --god-top:115px; --god-bottom:calc(80px + env(safe-area-inset-bottom));
+    --god-edge:rgba(215,193,159,.22); --god-gold:#dbc39f;
+    --god-glass:linear-gradient(155deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+    background:#000!important; height:100dvh; min-height:0; overflow:hidden;
+  }
+  .sw-god-scene::before,.sw-god-scene::after,.sw-god-scene-ambient {display:none!important;}
+  .sw-god-scene .sw-god-workspace {
+    position:fixed; inset:var(--god-top) 0 var(--god-bottom);
+    width:100%; height:auto!important; max-width:none; padding:7px 10px 5px!important;
+    overflow:hidden; animation:none; transform:none;
+  }
+  .sw-god-scene .sw-god-cockpit {
+    height:100%; min-height:0; display:flex; flex-direction:column;
+    gap:7px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  }
+  .sw-god-scene :is(.sw-god-cockpit-header,.sw-god-stat-tile,.sw-god-mobile-department-content,.sw-god-mobile-department-switch button,.sw-god-mobile-department-content button,.sw-god-mobile-victoria,.sw-god-drawer-navigation button) {
+    background:var(--god-glass)!important; border-color:var(--god-edge)!important; box-shadow:none!important; color:#f3f0eb;
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+  }
+  .sw-god-scene .sw-god-cockpit-header {padding:8px 10px;gap:6px;flex:none;}
+  .sw-god-scene .sw-god-cockpit-header h1 {font-size:19px;letter-spacing:.035em;}
+  .sw-god-scene .sw-god-cockpit-header h1 span {background:none; color:var(--god-gold); -webkit-text-fill-color:currentColor;}
+  .sw-god-scene .sw-god-eyebrow,.sw-god-scene .sw-god-stat-top svg,.sw-god-scene .sw-god-mobile-department-switch svg {color:var(--god-gold);}
+  .sw-god-scene .sw-god-tagline {color:#a3a3a3;line-height:1.25;}
+  .sw-god-scene .sw-god-header-actions button {
+    color:#eee8de; background:rgba(255,255,255,.055); border-color:var(--god-edge);
+    min-height:36px; padding:5px 3px; gap:3px;
+  }
+  .sw-god-scene .sw-god-kpis {
+    grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; overflow:visible;
+    scroll-snap-type:none; padding:0; flex:none;
+  }
+  .sw-god-scene .sw-god-stat-tile {min-height:49px;padding:5px 6px;gap:2px;border-radius:10px;}
+  .sw-god-scene .sw-god-stat-top {font-size:8px;line-height:1.15;letter-spacing:0;gap:4px;color:#a9a6a0;}
+  .sw-god-scene .sw-god-stat-top svg {width:12px;height:12px;}
+  .sw-god-scene .sw-god-stat-tile strong {font-size:16px;line-height:1.15;overflow-wrap:anywhere;}
+  .sw-god-scene .sw-god-stat-tile small {font-size:8px;line-height:1.1;color:#a3a3a3;}
+  .sw-god-scene .sw-god-workarea {flex:none;min-height:0;gap:6px;overflow:visible;}
+  .sw-god-scene .sw-god-mobile-departments {flex:none;gap:6px;}
+  .sw-god-scene .sw-god-mobile-department-switch {gap:5px;}
+  .sw-god-scene .sw-god-mobile-department-switch button {min-height:38px;padding:6px;font-size:10px;}
+  .sw-god-scene .sw-god-mobile-department-switch button[aria-pressed="true"] {background:rgba(215,193,159,.13)!important;border-color:rgba(215,193,159,.58)!important;color:#fff;}
+  .sw-god-scene .sw-god-mobile-department-content {flex:none;min-height:0;padding:7px;animation:none;}
+  .sw-god-scene .sw-god-mobile-department-content p {color:#aaa;margin:0 0 5px;font-size:10px;}
+  .sw-god-scene .sw-god-mobile-department-content > div {gap:5px;grid-auto-rows:minmax(36px,auto);overflow:visible;}
+  .sw-god-scene .sw-god-mobile-department-content button {min-height:36px;padding:6px 7px;font-size:10px;}
+  .sw-god-scene .sw-god-mobile-victoria {margin-top:6px;min-height:42px;}
+  .sw-god-scene .sw-god-mobile-victoria img {width:30px;height:30px;border-color:var(--god-gold);}
+  .sw-god-scene .sw-god-mobile-dock {background:rgba(7,7,7,.98)!important;border-color:var(--god-edge)!important;box-shadow:none!important;min-height:60px;padding:5px 4px;}
+  .sw-god-scene .sw-god-mobile-dock button {color:#b6b3af;}
+  .sw-god-scene .sw-god-mobile-dock button.active {color:var(--god-gold);}
+  .sw-god-scene .sw-god-mobile-dock .sw-god-mobile-dock-center {margin-top:0;color:var(--god-gold);}
+  .sw-god-scene .sw-god-mobile-cube {width:35px;height:35px;background:#000;border-color:var(--god-edge);box-shadow:none;border-radius:10px;}
+  .sw-god-scene .sw-god-mobile-cube img {object-fit:cover;}
+  .sw-god-scene .sw-god-mobile-more-panel {background:#0b0b0b!important;border-color:var(--god-edge)!important;}
+  .sw-god-scene .sw-god-tab-stage.sw-god-detail-drawer {
+    inset:var(--god-top) 0 var(--god-bottom);background:#080808!important;border-color:var(--god-edge)!important;
+  }
+  .sw-god-scene .sw-god-detail-drawer .sw-god-drawer-header {background:#0b0b0b;border-color:var(--god-edge);padding:7px 10px;}
+  .sw-god-scene .sw-god-detail-drawer .sw-god-drawer-header p {color:var(--god-gold);}
+  .sw-god-scene .sw-god-detail-drawer .sw-god-drawer-body {padding:8px 10px 12px;}
+  .sw-god-scene :is(.sw-god-drawer-body,.sw-god-mobile-more-panel) :is([class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-cyan-"],[class*="bg-blue-"],[class*="bg-violet-"],[class*="bg-indigo-"],[class*="from-cyan-"],[class*="from-blue-"]) {
+    background:var(--god-glass)!important;
+  }
+  .sw-god-scene :is(.sw-god-drawer-body,.sw-god-mobile-more-panel) :is([class*="text-cyan-"],[class*="text-blue-"],[class*="text-violet-"],[class*="text-indigo-"]) {color:var(--god-gold)!important;}
+  .sw-god-scene :is(.sw-god-drawer-body,.sw-god-mobile-more-panel) :is([class*="border-cyan-"],[class*="border-blue-"],[class*="border-violet-"],[class*="border-indigo-"]) {border-color:var(--god-edge)!important;}
+  .sw-god-scene :is(.sw-god-opsdesk-intro,.sw-god-opsdesk-actions button,.sw-god-opsdesk-queue,.sw-god-opsdesk-ticket,.sw-god-opsdesk-ticket-actions button,.sw-god-opsdesk-chat,.sw-god-opsdesk-chat-bubble,.sw-god-opsdesk-chat-compose input,.sw-god-opsdesk-chat-compose button,.sw-god-opsdesk-disclosure,.sw-god-backlog-summary,.sw-god-backlog-compose,.sw-god-backlog-list,.sw-god-opsdesk-modal>section) {
+    background:var(--god-glass)!important;border-color:var(--god-edge)!important;color:#eee;
+  }
+  .sw-god-scene :is(.sw-god-opsdesk-chat-heading,.sw-god-opsdesk-chat-bubble strong,.sw-god-opsdesk-ticket-info span) {color:var(--god-gold);}
+  .sw-god-scene .sw-god-opsdesk-modal {inset:var(--god-top) 0 var(--god-bottom);background:rgba(0,0,0,.88);}
+  .sw-god-scene :is(button,a,input,select,textarea):focus-visible {outline-color:var(--god-gold)!important;}
+}
+@media(max-width:1023px) and (max-height:700px) {
+  .sw-god-scene .sw-god-tagline,.sw-god-scene .sw-god-stat-tile small {display:none;}
+  .sw-god-scene .sw-god-stat-tile {min-height:44px;}
+}
