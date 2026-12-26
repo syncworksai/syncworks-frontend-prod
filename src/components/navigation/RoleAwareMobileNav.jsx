@@ -1,3 +1,4 @@
+import {readActiveWorkoutMarker} from "../customer-health/healthOwnedRecovery.mjs";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import {createPortal} from "react-dom";
@@ -231,7 +232,7 @@ function AccountScopedMobileNav({passive=false}) {
   const [unreadProof,setUnreadProof]=useState(null);
   const [resumeAvailable, setResumeAvailable] = useState(false);
   useEffect(() => {
-    const check = () => { try { const owner = String(user?.id || user?.email || ""); const marker = JSON.parse(localStorage.getItem("syncfit_resume_" + owner) || "null"); const saved = JSON.parse(localStorage.getItem("syncworks_health_active_workout_v1") || "null"); setResumeAvailable(Boolean(owner && marker && saved?.session?.id === marker.sessionId && saved.session.status === "active")); } catch { setResumeAvailable(false); } };
+    const check = () => { try { const owner = String(user?.id || user?.email || ""); setResumeAvailable(Boolean(readActiveWorkoutMarker(localStorage,owner))); } catch { setResumeAvailable(false); } };
     check(); window.addEventListener("syncfit:paused",check); window.addEventListener("storage",check); window.addEventListener("focus",check); return () => { window.removeEventListener("syncfit:paused",check); window.removeEventListener("storage",check); window.removeEventListener("focus",check); };
   }, [user?.id,user?.email,pathname]);
   const [aiTeamOpen, setAiTeamOpen] = useState(false);

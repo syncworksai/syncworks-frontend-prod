@@ -10,8 +10,10 @@ import {
   shouldOfferPreviousWorkout,
 } from "./healthWorkoutDateLifecycle";
 
-let pendingTimer = null;
+import {getToken} from "../../api/client";
+import {createLatestCheckpoint} from "./healthOwnedRecovery.mjs";
 let lastPayload = "";
+let payloadToken = "";
 let inFlight = Promise.resolve();
 
 function stableSerialize(value) {
@@ -30,21 +32,22 @@ function plannerContext(plannerItem = {}, session = {}) {
   };
 }
 
-export function loadCloudWorkoutHistory() {
-  return getHealthWorkoutSessions();
+export function loadCloudWorkoutHistory(authToken = getToken()) {
+  return getHealthWorkoutSessions(authToken);
 }
 
-export async function loadCloudActiveWorkout() {
-  const result = await getHealthActiveWorkout();
+export async function loadCloudActiveWorkout(authToken = getToken()) {
+  const result = await getHealthActiveWorkout(authToken);
   return result?.active_workout || null;
 }
 
 export function queueCloudActiveWorkoutSave(
   session,
   plannerItem,
-  { delay = 2200 } = {}
+  { delay = 30000, authToken = getToken() } = {}
 ) {
-  if (!session || session.status !== "active") return;
+  if (!session || session.status !== "active" || !authToken || getToken() !== authToken) return;
+  if (payloadToken !== authToken) { checkpoints.clear(); lastPayload = ""; payloadToken = authToken; }
 
   const datedSession = annotateWorkoutDateLifecycle(
     {
@@ -65,31 +68,25 @@ export function queueCloudActiveWorkoutSave(
   if (!serialized || serialized === lastPayload) return;
   lastPayload = serialized;
 
-  if (pendingTimer) {
-    window.clearTimeout(pendingTimer);
-  }
-
-  pendingTimer = window.setTimeout(() => {
-    pendingTimer = null;
-    inFlight = inFlight
-      .catch(() => undefined)
-      .then(() => saveHealthActiveWorkout(payload))
-      .catch((error) => {
-        console.warn("Health active workout cloud save failed.", error);
-        lastPayload = "";
-      });
-  }, delay);
+  checkpoints.queue({payload,authToken}, delay);
 }
+const checkpoints = createLatestCheckpoint({
+  schedule:(fn,ms)=>window.setTimeout(fn,ms),
+  cancel:timer=>window.clearTimeout(timer),
+  deliver:({payload,authToken})=>{
+    inFlight=inFlight.catch(()=>undefined).then(()=>{
+      if (!authToken || getToken() !== authToken) return null;
+      return saveHealthActiveWorkout(payload,authToken);
+    }).catch(error=>{console.warn("Health active workout cloud checkpoint unavailable.",error); if(payloadToken===authToken)lastPayload="";});
+  },
+});
 
-export function flushCloudActiveWorkoutSave(session, plannerItem) {
-  if (!session || session.status !== "active") {
+export function flushCloudActiveWorkoutSave(session, plannerItem, authToken = getToken()) {
+  if (!session || session.status !== "active" || !authToken || getToken() !== authToken) {
     return Promise.resolve(null);
   }
 
-  if (pendingTimer) {
-    window.clearTimeout(pendingTimer);
-    pendingTimer = null;
-  }
+  checkpoints.clear(); payloadToken = authToken;
 
   const datedSession = annotateWorkoutDateLifecycle(
     {
@@ -109,12 +106,12 @@ export function flushCloudActiveWorkoutSave(session, plannerItem) {
 
   inFlight = inFlight
     .catch(() => undefined)
-    .then(() => saveHealthActiveWorkout(payload));
+    .then(() => { if (getToken() !== authToken) throw new Error("Workout account changed."); return saveHealthActiveWorkout(payload,authToken); });
 
   return inFlight;
 }
 
-export async function saveCompletedWorkoutToCloud(session) {
+export async function saveCompletedWorkoutToCloud(session, authToken = getToken()) {
   if (!session) return null;
 
   const datedSession = annotateWorkoutDateLifecycle(session, {
@@ -122,13 +119,14 @@ export async function saveCompletedWorkoutToCloud(session) {
     workout_id: session?.workout_id,
     ymd: session?.scheduled_ymd || session?.ymd,
   });
-  if (pendingTimer) { window.clearTimeout(pendingTimer); pendingTimer = null; }
-  const result = await (inFlight = inFlight.catch(() => undefined).then(() => saveHealthWorkoutSession(datedSession)));
+  if (!authToken || getToken() !== authToken) throw new Error("Workout account changed.");
+  checkpoints.clear(); payloadToken = authToken;
+  const result = await (inFlight = inFlight.catch(() => undefined).then(() => { if (getToken() !== authToken) throw new Error("Workout account changed."); return saveHealthWorkoutSession(datedSession,authToken); }));
   lastPayload = "";
   return result;
 }
 
-export async function archiveExpiredCloudWorkout(activeWorkout) {
+export async function archiveExpiredCloudWorkout(activeWorkout,authToken = getToken()) {
   const lifecycle = shouldOfferPreviousWorkout(activeWorkout);
   if (!lifecycle.expired || !lifecycle.session) return null;
 
@@ -144,21 +142,19 @@ export async function archiveExpiredCloudWorkout(activeWorkout) {
     completed_late: false,
   };
 
-  await saveHealthWorkoutSession(partialSession);
+  if (!authToken || getToken() !== authToken) throw new Error("Workout account changed.");
+  await saveHealthWorkoutSession(partialSession,authToken);
   // Completed/partial save clears only its matching active session on the server.
   lastPayload = "";
   return partialSession;
 }
 
-export async function clearCloudActiveWorkout(sessionId) {
+export async function clearCloudActiveWorkout(sessionId,authToken = getToken()) {
   if (!sessionId) throw new Error("Workout session identity required.");
-  if (pendingTimer) {
-    window.clearTimeout(pendingTimer);
-    pendingTimer = null;
-  }
+  checkpoints.clear(); payloadToken = authToken;
 
   lastPayload = "";
-  return (inFlight = inFlight.catch(() => undefined).then(() => clearHealthActiveWorkout(sessionId)));
+  return (inFlight = inFlight.catch(() => undefined).then(() => { if (!authToken || getToken() !== authToken) throw new Error("Workout account changed."); return clearHealthActiveWorkout(sessionId,authToken); }));
 }
 
 export function cloudWorkoutMatchesPlanner(active, plannerItem) {
@@ -167,8 +163,7 @@ export function cloudWorkoutMatchesPlanner(active, plannerItem) {
   const plannerId = String(plannerItem.id || "");
   const workoutId = String(plannerItem.workout_id || plannerItem.id || "");
 
-  return Boolean(
-    (plannerId && String(active.planner_item_id || active.session.planner_item_id || "") === plannerId) ||
-      (workoutId && String(active.workout_id || active.session.workout_id || "") === workoutId)
-  );
+  const savedPlannerId = String(active.planner_item_id || active.session.planner_item_id || "");
+  if (plannerId && savedPlannerId) return plannerId === savedPlannerId;
+  return Boolean(workoutId && String(active.workout_id || active.session.workout_id || "") === workoutId);
 }

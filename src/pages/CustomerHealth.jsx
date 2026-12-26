@@ -114,10 +114,8 @@ import {
   defaultProfile,
   defaultSnapshot,
   defaultWorkouts,
-  readJson,
   todayYmd,
   uid,
-  writeJson,
 } from "../components/customer-health/healthStorage";
 
 function cx(...parts) {
@@ -718,7 +716,15 @@ function HealthSignupScreen({
   );
 }
 
+import { readOwnedHealthJson, writeOwnedHealthJson, readActiveWorkoutMarker, activeWorkoutStorageKey } from "../components/customer-health/healthOwnedRecovery.mjs";
+import { getToken } from "../api/client";
+
 export default function CustomerHealth() {
+  const {user}=useAuth();
+  const owner=String(user?.id || user?.email || "");
+  return owner ? <OwnedCustomerHealth key={owner} owner={owner}/> : null;
+}
+function OwnedCustomerHealth({owner}) {
   const nav = useNavigate();
   const {theme:classicHealthTheme}=useBusinessWorkspaceTheme();
 
@@ -730,7 +736,10 @@ export default function CustomerHealth() {
     isPlatformAdmin,
   } = useAuth();
 
-  const resumeOwner = String(user?.id || user?.email || "");
+  const resumeOwner = owner;
+  const authToken = useRef(getToken()).current;
+  const readJson = (key, fallback) => readOwnedHealthJson(window.localStorage,key,owner,fallback);
+  const writeJson = (key, value) => writeOwnedHealthJson(window.localStorage,key,owner,value);
   const hasHealthAccess =
     !!isPlatformAdmin ||
     !!entitlements?.health_access ||
@@ -886,7 +895,7 @@ export default function CustomerHealth() {
         readJson(HISTORY_KEY, []);
 
       const backup =
-        getHealthHistoryBackup();
+        getHealthHistoryBackup(owner);
 
       const recovery =
         mergeHealthHistory({
@@ -1302,10 +1311,10 @@ export default function CustomerHealth() {
 
       try {
         const data =
-          await getCustomerHealthProfile();
+          await getCustomerHealthProfile(authToken);
 
         const workoutHistoryResponse =
-          await loadCloudWorkoutHistory().catch((error) => {
+          await loadCloudWorkoutHistory(authToken).catch((error) => {
             console.warn(
               "Health workout history recovery endpoint unavailable.",
               error
@@ -1313,7 +1322,7 @@ export default function CustomerHealth() {
             return null;
           });
 
-        if (!mounted) return;
+        if (!mounted || getToken() !== authToken) return;
 
         skipNextCloudSaveRef.current =
           true;
@@ -1322,7 +1331,7 @@ export default function CustomerHealth() {
           readJson(HISTORY_KEY, history);
 
         const backupHistory =
-          getHealthHistoryBackup();
+          getHealthHistoryBackup(owner);
 
         const localHistory =
           Array.isArray(persistedLocalHistory) &&
@@ -1333,7 +1342,7 @@ export default function CustomerHealth() {
             ? history
             : backupHistory;
 
-        backupHealthHistory(localHistory);
+        backupHealthHistory(localHistory,owner);
 
         const endpointHistory =
           Array.isArray(workoutHistoryResponse?.results)
@@ -1439,9 +1448,9 @@ export default function CustomerHealth() {
         const recoveredExerciseMemory =
           buildExerciseMemoryFromHistory(
             cloudHistory,
-            readExerciseMemory()
+            readExerciseMemory(owner)
           );
-        writeExerciseMemory(recoveredExerciseMemory);
+        writeExerciseMemory(recoveredExerciseMemory,owner);
 
         writeJson(
           HISTORY_KEY,
@@ -1528,6 +1537,7 @@ export default function CustomerHealth() {
     const timer =
       window.setTimeout(
         async () => {
+          if (!authToken || getToken() !== authToken) return;
           setSyncStatus("syncing");
 
           try {
@@ -1550,7 +1560,7 @@ export default function CustomerHealth() {
 
                 devices_json:
                   devices,
-              }
+              }, authToken
             );
 
             setSyncStatus("saved");
@@ -2561,9 +2571,8 @@ export default function CustomerHealth() {
 
   function resumeSavedWorkout() {
     try {
-      const marker = JSON.parse(localStorage.getItem("syncfit_resume_" + resumeOwner) || "null");
-      const saved = JSON.parse(localStorage.getItem("syncworks_health_active_workout_v1") || "null");
-      if (!resumeOwner || !marker || saved?.session?.id !== marker.sessionId || saved.session.status !== "active") return;
+      const marker = readActiveWorkoutMarker(localStorage, resumeOwner);
+      if (!marker) return;
       setActivePlannerItem(marker.plannerItem);
       setHealthView("home");
       setDrawer("active-workout");
@@ -3406,9 +3415,10 @@ export default function CustomerHealth() {
     if (!confirmed) return;
 
     try {
-      window.localStorage.removeItem(
-        "syncworks_health_active_workout_v1"
-      );
+      const marker=readActiveWorkoutMarker(window.localStorage,resumeOwner);
+      const key=activeWorkoutStorageKey(resumeOwner,activePlannerItem || marker?.plannerItem);
+      if(key) window.localStorage.removeItem(key);
+      if(marker)window.localStorage.removeItem("syncfit_resume_" + resumeOwner);
       window.localStorage.removeItem(
         "syncworks_health_current_bpm"
       );
@@ -4262,6 +4272,7 @@ export default function CustomerHealth() {
           />
 
           <ActiveWorkoutSessionDrawer
+            key={resumeOwner + ":" + (activePlannerItem?.id || activePlannerItem?.workout_id || "")}
             adaptiveCoachAllowed={adaptiveAccess.owner === resumeOwner && adaptiveAccess.allowed === true}
             preferenceOwner={resumeOwner}
             open={

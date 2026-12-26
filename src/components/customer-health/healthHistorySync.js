@@ -210,9 +210,10 @@ export function mergeHealthHistory({
   };
 }
 
-export function backupHealthHistory(history = []) {
+import {healthOwnerKey} from './healthOwnedRecovery.mjs';
+export function backupHealthHistory(history = [], owner) {
   if (
-    typeof window === "undefined" ||
+    typeof window === "undefined" || !owner ||
     !Array.isArray(history) ||
     !history.length
   ) {
@@ -221,7 +222,7 @@ export function backupHealthHistory(history = []) {
 
   try {
     window.localStorage.setItem(
-      HISTORY_BACKUP_KEY,
+      healthOwnerKey(HISTORY_BACKUP_KEY, owner),
       JSON.stringify({
         backed_up_at: new Date().toISOString(),
         history,
@@ -232,12 +233,12 @@ export function backupHealthHistory(history = []) {
   }
 }
 
-export function getHealthHistoryBackup() {
-  if (typeof window === "undefined") return [];
+export function getHealthHistoryBackup(owner) {
+  if (typeof window === "undefined" || !owner) return [];
 
   try {
     const raw = window.localStorage.getItem(
-      HISTORY_BACKUP_KEY
+      healthOwnerKey(HISTORY_BACKUP_KEY, owner)
     );
 
     if (!raw) return [];

@@ -24,3 +24,21 @@ test("adaptive rest extends high effort only and preserves elapsed rest",()=>{
  assert.deepEqual(adaptiveRestDecision(input),{rest_target_seconds:90,rest_remaining_seconds:70,extra:30});
  for(const patch of [{allowed:false},{enabled:false},{timed:true},{savedSet:log},{savedSet:{...input.savedSet,pain_score:2}},{exercise:{completed:true}},{session:{...input.session,rest_active:false}},{session:{...input.session,rest_target_seconds:180}}])assert.equal(adaptiveRestDecision({...input,...patch}),null);
 });
+
+import {healthOwnerKey,readOwnedHealthJson,writeOwnedHealthJson,createLatestCheckpoint,activeWorkoutStorageKey,readActiveWorkoutMarker} from "../src/components/customer-health/healthOwnedRecovery.mjs";
+test("workout cache never adopts legacy or another owner's data on reload",()=>{
+ const map=new Map([["history",JSON.stringify([{id:"legacy"}])]]);const store={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert.deepEqual(readOwnedHealthJson(store,"history","A",[]),[]);
+ assert.equal(writeOwnedHealthJson(store,"history","",[{id:"unsafe"}]),false);
+ assert.equal(writeOwnedHealthJson(store,"history","A",[{id:"A1"}]),true);
+ assert.deepEqual(readOwnedHealthJson(store,"history","B",[]),[]);
+ assert.deepEqual(readOwnedHealthJson(store,"history","A",[]),[{id:"A1"}]);assert.ok(map.has("history"));assert.notEqual(healthOwnerKey("history","A"),healthOwnerKey("history","B"));
+});
+test("continuous timer activity does not postpone pending checkpoint, latest data is delivered",()=>{
+ let task;let count=0;const delivered=[];const q=createLatestCheckpoint({schedule:fn=>{count++;task=fn;return count},cancel:()=>{task=null},deliver:v=>delivered.push(v)});
+ q.queue({set:1},30000);q.queue({set:2},30000);q.queue({set:3},30000);assert.equal(count,1);task();assert.deepEqual(delivered,[{set:3}]);q.queue({set:4},30000);q.clear();assert.equal(task,null);assert.equal(delivered.length,1);
+});
+
+test("resume marker verifies selected owner and planner, not old global active session",()=>{
+ const map=new Map();const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};const plannerItem={id:"today"};map.set("syncworks_health_active_workout_v1",JSON.stringify({session:{id:"one",status:"active"}}));map.set("syncfit_resume_A",JSON.stringify({sessionId:"one",plannerItem}));assert.equal(readActiveWorkoutMarker(storage,"A"),null);map.set(activeWorkoutStorageKey("A",plannerItem),JSON.stringify({session:{id:"one",status:"active"}}));assert.equal(readActiveWorkoutMarker(storage,"A").sessionId,"one");assert.equal(readActiveWorkoutMarker(storage,"B"),null);map.set("syncfit_resume_B",map.get("syncfit_resume_A"));assert.equal(readActiveWorkoutMarker(storage,"B"),null);
+});

@@ -444,6 +444,9 @@ api.interceptors.request.use(
     }
 
     const token = getToken();
+    if (config.expectedAuthToken !== undefined && (!config.expectedAuthToken || config.expectedAuthToken !== token)) {
+      throw new Error("Authenticated session changed before request.");
+    }
 
     if (token) {
       config.headers.Authorization =
