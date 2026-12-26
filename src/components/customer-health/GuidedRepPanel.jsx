@@ -5,12 +5,13 @@ const baseLoad={weight:"",unit:"lb",basis:""};
 const cls="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs font-bold";
 export default function GuidedRepPanel(props){
  const {enabled,onEnable,exercise,session,tempoGuide,setup,onTempoChange,onMoreSetup,authCurrent,readSession,onStartSet,onCancelStart,onStopSet,onSaveSet,onRep,onRestDone,onAnotherSet,onNextExercise}=props;
- const [target,setTarget]=useState(10),[guide,setGuide]=useState(null),[load,setLoad]=useState(baseLoad),[side,setSide]=useState(""),[message,setMessage]=useState(""),[armed,setArmed]=useState(false),[listening,setListening]=useState(false),[deviceVoice,setDeviceVoice]=useState(false);
- const state=useRef({guide:null,load:baseLoad,side:"",armed:false,target:10,switchPending:false}),latest=useRef(props);latest.current=props;
+ const [target,setTarget]=useState(10),[guide,setGuide]=useState(null),[load,setLoad]=useState(baseLoad),[side,setSide]=useState(""),[setType,setSetType]=useState(""),[message,setMessage]=useState(""),[armed,setArmed]=useState(false),[listening,setListening]=useState(false),[deviceVoice,setDeviceVoice]=useState(false);
+ const state=useRef({guide:null,load:baseLoad,side:"",setType:"",armed:false,target:10,switchPending:false}),latest=useRef(props);latest.current=props;
  const recognitionRef=useRef(null),listenTimer=useRef(null),armTimer=useRef(null),voiceRef=useRef(null),speechRef=useRef(null),lastCue=useRef("");
  const updateGuide=value=>{state.current.guide=value;setGuide(value);};
  const updateLoad=value=>{state.current.load=value;setLoad(value);};
  const updateSide=value=>{state.current.side=value;setSide(value);};
+ const updateSetType=value=>{state.current.setType=value;setSetType(value);};
  const updateArmed=value=>{state.current.armed=value;setArmed(value);if(!value&&armTimer.current){clearTimeout(armTimer.current);armTimer.current=null;}};
  const cancelSpeech=()=>{if(speechRef.current){try{window.speechSynthesis.cancel();}catch{}speechRef.current=null;}};
  function stopListening(){
@@ -27,7 +28,7 @@ export default function GuidedRepPanel(props){
  function prepareStart(){
    const p=latest.current,s=p.readSession(),v=state.current,g=v.guide;
    if(!p.enabled||!p.authCurrent()||!s||s.paused||s.pending_set_logging||s.rest_active||!s.exercises?.length||g&&["running","checkpoint","awaiting_actual","interrupted"].includes(g.state))return;
-   if(!["left","right","both"].includes(v.side)||!guideSaveProof({key:"ready",state:"awaiting_actual",actual:1,guidedCycles:0,target:v.target},v.load,v.side,"ready")){setMessage("Confirm load, unit, load basis and side before starting.");return;}
+   if(!["left","right","both"].includes(v.side)||!guideSaveProof({key:"ready",state:"awaiting_actual",actual:1,guidedCycles:0,target:v.target},v.load,v.side,"ready",v.setType)){setMessage("Confirm working/warm-up, load, unit, load basis and side before starting.");return;}
    if(!s.set_active){
      if(v.armed)return;
      updateArmed(true);setMessage("Waiting for the set to start.");
@@ -53,10 +54,11 @@ export default function GuidedRepPanel(props){
    if(c.type==="actual"&&g?.key===key&&g.state==="awaiting_actual"){updateGuide(handleGuidedCommand(g,c,performance.now(),key));setMessage("Actual count received. Review load and side, then save set.");return;}
    if(c.type==="rep"&&s.set_active&&g?.key===key&&g.state==="running"){p.onRep(c.reps);return;}
    if(c.type==="load"&&(!g||["saved","awaiting_actual"].includes(g.state))){updateLoad({weight:c.weight,unit:c.unit,basis:c.basis});return;}
+   if(c.type==="set_kind"&&(!g||["saved","awaiting_actual"].includes(g.state))){updateSetType(c.kind);return;}
    if(c.type==="side"&&(!g||["saved","awaiting_actual"].includes(g.state))){updateSide(c.side);return;}
    if(c.type==="save"&&s.pending_set_logging&&!s.paused){
-     const proof=guideSaveProof(g,v.load,v.side,key);
-     if(!proof){setMessage("Confirm actual count, load, unit, basis and side first.");return;}
+     const proof=guideSaveProof(g,v.load,v.side,key,v.setType);
+     if(!proof){setMessage("Confirm actual count, load, unit, basis, side and working/warm-up first.");return;}
      // Mark consumed synchronously; repeated final transcripts cannot save twice.
      const old=g;updateGuide({...g,state:"saved"});
      let accepted=false;try{accepted=p.onSaveSet(proof,key)===true;}catch{}
@@ -64,10 +66,10 @@ export default function GuidedRepPanel(props){
      return;
    }
    if(c.type==="switch_side"&&g?.state==="saved"&&!s.set_active&&!s.pending_set_logging){
-     const next=otherSide(v.side);if(next){if(!s.rest_active&&!p.onAnotherSet()){setMessage("Cannot prepare another set. Review the exercise.");return;}v.switchPending=Boolean(s.rest_active);updateSide(next);updateLoad(baseLoad);updateGuide(null);setMessage("Other side selected. Confirm the load again before starting.");}return;
+     const next=otherSide(v.side);if(next){if(!s.rest_active&&!p.onAnotherSet()){setMessage("Cannot prepare another set. Review the exercise.");return;}v.switchPending=Boolean(s.rest_active);updateSide(next);updateLoad(baseLoad);updateSetType("");updateGuide(null);setMessage("Other side selected. Confirm the load again before starting.");}return;
    }
    if(c.type==="rest_done"&&!s.pending_set_logging&&s.rest_active){p.onRestDone(v.switchPending===true);v.switchPending=false;return;}
-   if(c.type==="another_set"&&!s.rest_active&&!s.pending_set_logging&&!s.set_active){if(p.onAnotherSet()){updateGuide(null);updateLoad(baseLoad);setMessage("Confirm load and side before the next set.");}else setMessage("No additional set is ready. Review this movement.");return;}
+   if(c.type==="another_set"&&!s.rest_active&&!s.pending_set_logging&&!s.set_active){if(p.onAnotherSet()){updateGuide(null);updateLoad(baseLoad);updateSetType("");setMessage("Confirm load, set kind and side before the next set.");}else setMessage("No additional set is ready. Review this movement.");return;}
    if(c.type==="next_exercise"&&!s.set_active&&!s.pending_set_logging&&!s.rest_active){p.onNextExercise();return;}
  }
  const commandRef=useRef(command);commandRef.current=command;
@@ -88,7 +90,7 @@ export default function GuidedRepPanel(props){
    return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",hidden);cancelSpeech();stopListening();if(armTimer.current)clearTimeout(armTimer.current);};
  },[enabled]);
  useEffect(()=>{
-   if(!enabled){cancelSpeech();stopListening();updateArmed(false);updateGuide(null);updateLoad(baseLoad);updateSide("");state.current.switchPending=false;setDeviceVoice(false);return;}
+   if(!enabled){cancelSpeech();stopListening();updateArmed(false);updateGuide(null);updateLoad(baseLoad);updateSide("");updateSetType("");state.current.switchPending=false;setDeviceVoice(false);return;}
    const p=latest.current,s=p.readSession(),g=state.current.guide;
    if(g&&g.key!==repDraftKey(s)&&g.state!=="saved"){interrupt("Set changed. Start a new guide explicitly.");updateGuide(null);}
  },[enabled,session?.id,exercise?.id,session?.pending_set_logging,session?.set_active]);
@@ -126,7 +128,7 @@ export default function GuidedRepPanel(props){
    try{recognition.start();setListening(true);listenTimer.current=setTimeout(ended,120000);setMessage("Listening for exact workout commands for up to two minutes. Tap Stop guide anytime.");}
    catch{ended();}
  }
- const verified=guide?.state==="awaiting_actual"&&session?.pending_set_logging&&guideSaveProof(guide,load,side,repDraftKey(session));
+ const verified=guide?.state==="awaiting_actual"&&session?.pending_set_logging&&guideSaveProof(guide,load,side,repDraftKey(session),setType);
  const editing=!guide||["saved","awaiting_actual"].includes(guide.state);
  return <section className="mt-2 rounded-xl border border-[#805b49]/50 p-2 text-xs" aria-label="Optional guided workout coach">
    <div className="flex items-center justify-between"><strong>Premium guided cycles</strong><button type="button" className={cls} aria-pressed={enabled} onClick={()=>{if(enabled){cancelSpeech();stopListening();if(state.current.armed)latest.current.onCancelStart?.();onEnable(false);}else onEnable(true);}}>{enabled?"Turn off":"Enable"}</button></div>
@@ -140,7 +142,8 @@ export default function GuidedRepPanel(props){
      <label>Side <select value={side} disabled={!editing} onChange={e=>updateSide(e.target.value)} className="rounded border border-white/20 bg-black p-1"><option value="">Choose</option><option value="both">Both</option><option value="left">Left</option><option value="right">Right</option></select></label>
      <label>Load <input inputMode="decimal" value={load.weight} onChange={e=>updateLoad({...load,weight:e.target.value,basis:e.target.value==="0"?"bodyweight":load.basis==="bodyweight"?"":load.basis})} className="w-16 rounded border border-white/20 bg-black p-1"/></label>
      <label>Unit <select value={load.unit} onChange={e=>updateLoad({...load,unit:e.target.value})} className="rounded border border-white/20 bg-black p-1"><option>lb</option><option>kg</option></select></label>
-     <label className="col-span-2">Load basis <select value={load.basis} onChange={e=>updateLoad({...load,basis:e.target.value})} className="rounded border border-white/20 bg-black p-1"><option value="">Choose</option><option value="total">Total</option><option value="per_side">Per side</option><option value="per_hand">Per hand</option><option value="bodyweight">Bodyweight (0 load)</option><option value="unspecified">Unknown / unspecified</option></select></label>
+     <label>Set kind <select value={setType} onChange={e=>updateSetType(e.target.value)} className="rounded border border-white/20 bg-black p-1"><option value="">Choose</option><option value="working">Working</option><option value="warmup">Warm-up</option></select></label>
+     <label>Load basis <select value={load.basis} onChange={e=>updateLoad({...load,basis:e.target.value})} className="rounded border border-white/20 bg-black p-1"><option value="">Choose</option><option value="total">Total</option><option value="per_side">Per side</option><option value="per_hand">Per hand</option><option value="bodyweight">Bodyweight (0 load)</option><option value="unspecified">Unknown / unspecified</option></select></label>
     </div>}
     {guide&&guide.state!=="saved"&&<div className="my-2 rounded-xl border border-white/15 bg-black/30 p-2 text-center" role="status"><strong className="text-xl tabular-nums">{guide.guidedCycles}/{guide.target}</strong><div>Guided cycles (not actual reps)</div>{phase&&<div>{cue} · {phase.remaining}s</div>}{guide.state==="checkpoint"&&<div>Target checkpoint · guide paused</div>}{guide.state==="interrupted"&&<div>Interrupted · no missed cycles counted</div>}</div>}
     {(!guide||guide.state==="saved")&&<button type="button" className={cls+" mt-2 w-full"} disabled={armed||session?.rest_active||session?.pending_set_logging} onClick={()=>command({type:"start"})}>{armed?"Waiting for set…":"Start guided set"}</button>}
@@ -151,7 +154,7 @@ export default function GuidedRepPanel(props){
     {guide?.state==="saved"&&side!=="both"&&<button type="button" className={cls+" mt-1"} onClick={()=>command({type:"switch_side"})}>Switch sides</button>}
     {!session?.set_active&&!session?.pending_set_logging&&!session?.rest_active&&<><button type="button" className={cls+" mt-1"} onClick={()=>command({type:"another_set"})}>Another set</button><button type="button" className={cls+" mt-1"} onClick={()=>command({type:"next_exercise"})}>Choose next</button></>}
     {message&&<p className="mt-1 text-amber-100" role="status">{message}</p>}
-    <details className="mt-1"><summary>Exact voice commands</summary><p>“Load 50 lb total”, “left side”, “start guide”, “rep 1”, “continue to 12”, “all stop”, “actual 12”, “save set”, “switch sides”, “rest done”, “another set”, “next exercise”. Local speech varies by device; immediate visual stop is always available.</p></details>
+    <details className="mt-1"><summary>Exact voice commands</summary><p>“Working set” or “warm-up set”, “load 50 lb total”, “left side”, “start guide”, “rep 1”, “continue to 12”, “all stop”, “actual 12”, “save set”, “switch sides”, “rest done”, “another set”, “next exercise”. Local speech varies by device; immediate visual stop is always available.</p></details>
    </>}
  </section>;
 }

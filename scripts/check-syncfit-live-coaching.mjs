@@ -132,12 +132,12 @@ test("guided cycle checkpoints and interruption never invent actual reps or catc
  guide=tickGuidedCycle(guide,55000);assert.equal(guide.state,"interrupted");assert.equal(guide.guidedCycles,2);
  const unchanged=handleGuidedCommand(guide,{type:"stop"},55000,"different");assert.equal(unchanged,guide);
  guide=handleGuidedCommand(guide,{type:"stop"},55000,"set");assert.equal(guide.state,"awaiting_actual");assert.equal(guide.actual,null);
- assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set"),null);
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set","working"),null);
  guide=handleGuidedCommand(guide,{type:"actual",reps:3},55000,"set");
- const proof=guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set");assert.equal(proof.actual_reps,"3");assert.equal(proof.guided_rep_summary.guided_cycles,2);assert.equal(proof.guided_rep_summary.confirmed_actual,3);assert.equal(proof.side,"left");
- assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"","set"),null);
- assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","wrong"),null);
- assert.equal(guideSaveProof({...guide,state:"saved"},{weight:"20",unit:"lb",basis:"total"},"left","set"),null);
+ const proof=guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set","working");assert.equal(proof.actual_reps,"3");assert.equal(proof.guided_rep_summary.guided_cycles,2);assert.equal(proof.guided_rep_summary.confirmed_actual,3);assert.equal(proof.side,"left");assert.equal(proof.set_type,"working");assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set","warmup").set_type,"warmup");assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set"),null);
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"","set","working"),null);
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","wrong","working"),null);
+ assert.equal(guideSaveProof({...guide,state:"saved"},{weight:"20",unit:"lb",basis:"total"},"left","set","working"),null);
 });
 test("guided command grammar allows explicit stop, continuation and actual confirmation, never ambiguous yes or cue echo",()=>{
  assert.deepEqual(parseGuidedCommand("all stop"),{type:"stop"});
@@ -145,13 +145,13 @@ test("guided command grammar allows explicit stop, continuation and actual confi
  assert.deepEqual(parseGuidedCommand("actual 12"),{type:"actual",reps:12});
  assert.deepEqual(parseGuidedCommand("load 50 lb total"),{type:"load",weight:"50",unit:"lb",basis:"total"});
  assert.deepEqual(parseGuidedCommand("left side"),{type:"side",side:"left"});
- assert.deepEqual(parseGuidedCommand("save set"),{type:"save"});
+ assert.deepEqual(parseGuidedCommand("save set"),{type:"save"});assert.deepEqual(parseGuidedCommand("warm-up set"),{type:"set_kind",kind:"warmup"});
  for(const raw of ["yes","confirm","guided 6","6","do not stop guide","stop and save seven","continue to 100","load 50","actual 0"])assert.equal(parseGuidedCommand(raw),null,raw);
  assert.equal(otherSide("left"),"right");assert.equal(otherSide("both"),null);
 });
 test("guided actual set preserves side and separate cycle evidence with no invented effort",()=>{
  let s=createWorkoutSessionFromPlannerItem({plannerItem:{id:"g",source:"user_led_workout",user_led_training:true,exercises:[{id:"e",name:"Test movement",planned_sets:1}]}});
  s=startActiveSet(s,s.exercises[0].id);let guide={key:repDraftKey(s),state:"awaiting_actual",actual:3,guidedCycles:2,target:4};
- const proof=guideSaveProof(guide,{weight:"10",unit:"kg",basis:"per_side"},"right",repDraftKey(s));assert.ok(proof);
+ const proof=guideSaveProof(guide,{weight:"10",unit:"kg",basis:"per_side"},"right",repDraftKey(s),"working");assert.ok(proof);
  const saved=completeActiveSet(s,s.exercises[0].id,{...proof,set_duration_seconds:8});const row=saved.exercises[0].set_logs[0];assert.equal(row.actual_reps,"3");assert.equal(row.side,"right");assert.equal(row.guided_rep_summary.guided_cycles,2);assert.equal(row.guided_rep_summary.confirmed_actual,3);assert.equal(row.rpe,"");assert.equal(row.pain_score,"");
 });

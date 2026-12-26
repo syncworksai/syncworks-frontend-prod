@@ -9,6 +9,8 @@ export function parseGuidedCommand(raw) {
  if(text==="save set")return{type:"save"};
  if(text==="switch sides")return{type:"switch_side"};
  if(text==="rest done")return{type:"rest_done"};
+ if(text==="working set")return{type:"set_kind",kind:"working"};
+ if(text==="warmup set"||text==="warm-up set")return{type:"set_kind",kind:"warmup"};
  if(text==="another set")return{type:"another_set"};
  if(text==="next exercise")return{type:"next_exercise"};
  const more=text.match(/^continue to (\d{1,2}|[a-z]+)$/);
@@ -45,9 +47,9 @@ export function handleGuidedCommand(guide,command,now,key) {
 export function guidePhase(guide) {
  return guide?.state==="running"?suggestedTempoPhase(Math.floor(guide.elapsedMs/1000),guide.inhale,guide.exhale,guide.hold,guide.order):null;
 }
-export function guideSaveProof(guide,load,side,key) {
- if(guide?.key!==key||guide.state!=="awaiting_actual"||!count(guide.actual)||!["both","left","right"].includes(side)||!validUserLedLoad(guide.actual,load?.weight,load?.unit))return null;
+export function guideSaveProof(guide,load,side,key,setType) {
+ if(guide?.key!==key||guide.state!=="awaiting_actual"||!count(guide.actual)||!["working","warmup"].includes(setType)||!["both","left","right"].includes(side)||!validUserLedLoad(guide.actual,load?.weight,load?.unit))return null;
  if(Number(load.weight)===0?load.basis!=="bodyweight":!["total","per_side","per_hand","unspecified"].includes(load.basis))return null;
- return {actual_reps:String(guide.actual),actual_weight:String(load.weight),reps:String(guide.actual),weight:String(load.weight),weight_unit:Number(load.weight)===0?"":load.unit,weight_basis:load.basis,side, pain_score:"",form_quality:"",rpe:"",set_type:"working",guided_rep_summary:{guided_cycles:guide.guidedCycles,checkpoint_target:guide.target,confirmed_actual:guide.actual,source:"user_confirmed_actual_not_motion"}};
+ return {actual_reps:String(guide.actual),actual_weight:String(load.weight),reps:String(guide.actual),weight:String(load.weight),weight_unit:Number(load.weight)===0?"":load.unit,weight_basis:load.basis,side, pain_score:"",form_quality:"",rpe:"",set_type:setType,guided_rep_summary:{guided_cycles:guide.guidedCycles,checkpoint_target:guide.target,confirmed_actual:guide.actual,source:"user_confirmed_actual_not_motion"}};
 }
 export function otherSide(side){return side==="left"?"right":side==="right"?"left":null;}
