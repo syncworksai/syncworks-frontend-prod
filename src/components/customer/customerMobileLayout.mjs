@@ -3,6 +3,8 @@ export function isCustomerPhoneViewport(width,height,phoneUa=false,coarse=false)
   return width<768 || ((phoneUa||coarse)&&width<900&&height>=width);
 }
 export const SIMPLE_CUSTOMER_TABS=["home","concierge","apps"];
+export const SIMPLE_CONTEXT_CHOICES=["schedule","inbox","requests","tasks","settings"];
+export function simpleCustomerTabs(saved){const valid=Array.isArray(saved)&&saved.length===2&&saved.every(id=>SIMPLE_CONTEXT_CHOICES.includes(id))&&saved[0]!==saved[1];const [left,right]=valid?saved:["schedule","inbox"];return [SIMPLE_CUSTOMER_TABS[0],left,SIMPLE_CUSTOMER_TABS[1],right,SIMPLE_CUSTOMER_TABS[2]];}
 export function matchesMobileApp(name,path,query){
   const aliases={"/pm":"property management rentals real estate","/customer/health":"health fitness gym syncfit","/connect/sports":"sports softball syncsports","/customer/inbox":"inbox messages email","/sync":"sydney ai assistant","/customer/tickets":"requests tickets","/customer/new-request":"concierge need someone"};
   const haystack=[name,path,aliases[String(path||"").split("?")[0]]].filter(Boolean).join(" ").toLowerCase();

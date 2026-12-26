@@ -65,8 +65,8 @@ body:has([data-calendar-mobile="true"] .sw-cal-cockpit:not([data-theme="light"])
  background:#000!important;color-scheme:dark
 }
 [data-calendar-mobile="true"]:has(.sw-cal-cockpit:not([data-theme="light"])){
- --cal-accent:#ddd;--cal-ink:#f7f7f7;--cal-muted:#c8c8c8;--cal-glass:#030303;--cal-line:#606060;
- --cal-image:none;--cal-neutral-glass:linear-gradient(145deg,rgba(255,255,255,.036),rgba(255,255,255,.008) 42%,transparent 70%),#020202;
+ --cal-accent:var(--sw-classic-gold);--cal-ink:#f7f7f7;--cal-muted:#c8c8c8;--cal-glass:rgba(225,194,143,.055);--cal-line:var(--sw-classic-edge);
+ --cal-image:none;--cal-neutral-glass:var(--sw-classic-glass);
  background:#000!important;
 }
 [data-calendar-mobile="true"] .sw-cal-cockpit:not([data-theme="light"]){
@@ -98,3 +98,6 @@ body:has([data-calendar-mobile="true"] .sw-cal-cockpit:not([data-theme="light"])
 body:has([data-calendar-mobile="true"] .sw-cal-cockpit:not([data-theme="light"])) > .sw-calendar-composer :is(input,select,textarea){
  background:#090909!important;border-color:#606060!important;color:#f7f7f7!important
 }
+
+[data-calendar-mobile=true] .sw-cal-cockpit:not([data-theme=light]) :is(.sw-cal-views button.selected,.sw-cal-filters button.selected,.sw-cal-primary,.sw-cal-day-row.is-current){background:var(--sw-classic-selected)!important;border-color:var(--sw-classic-active)!important}
+[data-calendar-mobile=true] .sw-cal-cockpit:not([data-theme=light]) .sw-cal-drawer{background:var(--sw-classic-glass),#000;border-color:var(--sw-classic-edge)}

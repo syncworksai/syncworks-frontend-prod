@@ -5,10 +5,11 @@ import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
-import {SIMPLE_CUSTOMER_TABS,simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
+import {SIMPLE_CUSTOMER_TABS,SIMPLE_CONTEXT_CHOICES,simpleCustomerTabs,simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
+  Inbox, ListTodo,
   ClipboardList,
   Home,
   LayoutGrid,
@@ -39,7 +40,7 @@ const ITEM_LIBRARY = {
   marketplace: { label: "Marketplace", icon: LayoutGrid, routes: { CUSTOMER: "/customer", SBO: "/tickets", EMPLOYEE: "/tickets", PM: "/tickets" } },
   sports: { label: "Sports", icon: Trophy, routes: { CUSTOMER: "/connect/sports" } },
   map: { label: "Map", icon: MapPinned, routes: { CUSTOMER: "/calendar", SBO: "/calendar", EMPLOYEE: "/calendar", PM: "/pm/calendar" } },
-  tools: { label: "Tools", icon: Wrench, routes: { CUSTOMER: "/settings", SBO: "/sbo/settings", EMPLOYEE: "/employee/settings", PM: "/pm/settings" } },
+  tools: { label: "Tools", icon: Wrench, routes: { CUSTOMER: "/customer/settings", SBO: "/sbo/settings", EMPLOYEE: "/employee/settings", PM: "/pm/settings" } },
   workspace: { label: "Office", icon: LayoutGrid, routes: { CUSTOMER: "/customer?workspace=office" } },
   apps: { label: "Apps", icon: LayoutGrid, routes: { CUSTOMER: "/customer?workspace=apps" } },
   appearance: { label: "Settings", icon: Settings, routes: { CUSTOMER: "/customer?workspace=appearance" } },
@@ -87,6 +88,12 @@ function writePreference(mode, user, items) {
     // no-op
   }
 }
+
+const SIMPLE_CONTEXT_LABELS={schedule:"Calendar",inbox:"Inbox",requests:"Requests",tasks:"Tasks",settings:"Settings"};
+const SIMPLE_CONTEXT_ROUTES={schedule:"/calendar",inbox:"/customer/inbox",requests:"/customer/tickets",tasks:"/customer/tasks",settings:"/customer/settings"};
+const SIMPLE_CONTEXT_ICONS={schedule:CalendarDays,inbox:Inbox,requests:ClipboardList,tasks:ListTodo,settings:Settings};
+function readSimpleContext(user){try{return simpleCustomerTabs(JSON.parse(localStorage.getItem(`sw_mobile_simple_context_v1:${user.id}`)||"null")).filter(id=>SIMPLE_CONTEXT_CHOICES.includes(id))}catch{return ["schedule","inbox"]}}
+function writeSimpleContext(user,items){if(!user?.id)return;try{localStorage.setItem(`sw_mobile_simple_context_v1:${user.id}`,JSON.stringify(items));window.dispatchEvent(new CustomEvent("sw:mobileNavChanged",{detail:{mode:"CUSTOMER"}}))}catch{}}
 
 function routeFor(itemId, mode) {
   return ITEM_LIBRARY[itemId]?.routes?.[mode] || "/";
@@ -136,13 +143,14 @@ function PreviewItem({ itemId }) {
   return <div className="sw-nav-settings-preview-item"><Icon aria-hidden="true" /><span>{item?.label || itemId}</span></div>;
 }
 
-export function MobileNavSettings() {
+export function MobileNavSettings({initialScope}={}) {
   const { user, mode } = useAuth();
-  const [scope, setScope] = useState(["CUSTOMER", "SBO", "EMPLOYEE", "PM"].includes(mode) ? mode : "CUSTOMER");
+  const [scope, setScope] = useState(["CUSTOMER","SBO","EMPLOYEE","PM"].includes(initialScope)?initialScope:["CUSTOMER", "SBO", "EMPLOYEE", "PM"].includes(mode) ? mode : "CUSTOMER");
   const [items, setItems] = useState(() => readPreference(scope, user));
   const [saved, setSaved] = useState("");
+  const [simpleContext,setSimpleContext]=useState(()=>readSimpleContext(user));
 
-  useEffect(() => setItems(readPreference(scope, user)), [scope, user]);
+  useEffect(() => {setItems(readPreference(scope,user));setSimpleContext(readSimpleContext(user))}, [scope,user]);
 
   function changeSlot(index, nextValue) {
     setSaved("");
@@ -151,6 +159,7 @@ export function MobileNavSettings() {
 
   function save() {
     writePreference(scope, user, items);
+    if(scope==="CUSTOMER")writeSimpleContext(user,simpleContext);
     setSaved("Navigation saved.");
   }
 
@@ -158,6 +167,7 @@ export function MobileNavSettings() {
     const defaults = [...DEFAULTS[scope]];
     setItems(defaults);
     writePreference(scope, user, defaults);
+    if(scope==="CUSTOMER"){setSimpleContext(["schedule","inbox"]);writeSimpleContext(user,["schedule","inbox"])}
     setSaved("Reset to role defaults.");
   }
 
@@ -165,10 +175,11 @@ export function MobileNavSettings() {
 
   return (
     <section className="sw-nav-settings-card">
-      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>{scope==="CUSTOMER"?"Home, Calendar, Tasks, Inbox, Requests and Settings use the simple three-button bar. These saved shortcuts still apply to other personal screens using the classic dock.":"The center action stays fixed. Choose the four surrounding shortcuts."}</p></div>
+      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>{scope==="CUSTOMER"?"Home, Concierge and Apps stay fixed. Choose two quick shortcuts below; your four saved classic shortcuts remain available on other personal screens.":"The center action stays fixed. Choose the four surrounding shortcuts."}</p></div>
       <div className="sw-nav-settings-scopes">
         {["CUSTOMER", "SBO", "EMPLOYEE", "PM"].map((item) => <button key={item} type="button" className={scope === item ? "active" : ""} onClick={() => setScope(item)}>{item === "CUSTOMER" ? "Personal" : item === "SBO" ? "Business" : item === "PM" ? "Property" : "Employee"}</button>)}
       </div>
+      {scope==="CUSTOMER"&&<div className="sw-nav-settings-grid">{simpleContext.map((id,index)=><label key={index}><span>{index===0?"Left quick shortcut":"Right quick shortcut"}</span><select value={id} onChange={e=>{setSaved("");setSimpleContext(prev=>prev.includes(e.target.value)?prev:prev.map((old,i)=>i===index?e.target.value:old))}}>{SIMPLE_CONTEXT_CHOICES.map(option=><option key={option} value={option} disabled={simpleContext.includes(option)&&option!==id}>{SIMPLE_CONTEXT_LABELS[option]}</option>)}</select></label>)}</div>}
       <div className="sw-nav-settings-preview">
         {items.slice(0, 2).map((itemId) => <PreviewItem key={`left-${itemId}`} itemId={itemId} />)}
         <div className={`sw-nav-settings-center-preview ${center?.sync ? "sync" : ""}`}><div className="sw-nav-settings-center-orb">{center?.sync ? <Sparkles aria-hidden="true" size={25} strokeWidth={2.2} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</div><span>{center?.label || "Action"}</span></div>
@@ -213,6 +224,8 @@ function AccountScopedMobileNav({passive=false}) {
   const simpleNav=simpleHome||simpleSydney||Boolean(moduleSurface);
   const chiefAvatar = AVATARS.find(a => a.role === "Chief of Staff") || AVATARS[0];
   const [items, setItems] = useState(() => navMode ? readPreference(navMode, user) : []);
+  const [simpleContext,setSimpleContext]=useState(()=>readSimpleContext(user));
+  useEffect(()=>{const change=()=>setSimpleContext(readSimpleContext(user));window.addEventListener("sw:mobileNavChanged",change);window.addEventListener("storage",change);return()=>{window.removeEventListener("sw:mobileNavChanged",change);window.removeEventListener("storage",change)}},[user.id]);
   const [unread, setUnread] = useState(0);
   const [unreadAvailable,setUnreadAvailable]=useState(false);
   const [unreadProof,setUnreadProof]=useState(null);
@@ -418,23 +431,26 @@ function AccountScopedMobileNav({passive=false}) {
         </div>
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
-      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-simple-customer-surface={moduleSurface||undefined} data-sync-theme={customerTheme} aria-label="Home, Concierge and Apps">
-        {SIMPLE_CUSTOMER_TABS.map(id=>{
-          const Icon=id==="home"?Home:LayoutGrid;
-          const label=id==="home"?"Home":id==="concierge"?"Concierge":"Apps";
-          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":id==="apps"&&moduleSurface?"location":undefined} onClick={()=>{
+      {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-simple-customer-surface={moduleSurface||undefined} data-sync-theme={customerTheme} aria-label="Personal quick navigation">
+        {simpleCustomerTabs(simpleContext).map(id=>{
+          const Icon=id==="home"?Home:SIMPLE_CONTEXT_ICONS[id]||LayoutGrid;
+          const label=id==="home"?"Home":id==="concierge"?"Concierge":SIMPLE_CONTEXT_LABELS[id]||"Apps";
+          const activeContext=Boolean(SIMPLE_CONTEXT_ROUTES[id]&&routeMatches(pathname,SIMPLE_CONTEXT_ROUTES[id]));
+          const anyContextActive=simpleContext.some(key=>routeMatches(pathname,SIMPLE_CONTEXT_ROUTES[key]));
+          return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":activeContext?"page":id==="apps"&&moduleSurface&&!anyContextActive?"location":undefined} onClick={()=>{
             setAiTeamOpen(false);
-            if(simpleHome&&simpleAppsOpen&&(id==="home"||id==="concierge"))window.dispatchEvent(new Event("sw:workspace-close"));
+            if(simpleHome&&simpleAppsOpen&&id!=="apps")window.dispatchEvent(new Event("sw:workspace-close"));
             if(id==="home")navigate("/customer");
             if(id==="concierge")navigate("/customer?concierge=1");
+            if(SIMPLE_CONTEXT_ROUTES[id])navigate(SIMPLE_CONTEXT_ROUTES[id]);
             if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}
-          }}>{id==="concierge"?<img className="sw-simple-concierge-mark" src="/brands/syncworks new logo.jpg" alt=""/>:<Icon size={23} aria-hidden="true"/>}<span>{label}</span></button>
+          }}>{id==="concierge"?<img className="sw-simple-concierge-mark" src="/brands/syncworks new logo.jpg" alt=""/>:<Icon size={23} aria-hidden="true"/>}<span>{label}</span>{id==="inbox"&&unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope==="PERSONAL"&&unread>0?<i aria-label={`${unread} unread messages`}>{unread>99?"99+":unread}</i>:null}</button>
         })}
-      </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
+      </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-role-theme={customerTheme} data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
           <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={personalPilot ? "Open Sydney briefing" : healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
-            <span className="sw-role-mobile-nav-center-orb">{(personalPilot||healthRoute) ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</span>
+            <span className="sw-role-mobile-nav-center-orb">{phoneMode&&!healthRoute?<img src="/brands/syncworks new logo.jpg" alt="" />:(personalPilot||healthRoute) ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</span>
             <span>{center.label}</span>{personalPilot&&assistantCounts.workday>0&&<i className="absolute right-1 top-0 rounded-full bg-rose-500 px-1 text-[10px] text-white" aria-label={`${assistantCounts.workday} new workday results`}>{Math.min(99,assistantCounts.workday)}</i>}
           </button>
           {renderedItems.slice(2, 4).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}

@@ -8,6 +8,7 @@ import {getWorkspaceRecords,itemType} from "../../api/syncWorkspaceRecords";
 import SyncAlertDrawer from "./SyncAlertDrawer";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
 import {useWorkspaceAppearance} from "../customer/CustomerWorkspace";
+import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import BusinessAssistantDock from "./BusinessAssistantDock";
 import BusinessAgentQuickChat from "./BusinessAgentQuickChat";
 import PiperTaskDock from "./PiperTaskDock";
@@ -35,6 +36,7 @@ export default function SyncAssistantLauncher() {
 
 function AccountScopedAssistantLauncher() {
   const location = useLocation();
+  const phoneMode=useCustomerPhoneMode();
   const [appearance] = useWorkspaceAppearance();
   const navigate = useNavigate();
   const { user, mode, activeBusinessId } = useAuth();
@@ -236,12 +238,12 @@ function AccountScopedAssistantLauncher() {
           </>
         )}
         {showPiper && !piperOpen && <button type="button" aria-haspopup="dialog" aria-label="Open Piper freelance operations assistant" title="Piper · Freelance Operations" onClick={()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);}} style={launcherStyle} className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border border-cyan-300/45 shadow-[0_0_20px_rgba(34,211,238,.16)] transition hover:scale-105"><img src={PIPER_PROFILE.imageUrl} alt="" className="h-full w-full object-cover object-top"/></button>}
-        {location.pathname !== "/platform" && <button
+        {location.pathname !== "/platform" && !(phoneMode&&(/^\/sbo(?:\/|$)/.test(location.pathname)||/^\/customer\/settings\/?$/.test(location.pathname))) && <button
           type="button"
           onClick={() => setAlertsOpen(true)}
           className="relative grid h-12 w-12 place-items-center rounded-full border border-violet-300/35 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-violet-100 shadow-[0_0_28px_rgba(139,92,246,0.28)] transition hover:scale-105"
           aria-label={`Open SYNC alerts${unread ? `, ${unread} unread` : ""}`}
-          title="SYNC Alerts" style={launcherStyle}
+          data-floating-sync-alert="true" title="SYNC Alerts" style={launcherStyle}
         >
           <Bell aria-hidden="true" className="h-5 w-5" />
           {unread ? <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white ring-2 ring-slate-950">{unread > 99 ? "99+" : unread}</span> : null}

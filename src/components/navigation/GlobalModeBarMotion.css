@@ -308,3 +308,21 @@
  .sw-global-menu-layer .sw-global-menu-tabs{padding-bottom:5px;gap:5px;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
  .sw-global-menu-layer .sw-global-menu-foot{padding-top:5px;}
 }
+
+/* All phone workspace switchers share neutral glass without changing workspace access. */
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]){--gm-accent:var(--sw-classic-gold);--gm-text:#f5f5f5;--gm-muted:#c5c5c5;--gm-edge:var(--sw-classic-edge);--gm-glass:#000;--gm-tile:var(--sw-classic-glass);--gm-image:none}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-drawer{background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important;box-shadow:0 18px 45px #0009!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) :is(.sw-global-menu-item,.sw-global-menu-group-toggle,.sw-global-menu-tabs button,.sw-global-menu-close,.sw-global-menu-symbol){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:var(--sw-classic-sheen)!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) :is(.sw-global-menu-item.is-active,.sw-global-menu-tabs button.is-active){background:var(--sw-classic-selected)!important;border-color:var(--sw-classic-active)!important;color:#fff!important}
+[data-syncworks-global-header=true][data-phone-menu=true] button[aria-expanded=true][aria-label="Open SyncWorks app navigation"]{visibility:hidden}
+.sw-global-menu-layer[data-phone-menu=true][data-header-motion=on] .sw-global-menu-drawer{animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-drawer{animation:none!important}}
+
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-settings>.sw-global-menu-item:only-child{grid-column:1/-1}
+
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=sky]{color:var(--sw-classic-gold)!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=mint]{color:var(--sw-classic-gold)!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=amber]{color:var(--sw-classic-gold)!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=violet]{color:var(--sw-classic-gold)!important}
+
+[data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light]) :is(button[aria-label="Open SyncWorks app navigation"],button[aria-label="Back to previous SyncWorks section"]){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:var(--sw-classic-gold)!important}

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound } from "lucide-react";
+import { useAuth } from "../../auth/AuthContext";
+import { AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser } from "../sync/JarvisAvatar";
 import "./MobileCustomerCommandCenter.css";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
@@ -13,10 +15,18 @@ import {freeForecastLabel} from "../../api/freeHomeForecast.mjs";
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
   const {visible:sydneyLauncherVisible,verify:verifySydneyAccess}=useSydneyLauncherAccess();
+  const {user}=useAuth();
+  const chiefPortrait=AVATARS.find(avatar=>avatar.role==="Chief of Staff")||AVATARS[0];
+  const sydneyPhoto=getAvatarPhotoForUser(chiefPortrait,user);
+  const sydneyFallback=getAvatarFallbackPhotoForUser(chiefPortrait,user);
+  const [sydneyPhotoFailed,setSydneyPhotoFailed]=useState(false);
+  useEffect(()=>setSydneyPhotoFailed(false),[sydneyPhoto,user?.id]);
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
   const [inboxCount,setInboxCount]=useState(null);
   const homeRef=useRef(null);
+  const attentionTrigger=useRef(null),attentionClose=useRef(null);
+  useEffect(()=>{if(!activePanel)return;attentionClose.current?.focus();const key=e=>{if(e.key==="Escape")setActivePanel(null)};window.addEventListener("keydown",key);return()=>{window.removeEventListener("keydown",key);requestAnimationFrame(()=>attentionTrigger.current?.focus())}},[Boolean(activePanel)]);
   useEffect(()=>{
     const onCount=event=>{if(String(event.detail?.owner)!==String(attentionUserKey)||event.detail?.scope!=="PERSONAL")return;setInboxCount(event.detail.available&&Number.isFinite(event.detail.count)?event.detail.count:null)};
     setInboxCount(null);window.addEventListener("syncworks:mobile-inbox-count",onCount);window.dispatchEvent(new Event("syncworks:request-mobile-inbox-count"));
@@ -73,12 +83,12 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const taskGlance=homeTaskGlance(taskRows,now,snapshotStatus.calendar);
   const tasksDetail=taskGlance.overdue>0?`${taskGlance.overdue} overdue · ${taskRows.length} open`:taskGlance.urgent>0?`${taskGlance.urgent} urgent · ${taskRows.length} open`:quickUpdateLabel(snapshotStatus.calendar,taskRows.length,"open task","open tasks");
   const quickUpdates=[
-    {label:"Tasks",detail:tasksDetail,icon:ListTodo,tone:"tasks",route:"/customer/tasks"},
+    {label:"Tasks",detail:tasksDetail,icon:ListChecks,tone:"tasks",route:"/customer/tasks"},
     {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
-    {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Inbox,tone:"inbox",route:"/customer/inbox"},
-    {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardList,tone:"requests",route:"/customer/tickets"},
-    {label:"Settings",detail:"Manage your app",icon:Settings,tone:"settings",route:"/customer/settings"},
-    {label:"Daily Brief",detail:"Your day at a glance",icon:Newspaper,tone:"brief",action:()=>setActivePanel("brief")},
+    {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Mail,tone:"inbox",route:"/customer/inbox"},
+    {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardCheck,tone:"requests",route:"/customer/tickets"},
+    {label:"Settings",detail:"Manage your app",icon:SlidersHorizontal,tone:"settings",route:"/customer/settings"},
+    {label:"Daily Brief",detail:"Your day at a glance",icon:NotebookText,tone:"brief",action:()=>setActivePanel("brief")},
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
@@ -86,22 +96,22 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
         <button type="button" className="sw-simple-weather" onClick={()=>open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={freeForecast?`Open weather; ${freeForecast.period} NWS Home forecast ${freeForecast.temperature}, ${freeForecast.condition}${freeForecast.rain?", "+freeForecast.rain:""}; fetched ${freeForecast.freshness}`:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="location_required"?"Set a saved Home location in Profile for forecast":weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast"}><CloudSun size={19} aria-hidden="true"/><span>{freeForecast?freeForecast.temperature:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{freeForecast?`${freeForecast.period} · ${freeForecast.condition}`:weatherState==="ready"?(weather?.current?.description||"Recent conditions"):weatherState==="disabled"?"Display off":weatherState==="location_required"?"Set Home in Profile":weatherState==="us_only"?"US forecast only":weatherState==="loading"?"Loading forecast…":"Forecast unavailable"}</small>{freeForecast?<><small className="sw-simple-weather-rain">{freeForecast.rain||"Precip. unavailable"}</small><small className="sw-simple-weather-source">Home · NWS · {freeForecast.freshness}</small></>:rainSummary?<small className="sw-simple-weather-rain">{rainSummary}</small>:null}</span></button>
-        <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
+        <button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       </header>
       <section className="sw-simple-updates" aria-label="Quick Updates">
-        <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><Icon aria-hidden="true" size={24}/><strong>{label}</strong><small>{detail}</small></button>)}</div>
+        <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><span className="sw-simple-app-icon"><Icon aria-hidden="true" size={22} strokeWidth={1.9}/></span><strong>{label}</strong><small>{detail}</small></button>)}</div>
       </section>
       <section className="sw-simple-calendar-snapshot" aria-label="Today's calendar snapshot">
         <header><h2><CalendarDays size={19} aria-hidden="true"/> Today's calendar</h2><button type="button" onClick={()=>open("/calendar")}>Open calendar <ChevronRight size={16}/></button></header>
         {calendarSnapshot.state==="ready"?<ul>{calendarSnapshot.events.map((event,index)=><li key={event.id||event.start_at+"-"+index}>{event.all_day?<span>All day</span>:<time dateTime={event.start_at}>{new Date(event.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>}<span>{String(event.title||"Untitled event")}</span></li>)}</ul>:<p role="status">{calendarSnapshot.state==="loading"?"Loading your calendar…":calendarSnapshot.state==="unavailable"?"Calendar unavailable. Open calendar to check.":calendarSnapshot.state==="finished"?"No more events today.":"No events scheduled today."}</p>}
       </section>
       </div>
-      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}><Sparkles size={25} aria-hidden="true"/><span>Sydney</span></button></div>}
-      {activePanel && createPortal(<div className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
+      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}<span>Sydney</span></button></div>}
+      {activePanel && createPortal(<div data-attention-theme={theme} className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
         <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
           <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">
             <strong>{activePanel === "day" ? "Your day" : activePanel === "archive" ? "Attention archive" : activePanel === "brief" ? "Daily Brief" : "Needs attention"}</strong>
-            <button type="button" onClick={() => setActivePanel(null)} aria-label="Close notifications"><X size={19}/></button>
+            <button ref={attentionClose} type="button" onClick={() => setActivePanel(null)} aria-label="Close notifications"><X size={19}/></button>
           </div>
           <div className="sw-mobile-attention-scroll">
             {activePanel === "brief" ? <>
@@ -127,8 +137,8 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
                 {attentionItems.length > 0 && <button type="button" onClick={() => archiveAll(attentionItems)}>Clear All</button>}
               </div>
               <div className="sw-mobile-task-attention">
-                <strong>Open to-dos ({snapshotStatus.calendar==="ready"?taskRows.length:"not verified"})</strong>
-                <p>Uncompleted tasks stay open tomorrow. Complete them here, or open your full To-do list.</p>
+                <strong>Tasks to complete {snapshotStatus.calendar!=="ready"?"(not verified)":""}</strong>
+                <p>Complete here or open your full To-do list.</p>
                 {taskError&&<p role="alert">{taskError}</p>}
                 {taskRows.slice(0,8).map(task=><div className="sw-mobile-attention-entry" key={task.id}>
                   <span className="sw-mobile-attention-entry-label">{task.title}</span>

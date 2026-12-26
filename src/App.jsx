@@ -1,3 +1,4 @@
+import "./styles/ClassicMobileGlass.css";
 // src/App.jsx
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";

@@ -1,4 +1,5 @@
 import "./GlobalModeBarMotion.css";
+import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical} from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -9,6 +10,8 @@ import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavig
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import {simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 
+const MENU_ICONS={CUSTOMER:Home,SBO:Building2,PM:House,EMPLOYEE:Users,SALES:BriefcaseBusiness,PLATFORM:ShieldCheck,Office:BriefcaseBusiness,Apps:Grid2X2,"To-do list":ClipboardList,Requests:ClipboardList,"New request":Plus,Health:HeartPulse,Sports:Trophy,Tenant:UserRound,"Property Owner":House,Inbox,Calendar:CalendarDays,Settings};
+function MenuGlyph({phone,icon:Icon=Layers,glyph,tone="sky"}){return <span className="sw-global-menu-symbol" data-menu-icon-tone={phone?tone:undefined} aria-hidden="true">{phone?<Icon size={20} strokeWidth={1.8}/>:glyph}</span>}
 const GOD_MODE_EMAIL = "jacoblord7@outlook.com";
 const MODE_ROUTES = {
   CUSTOMER: { label: "Personal", to: "/customer" },
@@ -63,6 +66,7 @@ export default function GlobalModeBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const phoneMode=useCustomerPhoneMode();
+  const displayedMode=phoneMode&&(/^\/customer(?:\/|$)/.test(location.pathname)||location.pathname==="/profile"||location.pathname==="/calendar")?"CUSTOMER":mode;
   const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,location.pathname.startsWith("/customer/")||location.pathname==="/calendar"?"CUSTOMER":(mode||"CUSTOMER"));
   const [open, setOpen] = useState(false);
   const [menuSection, setMenuSection] = useState("dashboards");
@@ -108,6 +112,8 @@ export default function GlobalModeBar() {
   const isGodMode = String(user?.email || "").trim().toLowerCase() === GOD_MODE_EMAIL;
   // Protected Social and Sports pages use this ONE header for navigation and notifications.
   const showConnectNotifications = location.pathname === "/connect" || location.pathname.startsWith("/connect/");
+  const showBusinessPhoneNotifications=phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname);
+  const showPersonalSettingsNotifications=phoneMode&&/^\/customer\/settings\/?$/.test(location.pathname);
   const hidden = /^\/customer\/health\/?$/.test(location.pathname) || ["/login", "/register", "/employee/invite", "/accept-invite"].some((path) => location.pathname.startsWith(path));
   const modes = useMemo(() => Object.entries(MODE_ROUTES).filter(([key]) => availableModes?.[key] && (key !== "PLATFORM" || isGodMode)), [availableModes, isGodMode]);
   const topLevelRoutes = new Set(["/customer", "/sbo", "/employee", "/pm", "/tenant", "/investor", "/connect", "/calendar", "/inbox", "/settings", "/profile"]);
@@ -122,9 +128,10 @@ export default function GlobalModeBar() {
   useEffect(()=>{const show=()=>{setMenuSection("dashboards");setOpen(true);};window.addEventListener("sw:dashboards-open",show);return()=>window.removeEventListener("sw:dashboards-open",show);},[]);
   useEffect(() => {
     if (!open) return undefined;
+    if(phoneMode)requestAnimationFrame(()=>menuRef.current?.querySelector(".sw-global-menu-close")?.focus());
     const onKey = event => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {document.removeEventListener("keydown", onKey);if(phoneMode)requestAnimationFrame(()=>rootRef.current?.querySelector("[aria-label=\"Open SyncWorks app navigation\"]")?.focus());};
   }, [open]);
   useEffect(() => {
     function close(event) { if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false); }
@@ -150,16 +157,16 @@ export default function GlobalModeBar() {
 
   return createPortal(<>
     <style>{`[data-pm-command-shell] > header{top:${BAR_HEIGHT}px!important}[data-pm-command-shell] > aside{top:${BAR_HEIGHT}px!important}@media(max-width:639px){[data-pm-command-shell] > header{top:${MOBILE_SHELL_TOP}px!important}[data-pm-command-shell] > aside{top:${MOBILE_SHELL_TOP}px!important}}`}</style>
-    <div ref={rootRef} data-syncworks-global-header="true" data-business-mobile-chrome={/^\/(?:sbo(?:\/|$)|team\/invites(?:\/|$))/.test(location.pathname)?"true":undefined} data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+    <div ref={rootRef} data-syncworks-global-header="true" data-business-mobile-chrome={/^\/(?:sbo(?:\/|$)|team\/invites(?:\/|$))/.test(location.pathname)?"true":undefined} data-phone-menu={phoneMode?"true":undefined} data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
       <div className="mx-auto flex h-full max-w-[1900px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
           <Link to="/customer" className="flex min-w-0 items-center gap-3" aria-label="Open SyncWorks home"><img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-10 w-10 rounded-xl border border-cyan-400/20 object-cover shadow-[0_0_22px_rgba(34,211,238,0.16)]" /><span className="truncate text-sm font-black tracking-[0.18em] text-white">SYNCWORKS</span></Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications ? <NotificationsBell inline /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
+        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications || showBusinessPhoneNotifications || showPersonalSettingsNotifications ? <NotificationsBell inline mobileBusiness={showBusinessPhoneNotifications||showPersonalSettingsNotifications} /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
       </div>
     </div>
-    {open ? <div ref={menuRef} className="sw-global-menu-layer" data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} data-menu-theme={menuTheme} data-header-motion={menuMotion ? "on" : "off"}>
+    {open ? <div ref={menuRef} className="sw-global-menu-layer" data-phone-menu={phoneMode?"true":undefined} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} data-menu-theme={menuTheme} data-header-motion={menuMotion ? "on" : "off"}>
         <button type="button" className="sw-global-menu-shade fixed inset-x-0 bottom-0 top-[115px] sm:top-[57px] z-[321] bg-black/70" aria-label="Close app navigation" onClick={() => setOpen(false)} />
         <section role="dialog" aria-modal="true" aria-label="SyncWorks dashboards and navigation" className="sw-global-menu-drawer fixed left-3 right-3 top-[123px] sm:top-[65px] z-[322]">
           <header className="sw-global-menu-head">
@@ -173,30 +180,30 @@ export default function GlobalModeBar() {
           </div>
           <div className="sw-global-menu-panel" role="tabpanel">
           {menuSection === "private" && isGodMode ? <>
-            <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") !== "customer-lab")}><span className="sw-global-menu-symbol">◈</span><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Isolated sample business, property management, CEO and reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
-             <Link to="/private?tab=customer-lab" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") === "customer-lab")}><span className="sw-global-menu-symbol" aria-hidden="true">⌂</span><span className="sw-global-menu-text"><strong>Customer Lab</strong><small>Private 2.5D customer dashboard and interactive office themes</small></span><span className="sw-global-menu-chevron">›</span></Link>
+            <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") !== "customer-lab")}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Isolated sample business, property management, CEO and reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
+             <Link to="/private?tab=customer-lab" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") === "customer-lab")}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="⌂" tone="violet"/><span className="sw-global-menu-text"><strong>Customer Lab</strong><small>Private 2.5D customer dashboard and interactive office themes</small></span><span className="sw-global-menu-chevron">›</span></Link>
             <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs text-amber-100">PRIVATE SANDBOX · Simulated records only. Does not change your live business or customer workspace.</div>
           </> : menuSection === "dashboards" ? <>
-            <Link to="/customer" onClick={() => chooseMode("CUSTOMER")} className={linkClass(mode === "CUSTOMER")}><span className="sw-global-menu-symbol">⌂</span><span className="sw-global-menu-text"><strong>Personal</strong><small>Home and daily life</small></span>{mode === "CUSTOMER" ? <em>Current</em> : <span className="sw-global-menu-chevron">›</span>}</Link>
-            {<Link to="/leads" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/leads")}><span className="sw-global-menu-symbol">◎</span><span className="sw-global-menu-text"><strong>Leads Only</strong><small>Lead Command Center</small></span><span className="sw-global-menu-chevron">›</span></Link>}
+            <Link to="/customer" onClick={() => chooseMode("CUSTOMER")} className={linkClass(displayedMode === "CUSTOMER")}><MenuGlyph phone={phoneMode} icon={Home} glyph="⌂" tone="sky"/><span className="sw-global-menu-text"><strong>Personal</strong><small>Home and daily life</small></span>{displayedMode === "CUSTOMER" ? <em>Current</em> : <span className="sw-global-menu-chevron">›</span>}</Link>
+            {<Link to="/leads" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/leads")}><MenuGlyph phone={phoneMode} icon={Target} glyph="◎" tone="mint"/><span className="sw-global-menu-text"><strong>Leads Only</strong><small>Lead Command Center</small></span><span className="sw-global-menu-chevron">›</span></Link>}
             {businessWorkspaces.length > 0 && <div className="sw-global-menu-group">
-              <button type="button" className="sw-global-menu-group-toggle" onClick={() => setBusinessExpanded(value => !value)} aria-expanded={businessExpanded}><span className="sw-global-menu-symbol">▦</span><span className="sw-global-menu-text"><strong>Businesses</strong><small>{businessWorkspaces.length} connected workspace{businessWorkspaces.length === 1 ? "" : "s"}</small></span><span className="sw-global-menu-chevron">{businessExpanded ? "⌃" : "⌄"}</span></button>
-              {businessExpanded && <div className="sw-global-menu-businesses">{businessWorkspaces.map(item => <button type="button" key={`business-${item.id}`} onClick={() => selectBusiness(item.id)} className={linkClass(mode === "SBO" && String(activeBusinessId) === String(item.id))}><span className="sw-global-menu-symbol">▣</span><span className="sw-global-menu-text"><strong>{item.name}</strong><small>Business workspace</small></span><span className="sw-global-menu-chevron">›</span></button>)}</div>}
+              <button type="button" className="sw-global-menu-group-toggle" onClick={() => setBusinessExpanded(value => !value)} aria-expanded={businessExpanded}><MenuGlyph phone={phoneMode} icon={Building2} glyph="▦" tone="amber"/><span className="sw-global-menu-text"><strong>Businesses</strong><small>{businessWorkspaces.length} connected workspace{businessWorkspaces.length === 1 ? "" : "s"}</small></span><span className="sw-global-menu-chevron">{businessExpanded ? "⌃" : "⌄"}</span></button>
+              {businessExpanded && <div className="sw-global-menu-businesses">{businessWorkspaces.map(item => <button type="button" key={`business-${item.id}`} onClick={() => selectBusiness(item.id)} className={linkClass(displayedMode === "SBO" && String(activeBusinessId) === String(item.id))}><MenuGlyph phone={phoneMode} icon={BriefcaseBusiness} glyph="▣" tone="amber"/><span className="sw-global-menu-text"><strong>{item.name}</strong><small>Business workspace</small></span><span className="sw-global-menu-chevron">›</span></button>)}</div>}
             </div>}
-            {pmWorkspace ? <Link to="/pm" onClick={() => chooseMode("PM")} className={linkClass(mode === "PM")}><span className="sw-global-menu-symbol">⌂</span><span className="sw-global-menu-text"><strong>{pmWorkspace.name}</strong><small>Property Management</small></span><span className="sw-global-menu-chevron">›</span></Link> : null}
-            {modes.filter(([key]) => !["CUSTOMER","SBO","PM"].includes(key)).map(([key,item]) => <Link key={key} to={item.to} onClick={() => chooseMode(key)} className={linkClass(mode === key)}><span className="sw-global-menu-symbol">◈</span><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open dashboard</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
+            {pmWorkspace ? <Link to="/pm" onClick={() => chooseMode("PM")} className={linkClass(displayedMode === "PM")}><MenuGlyph phone={phoneMode} icon={House} glyph="⌂" tone="mint"/><span className="sw-global-menu-text"><strong>{pmWorkspace.name}</strong><small>Property Management</small></span><span className="sw-global-menu-chevron">›</span></Link> : null}
+            {modes.filter(([key]) => !["CUSTOMER","SBO","PM"].includes(key)).map(([key,item]) => <Link key={key} to={item.to} onClick={() => chooseMode(key)} className={linkClass(displayedMode === key)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[key]} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open dashboard</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
           </> : <>
             {simpleModule&&<>
-              <Link to="/customer" onClick={()=>setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">✦</span><span className="sw-global-menu-text"><strong>Sydney</strong><small>Open Home to verify assistant access</small></span><span className="sw-global-menu-chevron">›</span></Link>
-              <Link to="/sync/assist/employees" onClick={()=>setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>AI workforce</strong><small>View existing employee plans and access</small></span><span className="sw-global-menu-chevron">›</span></Link>
-              {[["Office","/customer?workspace=office"],["Apps","/customer?workspace=apps"],["To-do list","/customer/tasks"],["Requests","/customer/tickets"],["New request","/customer?concierge=1"],["Health","/customer/health"],["Sports","/connect/sports"]].map(([label,to])=><Link key={to} to={to} onClick={()=>setOpen(false)} className={linkClass(location.pathname===to)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>{label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
+              <Link to="/customer" onClick={()=>setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Sparkles} glyph="✦" tone="violet"/><span className="sw-global-menu-text"><strong>Sydney</strong><small>Open Home to verify assistant access</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              <Link to="/sync/assist/employees" onClick={()=>setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Users} glyph="◇" tone="violet"/><span className="sw-global-menu-text"><strong>AI workforce</strong><small>View existing employee plans and access</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              {[["Office","/customer?workspace=office"],["Apps","/customer?workspace=apps"],["To-do list","/customer/tasks"],["Requests","/customer/tickets"],["New request","/customer?concierge=1"],["Health","/customer/health"],["Sports","/connect/sports"]].map(([label,to])=><Link key={to} to={to} onClick={()=>setOpen(false)} className={linkClass(location.pathname===to)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[label]} glyph="◇"/><span className="sw-global-menu-text"><strong>{label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
             </>}
-            {EXTRA_ROUTES.map(item => {const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);return <Link key={item.label} to={item.to} onClick={() => setOpen(false)} className={linkClass(active)}><span className="sw-global-menu-symbol">◇</span><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>;})}
-            <Link to="/onboarding/business" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a Business</strong><small>Connect another workspace</small></span></Link>
-            <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><span className="sw-global-menu-symbol">＋</span><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
+            {EXTRA_ROUTES.map(item => {const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);return <Link key={item.label} to={phoneMode&&item.to==="/settings"?"/customer/settings":item.to} onClick={() => setOpen(false)} className={linkClass(active)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[item.label]} glyph="◇"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>;})}
+            <Link to="/onboarding/business" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a Business</strong><small>Connect another workspace</small></span></Link>
+            <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
-          <div className="sw-global-menu-settings"><Link to="/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button></div>
+          <div className="sw-global-menu-settings"><Link to={phoneMode?"/customer/settings":"/settings"} onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link>{phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname)&&<Link to="/sbo/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Business Settings</Link>}{!phoneMode&&<button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button>}</div>
           <footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>
         </section>
     </div> : null}

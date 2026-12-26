@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -133,7 +133,7 @@ test("dark mobile Home paints shell and chrome black without leaking to desktop 
  const black=style.slice(style.indexOf("/* True-black mobile Customer Home chrome."));
  for(const selector of ['html:has('+marker+')','body:has('+marker+') #root','body:has('+marker+') [data-syncworks-global-header="true"]','body:has('+marker+') nav[data-simple-customer-nav="true"]','body:has('+marker+') .sw-global-menu-layer'])assert.ok(black.includes(selector),selector);
  assert.match(black,/background:#000!important/);
- assert.match(black,/--simple-line:#606060/);
+ assert.match(black,/--simple-line:var\(--sw-classic-edge\)/);
  assert.match(black,/button\[aria-current="page"\]/);
  assert.match(responsive,/if \(!phoneMode \|\| workspaceAppearance\.theme === "light"\) return undefined/);
  assert.match(responsive,/themeColor\.setAttribute\("content","#000000"\)/);
@@ -177,11 +177,11 @@ test("simple three-button navigation expands only to explicit personal phone rou
  for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
  for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/profile","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
  assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
- assert.match(nav,/SIMPLE_CUSTOMER_TABS\.map/);
+ assert.match(nav,/simpleCustomerTabs\(simpleContext\)\.map/);
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
  assert.match(nav,/--sw-module-top/);
  assert.match(nav,/--sw-module-bottom/);
- assert.match(nav,/These saved shortcuts still apply/);
+ assert.match(nav,/four saved classic shortcuts remain available/);
  assert.match(header,/Open Home to verify assistant access/);
  assert.match(header,/View existing employee plans and access/);
  assert.match(header,/simpleModule&&/);
@@ -242,7 +242,7 @@ test("phone Apps anchors below actual header and above nav, true-black catalog a
  assert.equal(mobileAppTone("/customer/inbox"),"violet");
  assert.equal(mobileAppTone("/pm"),"amber");
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
- assert.match(nav,/simpleHome&&simpleAppsOpen&&\(id==="home"\|\|id==="concierge"\).*sw:workspace-close/);
+ assert.match(nav,/simpleHome&&simpleAppsOpen&&id!=="apps".*sw:workspace-close/);
  assert.match(ui,/window\.addEventListener\("sw:workspace-close",dismiss\)/);
 });
 
@@ -350,3 +350,15 @@ test("Free Home forecast shows NWS forecast not current observations, with hones
 });
 
 test("Identity phone settings retain all seven categories and use honest trust/photo fallback",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");assert.match(page,/data-identity-mobile/);assert.match(page,/sw-identity-category-grid/);assert.match(page,/onError=\{\(\)=>setPhotoFailed\(true\)\}/);assert.match(page,/compact=\{phone\}/);assert.match(page,/location_required|Your location book/);});
+
+test("Business settings phone overview preserves all twelve destinations and uses grouped sheets",()=>{const page=readFileSync("src/pages/SboSettingsHub.jsx","utf8");assert.match(page,/const GROUPS=/);assert.match(page,/data-sbo-settings-phone="true"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/nav\(item.route\)/);assert.match(page,/window.visualViewport/);assert.match(page,/getBoundingClientRect/);const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");const bell=readFileSync("src/components/NotificationsBell.jsx","utf8");assert.match(header,/showBusinessPhoneNotifications/);assert.match(bell,/data-business-phone-notification-panel/);assert.match(bell,/sync-assistant:open-alerts/);});
+
+test("Personal mobile settings groups and workspace menu retain distinct business destination",()=>{const p=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.match(p,/Account & profile/);assert.match(p,/Privacy & support/);assert.match(p,/Businesses/);assert.match(p,/onboarding\/business/);assert.match(p,/onboarding\/property-management/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/phoneMode\?"\/customer\/settings":"\/settings"/);assert.match(g,/Business Settings/);const n=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");assert.match(n,/data-role-theme/);const l=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");assert.ok(l.includes("phoneMode&&"));});
+
+test("Phone removes redundant Appearance entry while preserving existing display preferences",()=>{const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/\{!phoneMode&&<button[^>]*[\s\S]*?requestWorkspaceAppearance\(\);\}\}>Appearance<\/button>\}/);const page=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.match(page,/Navigation & preferences/);assert.match(page,/\["appearance","Appearance","Themes and motion"/);assert.match(page,/WorkspaceAppearancePanel settings=\{workspaceAppearance\}/);const w=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");assert.doesNotMatch(w,/\["Appearance","\/customer\?workspace=appearance"/);});
+
+test("Five personal sticky buttons preserve fixed actions and validate two optional distinct choices",()=>{assert.deepEqual(simpleCustomerTabs(null),["home","schedule","concierge","inbox","apps"]);assert.deepEqual(simpleCustomerTabs(["tasks","requests"]),["home","tasks","concierge","requests","apps"]);assert.deepEqual(simpleCustomerTabs(["inbox","inbox"]),["home","schedule","concierge","inbox","apps"]);assert.deepEqual(simpleCustomerTabs(["home","apps"]),["home","schedule","concierge","inbox","apps"]);const n=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");assert.match(n,/sw_mobile_simple_context_v1/);assert.match(n,/sw_mobile_nav_v3/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/showPersonalSettingsNotifications/);assert.match(g,/MenuGlyph/);});
+
+test("Classic mobile uses shared translucent gold tokens inside scoped dark route markers",()=>{const token=readFileSync("src/styles/ClassicMobileGlass.css","utf8");assert.match(token,/--sw-classic-gold:#dfc18d/);assert.match(token,/--sw-classic-glass:linear-gradient/);assert.match(token,/rgba\(231,203,154,\.085\)/);for(const path of ["src/components/customer/CustomerSimpleMobile.css","src/components/customer/CustomerAppsPaged.css","src/components/navigation/SimpleCustomerModuleShell.css","src/pages/CalendarSimpleMobile.css","src/components/pm/PMSimpleMobile.css","src/components/dashboard/DashboardShell.css","src/pages/SboSettingsMobile.css"]){const css=readFileSync(path,"utf8");assert.match(css,/var\(--sw-classic-glass\)/,path);assert.match(css,/light/,path);}});
+
+test("Home uses existing account-scoped Sydney portrait behind unchanged access gate and native tile badges",()=>{const m=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(m,/getAvatarPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/getAvatarFallbackPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);assert.match(m,/if\(await verifySydneyAccess\(\)\)onAskSydney/);assert.match(m,/className="sw-simple-sydney-portrait"/);assert.match(m,/className="sw-simple-app-icon"/);assert.doesNotMatch(m,/<Sparkles size=\{25\} aria-hidden="true"\/><span>Sydney/);});

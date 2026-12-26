@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import useCustomerPhoneMode from "./customer/useCustomerPhoneMode";
 import NotificationsBell from "./NotificationsBell";
 import "../styles/BusinessWorkspaceTheme.css";
 import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
@@ -1318,6 +1319,7 @@ export default function ModeBar({
 }) {
   const nav = useNavigate();
   const {theme}=useBusinessWorkspaceTheme();
+  const phoneMode=useCustomerPhoneMode();
   const location =
     useLocation();
 
@@ -1575,7 +1577,7 @@ export default function ModeBar({
       }`;
 
     nav(
-      `/settings?return=${encodeURIComponent(
+      `${phoneMode&&/^\/(?:customer|profile)(?:\/|$)/.test(pathname)?"/customer/settings":"/settings"}?return=${encodeURIComponent(
         from
       )}`
     );
@@ -1925,7 +1927,7 @@ export default function ModeBar({
             <div className="min-w-0 flex-1"><div className="truncate text-sm font-black uppercase tracking-[.14em] text-white sm:text-lg">SyncWorks</div><div className="truncate text-[11px] font-semibold text-cyan-200">{workspaceContext.name} · {workspacePage}</div></div>
             <div className="flex shrink-0 items-center gap-2">
               <button type="button" title="Support" aria-label="Open Support" onClick={goSupport} className="sw-modebar-support flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-500/40 text-current transition hover:opacity-80"><SupportIcon className="h-5 w-5" /></button>
-              <NotificationsBell inline />
+              {!phoneMode || !/^\/sbo(?:\/|$)/.test(pathname) ? <NotificationsBell inline /> : null}
               <button type="button" onClick={()=>setMobileMenuOpen(true)} title="Open SyncWorks menu" className="flex min-h-12 items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100"><MenuIcon className="h-5 w-5"/><span>Menu</span></button>
             </div>
           </div> : <div className="flex items-center gap-3">
@@ -2035,7 +2037,7 @@ export default function ModeBar({
                   i
                 </button>
 
-                {!/^(?:\/tenant|\/investor)(?:\/|$)/.test(pathname) ? <NotificationsBell /> : null}
+                {!/^(?:\/tenant|\/investor)(?:\/|$)/.test(pathname) && !(phoneMode&&/^\/sbo(?:\/|$)/.test(pathname)) ? <NotificationsBell /> : null}
 
                 <button
                   type="button"
