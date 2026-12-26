@@ -92,7 +92,7 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
 });
 test("phone Apps replaces pagination only on phone and searches authorized existing routes",()=>{
  assert.match(ui,/mobileAppPanel=phoneMode&&panel==="apps"/);
- assert.match(ui,/displayedApps=mobileAppPanel\?filteredMobileApps:visibleApps/);
+ assert.match(ui,/displayedApps=mobileAppPanel\?filteredMobileApps\.slice/);
  assert.match(ui,/\["SYNCSPORTS","\/connect\/sports",Trophy\]/);
  assert.match(ui,/privateExecutivePilot\?\[\["Executive Closet","\/customer\/executive-closet",ShoppingBag\]\]/);
  assert.match(ui,/data-simple-apps=/);
@@ -227,7 +227,7 @@ test("phone Apps anchors below actual header and above nav, true-black catalog a
  assert.match(ui,/activeCategory && !mobileAppPanel && <button/);
  assert.match(ui,/data-mobile-app-tone=\{mobileAppPanel\?mobileAppTone\(path\):undefined\}/);
  assert.match(ui,/aria-label="Search all apps"/);
- assert.match(ui,/\["All","Personal","Business","Other"\]/);
+ assert.match(ui,/MOBILE_APP_GROUPS\.map/);
  assert.match(ui,/Switch dashboards/);
  assert.match(css,/inset:var\(--sw-apps-top,115px\) 0 var\(--sw-apps-bottom,78px\)!important/);
  assert.match(css,/height:100%!important;max-height:100%!important;min-height:0!important/);
@@ -373,3 +373,6 @@ test("Unified phone billing and portal alerts preserve role/source boundaries",(
 test("Specialty phone polish targets scoped neutral chrome, not scoring or chart graphics",()=>{const css=readFileSync("src/styles/ClassicMobileSpecialtyPolish.css","utf8");assert.match(css,/data-phone-menu=true/);assert.match(css,/not\(\[data-menu-theme=light\]\)/);assert.match(css,/sw-sync-main-console/);assert.match(css,/data-classic-specialty\^="sports"/);assert.match(css,/sw-health-drawer-panel/);assert.match(css,/data-classic-health-theme\]:not\(\[data-classic-health-theme=light\]\)/);assert.doesNotMatch(css,/\.sw-health-ring|canvas\{|\.spray-chart|\.scorekeeper/);});
 
 test("Shared mobile header and neutral controls use Classic palette without changing other button tones",()=>{const css=readFileSync("src/styles/ClassicMobileCommonChrome.css","utf8");assert.match(css,/data-phone-menu=true/);assert.match(css,/not\(\[data-menu-theme=light\]\)/);assert.match(css,/button\[data-sw-button-tone=cyan\]/);assert.match(css,/button\[data-sw-button-tone=indigo\]/);assert.doesNotMatch(css,/button\[data-sw-button-tone=(rose|emerald)\]/);const b=readFileSync("src/components/ui/Button.jsx","utf8");assert.match(b,/data-sw-button-tone=\{tone\}/);for(const p of ["/support","/upgrade","/customer/favorites","/customer/discover"])assert.deepEqual(phoneAlertSurface(p),{header:true,sync:true});});
+
+import {MOBILE_APP_GROUPS,mobileAppGroupForPath,mobileBusinessChoices,mobileSelectedBusiness} from "../src/components/customer/customerMobileLayout.mjs";
+test("Mobile App folders distinguish Property and require an authorized business selection",()=>{assert.deepEqual(MOBILE_APP_GROUPS,["All","Personal","Business","Property","Other"]);assert.equal(mobileAppGroupForPath("/pm/payments"),"Property");assert.equal(mobileAppGroupForPath("/sbo/invoices"),"Business");assert.equal(mobileAppGroupForPath("/calendar"),"Personal");assert.equal(mobileAppGroupForPath("/connect/sports"),"Other");const choices=mobileBusinessChoices([{business_id:5,id:99,business_name:"Example"},{business:{id:6,name:"Second"}}]);assert.deepEqual(choices.map(x=>x.id),["5","6"]);assert.equal(mobileSelectedBusiness(choices,"","99"),"");assert.equal(mobileSelectedBusiness(choices,"5","6"),"5");assert.equal(mobileSelectedBusiness(choices,"99","6"),"6");assert.match(ui,/propertyProof\.owner===owner&&propertyProof\.status==="ready"/);assert.match(ui,/setActiveBusinessId\?\.\(businessId\)/);assert.match(ui,/sw-app-folder-grid/);});

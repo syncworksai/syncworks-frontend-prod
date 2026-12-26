@@ -173,3 +173,21 @@
 
 .sw-workspace-overlay-themed[data-simple-apps=true][data-motion-layout=phone]:not([data-office-drawer-theme=light]) .sw-workspace-app-grid button[data-mobile-app-tone] svg{color:var(--sw-classic-gold)!important}
 .sw-workspace-overlay-themed[data-simple-apps=true][data-motion-layout=phone]:not([data-office-drawer-theme=light]) .sw-simple-app-groups button[aria-pressed=true]{background:var(--sw-classic-selected)!important;color:var(--sw-classic-gold)!important}
+
+/* Phone catalog groups are folders, not one long scrolling list. */
+.sw-simple-app-groups{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.sw-simple-app-groups button{font-size:.69rem;padding:3px 2px;white-space:normal;overflow-wrap:anywhere}
+.sw-app-folder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:4px}
+.sw-app-folder-grid>button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;min-width:0;min-height:106px;padding:12px;text-align:left;border:1px solid var(--app-catalog-edge);border-radius:15px;background:var(--app-catalog-glass)!important;color:var(--app-catalog-ink)!important;box-shadow:inset 0 1px rgba(255,255,255,.055)}
+.sw-app-folder-grid>button>strong{font-size:15px}
+.sw-app-folder-grid>button>small{font-size:11px;line-height:1.3;color:var(--app-catalog-muted)}
+.sw-app-folder-grid>button>svg:last-child{position:absolute;right:8px;top:10px;color:var(--app-catalog-muted)}
+.sw-app-folder-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:var(--office-drawer-accent);background:rgba(223,193,141,.095)}
+.sw-workspace-overlay-themed[data-simple-apps=true]:not([data-office-drawer-theme=light]) .sw-app-folder-icon{color:var(--sw-classic-gold)}
+.sw-app-business-picker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--app-catalog-muted);min-width:0}
+.sw-app-business-picker select{flex:1;min-width:0;min-height:40px;font-size:16px;background:var(--app-catalog-panel);color:var(--app-catalog-ink);border:1px solid var(--app-catalog-edge);border-radius:10px;padding:5px}
+.sw-app-scope-status{font-size:12px;color:var(--app-catalog-muted);margin:0}
+.sw-app-folder-pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;color:var(--app-catalog-muted);font-size:12px}
+.sw-app-folder-pagination button{min-height:44px;padding:6px 10px;border:1px solid var(--app-catalog-edge);border-radius:10px;background:var(--app-catalog-glass);color:var(--app-catalog-ink)}
+.sw-app-folder-pagination button:disabled{opacity:.4}
+@media(max-width:360px){.sw-simple-app-groups button{font-size:.62rem}.sw-app-folder-grid>button{min-height:91px;padding:8px}}
