@@ -92,7 +92,7 @@ function priorSet(exercise,rows){
    const log=e.set_logs.at(-1),reps=String(log.actual_reps??log.reps),load=String(log.actual_weight??log.weight);
    const unit=norm(log.weight_unit||e.weight_unit||row.weight_unit);
    const basis=String(log.weight_basis||e.weight_basis||"");
-   return {text:reps+" reps at "+load+(/^(?:lb|lbs|kg)$/.test(unit)?" "+unit:" (unit not recorded)"),date:dateKey(new Date(row.finished_at)),unit,basis,pain:Number(log.pain_score||0)>0};
+   return {text:reps+" reps at "+load+(/^(?:lb|lbs|kg)$/.test(unit)?" "+unit:" (unit not recorded)"),date:/^\d{4}-\d{2}-\d{2}$/.test(row.finished_at)?row.finished_at:dateKey(new Date(row.finished_at)),unit,basis,pain:Number(log.pain_score||0)>0};
  }
  return null;
 }

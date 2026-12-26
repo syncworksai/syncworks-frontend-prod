@@ -49,6 +49,11 @@ export async function saveHealthWorkoutSession(session,expectedAuthToken) {
   return response.data;
 }
 
+export async function saveManualHealthWorkout(payload, expectedAuthToken) {
+  const response=await api.post("/customer-health/workout-sessions/",{manual_history:payload},{expectedAuthToken});
+  return response.data;
+}
+
 export async function getHealthActiveWorkout(expectedAuthToken) {
   const response = await api.get(
     "/customer-health/workout-sessions/active/", {expectedAuthToken}
