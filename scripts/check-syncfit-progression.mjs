@@ -27,3 +27,46 @@ test("unknown loads and explicit bodyweight stay distinct",()=>{
  assert.match(formatPreviousSet({weight:""}),/Load not logged/);
  assert.match(formatPreviousSet({weight:"BW"}),/Bodyweight/);
 });
+
+import {athleteViewportStyle,mergeAthleteDraft} from "../src/components/customer-health/healthAthleteProfileLayout.mjs";
+import {readFileSync as readAthleteFile} from "node:fs";
+test("athlete profile follows 390/375 mobile visible viewport and keyboard rather than ancestor height",()=>{
+ const normal=athleteViewportStyle({width:390,height:844,offsetTop:0,offsetLeft:0});
+ assert.deepEqual(normal,{"--athlete-viewport-height":"844px","--athlete-viewport-top":"0px","--athlete-viewport-left":"0px","--athlete-viewport-width":"390px"});
+ const keyboard=athleteViewportStyle({width:375,height:342,offsetTop:36,offsetLeft:0});
+ assert.equal(keyboard["--athlete-viewport-height"],"342px");
+ assert.equal(keyboard["--athlete-viewport-top"],"36px");
+ assert.equal(keyboard["--athlete-viewport-width"],"375px");
+ assert.deepEqual(athleteViewportStyle(undefined),{});
+ assert.deepEqual(athleteViewportStyle({height:0,width:375}),{});
+});
+test("athlete draft retains deliberately cleared and zero values across cloud refresh but not across reopen",()=>{
+ const previous={weight:"",height_in:0,equipment:"Dumbbells",age:"36"};
+ const incoming={weight:"184",height_in:"10",equipment:"Barbell",age:"37"};
+ const dirty=new Set(["weight","height_in","equipment"]);
+ assert.deepEqual(mergeAthleteDraft(previous,incoming,dirty,false),{weight:"",height_in:0,equipment:"Dumbbells",age:"37"});
+ assert.deepEqual(mergeAthleteDraft(previous,incoming,dirty,true),incoming);
+});
+test("athlete profile is a body portal, one focused mobile panel, anchored safe Save and all existing input fields",()=>{
+ const component=readAthleteFile(new URL("../src/components/customer-health/HealthProfileIntakeDrawer.jsx",import.meta.url),"utf8");
+ const css=readAthleteFile(new URL("../src/components/customer-health/healthAthleteProfileMobile.css",import.meta.url),"utf8");
+ assert.match(component,/createPortal\(content, document.body\)/);
+ assert.match(component,/role="dialog"/);
+ assert.match(component,/aria-pressed=\{panel === value\}/);
+ assert.match(component,/data-athlete-visible=\{panel \? panel === activePanel/);
+ assert.match(component,/mainRef.current.scrollTop = 0/);
+ assert.match(component,/setProfile\?\.\(nextProfile\)/);
+ assert.match(component,/setSnapshot\?\.\(\(previous\)/);
+ const fields=[...new Set([...component.matchAll(/patch\("([^"]+)"/g)].map(m=>m[1]))].sort();
+ assert.deepEqual(fields,["activity_level","age","arm_in","avoid_movements","blood_pressure","body_fat_percent","calorie_goal","carb_goal","chest_in","coach_audio_mode","coach_voice_preference","dietary_preferences","equipment","experience","fat_goal","first_name","food_allergies","goal_detail","height_ft","height_in","hips_in","injuries","limitations","meals_per_day","neck_in","nutrition_goal","preferred_time","primary_goal","protein_goal","resting_heart_rate","session_minutes","sex","sleep_goal_hours","sport","step_goal","surgeries","target_weight","thigh_in","training_days","training_location","waist_in","water_goal_oz","weight"]);
+ for(const panel of ["basics","measurements","goal","schedule","equipment","safety","targets","preferences","daily","voice"])assert.match(component,new RegExp('panel="'+panel+'"'));
+ assert.match(css,/body > \.syncfit-athlete-profile\.syncfit-profile-sheet/);
+ assert.match(css,/height: var\(--athlete-viewport-height, 100dvh\) !important/);
+ assert.match(css,/data-athlete-visible="false"/);
+ assert.match(css,/repeat\(2, minmax\(0, 1fr\)\)/);
+ assert.match(css,/repeat\(3, minmax\(0, 1fr\)\)/);
+ assert.match(css,/env\(safe-area-inset-top/);
+ assert.match(css,/env\(safe-area-inset-bottom/);
+ assert.match(css,/\.syncfit-profile-footer\s*\{[\s\S]*?flex: none !important/);
+ assert.match(css,/font-size: 16px !important/);
+});
