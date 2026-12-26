@@ -50,11 +50,15 @@ export function reportedRepTiming(session,confirmedTotal=readReportedReps(sessio
   const round=x=>x===null?null:Math.round(x*100)/100;
   return{events,summary:{reported_total:count,timestamped_reps:events.length,untimed_reps:Math.max(0,count-events.length),consecutive_intervals:intervals.length,average_interval_seconds:round(mean),variability_seconds:round(variation),source:"explicit_report_receipt_not_sensor"}};
 }
-export function suggestedTempoPhase(elapsed,inhale,exhale){
+export function suggestedTempoPhase(elapsed,inhale,exhale,hold=0,order="lower_first"){
   const valid=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=8;
-  if(!valid(inhale)||!valid(exhale)||!Number.isFinite(Number(elapsed))||Number(elapsed)<0)return null;
-  const i=Number(inhale),e=Number(exhale),t=Math.floor(Number(elapsed)),cycle=Math.floor(t/(i+e)),phase=t%(i+e);
-  return phase<i?{phase:"inhale_lower",remaining:i-phase,cycle,seconds:i}:{phase:"exhale_lift",remaining:i+e-phase,cycle,seconds:e};
+  if(!valid(inhale)||!valid(exhale)||!Number.isInteger(Number(hold))||Number(hold)<0||Number(hold)>8||!Number.isFinite(Number(elapsed))||Number(elapsed)<0||!["lower_first","effort_first"].includes(order))return null;
+  const i=Number(inhale),e=Number(exhale),h=Number(hold),t=Math.floor(Number(elapsed)),length=i+e+h,cycle=Math.floor(t/length);
+  const lower={phase:"inhale_lower",seconds:i},lift={phase:"exhale_lift",seconds:e},squeeze={phase:"hold_squeeze",seconds:h};
+  const phases=order==="effort_first"?[lift,squeeze,lower]:[lower,lift,squeeze];
+  let remaining=t%length;
+  for(const phase of phases){if(remaining<phase.seconds)return{phase:phase.phase,remaining:phase.seconds-remaining,cycle,seconds:phase.seconds};remaining-=phase.seconds;}
+  return null;
 }
 const words=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
 export function parseReportedRepCount(raw) {
