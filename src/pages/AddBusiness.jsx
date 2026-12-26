@@ -24,7 +24,7 @@ export default function AddBusiness() {
   const { user, reloadBusinesses, setActiveBusinessId } = useAuth();
   const [form,setForm] = useState({
     name:"", business_email:"", phone:"", city:"", state:"", base_zip:"",
-    accepts_marketplace_tickets:vertical==="service",
+    accepts_marketplace_tickets:false,
   });
   const [saving,setSaving] = useState(false);
   const [createdId,setCreatedId] = useState(null);
@@ -89,7 +89,7 @@ export default function AddBusiness() {
           {label("Business phone","phone",{type:"tel",autoComplete:"tel"})}
           <div className="grid grid-cols-2 gap-3">{label("City","city",{autoComplete:"address-level2"})}{label("State","state",{maxLength:2,upper:true,autoComplete:"address-level1"})}</div>
           {label("Service ZIP","base_zip",{required:true,autoComplete:"postal-code",maxLength:10})}
-          <label className="flex items-start gap-2 rounded-xl border border-slate-700 p-3 text-sm"><input type="checkbox" checked={form.accepts_marketplace_tickets} onChange={e=>set("accepts_marketplace_tickets",e.target.checked)} className="mt-1"/> Allow eligible customers in my service area to request jobs</label>
+          <label className="flex items-start gap-2 rounded-xl border border-slate-700 p-3 text-sm"><input type="checkbox" checked={form.accepts_marketplace_tickets} onChange={e=>set("accepts_marketplace_tickets",e.target.checked)} className="mt-1"/> Allow eligible customers in my service area to request jobs (optional; change later in Business Settings → Coverage)</label>
           <button type="submit" disabled={saving} className="relative z-10 min-h-14 w-full touch-manipulation rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:opacity-40">{saving?"Creating business…":"Create business and continue setup"}</button>
         </form>
       </div>
