@@ -317,3 +317,5 @@
 [data-syncworks-global-header=true][data-phone-menu=true] button[aria-expanded=true][aria-label="Open SyncWorks app navigation"]{visibility:hidden}
 .sw-global-menu-layer[data-phone-menu=true][data-header-motion=on] .sw-global-menu-drawer{animation-duration:180ms}
 @media(prefers-reduced-motion:reduce){.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-drawer{animation:none!important}}
+
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-settings>.sw-global-menu-item:only-child{grid-column:1/-1}
