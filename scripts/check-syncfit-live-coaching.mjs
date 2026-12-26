@@ -119,3 +119,39 @@ test("canonical verified manual workout returned by dedicated History survives r
  assert.equal(mergeHealthHistory({cloudHistory:[{...manual,source:"unverified"}]}).history.length,0);
  assert.equal(mergeHealthHistory({cloudHistory:[{...manual,status:"active"}]}).history.length,0);
 });
+
+import {parseGuidedCommand,createGuidedCycle,tickGuidedCycle,handleGuidedCommand,guidePhase,guideSaveProof,otherSide} from "../src/components/customer-health/healthGuidedCycle.mjs";
+test("guided cycle checkpoints and interruption never invent actual reps or catch up hidden time",()=>{
+ let guide=createGuidedCycle({key:"set",target:2,inhale:2,exhale:1,hold:1,order:"effort_first",now:1000});
+ assert.equal(guide.actual,null);assert.equal(guidePhase(guide).phase,"exhale_lift");
+ for(let time=2000;time<=9000;time+=1000)guide=tickGuidedCycle(guide,time);
+ assert.equal(guide.guidedCycles,2);assert.equal(guide.state,"checkpoint");assert.equal(guide.actual,null);
+ assert.equal(tickGuidedCycle(guide,50000),guide);
+ guide=handleGuidedCommand(guide,{type:"continue",target:4},51000,"set");
+ assert.equal(guide.state,"running");assert.equal(guide.guidedCycles,2);
+ guide=tickGuidedCycle(guide,55000);assert.equal(guide.state,"interrupted");assert.equal(guide.guidedCycles,2);
+ const unchanged=handleGuidedCommand(guide,{type:"stop"},55000,"different");assert.equal(unchanged,guide);
+ guide=handleGuidedCommand(guide,{type:"stop"},55000,"set");assert.equal(guide.state,"awaiting_actual");assert.equal(guide.actual,null);
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set"),null);
+ guide=handleGuidedCommand(guide,{type:"actual",reps:3},55000,"set");
+ const proof=guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","set");assert.equal(proof.actual_reps,"3");assert.equal(proof.guided_rep_summary.guided_cycles,2);assert.equal(proof.guided_rep_summary.confirmed_actual,3);assert.equal(proof.side,"left");
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"","set"),null);
+ assert.equal(guideSaveProof(guide,{weight:"20",unit:"lb",basis:"total"},"left","wrong"),null);
+ assert.equal(guideSaveProof({...guide,state:"saved"},{weight:"20",unit:"lb",basis:"total"},"left","set"),null);
+});
+test("guided command grammar allows explicit stop, continuation and actual confirmation, never ambiguous yes or cue echo",()=>{
+ assert.deepEqual(parseGuidedCommand("all stop"),{type:"stop"});
+ assert.deepEqual(parseGuidedCommand("continue to twelve"),{type:"continue",target:12});
+ assert.deepEqual(parseGuidedCommand("actual 12"),{type:"actual",reps:12});
+ assert.deepEqual(parseGuidedCommand("load 50 lb total"),{type:"load",weight:"50",unit:"lb",basis:"total"});
+ assert.deepEqual(parseGuidedCommand("left side"),{type:"side",side:"left"});
+ assert.deepEqual(parseGuidedCommand("save set"),{type:"save"});
+ for(const raw of ["yes","confirm","guided 6","6","do not stop guide","stop and save seven","continue to 100","load 50","actual 0"])assert.equal(parseGuidedCommand(raw),null,raw);
+ assert.equal(otherSide("left"),"right");assert.equal(otherSide("both"),null);
+});
+test("guided actual set preserves side and separate cycle evidence with no invented effort",()=>{
+ let s=createWorkoutSessionFromPlannerItem({plannerItem:{id:"g",source:"user_led_workout",user_led_training:true,exercises:[{id:"e",name:"Test movement",planned_sets:1}]}});
+ s=startActiveSet(s,s.exercises[0].id);let guide={key:repDraftKey(s),state:"awaiting_actual",actual:3,guidedCycles:2,target:4};
+ const proof=guideSaveProof(guide,{weight:"10",unit:"kg",basis:"per_side"},"right",repDraftKey(s));assert.ok(proof);
+ const saved=completeActiveSet(s,s.exercises[0].id,{...proof,set_duration_seconds:8});const row=saved.exercises[0].set_logs[0];assert.equal(row.actual_reps,"3");assert.equal(row.side,"right");assert.equal(row.guided_rep_summary.guided_cycles,2);assert.equal(row.guided_rep_summary.confirmed_actual,3);assert.equal(row.rpe,"");assert.equal(row.pain_score,"");
+});
