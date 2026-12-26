@@ -113,7 +113,7 @@ export default function GlobalModeBar() {
   // Protected Social and Sports pages use this ONE header for navigation and notifications.
   const showConnectNotifications = location.pathname === "/connect" || location.pathname.startsWith("/connect/");
   const showBusinessPhoneNotifications=phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname);
-  const showPersonalSettingsNotifications=phoneMode&&/^\/customer\/settings\/?$/.test(location.pathname);
+  const showPersonalSettingsNotifications=phoneMode&&/^\/(?:customer\/settings|profile)\/?$/.test(location.pathname);
   const hidden = /^\/customer\/health\/?$/.test(location.pathname) || ["/login", "/register", "/employee/invite", "/accept-invite"].some((path) => location.pathname.startsWith(path));
   const modes = useMemo(() => Object.entries(MODE_ROUTES).filter(([key]) => availableModes?.[key] && (key !== "PLATFORM" || isGodMode)), [availableModes, isGodMode]);
   const topLevelRoutes = new Set(["/customer", "/sbo", "/employee", "/pm", "/tenant", "/investor", "/connect", "/calendar", "/inbox", "/settings", "/profile"]);

@@ -73,7 +73,7 @@ function InfoButton({ title, children }) {
       {open ? (
         <div className="fixed inset-0 z-[130]">
           <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div className="absolute inset-x-3 bottom-3 mx-auto max-w-xl rounded-[2rem] border border-cyan-400/20 bg-[#020617] p-5 shadow-[0_0_90px_rgba(0,0,0,.65)] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2">
+          <div className="sw-identity-info-dialog absolute inset-x-3 bottom-3 mx-auto max-w-xl rounded-[2rem] border border-cyan-400/20 bg-[#020617] p-5 shadow-[0_0_90px_rgba(0,0,0,.65)] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Why SyncWorks asks</div>
@@ -172,7 +172,7 @@ function LocationEditor({ open, initial = null, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-[125]">
       <button type="button" aria-label="Close location editor" onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-      <div className="absolute inset-x-3 bottom-3 mx-auto max-h-[88dvh] max-w-2xl overflow-y-auto rounded-[2rem] border border-cyan-400/20 bg-[#020617] p-5 shadow-[0_0_90px_rgba(0,0,0,.7)] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2">
+      <div className="sw-identity-location-dialog absolute inset-x-3 bottom-3 mx-auto max-h-[88dvh] max-w-2xl overflow-y-auto rounded-[2rem] border border-cyan-400/20 bg-[#020617] p-5 shadow-[0_0_90px_rgba(0,0,0,.7)] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2">
         <div className="flex items-start justify-between gap-3">
           <div><div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Location book</div><h3 className="mt-1 text-xl font-black text-white">{initial ? "Edit location" : "Add a place"}</h3></div>
           <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-300"><X className="h-4 w-4" /></button>
@@ -247,6 +247,8 @@ export default function IdentitySettings() {
   const nav = useNavigate();
   const route=useLocation();
   const phone=useCustomerPhoneMode();
+  const identityHost=useRef(null);
+  useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const dock=document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav");const top=header?.getBoundingClientRect().bottom||115;const bottom=Math.min(dock?.getBoundingClientRect().top||window.innerHeight-84,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);identityHost.current?.style.setProperty("--identity-safe-top",`${Math.ceil(top)}px`);identityHost.current?.style.setProperty("--identity-safe-bottom",`${Math.max(0,window.innerHeight-bottom+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header]"),document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")])if(node)ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
   const {theme}=useBusinessWorkspaceTheme();
   const [panel,setPanel]=useState(()=>new URLSearchParams(route.search).get("panel")==="location"?"Your location book":new URLSearchParams(route.search).get("panel")==="privacy"?"Profile visibility":"");
   const [photoFailed,setPhotoFailed]=useState(false);
@@ -356,17 +358,17 @@ export default function IdentitySettings() {
   }
 
   if (loading || !form) {
-    return <div data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} className="min-h-dvh bg-[#020617] text-white"><ModeBar title="SyncWorks" subtitle="Identity & trust" /><div className="mx-auto flex max-w-7xl items-center gap-2 px-5 py-12 text-sm text-slate-400">{loading?<><LoaderCircle className="h-4 w-4 animate-spin" /> Loading your identity…</>:<button type="button" onClick={load}>Could not load identity. Retry</button>}</div></div>;
+    return <div ref={identityHost} data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} className="min-h-dvh bg-[#020617] text-white">{!phone&&<ModeBar title="SyncWorks" subtitle="Identity & trust" />}<div className="mx-auto flex max-w-7xl items-center gap-2 px-5 py-12 text-sm text-slate-400">{loading?<><LoaderCircle className="h-4 w-4 animate-spin" /> Loading your identity…</>:<button type="button" onClick={load}>Could not load identity. Retry</button>}</div></div>;
   }
 
   return (
-    <div data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} data-identity-panel={panel||"home"} className="min-h-dvh bg-[#020617] text-slate-100">
-      <ModeBar title="SyncWorks" subtitle="Identity, locations & trust" />
+    <div ref={identityHost} data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} data-identity-panel={panel||"home"} className="min-h-dvh bg-[#020617] text-slate-100">
+      {!phone&&<ModeBar title="SyncWorks" subtitle="Identity, locations & trust" />}
       <main className="mx-auto max-w-7xl space-y-4 px-3 pb-28 pt-5 sm:px-5 lg:px-8">
         <section className="sw-identity-summary overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.18),transparent_35%),rgba(2,6,23,.88)] p-5">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex min-w-0 items-center gap-4">
-              <label className="relative grid h-20 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-cyan-400/25 bg-slate-900 shadow-[0_0_32px_rgba(34,211,238,.12)]">
+              <label className="sw-identity-photo relative grid h-20 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-cyan-400/25 bg-slate-900 shadow-[0_0_32px_rgba(34,211,238,.12)]">
                 {profile?.identity?.profile_photo_url && !photoFailed ? <img onError={()=>setPhotoFailed(true)} src={profile.identity.profile_photo_url} alt="Profile" className="h-full w-full object-cover" /> : <UserRound className="h-8 w-8 text-cyan-200" />}
                 <span className="absolute inset-x-0 bottom-0 flex h-7 items-center justify-center bg-black/65"><Camera className="h-3.5 w-3.5 text-white" /></span>
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
@@ -377,7 +379,7 @@ export default function IdentitySettings() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400"><span>{profile?.user?.email}</span>{profile?.user?.email_verified ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-500/[.06] px-2 py-1 font-black text-emerald-200"><CheckCircle2 className="h-3 w-3" /> Verified email</span> : null}</div>
               </div>
             </div>
-            <div className="min-w-[180px] rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center justify-between text-xs"><span className="font-black text-white">Profile readiness</span><span className="font-black text-cyan-200">{completion}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-900"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500" style={{ width: `${completion}%` }} /></div><div className="mt-2 text-[10px] leading-4 text-slate-500">Ask once. Reuse safely across services, Social, SYNC and future discovery.</div></div>
+            <div className="min-w-[180px] rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center justify-between text-xs"><span className="font-black text-white">Profile readiness</span><span className="font-black text-cyan-200">{completion}%</span></div><div className="sw-identity-readiness-track mt-2 h-2 overflow-hidden rounded-full bg-slate-900"><div className="sw-identity-readiness-fill h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500" style={{ width: `${completion}%` }} /></div><div className="mt-2 text-[10px] leading-4 text-slate-500">Ask once. Reuse safely across services, Social, SYNC and future discovery.</div></div>
           </div>
         </section>
 
