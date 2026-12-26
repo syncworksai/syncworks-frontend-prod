@@ -651,6 +651,7 @@ function createSetRecord({
     actual_reps: actualReps,
     weight_unit: setLog.weight_unit || exercise.weight_unit || "",
     weight_basis: setLog.weight_basis || exercise.weight_basis || "",
+    ...(Array.isArray(setLog.reported_rep_events)&&setLog.reported_rep_events.length?{reported_rep_events:setLog.reported_rep_events,reported_rep_timing:setLog.reported_rep_timing||null}:{}),
 
     // Backwards compatibility.
     weight: actualWeight,
