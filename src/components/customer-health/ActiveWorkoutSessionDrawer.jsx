@@ -55,6 +55,7 @@ import {
 } from "./healthWorkoutDateLifecycle";
 import {
   cloudWorkoutMatchesPlanner,
+  clearCloudActiveWorkout,
   flushCloudActiveWorkoutSave,
   loadCloudActiveWorkout,
   queueCloudActiveWorkoutSave,
@@ -110,7 +111,7 @@ import {
   trackWorkoutAdaptationKpi,
 } from "./healthWorkoutAdaptation";
 
-import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
+import {activeWorkoutStorageKey,isDiscardableEmptyOpenWorkout,clearExactEmptyDraftLocal} from "./healthOwnedRecovery.mjs";
 import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
 import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepEvent,reportedRepTiming,suggestedTempoPhase,paidRepTimingEnabled,validUserLedLoad,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
 import {getToken} from "../../api/client";
@@ -2719,6 +2720,7 @@ export default function ActiveWorkoutSessionDrawer({
   setHistory,
   onWorkoutComplete,
   onPauseSaved,
+  onEmptyDraftDiscarded,
   preferenceOwner,
   adaptiveCoachAllowed = false,
 }) {
@@ -2732,6 +2734,9 @@ export default function ActiveWorkoutSessionDrawer({
   const authToken = useRef(getToken()).current;
   const [restoreStatus,setRestoreStatus] = useState("checking");
   const [restoreAttempt,setRestoreAttempt] = useState(0);
+  const [discardBusy,setDiscardBusy]=useState(false);
+  const [discardError,setDiscardError]=useState("");
+  const discardingRef=useRef(false);
   const [chatViewport, setChatViewport] = useState(null);
   useEffect(()=>{
     if(!open || !window.visualViewport) return;
@@ -2983,7 +2988,7 @@ export default function ActiveWorkoutSessionDrawer({
   }, [open, session?.id, session?.status]);
 
   useEffect(() => {
-    if (!session || !preferenceOwner || getToken() !== authToken) return;
+    if (!session || !preferenceOwner || getToken() !== authToken || discardingRef.current) return;
 
     persistSessionExerciseMemory(session, history, preferenceOwner);
 
@@ -3005,6 +3010,7 @@ export default function ActiveWorkoutSessionDrawer({
 
     function handleVisibilityChange() {
       if (document.visibilityState === "hidden") {
+        if(discardingRef.current)return;
         hiddenAt = Date.now();
 
         persistWorkoutSession(latestSessionRef.current, plannerItem, preferenceOwner);
@@ -4743,6 +4749,26 @@ export default function ActiveWorkoutSessionDrawer({
     setChangeWorkoutOpen(true);
   }
 
+  async function discardEmptyDraft() {
+    const draft=latestSessionRef.current;
+    if(discardingRef.current||restoreStatus!=="ready"||!preferenceOwner||getToken()!==authToken||!isDiscardableEmptyOpenWorkout(draft)||savingSet||savingWorkout||draft.set_active)return;
+    if(!window.confirm("Discard this empty Open Workout draft? Any unsaved set in this draft will be lost. Completed workouts in History will not be changed."))return;
+    discardingRef.current=true;setDiscardBusy(true);setDiscardError("");
+    countdownTimerRef.current.forEach(timer=>window.clearTimeout(timer));countdownTimerRef.current=[];setCountdownSeconds(0);
+    finishVoiceListening();stopWorkoutCoachAudio();stopDeviceCue();
+    try {
+      const receipt=await clearCloudActiveWorkout(draft.id,authToken,{emptyOnly:true});
+      if(getToken()!==authToken||receipt?.cleared!==true||receipt?.empty_only!==true||receipt?.discarded_session_id!==draft.id)throw new Error("Discard could not be verified.");
+      // Do not delete a different local workout or any locally saved set.
+      const localCleared=clearExactEmptyDraftLocal(window.localStorage,preferenceOwner,plannerItem,draft.id);
+      latestSessionRef.current=null;initializedWorkoutKeyRef.current="";setSession(null);
+      window.dispatchEvent(new Event("syncfit:paused"));
+      onEmptyDraftDiscarded?.({sessionId:draft.id,localCleared});onClose?.();
+    } catch(error) {
+      if(getToken()===authToken)setDiscardError(error?.response?.data?.detail||"Discard not confirmed. Your local draft has been kept. Check the connection and try again.");
+    } finally {discardingRef.current=false;setDiscardBusy(false);}
+  }
+
   function confirmChangeWorkout() {
     const activeSession = latestSessionRef.current;
 
@@ -4787,6 +4813,7 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   function closeDrawer() {
+    if(discardingRef.current)return;
     finishVoiceListening();
     const activeSession = latestSessionRef.current;
 
@@ -5138,6 +5165,9 @@ export default function ActiveWorkoutSessionDrawer({
     <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]" style={conversationView&&chatViewport?.keyboard?{top:chatViewport.top,bottom:"auto",height:chatViewport.height,maxHeight:chatViewport.height}:undefined}>
 <section style={conversationView&&chatViewport?.keyboard?{height:"100%",maxHeight:"100%"}:undefined} className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
         <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
+          {isDiscardableEmptyOpenWorkout(session)&&!session.set_active&&restoreStatus==="ready"&&<button type="button" disabled={discardBusy||savingSet||savingWorkout} onClick={discardEmptyDraft} className="mb-2 min-h-10 w-full rounded-lg border border-rose-300/30 px-2 py-1 text-xs text-rose-100">Discard empty draft · no saved sets</button>}
+          {discardError&&<div role="alert" className="mb-2 rounded-lg border border-amber-500/30 p-2 text-xs text-amber-100">{discardError}</div>}
+          {discardBusy&&<div role="status" aria-live="polite" className="fixed inset-0 z-[190] grid place-items-center bg-black/90 text-white">Verifying empty draft discard…</div>}
           {restoreStatus !== "ready" && <div role="status" className="mb-2 rounded-lg border border-amber-500/30 px-2 py-1 text-xs text-amber-100">{restoreStatus === "checking" ? "Checking saved workout…" : restoreStatus === "conflict" ? "The saved workout state changed or conflicts. No cloud workout was replaced." : session ? "Offline: sets are saved on this device. Cloud recovery is unavailable." : "Unable to recover this saved workout. Retry when connected."} {restoreStatus !== "checking" && <button type="button" className="underline" onClick={()=>setRestoreAttempt(value=>value+1)}>Retry sync</button>}</div>}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

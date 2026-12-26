@@ -79,10 +79,10 @@ export async function saveHealthActiveWorkout({
   return response.data;
 }
 
-export async function clearHealthActiveWorkout(sessionId,expectedAuthToken) {
+export async function clearHealthActiveWorkout(sessionId,expectedAuthToken,{emptyOnly=false}={}) {
   const response = await api.delete(
     "/customer-health/workout-sessions/active/",
-    { params: { session_id: sessionId }, expectedAuthToken }
+    { params: { session_id: sessionId, ...(emptyOnly?{discard_empty:"true"}:{}) }, expectedAuthToken }
   );
 
   return response.data;
