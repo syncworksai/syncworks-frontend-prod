@@ -77,7 +77,6 @@ import {
   buildAdaptiveWorkout,
 } from "../components/customer-health/healthAdaptiveWorkoutGenerator";
 import { ensureHealthCoachingContext } from "../components/customer-health/healthCoachingContext";
-import { buildAiWeeklyPlan } from "../components/customer-health/healthAiWeeklyPlan";
 import {
   backupHealthHistory,
   getHealthHistoryBackup,
@@ -753,6 +752,7 @@ function OwnedCustomerHealth({owner}) {
 
   const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false});
   const [drawer, setDrawer] = useState("");
+  const [intakePlanRequest,setIntakePlanRequest]=useState(null);
   const [openWorkoutCheck,setOpenWorkoutCheck]=useState({status:"idle",message:"",resume:null});
   const openWorkoutAttempt=useRef(0);
   const openWorkoutBusy=useRef(false);
@@ -2473,132 +2473,12 @@ function OwnedCustomerHealth({owner}) {
     setDrawer("planner");
   }
 
-  function handleBuildAiWeeklyPlan(
-    intakeProfile = profile
-  ) {
-    // Close the outgoing intake first so its backdrop/close event
-    // cannot overwrite the planner transition on mobile.
+  function handleBuildAiWeeklyPlan(intakeProfile=profile) {
+    // Completing onboarding supplies preferences; it is not calendar approval.
+    setIntakePlanRequest({id:uid("review-plan"),profile:intakeProfile});
     setDrawer("");
-
-    try {
-      const result = buildAiWeeklyPlan({
-        profile: intakeProfile,
-        snapshot: syncedSnapshot,
-        history,
-      });
-
-      if (!result.week_plan.length) {
-        window.setTimeout(
-          () => setDrawer("planner"),
-          0
-        );
-        return false;
-      }
-
-      setWorkouts((previous) => {
-        const safePrevious = Array.isArray(previous)
-          ? previous
-          : [];
-
-        const retained = safePrevious.filter(
-          (item) =>
-            item?.source !== "ai_weekly_plan"
-        );
-
-        return [
-          ...result.templates,
-          ...retained.filter(
-            (item) =>
-              !result.templates.some(
-                (template) =>
-                  template.id === item?.id
-              )
-          ),
-        ];
-      });
-
-      setSnapshot((previous) => {
-        const existingPlan = Array.isArray(
-          previous.week_plan
-        )
-          ? previous.week_plan
-          : [];
-
-        const preserved = existingPlan.filter(
-          (item) =>
-            item?.status === "Completed" ||
-            item?.source !== "ai_weekly_plan"
-        );
-
-        return {
-          ...previous,
-          week_plan: [
-            ...preserved,
-            ...result.week_plan,
-          ].sort((left, right) =>
-            `${left?.ymd || ""}T${
-              left?.time || "23:59"
-            }`.localeCompare(
-              `${right?.ymd || ""}T${
-                right?.time || "23:59"
-              }`
-            )
-          ),
-          workout:
-            result.first_session?.workout_name ||
-            previous.workout ||
-            "",
-          today_workout_id:
-            result.first_session?.id || "",
-          preferred_workout_time:
-            result.preferred_time,
-          planned_workouts:
-            preserved.filter(
-              (item) =>
-                item?.workout_name &&
-                item?.status !== "Completed"
-            ).length +
-            result.week_plan.length,
-          ai_plan_ready: true,
-          ai_plan_id: result.id,
-          ai_plan_generated_at:
-            result.generated_at,
-          ai_plan_summary: result.summary,
-          last_coach_change_title:
-            "Your AI training plan is scheduled",
-          last_coach_change_reason:
-            `${result.summary.total_sessions} sessions were built around your ${result.primary_goal.toLowerCase()} goal and scheduled at ${result.preferred_time}.`,
-          updated_at:
-            new Date().toISOString(),
-        };
-      });
-
-      setActivePlannerItem(
-        result.first_session
-      );
-
-      // Open after React has unmounted the intake drawer.
-      window.setTimeout(
-        () => setDrawer("planner"),
-        0
-      );
-
-      return true;
-    } catch (error) {
-      console.error(
-        "Failed to build AI weekly plan",
-        error
-      );
-
-      // Still take the user to the planner instead of leaving
-      // them stranded in a closed intake.
-      window.setTimeout(
-        () => setDrawer("planner"),
-        0
-      );
-
-      return false;
-    }
+    window.setTimeout(()=>setDrawer("coach-chat"),0);
+    return true;
   }
 
   function handleBuildNextWeek() {
@@ -4252,6 +4132,10 @@ function OwnedCustomerHealth({owner}) {
           />
 
           <CoachChatDrawer
+            planningOwner={resumeOwner}
+            intakePlanRequest={intakePlanRequest}
+            onConsumeIntakeRequest={()=>setIntakePlanRequest(null)}
+            onApprovedSnapshot={next=>{skipNextCloudSaveRef.current=true;setSnapshot(next);}}
             history={history}
             open={
               drawer ===
