@@ -29,7 +29,7 @@ import SoftballDefenseField from "../components/sports/SoftballDefenseField";
 import PregameLineupEditor from "../components/sports/PregameLineupEditor";
 import SportsTeamMobileNav from "../components/sports/SportsTeamMobileNav";
 import { useAuth } from "../auth/AuthContext";
-import { getMemberships } from "../api/social";
+import { gameBookAuthority } from "../utils/gameBookAuthority.mjs";
 import {
   addHistoricalSoftballPlay,
   correctSoftballPlay,
@@ -365,13 +365,16 @@ function PlayerBackCard({ card }) {
 
 export default function SoftballGameDayAdvanced() {
   const { groupId, gameId } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const userId = Number(user?.id || 0);
+  if (!user?.id) return null;
+  return <AccountGameBook key={JSON.stringify([user.id, groupId, gameId])} groupId={groupId} gameId={gameId} />;
+}
 
+function AccountGameBook({ groupId, gameId }) {
+  const navigate = useNavigate();
+  const refreshVersion = useRef(0);
   const [game, setGame] = useState(null);
   const [plays, setPlays] = useState([]);
-  const [memberships, setMemberships] = useState([]);
   const [gamecast, setGamecast] = useState(null);
   const [gamecastOpen, setGamecastOpen] = useState(false);
   const [pregameEditorOpen, setPregameEditorOpen] = useState(false);
@@ -419,21 +422,9 @@ export default function SoftballGameDayAdvanced() {
   const [substituteOpen, setSubstituteOpen] = useState(false);
   const [subForm, setSubForm] = useState({ batting_order: "", incoming_player: "", defensive_position: "" });
 
-  const myMembership = useMemo(() => memberships.find(
-    (membership) => Number(membership.group) === Number(groupId)
-      && Number(membership.user) === userId
-      && membership.status === "ACTIVE",
-  ) || null, [memberships, groupId, userId]);
-
-  const canManage = useMemo(
-    () => Boolean(game?.can_manage) || ["OWNER", "DIRECTOR", "MANAGER"].includes(myMembership?.role),
-    [game?.can_manage, myMembership?.role],
-  );
-
-  const canScore = useMemo(
-    () => Boolean(game?.can_score) || canManage || myMembership?.role === "SCOREKEEPER",
-    [game?.can_score, canManage, myMembership?.role],
-  );
+  // The authenticated game serializer owns capabilities. A stale team role
+  // must never re-grant a capability the game API explicitly denied.
+  const { canManage, canScore } = gameBookAuthority(game);
 
   const lineup = useMemo(() => [...list(game?.lineup_spots)].sort((a, b) => num(a.batting_order) - num(b.batting_order)), [game]);
   const benchPlayers = useMemo(() => list(game?.bench_players), [game?.bench_players]);
@@ -497,34 +488,30 @@ export default function SoftballGameDayAdvanced() {
   }, [lineup, substitutions]);
 
   async function refresh({ quiet = false } = {}) {
+    const version = ++refreshVersion.current;
+    const isCurrent = () => version === refreshVersion.current;
     if (!quiet) setLoading(true);
     if (!quiet) setError("");
     try {
       // Load the game shell first so a slow roster/history request never blocks
       // the entire mobile Game Book screen.
       const gameData = await getSportsGame(gameId);
+      if (!isCurrent()) return;
       setGame(gameData);
-      if (!quiet) setLoading(false);
+      setLoading(false);
+      const { canScore: scoreAccess } = gameBookAuthority(gameData);
+      if (!scoreAccess) {
+        setGamecast(null);
+        setGamecastOpen(false);
+      }
 
-      const [playResult, membershipResult, photoResult] = await Promise.allSettled([
+      const [playResult, photoResult] = await Promise.allSettled([
         getPlateAppearances(gameId),
-        getMemberships(),
         getGameBookPhotos(gameId),
       ]);
-
-      const playRows = playResult.status === "fulfilled" ? list(playResult.value) : plays;
-      const membershipRows = membershipResult.status === "fulfilled" ? list(membershipResult.value) : memberships;
-
-      if (playResult.status === "fulfilled") setPlays(playRows);
-      if (membershipResult.status === "fulfilled") setMemberships(membershipRows);
+      if (!isCurrent()) return;
+      if (playResult.status === "fulfilled") setPlays(list(playResult.value));
       if (photoResult.status === "fulfilled") setBookPhotos(list(photoResult.value));
-
-      const scoreAccess = Boolean(gameData?.can_score) || membershipRows.some(
-        (membership) => Number(membership.group) === Number(groupId)
-          && Number(membership.user) === userId
-          && membership.status === "ACTIVE"
-          && ["OWNER", "DIRECTOR", "MANAGER", "SCOREKEEPER"].includes(membership.role),
-      );
 
       if (scoreAccess) {
         const [shareResult, rulesResult, ranksResult] = await Promise.allSettled([
@@ -532,6 +519,7 @@ export default function SoftballGameDayAdvanced() {
           getSoftballRuleSets(),
           getTeamBadgeStandings(gameData.team),
         ]);
+        if (!isCurrent()) return;
         if (shareResult.status === "fulfilled") setGamecast(shareResult.value);
         if (rulesResult.status === "fulfilled") setRuleSets(list(rulesResult.value));
         if (ranksResult.status === "fulfilled") setBadgeRings(
@@ -543,13 +531,22 @@ export default function SoftballGameDayAdvanced() {
         setNotice("Game loaded. Scorebook history is taking longer than normal; live scoring is still available.");
       }
     } catch (err) {
-      setError(errorText(err));
+      if (isCurrent()) {
+        setGame(null);
+        setGamecast(null);
+        setGamecastOpen(false);
+        setError(errorText(err));
+      }
     } finally {
-      if (!quiet) setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }
 
-  useEffect(() => { refresh(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [gameId]);
+  useEffect(() => {
+    refresh();
+    return () => { refreshVersion.current += 1; };
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [gameId]);
 
   useEffect(() => {
     if (!game) return;
@@ -1719,7 +1716,7 @@ export default function SoftballGameDayAdvanced() {
           </div>
         ) : null}
 
-        {substituteOpen ? (
+        {canScore && substituteOpen ? (
           <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/75 px-3 pb-4 pt-20 sm:items-center">
             <div className="w-full max-w-md rounded-[1.6rem] border border-violet-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
@@ -1758,7 +1755,7 @@ export default function SoftballGameDayAdvanced() {
           </div>
         ) : null}
 
-        {gameEditOpen ? (
+        {canManage && gameEditOpen ? (
           <div className="fixed inset-0 z-[205] flex items-end justify-center bg-black/85 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))] sm:items-center" onClick={(event)=>{if(event.target===event.currentTarget)setGameEditOpen(false);}}>
             <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
@@ -1778,7 +1775,7 @@ export default function SoftballGameDayAdvanced() {
           </div>
         ) : null}
 
-        {historicalAddOpen ? (
+        {canScore && historicalAddOpen ? (
           <div className="fixed inset-0 z-[93] flex items-end justify-center bg-black/80 px-3 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center">
             <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-amber-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
@@ -1808,7 +1805,7 @@ export default function SoftballGameDayAdvanced() {
           </div>
         ) : null}
 
-        {editingPlay ? (
+        {canScore && editingPlay ? (
           <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 px-3 pb-4 pt-20 sm:items-center">
             <div className="w-full max-w-md rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
