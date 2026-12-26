@@ -155,3 +155,46 @@ test("guided actual set preserves side and separate cycle evidence with no inven
  const proof=guideSaveProof(guide,{weight:"10",unit:"kg",basis:"per_side"},"right",repDraftKey(s),"working");assert.ok(proof);
  const saved=completeActiveSet(s,s.exercises[0].id,{...proof,set_duration_seconds:8});const row=saved.exercises[0].set_logs[0];assert.equal(row.actual_reps,"3");assert.equal(row.side,"right");assert.equal(row.guided_rep_summary.guided_cycles,2);assert.equal(row.guided_rep_summary.confirmed_actual,3);assert.equal(row.rpe,"");assert.equal(row.pain_score,"");
 });
+
+
+import {createWorkoutDuplexSession} from "../src/components/customer-health/healthDuplexWorkout.mjs";
+test("duplex contract cannot connect without explicit consent, verified server availability and owner scope",async()=>{
+ let connects=0;const scope={owner:"owner",workoutId:"work",setKey:"set1",allowed:true,visible:true};
+ const live=createWorkoutDuplexSession({readScope:()=>scope,connect:async()=>{connects++;return {end:async()=>{},setMuted:async()=>{}}},schedule:()=>1,cancel:()=>{}});
+ assert.equal(await live.start({consent:true}),false);
+ assert.equal(await live.start({serverAvailable:true}),false);
+ scope.allowed=false;assert.equal(await live.start({consent:true,serverAvailable:true}),false);
+ assert.equal(connects,0);
+ scope.allowed=true;assert.equal(await live.start({consent:true,serverAvailable:true}),true);
+ assert.equal(connects,1);await live.dispose();
+});
+test("duplex transcript proposals cannot automatically save sets, and scope drift stops the connection",async()=>{
+ let callbacks,beat,ends=0,stops=0,proposal=null;const applied=[];
+ const scope={owner:"owner",workoutId:"work",setKey:"set1",allowed:true,visible:true};
+ const controller=createWorkoutDuplexSession({
+   readScope:()=>scope,connect:async cb=>{callbacks=cb;return {end:async()=>{ends++},setMuted:async()=>{},sendText:async()=>{}}},
+   onProposal:value=>{proposal=value},onProtectiveStop:()=>stops++,
+   applyConfirmed:c=>{applied.push(c);return true;},schedule:fn=>{beat=fn;return 1},cancel:()=>{}
+ });
+ assert.equal(await controller.start({serverAvailable:true,consent:true}),true);
+ callbacks.onTranscript({role:"agent",text:"save set"});assert.equal(proposal,null);
+ callbacks.onTranscript({role:"user",text:"save set"});assert.equal(proposal.command.type,"save");assert.deepEqual(applied,[]);
+ const stale=proposal.id;scope.setKey="set2";beat();assert.equal(controller.confirm(stale),false);
+ callbacks.onTranscript({role:"user",text:"actual 12"});const valid=proposal.id;
+ assert.equal(controller.confirm(valid),true);assert.equal(controller.confirm(valid),false);
+ assert.deepEqual(applied,[{type:"actual",reps:12}]);
+ callbacks.onTranscript({role:"user",text:"all stop"});assert.equal(stops,1);
+ scope.owner="different";beat();await controller.end();assert.equal(ends,1);
+ callbacks.onTranscript({role:"user",text:"save set"});assert.equal(proposal,null);
+ assert.equal(applied.length,1);
+});
+test("declining and ending duplex voice never mutates actual workout logs",async()=>{
+ let callbacks,proposal=null;const scope={owner:"a",workoutId:"w",setKey:"s",allowed:true,visible:true};
+ const ctl=createWorkoutDuplexSession({readScope:()=>scope,
+   connect:async cb=>{callbacks=cb;return {end:async()=>{},setMuted:async()=>{}}},
+   applyConfirmed:()=>{throw Error("Must not be called")},onProposal:p=>{proposal=p},schedule:()=>1,cancel:()=>{}});
+ assert.equal(await ctl.start({consent:true,serverAvailable:true}),true);
+ callbacks.onTranscript({role:"user",text:"load 50 lb total"});const id=proposal.id;ctl.decline();
+ assert.equal(ctl.confirm(id),false);await ctl.dispose();
+ callbacks.onTranscript({role:"user",text:"actual 10"});assert.equal(proposal,null);
+});
