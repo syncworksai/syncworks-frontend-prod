@@ -88,7 +88,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Mail,tone:"inbox",route:"/customer/inbox"},
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardCheck,tone:"requests",route:"/customer/tickets"},
     {label:"Settings",detail:"Manage your app",icon:SlidersHorizontal,tone:"settings",route:"/customer/settings"},
-    {label:"Daily Brief",detail:"Your day at a glance",icon:NotebookText,tone:"brief",action:()=>setActivePanel("brief")},
+    {label:"Daily Brief",detail:"Free daily overview",icon:NotebookText,tone:"brief",action:()=>setActivePanel("brief")},
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
@@ -106,7 +106,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         {calendarSnapshot.state==="ready"?<ul>{calendarSnapshot.events.map((event,index)=><li key={event.id||event.start_at+"-"+index}>{event.all_day?<span>All day</span>:<time dateTime={event.start_at}>{new Date(event.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>}<span>{String(event.title||"Untitled event")}</span></li>)}</ul>:<p role="status">{calendarSnapshot.state==="loading"?"Loading your calendar…":calendarSnapshot.state==="unavailable"?"Calendar unavailable. Open calendar to check.":calendarSnapshot.state==="finished"?"No more events today.":"No events scheduled today."}</p>}
       </section>
       </div>
-      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}<span>Sydney</span></button></div>}
+      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
       {activePanel && createPortal(<div data-attention-theme={theme} className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
         <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
           <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">
@@ -115,6 +115,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
           </div>
           <div className="sw-mobile-attention-scroll">
             {activePanel === "brief" ? <>
+              <p className="sw-simple-brief-explainer">Your free daily overview from SyncWorks records. No AI credits used.</p>
               <p>{brief}</p>
               <button type="button" onClick={()=>setActivePanel("day")}>My day</button><button type="button" onClick={()=>open("/customer/weather")}>Weather</button><button type="button" onClick={onRefresh}>Refresh brief</button>
             </> : activePanel === "day" ? <>
