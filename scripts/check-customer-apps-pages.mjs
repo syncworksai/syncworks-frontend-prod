@@ -425,3 +425,28 @@ test("one Projects page separates personal/home records from private founder bus
  assert.match(projects,/if\(!businessScope\|\|busy\|\|loading\|\|error\)return/);
  assert.match(projects,/businessScope&&<><button type="button" onClick=\{\(\)=>seedLaunch/);
 });
+
+test("Full Business Home mobile controls stay close to current scoped KPIs with compact equal cards",()=>{
+ const office=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8");
+ const css=readFileSync("src/components/sbo/SboCompactOffice.css","utf8");
+ const action=office.slice(office.indexOf('aria-label="Business quick actions"'),office.indexOf('aria-label="Team at a glance"'));
+ assert.equal((action.match(/<button type="button"/g)||[]).length,6);
+ for(const destination of ["/sbo/tech-board","/sbo/invoices","/sbo/leads","/sbo/customers","/sbo/growth"])assert.ok(action.includes(destination));
+ assert.match(action,/openPanel\("schedule",event\)/);
+ assert.match(office,/mobileOpsReady&&staff.length>0\?/);
+ assert.match(office,/String\(ops\?\.business_id\|\|""\)===String\(activeBusinessId\)/);
+ assert.match(office,/mobileKpiReady&&kpiRows.some/);
+ assert.match(office,/mobileKpiReady&&kpiRows.length>0/);
+ assert.match(office,/No schedulable technicians returned/);
+ assert.match(office,/sw-sbo-topbar-actions/);
+ assert.match(office,/Assign to AI/);assert.match(office,/Message latest ticket/);
+ assert.match(css,/\.sw-sbo-action-grid \{[\s\S]*?margin-top:0!important;[\s\S]*?repeat\(3,minmax\(54px,1fr\)\)/);
+ assert.match(css,/sw-sbo-topbar-actions \{flex-wrap:nowrap!important/);
+ assert.match(css,/sw-sbo-mobile-locked:has\(\.sw-sbo-compact\) nav\.sw-role-mobile-nav\[data-role-theme\] \{[\s\S]*?bottom:0!important/);
+ assert.match(css,/safe-area-inset-bottom,0px/);
+ assert.match(css,/\.sw-role-mobile-nav-grid \.icon i \{[\s\S]*?background:var\(--sw-classic-gold/);
+ assert.match(css,/\.sw-sbo-mobile-team \{ display:none; \}/);
+ // A narrow 375px phone and 390px safe-area cases retain the real anchored body.
+ assert.deepEqual(businessCanvasBounds(667,110,604,667),{top:110,bottom:67,short:false});
+ assert.deepEqual(businessCanvasBounds(844,130,752,844),{top:130,bottom:96,short:false});
+});

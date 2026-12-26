@@ -168,6 +168,13 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
   },[]);
   const [quickMessageTicket,setQuickMessageTicket]=useState(null);
   const [theme,setTheme]=useState(readTheme);
+  useEffect(()=>{
+    if(!window.matchMedia("(max-width: 767px)").matches||theme==="light")return;
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(!meta)return;
+    const previous=meta.getAttribute("content");meta.setAttribute("content","#000000");
+    return()=>{if(meta.getAttribute("content")!=="#000000")return;if(previous==null)meta.removeAttribute("content");else meta.setAttribute("content",previous);};
+  },[theme]);
   const [ops,setOps]=useState(null);
   const [opsError,setOpsError]=useState("");
   const [team,setTeam]=useState([]);
@@ -231,8 +238,8 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
       </aside>
       <main className="sw-sbo-office-canvas flex min-h-0 flex-col gap-3">
         <header className="sw-sbo-topbar flex shrink-0 items-start justify-between gap-2 rounded-2xl p-3">
-          <div className="min-w-0 flex-1"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-cyan-300">Your office · Today</span><h1 className="truncate text-xl font-semibold sm:text-2xl">{businessName||"Business"}</h1><p className="hidden text-xs text-slate-300 sm:block">One command center. Your next action is one tap away.</p></div>
-          <div className="flex gap-2">{isPilot&&<button type="button" title="Assign ticket or business task to AI for review" onClick={()=>nav(lastTicketId?`/sync/assist/assignments?ticket=${lastTicketId}`:"/sync/assist/assignments")} className="rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Assign to AI</button>}{lastTicketId&&<button type="button" title="Message latest ticket" onClick={()=>setQuickMessageTicket(lastTicketId)} className="rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Message</button>}<button aria-label="Refresh dashboard" title="Refresh metrics" onClick={()=>{onRefresh?.();setRefreshKey(v=>v+1);}} className="rounded-xl border border-white/15 p-2"><RefreshCw size={17} className={loading?"animate-spin":""}/></button><button onClick={()=>go("/sbo/quick-intake")} className="hidden items-center gap-1.5 rounded-xl border border-cyan-300/60 bg-cyan-500/25 px-3 py-2 text-xs font-bold text-cyan-50 md:flex"><Plus size={17}/>New Call</button></div>
+          <div className="sw-sbo-title min-w-0 flex-1"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-cyan-300">Your office · Today</span><h1 title={businessName||"Business"} className="truncate text-xl font-semibold sm:text-2xl">{businessName||"Business"}</h1><p className="hidden text-xs text-slate-300 sm:block">One command center. Your next action is one tap away.</p></div>
+          <div className="sw-sbo-topbar-actions flex gap-2">{isPilot&&<button type="button" title="Assign ticket or business task to AI for review" onClick={()=>nav(lastTicketId?`/sync/assist/assignments?ticket=${lastTicketId}`:"/sync/assist/assignments")} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Assign to AI</button>}{lastTicketId&&<button type="button" title="Message latest ticket" onClick={()=>setQuickMessageTicket(lastTicketId)} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Message</button>}<button aria-label="Refresh dashboard" title="Refresh metrics" onClick={()=>{onRefresh?.();setRefreshKey(v=>v+1);}} className="sw-sbo-refresh rounded-xl border border-white/15 p-2"><RefreshCw size={17} className={loading?"animate-spin":""}/></button><button onClick={()=>go("/sbo/quick-intake")} className="hidden items-center gap-1.5 rounded-xl border border-cyan-300/60 bg-cyan-500/25 px-3 py-2 text-xs font-bold text-cyan-50 md:flex"><Plus size={17}/>New Call</button></div>
 
         </header>
         {err&&<p role="alert" className="shrink-0 truncate rounded-lg bg-rose-900/45 p-2 text-xs">{err}</p>}
@@ -276,13 +283,18 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
             <button type="button" onClick={()=>go("/sbo/quick-intake")} className="mt-2 shrink-0 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-100">+ New customer call</button>
           </section>
         </div>
-        <div className="sw-sbo-action-grid grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 md:hidden">
-          <button className={tile} onClick={()=>go("/sbo/tech-board")}><Users className="mb-2 text-cyan-200" size={23}/><div className="font-semibold">Tech Board</div><p className="text-xs text-slate-300">Staff & job progress</p></button>
-          <button className={tile} onClick={event=>openPanel("schedule",event)}><CalendarDays className="mb-2 text-cyan-200" size={23}/><div className="font-semibold">Schedule</div><p className="text-xs text-slate-300">Jobs & appointments</p></button>
-          <button className={tile} onClick={()=>go("/sbo/invoices")}><DollarSign className="mb-2 text-cyan-200" size={23}/><div className="font-semibold">Invoicing</div><p className="text-xs text-slate-300">Billing & payments</p></button>
-          <button className={tile} onClick={()=>go("/sbo/leads")}><BarChart3 className="mb-2 text-cyan-200" size={23}/><div className="font-semibold">Leads</div><p className="text-xs text-slate-300">Sales opportunities</p></button>
+        <div className="sw-sbo-action-grid grid min-h-0 grid-cols-2 grid-rows-3 gap-2 md:hidden" aria-label="Business quick actions">
+          <button type="button" className={tile} onClick={()=>go("/sbo/tech-board")}><Users className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Tech Board</strong><small>Staff & job progress</small></span></button>
+          <button type="button" className={tile} onClick={event=>openPanel("schedule",event)}><CalendarDays className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Schedule</strong><small>Jobs & appointments</small></span></button>
+          <button type="button" className={tile} onClick={()=>go("/sbo/invoices")}><DollarSign className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Invoicing</strong><small>Billing & payments</small></span></button>
+          <button type="button" className={tile} onClick={()=>go("/sbo/leads")}><BarChart3 className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Leads</strong><small>Sales opportunities</small></span></button>
+          <button type="button" className={tile} onClick={()=>go("/sbo/customers")}><ClipboardList className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Customers</strong><small>Customer records</small></span></button>
+          <button type="button" className={tile+" sw-sbo-growth-link"} onClick={()=>go("/sbo/growth")}><Megaphone className="text-cyan-200" size={21}/><span className="sw-sbo-tile-copy"><strong>Growth & Marketing</strong><small>Campaigns & outreach</small></span></button>
         </div>
-        <button type="button" className="sw-sbo-growth-link flex shrink-0 md:hidden items-center justify-between gap-3 rounded-xl border border-cyan-300/25 bg-slate-900/45 px-3 py-2 text-left" onClick={()=>go("/sbo/growth")}><span className="flex min-w-0 items-center gap-2"><Megaphone size={19} className="shrink-0 text-cyan-200"/><span className="min-w-0"><strong className="block text-sm">Growth & Marketing</strong><span className="block truncate text-xs text-slate-300">Social, campaigns & outreach</span></span></span><ChevronRight size={17} className="shrink-0 text-cyan-200"/></button>
+        <section className="sw-sbo-mobile-team sw-sbo-stat md:hidden" aria-label="Team at a glance">
+          <div className="sw-sbo-team-heading"><div><h2>Team now</h2><p>{mobileOpsReady?`${fmt(assignedStaff.length)} assigned · ${fmt(unassignedStaff.length)} unassigned`:"Live assignments unavailable"}</p></div><button type="button" onClick={()=>go("/sbo/tech-board")}>Tech board <ChevronRight size={14}/></button></div>
+          {mobileOpsReady&&staff.length>0?<div className="sw-sbo-team-list">{staff.slice(0,2).map(person=><button type="button" key={person.user_id||person.member_id||person.name} onClick={()=>go("/sbo/tech-board")}><span className="truncate">{person.name||"Team member"}</span><small>{fmt((person.jobs||[]).length)} assigned</small></button>)}</div>:<p className="sw-sbo-team-note">{mobileOpsReady?"No schedulable technicians returned.":"Check Details to retry or review current operations."}</p>}
+        </section>
 
 
       </main>
