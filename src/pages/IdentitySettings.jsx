@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   Building2,
@@ -20,8 +20,11 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import { useBusinessWorkspaceTheme } from "../hooks/useBusinessWorkspaceTheme";
+import "./IdentitySettingsMobile.css";
 import ModeBar from "../components/ModeBar";
 import PlaceSearchField from "../components/PlaceSearchField";
 import { useAuth } from "../auth/AuthContext";
@@ -112,7 +115,7 @@ function Field({ label, value, onChange, placeholder = "", type = "text", help =
 
 function Card({ title, subtitle, icon: Icon, action, children }) {
   return (
-    <section className="rounded-[1.75rem] border border-white/10 bg-slate-950/55 p-4 sm:p-5">
+    <section data-identity-section={title} className="rounded-[1.75rem] border border-white/10 bg-slate-950/55 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           {Icon ? <div className="grid h-10 w-10 place-items-center rounded-2xl border border-cyan-400/15 bg-cyan-500/[.06]"><Icon className="h-5 w-5 text-cyan-200" /></div> : null}
@@ -193,7 +196,7 @@ function LocationEditor({ open, initial = null, onClose, onSaved }) {
   );
 }
 
-function TrustCard({ business }) {
+function TrustCard({ business, compact = false, ordinal }) {
   const [trust, setTrust] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -213,18 +216,20 @@ function TrustCard({ business }) {
 
   const verification = trust?.verification || {};
   const checks = verification.checks || {};
-  const status = verification.status || "UNVERIFIED";
+  const status = trust ? (verification.status || "UNVERIFIED") : "UNAVAILABLE";
+  const [expanded,setExpanded]=useState(false);
 
   return (
     <div className="rounded-3xl border border-white/10 bg-white/[.025] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900">{business?.logo_url || business?.logo ? <img src={business.logo_url || business.logo} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5 text-violet-200" />}</div>
-          <div><div className="font-black text-white">{business?.name || "Business"}</div><div className="mt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">{loading ? "Checking…" : status.replaceAll("_", " ")}</div></div>
+          <div><div className="font-black text-white">{business?.name || business?.business_name || (compact ? `Business ${ordinal}` : "Business")}</div><div className="mt-1 text-[10px] font-black uppercase tracking-wider text-slate-500">{loading ? "Checking…" : status.replaceAll("_", " ")}</div></div>
         </div>
         {status === "VERIFIED" ? <BadgeCheck className="h-6 w-6 text-emerald-300" /> : <ShieldCheck className="h-6 w-6 text-slate-500" />}
       </div>
-      {!loading ? (
+      {compact && <button type="button" className="sw-identity-trust-expand" onClick={()=>setExpanded(value=>!value)} aria-expanded={expanded}>{expanded?"Hide details":"Verification details"} <ChevronRight size={15}/></button>}
+      {!loading && (!compact || expanded) ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Object.entries(checks).map(([key, value]) => <div key={key} className={cx("rounded-xl border px-2.5 py-2 text-[10px] font-black uppercase tracking-wider", value ? "border-emerald-400/20 bg-emerald-500/[.06] text-emerald-200" : "border-white/8 bg-white/[.02] text-slate-600")}>{value ? "✓ " : "○ "}{key.replaceAll("_", " ")}</div>)}
@@ -240,6 +245,13 @@ function TrustCard({ business }) {
 
 export default function IdentitySettings() {
   const nav = useNavigate();
+  const route=useLocation();
+  const phone=useCustomerPhoneMode();
+  const {theme}=useBusinessWorkspaceTheme();
+  const [panel,setPanel]=useState(()=>new URLSearchParams(route.search).get("panel")==="location"?"Your location book":"");
+  const [photoFailed,setPhotoFailed]=useState(false);
+  const detailRef=useRef(null);
+  const opener=useRef(null);
   const { myBusinesses } = useAuth();
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(null);
@@ -283,6 +295,10 @@ export default function IdentitySettings() {
 
   useEffect(() => { load(); }, []);
 
+  useEffect(()=>{setPhotoFailed(false)},[profile?.identity?.profile_photo_url]);
+  useEffect(()=>{if(phone&&panel){detailRef.current?.focus();detailRef.current?.scrollIntoView({block:"nearest"});}},[phone,panel]);
+  useEffect(()=>{if(new URLSearchParams(route.search).get("panel")==="location")setPanel("Your location book")},[route.search]);
+  const closePanel=()=>{setPanel("");requestAnimationFrame(()=>opener.current?.focus())};
   const locations = profile?.locations || [];
   const home = profile?.home_location || null;
   const completion = useMemo(() => {
@@ -340,18 +356,18 @@ export default function IdentitySettings() {
   }
 
   if (loading || !form) {
-    return <div className="min-h-dvh bg-[#020617] text-white"><ModeBar title="SyncWorks" subtitle="Identity & trust" /><div className="mx-auto flex max-w-7xl items-center gap-2 px-5 py-12 text-sm text-slate-400"><LoaderCircle className="h-4 w-4 animate-spin" /> Loading your identity…</div></div>;
+    return <div data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} className="min-h-dvh bg-[#020617] text-white"><ModeBar title="SyncWorks" subtitle="Identity & trust" /><div className="mx-auto flex max-w-7xl items-center gap-2 px-5 py-12 text-sm text-slate-400">{loading?<><LoaderCircle className="h-4 w-4 animate-spin" /> Loading your identity…</>:<button type="button" onClick={load}>Could not load identity. Retry</button>}</div></div>;
   }
 
   return (
-    <div className="min-h-dvh bg-[#020617] text-slate-100">
+    <div data-identity-mobile={phone?"true":undefined} data-identity-theme={theme} data-identity-panel={panel||"home"} className="min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Identity, locations & trust" />
       <main className="mx-auto max-w-7xl space-y-4 px-3 pb-28 pt-5 sm:px-5 lg:px-8">
-        <section className="overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.18),transparent_35%),rgba(2,6,23,.88)] p-5">
+        <section className="sw-identity-summary overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.18),transparent_35%),rgba(2,6,23,.88)] p-5">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex min-w-0 items-center gap-4">
               <label className="relative grid h-20 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-cyan-400/25 bg-slate-900 shadow-[0_0_32px_rgba(34,211,238,.12)]">
-                {profile?.identity?.profile_photo_url ? <img src={profile.identity.profile_photo_url} alt="Profile" className="h-full w-full object-cover" /> : <UserRound className="h-8 w-8 text-cyan-200" />}
+                {profile?.identity?.profile_photo_url && !photoFailed ? <img onError={()=>setPhotoFailed(true)} src={profile.identity.profile_photo_url} alt="Profile" className="h-full w-full object-cover" /> : <UserRound className="h-8 w-8 text-cyan-200" />}
                 <span className="absolute inset-x-0 bottom-0 flex h-7 items-center justify-center bg-black/65"><Camera className="h-3.5 w-3.5 text-white" /></span>
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
               </label>
@@ -368,7 +384,9 @@ export default function IdentitySettings() {
         {message ? <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[.06] px-4 py-3 text-sm text-emerald-100">{message}</div> : null}
         {error ? <div className="rounded-2xl border border-rose-400/20 bg-rose-500/[.06] px-4 py-3 text-sm text-rose-100">{error}</div> : null}
 
-        <div className="grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
+        {phone && !panel && <div className="sw-identity-category-grid">{[["Personal identity",UserRound,"Name, profile & verified contact"],["Profile visibility",ShieldCheck,"Privacy & profile photo sharing"],["Your location book",MapPin,home?"Home & saved places":"Set Home & saved places"],["Current-location intelligence",Globe2,"Weather, traffic & discovery"],["Business trust center",BadgeCheck,"Business verification"],["Module profiles",Users,"Health, Money & connections"],["Security",Smartphone,"Password & access"]].map(([title,Icon,hint])=><button key={title} type="button" onClick={event=>{opener.current=event.currentTarget;setPanel(title)}}><Icon size={19}/><strong>{title}</strong><small>{hint}</small></button>)}</div>}
+        {phone && panel && <button type="button" className="sw-identity-return" ref={detailRef} onClick={closePanel}>← All profile settings</button>}
+        <div className="sw-identity-sections grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
           <div className="space-y-4">
             <Card title="Personal identity" subtitle="This is the central profile used throughout SyncWorks. Your email stays tied to the verified account flow." icon={UserRound} action={<button type="button" onClick={() => saveProfile()} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-cyan-500 px-3 text-xs font-black text-slate-950 disabled:opacity-50"><Save className="h-4 w-4" /> Save</button>}>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -425,7 +443,7 @@ export default function IdentitySettings() {
 
             <Card title="Business trust center" subtitle="Verification tells customers exactly what SyncWorks checked. Self-reported licenses or insurance remain separate until verified." icon={BadgeCheck}>
               <div className="space-y-3">
-                {Array.isArray(myBusinesses) && myBusinesses.length ? myBusinesses.map((business) => <TrustCard key={business.id || business.business_id} business={{ ...business, id: business.id || business.business_id }} />) : <div className="rounded-2xl border border-white/10 bg-white/[.02] p-4"><div className="text-sm font-black text-white">No Business yet</div><p className="mt-1 text-xs leading-5 text-slate-500">Create a Business when you are ready. Your verified Personal contact information can prefill setup, but the Business keeps its own independent profile afterward.</p><button type="button" onClick={() => nav("/upgrade")} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[.08] px-3 py-2 text-xs font-black text-violet-100">Create / add Business <ChevronRight className="h-4 w-4" /></button></div>}
+                {Array.isArray(myBusinesses) && myBusinesses.length ? myBusinesses.map((business,index) => <TrustCard key={business.id || business.business_id || index} compact={phone} ordinal={index+1} business={{ ...business, id: business.id || business.business_id }} />) : <div className="rounded-2xl border border-white/10 bg-white/[.02] p-4"><div className="text-sm font-black text-white">No Business yet</div><p className="mt-1 text-xs leading-5 text-slate-500">Create a Business when you are ready. Your verified Personal contact information can prefill setup, but the Business keeps its own independent profile afterward.</p><button type="button" onClick={() => nav("/upgrade")} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[.08] px-3 py-2 text-xs font-black text-violet-100">Create / add Business <ChevronRight className="h-4 w-4" /></button></div>}
               </div>
             </Card>
 

@@ -173,9 +173,9 @@ test("simple three-button navigation expands only to explicit personal phone rou
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
  const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
  const shell=readFileSync("src/components/navigation/SimpleCustomerModuleShell.css","utf8");
- for(const [path,kind] of [["/calendar","calendar"],["/customer/tasks","tasks"],["/customer/inbox","inbox"],["/inbox","inbox"],["/customer/tickets","requests"],["/customer/settings","settings"],["/settings","settings-hub"]])assert.equal(simpleCustomerModule(path,"CUSTOMER"),kind,path);
+ for(const [path,kind] of [["/calendar","calendar"],["/customer/tasks","tasks"],["/customer/inbox","inbox"],["/inbox","inbox"],["/customer/tickets","requests"],["/customer/settings","settings"],["/settings","settings-hub"],["/profile","identity"]])assert.equal(simpleCustomerModule(path,"CUSTOMER"),kind,path);
  for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
- for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
+ for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/profile","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
  assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
  assert.match(nav,/SIMPLE_CUSTOMER_TABS\.map/);
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
@@ -200,7 +200,7 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.match(mobile,/now\.toLocaleDateString/);
  assert.match(mobile,/now\.toLocaleTimeString/);
  assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
- assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile":"\/customer\/weather"\)\}/);
+ assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile\?panel=location&return=%2Fcustomer":"\/customer\/weather"\)\}/);
  assert.match(mobile,/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
  assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
  assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
@@ -348,3 +348,5 @@ test("Free Home forecast shows NWS forecast not current observations, with hones
  assert.match(source,/api.get\("\/identity\/home-forecast\/",\{timeout:12000\}\)/);assert.match(source,/entry\?\.scope===scope/);assert.match(source,/scope!==getToken\(\)/);assert.match(source,/inFlight\?\.scope===scope/);assert.doesNotMatch(source,/localStorage|navigator\.geolocation|getLiveWeather/);
  assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/Home · NWS · \{freeForecast.freshness\}/);assert.match(mobile,/Set Home in Profile/);
 });
+
+test("Identity phone settings retain all seven categories and use honest trust/photo fallback",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");assert.match(page,/data-identity-mobile/);assert.match(page,/sw-identity-category-grid/);assert.match(page,/onError=\{\(\)=>setPhotoFailed\(true\)\}/);assert.match(page,/compact=\{phone\}/);assert.match(page,/location_required|Your location book/);});

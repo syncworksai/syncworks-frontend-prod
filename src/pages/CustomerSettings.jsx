@@ -6,6 +6,7 @@ import SydneySchedulingSettings from "../components/customer/SydneySchedulingSet
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import Button from "../components/ui/Button";
+import "./IdentitySettingsMobile.css";
 import { AIUsagePanel } from "./SettingsHub.jsx";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";

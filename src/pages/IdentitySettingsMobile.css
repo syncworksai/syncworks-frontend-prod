@@ -1,0 +1,42 @@
+/* Scoped phone settings: overview first, intentionally scrollable detail below persistent chrome. */
+[data-identity-mobile=true] {position:fixed;inset:var(--sw-module-top,115px) 0 var(--sw-module-bottom,84px);min-height:0!important;height:auto;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[data-identity-mobile=true]>main{padding:10px 12px 16px!important;margin:0 auto!important}
+[data-identity-mobile=true] .sw-identity-summary{padding:12px!important}
+[data-identity-mobile=true] .sw-identity-summary>div{gap:10px!important;display:grid;grid-template-columns:1fr}
+[data-identity-mobile=true] .sw-identity-summary label{width:54px;height:54px;border-radius:14px}
+[data-identity-mobile=true] .sw-identity-summary h1{font-size:19px}
+[data-identity-mobile=true] .sw-identity-summary>div>div:last-child{padding:9px!important}
+[data-identity-mobile=true] .sw-identity-summary>div>div:last-child>div:last-child{display:none}
+.sw-identity-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sw-identity-category-grid>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;min-height:76px;padding:9px;border:1px solid #ffffff32;border-radius:14px;background:#ffffff09;color:inherit}
+.sw-identity-category-grid small{font-size:11px;line-height:1.3;color:inherit;opacity:.8}
+.sw-identity-return,.sw-identity-trust-expand{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:1px solid #ffffff32;padding:8px 12px;border-radius:12px;color:inherit}
+[data-identity-mobile=true] [data-identity-section]{display:none}
+[data-identity-mobile=true][data-identity-panel="Personal identity"] [data-identity-section="Personal identity"],
+[data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"],
+[data-identity-mobile=true][data-identity-panel="Your location book"] [data-identity-section="Your location book"],
+[data-identity-mobile=true][data-identity-panel="Current-location intelligence"] [data-identity-section="Current-location intelligence"],
+[data-identity-mobile=true][data-identity-panel="Business trust center"] [data-identity-section="Business trust center"],
+[data-identity-mobile=true][data-identity-panel="Module profiles"] [data-identity-section="Module profiles"],
+[data-identity-mobile=true][data-identity-panel="Security"] [data-identity-section="Security"]{display:block}
+[data-identity-mobile=true]:not([data-identity-panel=home]) .sw-identity-summary{display:none}
+[data-identity-mobile=true][data-identity-panel="Personal identity"] .sw-identity-summary{display:block}
+[data-identity-mobile=true] [data-identity-section] {padding:12px}
+[data-identity-mobile=true] input,[data-identity-mobile=true] textarea,[data-identity-mobile=true] select{font-size:16px}
+[data-identity-mobile=true] :is(button,a,input):focus-visible{outline:2px solid #93b9f4;outline-offset:2px}
+[data-identity-mobile=true]:not([data-identity-theme=light]),[data-identity-mobile=true]:not([data-identity-theme=light]) [data-identity-section]{background:#000!important}
+[data-identity-mobile=true]:not([data-identity-theme=light]) :is(.sw-identity-summary,.sw-identity-category-grid>button,[data-identity-section] div.rounded-3xl,[data-identity-section] div.rounded-2xl){background:linear-gradient(145deg,#151515,#080808)!important;border-color:#606060!important;box-shadow:none!important}
+[data-identity-mobile=true]:not([data-identity-theme=light]) :is(input,select,textarea){background:#090909!important;border-color:#606060!important}
+[data-identity-mobile=true]:not([data-identity-theme=light]) :is(.text-slate-500,.text-slate-600){color:#bdbdbd!important}
+@media(max-width:767px){
+[data-simple-settings-hub=true][data-mobile-settings-overview=true] .sw-settings-hub-detail{display:none}
+[data-simple-settings-hub=true]:not([data-mobile-settings-overview=true]) .sw-settings-hub-tabs{display:none}
+[data-simple-settings-hub=true]:not([data-mobile-settings-overview=true]) .sw-settings-registry-summary{display:none}
+[data-simple-settings-hub=true] .sw-settings-hub-tabs>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;gap:8px}
+[data-simple-settings-hub=true] .sw-settings-hub-tabs button{min-height:58px;white-space:normal;border-color:#ffffff25}
+[data-simple-settings-hub=true] .sw-settings-registry-summary>div{padding:9px!important}
+[data-simple-customer-settings=true]>main{justify-content:flex-start!important;overflow:auto!important;padding-bottom:12px!important}
+[data-simple-customer-settings=true]>main>div{flex:none!important}
+[data-simple-customer-settings=true] .grid>button{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){[data-identity-mobile=true] *,[data-simple-settings-hub=true] *{transition:none!important;scroll-behavior:auto!important}}

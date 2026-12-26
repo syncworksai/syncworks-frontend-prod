@@ -109,13 +109,14 @@ function navModeFromPath(pathname, fallbackMode, search = "") {
   if (pathname.startsWith("/employee")) return "EMPLOYEE";
   if (pathname.startsWith("/pm")) return "PM";
 
-  if (pathname.startsWith("/sync") || pathname.startsWith("/connect")) {
+  if (pathname.startsWith("/sync") || pathname.startsWith("/connect") || pathname === "/profile" || pathname === "/settings") {
     const params = new URLSearchParams(search || "");
     const returnTo = String(params.get("return") || "").toLowerCase();
     if (returnTo.startsWith("/sbo") || returnTo.startsWith("/business")) return "SBO";
     if (returnTo.startsWith("/employee")) return "EMPLOYEE";
     if (returnTo.startsWith("/pm")) return "PM";
     if (returnTo.startsWith("/customer")) return "CUSTOMER";
+    if (pathname === "/profile" || pathname === "/settings") return "CUSTOMER";
   }
 
   return ["CUSTOMER", "SBO", "EMPLOYEE", "PM"].includes(fallbackMode) ? fallbackMode : "CUSTOMER";
