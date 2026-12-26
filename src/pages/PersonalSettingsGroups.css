@@ -11,3 +11,12 @@ dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=ligh
 @keyframes sw-personal-sheet-enter{from{opacity:.4;transform:translateX(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){dialog[data-personal-settings-phone=true][open]{animation:none!important}}
 body:has([data-syncworks-global-header=true][data-header-motion=off]) dialog[data-personal-settings-phone=true][open]{animation:none!important}
+
+body:has(nav[data-simple-customer-surface=settings]) [data-phone-settings=true]{position:fixed!important;inset:var(--personal-settings-top,var(--sw-module-top,115px)) 0 var(--personal-settings-bottom,var(--sw-module-bottom,80px))!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+[data-phone-settings=true]>main{flex:1 1 auto;min-height:0;justify-content:flex-start!important;padding:10px 12px 14px!important;overflow-y:auto!important;overscroll-behavior:contain}
+[data-phone-settings=true]>main>div{margin:0 auto;min-height:max-content;flex:none}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=sky]>svg{color:#94bff1}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=mint]>svg{color:#85d8b4}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=amber]>svg{color:#e8c086}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=violet]>svg{color:#c8b4ee}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=rose]>svg{color:#e5a3ae}

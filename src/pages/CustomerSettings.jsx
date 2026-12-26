@@ -102,6 +102,8 @@ export default function CustomerSettings() {
   const nav = useNavigate();
   const [panel, setPanel] = useState(null);
   const phone=useCustomerPhoneMode();
+  const settingsHost=useRef(null);
+  useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const dock=document.querySelector("nav[data-simple-customer-nav]");const top=header?.getBoundingClientRect().bottom||115;const bottom=Math.min(dock?.getBoundingClientRect().top||window.innerHeight-80,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);settingsHost.current?.style.setProperty("--personal-settings-top",`${Math.ceil(top)}px`);settingsHost.current?.style.setProperty("--personal-settings-bottom",`${Math.max(0,window.innerHeight-bottom+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header]"),document.querySelector("nav[data-simple-customer-nav]")])if(node)ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
   const [group,setGroup]=useState(null);
   const [calendarRecords,setCalendarRecords]=useState(null);
   const [calendarError,setCalendarError]=useState("");
@@ -310,13 +312,13 @@ export default function CustomerSettings() {
   })[workspaceAppearance.theme] || {panel:"#0b1223",drawer:"#080f20",border:"#64748b55"};
   const background = {classic:"classic-office",future:"syncworks-future",modern:"modern-dark",light:"clean-light"}[workspaceAppearance.theme];
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#020617] text-slate-100" data-simple-customer-settings="true" data-workspace-theme={workspaceAppearance.theme}>
-      <ModeBar title="Customer Settings" subtitle="Manage your workspace" rightActions={<Button tone="slate" onClick={()=>nav(returnTo)}>Back</Button>} />
+    <div ref={settingsHost} data-phone-settings={phone?"true":undefined} className="fixed inset-0 flex flex-col overflow-hidden bg-[#020617] text-slate-100" data-simple-customer-settings="true" data-workspace-theme={workspaceAppearance.theme}>
+      {!phone&&<ModeBar title="Customer Settings" subtitle="Manage your workspace" rightActions={<Button tone="slate" onClick={()=>nav(returnTo)}>Back</Button>} />}
       <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-24 pt-3 sm:px-8" style={background?{backgroundImage:"linear-gradient(#02061788,#020617cc),url(/office-themes/"+background+"-preview.webp)",backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
         <div className="w-full max-w-5xl min-h-0 flex flex-col rounded-2xl border border-white/20 bg-slate-950/75 p-3 sm:p-6 backdrop-blur-md" style={{background:settingsPalette.panel,borderColor:settingsPalette.border}}>
           <header className="shrink-0 mb-3"><h1 className="text-xl sm:text-2xl font-bold">Settings</h1><p className="text-xs text-slate-300">Choose a category to manage your workspace.</p></header>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 min-h-0">
-            {phone?groups.map(entry=>{const [label,Icon,items]=entry;return <button type="button" key={label} className="sw-personal-settings-group" onClick={()=>chooseGroup(entry)}><Icon size={22}/><strong>{label}</strong><small>{items.length} options</small></button>}):categories.map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
+            {phone?groups.map((entry,index)=>{const [label,Icon,items]=entry;return <button type="button" key={label} data-icon-tone={["sky","amber","violet","mint","rose","amber","sky","mint"][index]} className="sw-personal-settings-group" onClick={()=>chooseGroup(entry)}><Icon size={22}/><strong>{label}</strong><small>{items.length} options</small></button>}):categories.map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
           </div>
           {!loading&&!preferencesVerified&&<div className="mt-2"><Button tone="slate" onClick={load}>Retry account preferences</Button></div>}
           <p className="mt-3 text-xs text-slate-300" role="status">{loading?"Loading account preferences…":err||ok||"Your preferences stay available in each category."}</p>
@@ -547,7 +549,7 @@ export default function CustomerSettings() {
             </div>
           </div>)}
             {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
-            {panel==="navigation" && <MobileNavSettings />}
+            {panel==="navigation" && <MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
             {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
             {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}
