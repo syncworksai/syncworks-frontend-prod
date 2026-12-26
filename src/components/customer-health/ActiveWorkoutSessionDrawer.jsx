@@ -111,6 +111,7 @@ import {
 } from "./healthWorkoutAdaptation";
 
 import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
+import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
 import {getToken} from "../../api/client";
 
 
@@ -2780,6 +2781,8 @@ export default function ActiveWorkoutSessionDrawer({
   const latestSessionRef = useRef(null);
   const primaryActionLockRef = useRef(false);
   const voiceRecognitionRef = useRef(null);
+  const latestVoiceCommandRef = useRef(null);
+  latestVoiceCommandRef.current = executeWorkoutVoiceCommand;
   const voiceListenTimeoutRef = useRef(null);
 
   const lastExerciseCueRef = useRef("");
@@ -3035,20 +3038,13 @@ export default function ActiveWorkoutSessionDrawer({
   }, [open]);
 
   useEffect(() => {
-    return () => {
-      if (voiceListenTimeoutRef.current) {
-        window.clearTimeout(
-          voiceListenTimeoutRef.current
-        );
-      }
-
-      try {
-        voiceRecognitionRef.current?.stop?.();
-      } catch {
-        // Speech recognition cleanup is best effort.
-      }
-    };
-  }, []);
+    const cancel = () => cancelWorkoutRecognition(voiceRecognitionRef,voiceListenTimeoutRef,window.clearTimeout.bind(window));
+    const hide = () => { if (document.visibilityState === "hidden") finishVoiceListening(); };
+    if (!open) { cancel(); setVoiceListening(false); return; }
+    document.addEventListener("visibilitychange",hide);
+    window.addEventListener("pagehide",cancel);
+    return () => { document.removeEventListener("visibilitychange",hide); window.removeEventListener("pagehide",cancel); cancel(); };
+  }, [open]);
 
   const currentExercise = useMemo(() => {
     if (!Array.isArray(session?.exercises)) return null;
@@ -3132,7 +3128,7 @@ export default function ActiveWorkoutSessionDrawer({
 
   useEffect(() => {
     if (
-      !open ||
+      !open || voiceRecognitionRef.current ||
       !session ||
       plannerItem?.launch_briefing_completed_at ||
       coachAudioMode === "off"
@@ -3183,7 +3179,7 @@ export default function ActiveWorkoutSessionDrawer({
 
   useEffect(() => {
     if (
-      !open ||
+      !open || voiceRecognitionRef.current ||
       !currentExercise ||
       coachAudioMode === "off" ||
       (
@@ -3242,7 +3238,7 @@ export default function ActiveWorkoutSessionDrawer({
 
   useEffect(() => {
     if (
-      !open ||
+      !open || voiceRecognitionRef.current ||
       !session?.rest_active ||
       coachAudioMode === "off"
     ) {
@@ -3631,20 +3627,8 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   function finishVoiceListening() {
-    if (voiceListenTimeoutRef.current) {
-      window.clearTimeout(
-        voiceListenTimeoutRef.current
-      );
-      voiceListenTimeoutRef.current = null;
-    }
-
+    cancelWorkoutRecognition(voiceRecognitionRef,voiceListenTimeoutRef,window.clearTimeout.bind(window));
     setVoiceListening(false);
-
-    try {
-      voiceRecognitionRef.current?.stop?.();
-    } catch {
-      // Speech recognition stop is best effort.
-    }
   }
 
   function executeWorkoutVoiceCommand(rawCommand) {
@@ -3796,7 +3780,7 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   function startVoiceListening() {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !open || getToken() !== authToken) return;
 
     const SpeechRecognition =
       window.SpeechRecognition ||
@@ -3804,30 +3788,32 @@ export default function ActiveWorkoutSessionDrawer({
 
     if (!SpeechRecognition) {
       setVoiceError(
-        "Voice commands are not supported in this browser yet. Chrome on Android or desktop Chrome works best."
+        "Voice capture is unavailable in this browser. Type to your trainer or choose Manual log."
       );
       return;
     }
 
     finishVoiceListening();
+    stopWorkoutCoachAudio();
     setVoiceError("");
     setVoiceTranscript("");
 
-    const recognition = new SpeechRecognition();
+    let recognition;
+    try { recognition = new SpeechRecognition(); } catch { setVoiceError("Microphone capture could not be initialized. Use Manual log or try again."); return; }
     recognition.lang = "en-US";
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
-      const transcript =
-        event?.results?.[0]?.[0]?.transcript || "";
-
+      if (!isCurrentWorkoutRecognition(voiceRecognitionRef,recognition) || getToken() !== authToken) return;
+      const transcript = event?.results?.[0]?.[0]?.transcript || "";
       finishVoiceListening();
-      executeWorkoutVoiceCommand(transcript);
+      latestVoiceCommandRef.current?.(transcript);
     };
 
     recognition.onerror = (event) => {
+      if (!isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)) return;
       finishVoiceListening();
       setVoiceError(
         event?.error === "not-allowed"
@@ -3837,7 +3823,8 @@ export default function ActiveWorkoutSessionDrawer({
     };
 
     recognition.onend = () => {
-      setVoiceListening(false);
+      if (!isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)) return;
+      finishVoiceListening();
     };
 
     voiceRecognitionRef.current = recognition;
@@ -3848,7 +3835,9 @@ export default function ActiveWorkoutSessionDrawer({
 
       voiceListenTimeoutRef.current =
         window.setTimeout(() => {
+          if (!isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)) return;
           finishVoiceListening();
+          setVoiceError("No complete phrase was heard. Tap the mic again or type your set.");
         }, 8000);
     } catch {
       finishVoiceListening();
@@ -4680,6 +4669,7 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   function closeDrawer() {
+    finishVoiceListening();
     const activeSession = latestSessionRef.current;
 
     if (
