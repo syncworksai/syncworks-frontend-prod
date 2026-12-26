@@ -7,7 +7,8 @@ import React, {
   useState,
 } from "react";
 
-import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle } from "lucide-react";
+import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays } from "lucide-react";
+import {SYNCFIT_SARAH_AVATAR} from "./healthCoachDock.mjs";
 import { createHealthCoachTurn, patchCustomerHealthProfile } from "../../api/customerHealth";
 import {getToken} from "../../api/client";
 import {readSavedGyms,readHealthCoachingContext} from "./healthCoachingContext";
@@ -33,8 +34,8 @@ function cx(...classes) {
   return classes.filter(Boolean).join(" ");
 }
 
-function CoachAvatar() {
-  return <img src="/jarvis-avatars/sarahgym1.png" alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" />;
+function CoachAvatar({sarahAllowed}) {
+  return sarahAllowed ? <img src={SYNCFIT_SARAH_AVATAR} alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#805b49] text-[#e2b5a0]" aria-hidden="true"><CalendarDays size={17}/></span>;
 }
 
 function UserAvatar() {
@@ -280,7 +281,7 @@ function PlanProposalCard({
   );
 }
 
-function MessageBubble({ message }) {
+function MessageBubble({ message, sarahAllowed }) {
   const isUser = message.role === "user";
 
   return (
@@ -292,7 +293,7 @@ function MessageBubble({ message }) {
           : "justify-start"
       )}
     >
-      {!isUser ? <CoachAvatar /> : null}
+      {!isUser ? <CoachAvatar sarahAllowed={sarahAllowed} /> : null}
 
       <div
         className={cx(
@@ -311,6 +312,7 @@ function MessageBubble({ message }) {
 }
 
 export default function CoachChatDrawer({
+  sarahAllowed = false,
   history = [],
   planningOwner = "",
   intakePlanRequest,
@@ -330,6 +332,9 @@ export default function CoachChatDrawer({
   onOpenUpgrade,
 }) {
   const authToken=useRef(getToken()).current;
+  const sarahAccessRef=useRef(false);
+  sarahAccessRef.current=sarahAllowed===true;
+  const inputRef=useRef(null);
   const draftRef=useRef(null);
   const handledIntakeRef=useRef("");
   const approvalBusyRef=useRef(false);
@@ -360,6 +365,7 @@ export default function CoachChatDrawer({
     useState(false);
 
   const [audioLoading,setAudioLoading] = useState(false);
+  useEffect(()=>{if(open&&!sarahAllowed){stopCoachVoice();setAudioLoading(false);}},[open,sarahAllowed]);
   const [showPlan,setShowPlan] = useState(false);
   useEffect(()=>{if(open){setShowPlan(false);setMenuOpen(false);}},[open]);
   const scrollRef = useRef(null);
@@ -428,7 +434,7 @@ export default function CoachChatDrawer({
 
   function replayDailyBriefing() {
     const text = String(initialBriefing || "").trim();
-    if (!text || !audioEnabled) return;
+    if (!text || !audioEnabled || !sarahAccessRef.current || getToken()!==authToken) return;
 
     stopCoachVoice();
 
@@ -447,6 +453,7 @@ export default function CoachChatDrawer({
   }
 
   function replayLatest() {
+    if(!sarahAccessRef.current || getToken()!==authToken)return;
     const text=String([...chat].reverse().find(m=>m.role==="coach"||m.role==="assistant")?.content||"").trim();
     if(!text)return;
     if(!audioEnabled){setAudioEnabled(true);try{audioKey && window.localStorage.setItem(audioKey,"on");}catch{}}
@@ -454,6 +461,7 @@ export default function CoachChatDrawer({
   }
 
   function toggleAudio() {
+    if(!sarahAccessRef.current || getToken()!==authToken)return;
     const next = !audioEnabled;
     setAudioEnabled(next);
 
@@ -552,6 +560,7 @@ export default function CoachChatDrawer({
       if(last>=0) chat[last]={...chat[last],content:answer};
       commitSnapshot({...localResult.snapshot,coach_chat:chat});setSending(false);return;
     }
+    if(!sarahAccessRef.current || getToken()!==authToken){setProviderNote("Local planning only. Premium coaching is not active.");setSending(false);return;}
     try {
       const ai = await createHealthCoachTurn({
         userText: clean,
@@ -561,6 +570,7 @@ export default function CoachChatDrawer({
         history: Array.isArray(history) ? history : [],
       });
 
+      if(!sarahAccessRef.current || getToken()!==authToken)return;
       const reply = String(ai?.reply || "").trim();
 
       if (reply) {
@@ -617,6 +627,7 @@ export default function CoachChatDrawer({
         setProviderNote("Conversational coach returned no answer. Showing local guidance.");
       }
     } catch (error) {
+      if(!sarahAccessRef.current || getToken()!==authToken)return;
       if (error?.response?.status === 402) {
         setProviderNote(
           "Fitness + Nutrition AI is required for conversational coaching."
@@ -692,6 +703,12 @@ export default function CoachChatDrawer({
     }
   }
 
+  function draftPlanIntent(kind){
+    if(!sarahAccessRef.current || getToken()!==authToken)return;
+    if(kind==="adjust"&&proposal?.status==="proposed"){setShowPlan(true);return;}
+    setInput(kind==="adjust"?"Update my workout plan for this week":"Build my workout plan for this week");
+    inputRef.current?.focus();
+  }
   if (!open) return null;
 
   return (
@@ -703,32 +720,32 @@ export default function CoachChatDrawer({
         className="sf-chat-backdrop"
       />
 
-      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label="SYNCFIT personal trainer">
+      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label={sarahAllowed?"Sarah, SYNCFIT personal trainer":"SYNCFIT workout planner"}>
         <div className="sf-chat-top">
           <div className="sf-chat-bar">
             <div className="sf-chat-person">
-              <CoachAvatar />
+              <CoachAvatar sarahAllowed={sarahAllowed}/>
 
               <div className="sf-chat-name">
                 <div className="sf-chat-title">
-                  SYNCFIT
+                  {sarahAllowed?"Sarah":"Workout planner"}
                 </div>
 
                 <div className="sf-chat-subtitle">
-                  Trainer & nutrition coach
+                  {sarahAllowed?"SYNCFIT trainer & nutrition coach":"Rules-based planning"}
                 </div>
               </div>
             </div>
 
             <div className="sf-chat-actions">
-              <button type="button" onClick={toggleAudio} aria-label={audioEnabled?"Mute coach":"Enable coach audio"} aria-pressed={audioEnabled}>{audioEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>
+              {sarahAllowed&&<button type="button" onClick={toggleAudio} aria-label={audioEnabled?"Mute coach":"Enable coach audio"} aria-pressed={audioEnabled}>{audioEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}
               <button type="button" onClick={()=>setMenuOpen(v=>!v)} aria-label="Coach options"><Ellipsis size={20}/></button>
               <button type="button" onClick={onClose} aria-label="Close coach"><X size={20}/></button>
             </div>
           </div>
+          {sarahAllowed && !menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Sarah plan shortcuts"><button type="button" onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
           {menuOpen && <div className="syncfit-coach-options">
-            <button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button>
-            <button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button>
+            {sarahAllowed&&<><button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button><button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button></>}
             <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
             <button type="button" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}>Nutrition</button>
             <button type="button" onClick={()=>{setShowPlan(v=>!v);setMenuOpen(false);}}>{showPlan?"Back to chat":"View saved plan"}</button>
@@ -741,12 +758,13 @@ export default function CoachChatDrawer({
           ref={scrollRef}
           className="sf-chat-messages space-y-3" style={{minHeight:0,flex:"1 1 auto",overflowY:"auto"}}
         >
-          {!chat.length && <div className="syncfit-coach-welcome">Ready when you are. Ask me about your workout, technique or recovery.</div>}
+          {!chat.length && <div className="syncfit-coach-welcome">{sarahAllowed?"Ready when you are. Ask me about your workout, technique or recovery.":"Build or revise a plan using your saved workout information. Review before scheduling."}</div>}
           {proposal && <button type="button" className="syncfit-coach-plan-link" onClick={()=>setShowPlan(v=>!v)}>{showPlan?"Hide workout plan":"View workout plan"}</button>}
           {!showPlan && chat.map((message) => (
             <MessageBubble
               key={message.id}
               message={message}
+              sarahAllowed={sarahAllowed}
             />
           ))}
 
@@ -776,12 +794,13 @@ export default function CoachChatDrawer({
         >
           <div className="sf-chat-input-row">
             <textarea
+              ref={inputRef}
               value={input}
               onChange={(event) =>
                 setInput(event.target.value)
               }
               rows={1}
-              placeholder="Ask your coach..."
+              placeholder={sarahAllowed?"Ask Sarah…":"Describe your workout plan…"}
               className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-base leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/40 sm:text-sm"
             />
 
