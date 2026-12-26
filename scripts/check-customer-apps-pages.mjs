@@ -181,7 +181,7 @@ test("simple three-button navigation expands only to explicit personal phone rou
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
  assert.match(nav,/--sw-module-top/);
  assert.match(nav,/--sw-module-bottom/);
- assert.match(nav,/These saved shortcuts still apply/);
+ assert.match(nav,/four saved classic shortcuts remain available/);
  assert.match(header,/Open Home to verify assistant access/);
  assert.match(header,/View existing employee plans and access/);
  assert.match(header,/simpleModule&&/);
@@ -242,7 +242,7 @@ test("phone Apps anchors below actual header and above nav, true-black catalog a
  assert.equal(mobileAppTone("/customer/inbox"),"violet");
  assert.equal(mobileAppTone("/pm"),"amber");
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
- assert.match(nav,/simpleHome&&simpleAppsOpen&&\(id==="home"\|\|id==="concierge"\).*sw:workspace-close/);
+ assert.match(nav,/simpleHome&&simpleAppsOpen&&id!=="apps".*sw:workspace-close/);
  assert.match(ui,/window\.addEventListener\("sw:workspace-close",dismiss\)/);
 });
 
