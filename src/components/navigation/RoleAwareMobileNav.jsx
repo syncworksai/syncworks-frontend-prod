@@ -29,6 +29,7 @@ import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import "./RoleAwareMobileNav.css";
 import {contextualRouteMode} from "./routeOwnership.mjs";
+import {DEFAULTS,ALLOWED,mobileDockMode,mobileDockItems,mobileDockPreference} from "./mobileDockPolicy.mjs";
 import "./SimpleCustomerModuleShell.css";
 
 const STORAGE_PREFIX = "sw_mobile_nav_v1";
@@ -52,35 +53,15 @@ const ITEM_LIBRARY = {
   more: { label: "More", icon: Settings, routes: { CUSTOMER: "/settings", SBO: "/sbo/settings", EMPLOYEE: "/employee/settings", PM: "/pm/settings" } },
 };
 
-const DEFAULTS = {
-  CUSTOMER: ["home", "workspace", "apps", "appearance"],
-  SBO: ["home", "requests", "inbox", "more"],
-  EMPLOYEE: ["home", "schedule", "inbox", "requests"],
-  PM: ["home", "schedule", "inbox", "more"],
-};
-
-const ALLOWED = {
-  CUSTOMER: ["home", "workspace", "apps", "appearance", "new_request", "health", "requests", "schedule", "inbox", "marketplace", "sports", "map", "tools", "more"],
-  SBO: ["home", "requests", "schedule", "inbox", "customers", "marketplace", "map", "tools", "more"],
-  EMPLOYEE: ["home", "requests", "schedule", "inbox", "customers", "map", "tools", "more"],
-  PM: ["home", "requests", "schedule", "inbox", "customers", "map", "tools", "more"],
-};
-
 function storageKey(mode, user) {
   const identity = user?.id || user?.pk || user?.email || "anon";
   return `${mode === "CUSTOMER" ? "sw_mobile_nav_v3" : STORAGE_PREFIX}:${identity}:${mode}`;
 }
 
 function readPreference(mode, user) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey(mode, user)) || "null");
-    if (!Array.isArray(parsed) || parsed.length !== 4) return DEFAULTS[mode];
-    const allowed = new Set(ALLOWED[mode] || []);
-    const unique = [...new Set(parsed.filter((item) => allowed.has(item)))];
-    return unique.length === 4 ? unique : DEFAULTS[mode];
-  } catch {
-    return DEFAULTS[mode];
-  }
+  if (!mobileDockMode(mode)) return [];
+  try { return mobileDockPreference(mode, localStorage.getItem(storageKey(mode, user))); }
+  catch { return mobileDockItems(mode, null); }
 }
 
 function writePreference(mode, user, items) {
@@ -195,7 +176,7 @@ function AccountScopedMobileNav({passive=false}) {
   const founderPilot = String(user?.email || "").trim().toLowerCase() === "jacoblord7@outlook.com";
   const teamAgents = getPilotAgentsForUser(user, []);
   const pathname = String(location.pathname || "").toLowerCase();
-  const navMode = contextualRouteMode(pathname,location.search,mode,availableModes);
+  const navMode = mobileDockMode(contextualRouteMode(pathname,location.search,mode,availableModes));
   const healthRoute = /^\/customer\/health\/?$/.test(pathname);
   const phoneMode=useCustomerPhoneMode();
   const [syncfitCoachProof,setSyncfitCoachProof]=useState(null);
@@ -344,7 +325,7 @@ function AccountScopedMobileNav({passive=false}) {
 
   const personalPilot=founderPilot&&navMode==="CUSTOMER";
   const center = healthRoute ? syncfitCenterConfig(syncfitCoachProof,user.id) : personalPilot ? {label:"Sydney",route:"/sync/assist/chief",sync:true} : centerConfig(navMode);
-  const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
+  const renderedItems = (personalPilot?["home","workspace","apps","agents"]:mobileDockItems(navMode,items)).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
     return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? (unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope===(["SBO","EMPLOYEE"].includes(navMode)?"BUSINESS":"PERSONAL")?unread:0) : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
