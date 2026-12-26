@@ -9,9 +9,13 @@ import React, {
 
 import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle } from "lucide-react";
 import { createHealthCoachTurn, patchCustomerHealthProfile } from "../../api/customerHealth";
+import {getToken} from "../../api/client";
+import {readSavedGyms,readHealthCoachingContext} from "./healthCoachingContext";
+import {HEALTH_EXERCISE_CATALOG} from "./healthExerciseCatalog";
+import {prepareGroundedApproval} from "./healthGroundedWeeklyPlan.mjs";
+import {healthOwnerKey} from "./healthOwnedRecovery.mjs";
 
 import {
-  addCoachProposalToPlanner,
   clearCoachPlanProposal,
   formatCoachPlanForDisplay,
   normalizeCoachChat,
@@ -157,13 +161,14 @@ function PlanProposalCard({
   onAddToPlanner,
   onRedoPlan,
   onOpenQuestionnaire,
+  onRevisePlan,
 }) {
   const workouts = formatCoachPlanForDisplay(proposal);
 
   if (!proposal) return null;
 
-  const alreadyAdded =
-    proposal.status === "added_to_planner";
+  const alreadyAdded = proposal.status === "added_to_planner";
+  const canApprove=proposal.status==="proposed" && proposal.version==="grounded-v1";
 
   return (
     <div className="rounded-[1.5rem] border border-lime-300/20 bg-lime-300/[0.06] p-3 sm:p-4">
@@ -207,7 +212,7 @@ function PlanProposalCard({
             className="rounded-2xl border border-white/10 bg-black/20 p-3"
           >
             <div className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">
-              {workout.day_label}
+              {workout.day_label}{workout.ymd ? " · "+workout.ymd+" at "+workout.time : ""}
             </div>
 
             <div className="mt-1 text-sm font-black text-white">
@@ -227,7 +232,7 @@ function PlanProposalCard({
                     className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"
                   >
                     <div className="min-w-0 truncate text-xs font-bold text-slate-100">
-                      {exercise.name}
+                      {exercise.name}{exercise.previous_actual && <small className="block whitespace-normal font-normal text-[10px] text-slate-400">Last: {exercise.previous_actual}</small>}
                     </div>
 
                     <div className="shrink-0 text-[10px] text-slate-400">
@@ -240,16 +245,17 @@ function PlanProposalCard({
         ))}
       </div>
 
+      {canApprove && onRevisePlan && <div className="mt-3 grid grid-cols-3 gap-1" aria-label="Revise session time or effort"><button type="button" onClick={()=>onRevisePlan("full")} className="min-h-11 rounded-lg border border-white/15 px-1 text-xs">Full time</button><button type="button" onClick={()=>onRevisePlan("short")} className="min-h-11 rounded-lg border border-white/15 px-1 text-xs">Short 20 min</button><button type="button" onClick={()=>onRevisePlan("easy")} className="min-h-11 rounded-lg border border-white/15 px-1 text-xs">Easy recovery</button></div>}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onAddToPlanner}
-          disabled={alreadyAdded}
+          disabled={!canApprove}
           className="h-11 rounded-xl border border-lime-300/30 bg-lime-300/15 px-3 text-xs font-black text-lime-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {alreadyAdded
             ? "Added to Planner"
-            : "Add to Planner"}
+            : canApprove ? "Approve & schedule" : "Rebuild or check planner"}
         </button>
 
         <button
@@ -306,6 +312,10 @@ function MessageBubble({ message }) {
 
 export default function CoachChatDrawer({
   history = [],
+  planningOwner = "",
+  intakePlanRequest,
+  onConsumeIntakeRequest,
+  onApprovedSnapshot,
   open,
   onClose,
   snapshot,
@@ -319,6 +329,12 @@ export default function CoachChatDrawer({
   onOpenLog,
   onOpenUpgrade,
 }) {
+  const authToken=useRef(getToken()).current;
+  const draftRef=useRef(null);
+  const handledIntakeRef=useRef("");
+  const approvalBusyRef=useRef(false);
+  const reviewedProposalRef=useRef("");
+  const audioKey=healthOwnerKey("sw_health_home_sync_audio_v1",planningOwner);
   const [input, setInput] = useState("");
   const [localSnapshot, setLocalSnapshot] =
     useState(snapshot || {});
@@ -334,9 +350,7 @@ export default function CoachChatDrawer({
     useState(() => {
       try {
         return (
-          window.localStorage.getItem(
-            "sw_health_home_sync_audio_v1"
-          ) !== "off"
+          (audioKey?window.localStorage.getItem(audioKey):null) !== "off"
         );
       } catch {
         return true;
@@ -364,7 +378,7 @@ export default function CoachChatDrawer({
   const previousMessageCountRef = useRef(0);
 
   useEffect(() => {
-    const safeSnapshot = snapshot || {};
+    const safeSnapshot = {...(snapshot || {}),...(draftRef.current||{})};
     const chat = normalizeCoachChat(safeSnapshot);
 
     setLocalSnapshot({
@@ -373,6 +387,13 @@ export default function CoachChatDrawer({
     });
   }, [snapshot, open]);
 
+  useEffect(()=>{
+    if(!open||!planningOwner||!intakePlanRequest?.id||handledIntakeRef.current===intakePlanRequest.id||getToken()!==authToken)return;
+    handledIntakeRef.current=intakePlanRequest.id;
+    const intake=intakePlanRequest.profile||profile||{};
+    const next=runLocalCoachTurn({snapshot:{...(snapshot||{}),coach_planning_pending:true,coach_grounded_intent:{},profile:{...(snapshot?.profile||{}),...intake}},userText:"Build my workout plan using my saved profile",history,planningContext:{profile:intake,savedGyms:readSavedGyms(planningOwner),coachingContext:readHealthCoachingContext(planningOwner),catalog:HEALTH_EXERCISE_CATALOG}});
+    commitPlanningDraft(next.snapshot);setShowPlan(Boolean(next.proposal));setProviderNote("Profile saved. Review the plan before scheduling.");onConsumeIntakeRequest?.();
+  },[open,intakePlanRequest?.id,planningOwner]);
   const chat = useMemo(
     () => normalizeCoachChat(localSnapshot || {}),
     [localSnapshot]
@@ -380,6 +401,7 @@ export default function CoachChatDrawer({
 
   const proposal =
     localSnapshot?.coach_plan_proposal || null;
+  useEffect(()=>{if(open&&showPlan&&proposal?.version==="grounded-v1"&&proposal.status==="proposed")reviewedProposalRef.current=proposal.id;},[open,showPlan,proposal?.id,proposal?.status]);
 
   useEffect(() => {
     if (!open) return;
@@ -427,7 +449,7 @@ export default function CoachChatDrawer({
   function replayLatest() {
     const text=String([...chat].reverse().find(m=>m.role==="coach"||m.role==="assistant")?.content||"").trim();
     if(!text)return;
-    if(!audioEnabled){setAudioEnabled(true);try{window.localStorage.setItem("sw_health_home_sync_audio_v1","on");}catch{}}
+    if(!audioEnabled){setAudioEnabled(true);try{audioKey && window.localStorage.setItem(audioKey,"on");}catch{}}
     if(!replayLatestCoachAudio(text))speakCoachText({text,provider:"elevenlabs",eventType:"voice_preview",browserFallback:true,rate:.92,cancelFirst:true});
   }
 
@@ -436,8 +458,8 @@ export default function CoachChatDrawer({
     setAudioEnabled(next);
 
     try {
-      window.localStorage.setItem(
-        "sw_health_home_sync_audio_v1",
+      if(audioKey)window.localStorage.setItem(
+        audioKey,
         next ? "on" : "off"
       );
     } catch {
@@ -467,11 +489,17 @@ export default function CoachChatDrawer({
     }
   }
 
+  function commitPlanningDraft(nextSnapshot){
+    const keys=["coach_profile","coach_planning_pending","coach_planning_next_week","coach_grounded_intent","coach_chat","coach_plan_proposal","last_coach_summary"];
+    draftRef.current=Object.fromEntries(keys.map(key=>[key,nextSnapshot[key]]));
+    setLocalSnapshot(nextSnapshot);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
     const clean = input.trim();
-    if (!clean || sending) return;
+    if (!clean || sending || !planningOwner || getToken()!==authToken) return;
 
     // Only explicit scheduling approval is executable; bare yes is ambiguous.
     if (/^(?:yes[, ]+)?(?:go ahead and )?(?:approve(?: and schedule)?(?: the plan)?|schedule (?:it|the plan|my workouts)|add (?:it|the plan|these workouts) to (?:my |the )?(?:calendar|planner))[.!]?$/i.test(clean)) {
@@ -495,22 +523,26 @@ export default function CoachChatDrawer({
 
     // Always run SyncWorks deterministic logic first. It remains the
     // validator for proposals, pain guardrails, and planner changes.
+    const reviseDraft=proposal?.version==="grounded-v1"&&proposal.status==="proposed"&&/\b(?:change|shorter|short|easy|recovery|full|minutes?|next week|this week|ymca|gym|home|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|am|pm)\b|\b\d{1,2}:\d{2}\b/i.test(clean);
+    const planningTurn = isWorkoutPlanningRequest(clean) || localSnapshot?.coach_planning_pending === true || reviseDraft;
     const localResult = runLocalCoachTurn({
-      snapshot: {...(localSnapshot || {}), profile: {...(localSnapshot?.health_profile || {}), ...(localSnapshot?.profile || {}), ...(profile || {})}},
+      planningContext:planningTurn?{profile:profile||{},savedGyms:readSavedGyms(planningOwner),coachingContext:readHealthCoachingContext(planningOwner),catalog:HEALTH_EXERCISE_CATALOG}:null,
+      snapshot: {...(localSnapshot || {}),...(reviseDraft?{coach_planning_pending:true}:{}), profile: {...(localSnapshot?.health_profile || {}), ...(localSnapshot?.profile || {}), ...(profile || {})}},
       userText: clean,
       history,
     });
 
-    commitSnapshot(localResult.snapshot);
+    if(planningTurn)commitPlanningDraft(localResult.snapshot);else commitSnapshot(localResult.snapshot);
     setInput("");
 
-    // Scheduling and plan generation use only persisted planner data and explicit approval.
-    if (isWorkoutPlanningRequest(clean) || localSnapshot?.coach_planning_pending === true) {
-      setShowPlan(false);
+    // Proposals remain an in-memory, owner-bound draft; no calendar or profile write until approval.
+    if (planningTurn) {
+      setShowPlan(Boolean(localResult.proposal));
       setProviderNote("No calendar changes made. Review and approve a proposed plan.");
       setSending(false);
       return;
     }
+    if (/\b(?:last time|last workout|previous workout|previous session|what did i (?:train|lift)|what weights)\b/i.test(clean)) {setProviderNote("Recorded history only; no AI call or schedule change.");setSending(false);return;}
     if (/\b(?:schedule|calendar|scheduled|tomorrow|next week|planned workout)\b/i.test(clean)) {
       const rows=(Array.isArray(localSnapshot?.week_plan)?localSnapshot.week_plan:[]).filter(w=>w?.id && w?.ymd && w?.workout_name && !["completed","partial","skipped","rescheduled","cancelled","canceled"].includes(String(w.status||"").toLowerCase()));
       const now=new Date(); const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
@@ -601,26 +633,35 @@ export default function CoachChatDrawer({
   }
 
   async function handleAddToPlanner(approvalText = "") {
-    if (sending || !proposal || proposal.status !== "proposed") return;
-    const source = typeof approvalText === "string" && approvalText.trim() ? {...localSnapshot,coach_chat:[...normalizeCoachChat(localSnapshot),{id:"approval-"+Date.now(),role:"user",content:approvalText,created_at:new Date().toISOString()}]} : localSnapshot || {};
-    const result=addCoachProposalToPlanner(source,proposal);
-    if(!result.added){setProviderNote(result.message);return;}
-    setSending(true);
-    setInput("");
+    if (sending || approvalBusyRef.current || !planningOwner || getToken()!==authToken || !proposal || proposal.status !== "proposed") return;
+    if(reviewedProposalRef.current!==proposal.id){setShowPlan(true);setProviderNote("Review these exact workouts and dates before approving.");return;}
+    const result=prepareGroundedApproval({...snapshot,...localSnapshot,week_plan:snapshot?.week_plan||localSnapshot?.week_plan},proposal);
+    if(!result.ready){setProviderNote(result.message);return;}
+    approvalBusyRef.current=true;setSending(true);setInput("");
     try{
-      const saved=await patchCustomerHealthProfile({snapshot_json:result.snapshot});
-      const receipt=saved?.execution_receipt;
-      const persisted=saved?.snapshot_json;
-      const ids=result.plannedIds||[];
-      const actual=new Set((Array.isArray(persisted?.week_plan)?persisted.week_plan:[]).map(w=>w.id));
+      const saved=await patchCustomerHealthProfile({approve_workout_plan:{plan_id:proposal.id,workouts:result.workouts}},authToken);
+      if(getToken()!==authToken)return;
+      const receipt=saved?.execution_receipt,persisted=saved?.snapshot_json;
+      const actual=new Map((Array.isArray(persisted?.week_plan)?persisted.week_plan:[]).map(w=>[w.id,w]));
+      const matches=result.workouts.every(w=>{const row=actual.get(w.id);return row&&row.coach_plan_approval_id===proposal.id&&row.ymd===w.ymd&&row.time===w.time&&row.workout_name===w.workout_name;});
       const verified=new Set(receipt?.verified_workout_ids||[]);
-      if(!ids.every(id=>actual.has(id))) {setProviderNote("Plan persistence was not verified. Reopen planner before retrying.");return;}
-      const ok=receipt?.saved===true && ids.every(id=>verified.has(id));
-      commitSnapshot({...persisted,coach_plan_proposal:{...proposal,status:ok?"added_to_planner":"approved_pending_verification"},coach_chat:[...normalizeCoachChat(persisted),{id:"execution-"+Date.now(),role:"coach",content:ok?"Saved and verified "+ids.length+" workouts in your SyncWorks Calendar. Nutrition scheduling is not included in this action.":"Workout plan saved, but calendar synchronization is not verified. Check your planner before retrying.",created_at:new Date().toISOString()}]});
-      setShowPlan(false);
-      setProviderNote(ok?"Calendar verified":"Calendar verification pending");
-    }catch{setProviderNote("Could not verify the save. Check your planner before retrying.");}
-    finally{setSending(false);}
+      if(!matches || receipt?.approval_id!==proposal.id){setProviderNote("Could not verify the exact reviewed rows. Check the planner before retrying.");return;}
+      const ok=receipt.saved===true && result.ids.every(id=>verified.has(id));
+      const chat=[...normalizeCoachChat(localSnapshot),...(typeof approvalText==="string"&&approvalText.trim()?[{id:"approval-"+Date.now(),role:"user",content:approvalText,created_at:new Date().toISOString()}]:[]),{id:"execution-"+Date.now(),role:"coach",content:ok?"Saved and verified "+result.ids.length+" workouts in your SYNCFIT Calendar. Existing workouts were kept. No external calendar or nutrition changes were made.":"Workout plan was saved, but calendar verification is incomplete. Check your planner before retrying.",created_at:new Date().toISOString()}];
+      const next={...persisted,coach_profile:localSnapshot.coach_profile,coach_grounded_intent:localSnapshot.coach_grounded_intent,coach_planning_pending:false,coach_plan_proposal:{...proposal,status:ok?"added_to_planner":"approved_pending_verification"},coach_chat:chat};
+      draftRef.current=null;setLocalSnapshot(next);
+      if(onApprovedSnapshot)onApprovedSnapshot(next);else setSnapshot?.(next);
+      setShowPlan(false);setProviderNote(ok?"Calendar verified":"Calendar verification pending");
+    }catch(error){if(getToken()===authToken)setProviderNote(error?.response?.data?.detail||"Could not verify the save. Check your planner before retrying.");}
+    finally{approvalBusyRef.current=false;setSending(false);}
+  }
+
+  function handleRevisePlan(mode){
+    if(sending || !planningOwner || getToken()!==authToken)return;
+    const minutes=Number(String(profile?.session_length_minutes||profile?.preferred_time||proposal?.profile_used?.time_available_minutes||30).match(/^\d{1,3}/)?.[0]||30);
+    const text=mode==="short"?"Make the proposed workout short, 20 minutes":mode==="easy"?"Make the proposed sessions easy":"Use the full time and balanced effort, "+minutes+" minutes";
+    const next=runLocalCoachTurn({snapshot:{...localSnapshot,coach_planning_pending:true,profile:{...(localSnapshot?.profile||{}),...(profile||{})}},userText:text,history,planningContext:{profile:profile||{},savedGyms:readSavedGyms(planningOwner),coachingContext:readHealthCoachingContext(planningOwner),catalog:HEALTH_EXERCISE_CATALOG}});
+    commitPlanningDraft(next.snapshot);setShowPlan(Boolean(next.proposal));setProviderNote("Draft revised locally. No calendar changes made.");
   }
 
   function handleRedoPlan() {
@@ -629,7 +670,7 @@ export default function CoachChatDrawer({
         localSnapshot || {}
       );
 
-    commitSnapshot(nextSnapshot);
+    if(draftRef.current){commitPlanningDraft({...nextSnapshot,coach_planning_pending:true});setShowPlan(false);setProviderNote("Tell me what changed; nothing has been scheduled.");}else commitSnapshot(nextSnapshot);
     setInput("");
   }
 
@@ -638,7 +679,7 @@ export default function CoachChatDrawer({
       localSnapshot || {}
     );
 
-    commitSnapshot(nextSnapshot);
+    if(draftRef.current)commitPlanningDraft(nextSnapshot);else commitSnapshot(nextSnapshot);
     setInput("");
     setMenuOpen(false);
   }
@@ -712,6 +753,7 @@ export default function CoachChatDrawer({
           {showPlan && proposal ? (
             <PlanProposalCard
               proposal={proposal}
+              onRevisePlan={handleRevisePlan}
               onAddToPlanner={
                 handleAddToPlanner
               }
@@ -723,9 +765,9 @@ export default function CoachChatDrawer({
           ) : null}
         </div>
 
-        {proposal?.status === "proposed" && !showPlan && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#181310] p-3" aria-label="Workout plan approval">
+        {proposal?.status === "proposed" && proposal.version==="grounded-v1" && !showPlan && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#181310] p-3" aria-label="Workout plan approval">
           <p className="mb-2 text-xs text-[#e2b5a0]">{proposal.workouts?.length || 0} proposed workouts{proposal.start_ymd ? ` · starting ${proposal.start_ymd}` : ""}. Not scheduled yet.</p>
-          <div className="grid grid-cols-2 gap-2"><button type="button" disabled={sending} onClick={handleAddToPlanner} className="min-h-11 rounded-xl bg-[#c58f77] px-2 text-sm font-bold text-black disabled:opacity-40">Approve &amp; Schedule</button><button type="button" onClick={()=>setShowPlan(true)} className="min-h-11 rounded-xl border border-[#805b49] px-2 text-sm text-white">Review plan</button></div>
+          <button type="button" onClick={()=>setShowPlan(true)} className="min-h-11 w-full rounded-xl border border-[#805b49] px-2 text-sm text-white">Review exact plan</button>
         </div>}
         {proposal?.status === "approved_pending_verification" && <p role="status" className="shrink-0 px-3 py-2 text-xs text-[#e2b5a0]">Calendar verification pending. Check your planner before retrying.</p>}
         <form

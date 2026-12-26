@@ -1,3 +1,4 @@
+import {mergeGroundedIntent,buildGroundedWeeklyProposal} from "./healthGroundedWeeklyPlan.mjs";
 // src/components/customer-health/healthCoachChat.js
 
 const NOW = () => new Date().toISOString();
@@ -1129,7 +1130,9 @@ export function buildCoachReplyAfterUserMessage(profile = {}, proposal = null) {
 
 export function isWorkoutPlanningRequest(input = "") {
   const text = String(input).toLowerCase();
-  return /\b(?:plan|build|create|make|redo|generate|update|schedule)\b.{0,85}\b(?:plan|routine|workout|program|regimen|regiment|training|week)\b|\b(?:workout|training)\b.{0,60}\b(?:schedule|calendar|next week)\b/.test(text) && !/\b(?:what did|last time|previous|history)\b/.test(text);
+  const directAsk=/\b(?:give|plan|build|create|make|redo|generate|update|schedule|design|prepare)\b.{0,85}\b(?:plan|routine|workout|program|regimen|regiment|training|week)\b/.test(text);
+  const factual=/^\s*(?:what did|what was|show me|how did)\b/.test(text)&&/\b(?:last time|previous|last workout|history)\b/.test(text);
+  return !factual&&(directAsk||/\b(?:workout|training)\b.{0,60}\b(?:schedule|calendar|next week)\b/.test(text));
 }
 
 export function shouldGeneratePlanFromInput(input, profile = {}) {
@@ -1141,7 +1144,7 @@ export function shouldGeneratePlanFromInput(input, profile = {}) {
   return isWorkoutPlanningRequest(text);
 }
 
-export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [] }) {
+export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [], planningContext = null }) {
   const cleanText = String(userText || "").trim();
 
   if (!cleanText) {
@@ -1154,8 +1157,8 @@ export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [] }
   }
 
   const currentChat = normalizeCoachChat(snapshot);
-  if (/\b(?:last time|last workout|previous workout|previous session|what did i (?:train|lift)|what weights)\b/i.test(cleanText)) {
-    const sessions = (Array.isArray(history)?history:[]).filter(h=>h?.status==="completed" || h?.completed_at).sort((a,b)=>String(b.completed_at||b.updated_at||"").localeCompare(String(a.completed_at||a.updated_at||"")));
+  if (!isWorkoutPlanningRequest(cleanText) && /\b(?:last time|last workout|previous workout|previous session|what did i (?:train|lift)|what weights)\b/i.test(cleanText)) {
+    const sessions = (Array.isArray(history)?history:[]).map(h=>h?.session||h).filter(h=>h?.status==="completed"||h?.status==="partial").sort((a,b)=>String(b.finished_at||b.completed_at||"").localeCompare(String(a.finished_at||a.completed_at||"")));
     const last=sessions[0];
     const details=(last?.exercises||[]).slice(0,12).map(e=>{
       const logs=(e.set_logs||[]).filter(l=>String(l.set_type||"working")==="working");
@@ -1178,6 +1181,14 @@ export function runLocalCoachTurn({ snapshot = {}, userText = "", history = [] }
   const nextCoachProfile = inferCoachProfileFromText(cleanText, mergedBaseProfile);
   // Keep planning intent across clarification turns; never save a proposal automatically.
   const planning = isWorkoutPlanningRequest(cleanText) || (snapshot.coach_planning_pending === true && !/\b(?:cancel|never mind|stop planning)\b/i.test(cleanText));
+  if (planningContext && planning) {
+    const intent=mergeGroundedIntent(cleanText,snapshot.coach_grounded_intent||{},planningContext.savedGyms||[]);
+    const grounded=buildGroundedWeeklyProposal({intent,profile:planningContext.profile||{},coachProfile:nextCoachProfile,coachingContext:planningContext.coachingContext||{},savedGyms:planningContext.savedGyms||[],catalog:planningContext.catalog||[],snapshot,history});
+    const userMessage=createUserMessage(cleanText);
+    const advice=grounded.proposal ? grounded.proposal.summary+" "+grounded.proposal.coach_note+" Nothing is scheduled yet. Review the plan, then approve the exact dates." : grounded.missing.length ? "I need only these updates before preparing the plan: "+grounded.missing.join("; ")+". Nothing has been scheduled." : grounded.message||"No safe proposal is available for those preferences.";
+    const coachMessage=createCoachMessage(advice);
+    return {userMessage,coachMessage,proposal:grounded.proposal,snapshot:{...snapshot,coach_profile:nextCoachProfile,coach_grounded_intent:intent,coach_planning_pending:!grounded.proposal,coach_plan_proposal:grounded.proposal,coach_chat:[...currentChat,userMessage,coachMessage],last_coach_summary:grounded.proposal?.summary||"",updated_at:NOW()}};
+  }
   const canPropose = planning && getMissingCoachProfileFields(nextCoachProfile).length === 0;
   const userMessage = createUserMessage(cleanText);
 
@@ -1294,6 +1305,8 @@ export function formatCoachPlanForDisplay(proposal = null) {
     id: workout.id,
     title: workout.title,
     day_label: workout.day_label,
+    ymd: workout.ymd,
+    time: workout.time,
     focus: workout.focus,
     duration_minutes: workout.duration_minutes,
     exercises: Array.isArray(workout.exercises) ? workout.exercises : [],

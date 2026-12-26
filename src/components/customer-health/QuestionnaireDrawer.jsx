@@ -324,20 +324,9 @@ export default function QuestionnaireDrawer({
         safeProfile.preferred_equipment ||
         snapshot?.equipment ||
         "Bodyweight",
-      ai_plan_ready: true,
       ai_plan_intake_completed_at:
         completedAt,
     });
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        "sw_health_ai_plan_ready",
-        JSON.stringify({
-          ready: true,
-          completed_at: completedAt,
-        })
-      );
-    }
 
     if (typeof onBuildPlan === "function") {
       onBuildPlan({
@@ -374,7 +363,7 @@ export default function QuestionnaireDrawer({
       title="AI Fitness Plan Intake"
       subtitle={`Step ${stepIndex+1} of 5 · ${steps[stepIndex]}`}
       navigation={<div className="syncfit-step-nav">{steps.map((label,index)=><button type="button" key={label} aria-current={stepIndex===index?"step":undefined} onClick={()=>setStepIndex(index)}>{label}</button>)}</div>}
-      footer={<div className="syncfit-step-footer"><button type="button" onClick={()=>setStepIndex(v=>Math.max(0,v-1))} disabled={stepIndex===0}>Back</button><button type="button" onClick={()=>stepIndex<4?setStepIndex(v=>v+1):finishIntake()}>{stepIndex<4?"Continue":"Save & build plan"}</button></div>}
+      footer={<div className="syncfit-step-footer"><button type="button" onClick={()=>setStepIndex(v=>Math.max(0,v-1))} disabled={stepIndex===0}>Back</button><button type="button" onClick={()=>stepIndex<4?setStepIndex(v=>v+1):finishIntake()}>{stepIndex<4?"Continue":"Save & review plan"}</button></div>}
     >
       <div key={stepIndex} className="syncfit-intake-content">
         {stepIndex === 0 && <div className="syncfit-intake-step">        <Section
@@ -908,7 +897,7 @@ export default function QuestionnaireDrawer({
             {coachPath}
           </div>
           <div className="mt-2 text-xs leading-5 text-fuchsia-100/80">
-            Your answers give SYNC enough context to build the weekly plan, schedule it correctly, and adjust training intensity as your results, nutrition, recovery, and performance change.
+            Your answers give SYNC enough context to build and review a weekly plan before scheduling, and adjust training intensity as your results, nutrition, recovery, and performance change.
           </div>
         </section>
 
