@@ -1375,6 +1375,7 @@ export default function WorkoutHistoryDrawer({
                                       {setLog.form ||
                                         "Not logged"}
                                     </div>
+                                    {setLog.reported_rep_timing && Array.isArray(setLog.reported_rep_events) && setLog.reported_rep_events.length>0 && <details className="mt-2 rounded-lg border border-white/10 p-2 text-xs"><summary className="font-bold text-slate-200">Reported rep timing · {setLog.reported_rep_timing.timestamped_reps}/{setLog.reported_rep_timing.reported_total}</summary><p className="mt-1 text-slate-400">Average consecutive report interval: {setLog.reported_rep_timing.average_interval_seconds??"Not recorded"} s · variability: {setLog.reported_rep_timing.variability_seconds??"Not recorded"} s. Recorded receipt times, not motion or oxygen measurement.</p><ul className="mt-2 space-y-1">{setLog.reported_rep_events.map(event=><li key={event.rep+"-"+event.observed_at}>Rep {event.rep}: {new Date(event.observed_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"})} ({event.source==="local_speech_report"?"spoken report":"manual mark"})</li>)}</ul></details>}
                                   </div>
                                 )
                               )}

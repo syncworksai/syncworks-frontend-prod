@@ -112,7 +112,7 @@ import {
 
 import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
 import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
-import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validUserLedLoad,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
+import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepEvent,reportedRepTiming,suggestedTempoPhase,paidRepTimingEnabled,validUserLedLoad,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
 import {getToken} from "../../api/client";
 
 
@@ -2725,6 +2725,10 @@ export default function ActiveWorkoutSessionDrawer({
   const [session, setSession] = useState(null);
   const followMyLead = session?.user_led_training === true;
   const [repListening,setRepListening] = useState(false);
+  const paceAllowed = adaptiveCoachAllowed === true;
+  const paceAllowedRef=useRef(paceAllowed);paceAllowedRef.current=paceAllowed;
+  const [deviceCueEnabled,setDeviceCueEnabled]=useState(false);
+  const tempoVoiceRef=useRef(null),tempoUtteranceRef=useRef(null),lastTempoCueRef=useRef("");
   const authToken = useRef(getToken()).current;
   const [restoreStatus,setRestoreStatus] = useState("checking");
   const [restoreAttempt,setRestoreAttempt] = useState(0);
@@ -3877,10 +3881,11 @@ export default function ActiveWorkoutSessionDrawer({
     }
   }
 
-  function changeRepDraft(delta) {
+  function changeRepDraft(delta, markCompleted=false) {
     const key=repDraftKey(session);
     if (!key || isTimedExercise) return;
-    setSession(previous=>setReportedReps(previous,Math.max(0,Math.min(100,(readReportedReps(previous)??0)+delta)),key));
+    const timestamp=Date.now();
+    setSession(previous=>setReportedReps(previous,Math.max(0,Math.min(100,(readReportedReps(previous)??0)+delta)),key,{confirmedEvent:markCompleted && paidRepTimingEnabled(paceAllowedRef.current,previous),source:"tap_report",observedAt:timestamp}));
   }
   function startLocalRepListening() {
     if (!open || !followMyLead || !session?.set_active || session.paused || isTimedExercise || getToken()!==authToken) return;
@@ -3903,8 +3908,9 @@ export default function ActiveWorkoutSessionDrawer({
       if (!current?.set_active || current.paused || repDraftKey(current)!==key) {finishVoiceListening();return;}
       for(let i=event.resultIndex??0;i<(event.results?.length||0);i++){
         if (!event.results[i]?.isFinal) continue;
-        const count=parseReportedRepCount(event.results[i]?.[0]?.transcript);
-        if(count!==null)setSession(previous=>setReportedReps(previous,count,key));
+        const timed=paidRepTimingEnabled(paceAllowedRef.current,current);
+        const parsed=parseReportedRepEvent(event.results[i]?.[0]?.transcript,timed);
+        if(parsed){const observedAt=Date.now();setSession(previous=>setReportedReps(previous,parsed.count,key,{confirmedEvent:timed&&parsed.kind==="rep"&&paidRepTimingEnabled(paceAllowedRef.current,previous),source:"local_speech_report",observedAt}));}
       }
     };
     recognition.onerror=()=>{if(isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)){finishVoiceListening();setVoiceError("Local speech stopped. Check your count or use the set log.");}};
@@ -3913,6 +3919,43 @@ export default function ActiveWorkoutSessionDrawer({
     try {recognition.start();voiceListenTimeoutRef.current=window.setTimeout(()=>{if(isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)){finishVoiceListening();setVoiceError("60-second listening window ended. Check your count.");}},60000);}
     catch {finishVoiceListening();setVoiceError("Local speech could not start. Use the set log.");}
   }
+
+  function updateTempo(patch) {
+    if(!paceAllowedRef.current)return;
+    setSession(previous=>previous?{...previous,tempo_guide:{enabled:false,inhale:3,exhale:1,...previous.tempo_guide,...patch}}:previous);
+  }
+  function stopDeviceCue(){
+    if(tempoUtteranceRef.current){
+      try{window.speechSynthesis?.cancel();}catch{}
+      tempoUtteranceRef.current=null;
+    }
+  }
+  function toggleDeviceCue(){
+    if(deviceCueEnabled){stopDeviceCue();tempoVoiceRef.current=null;setDeviceCueEnabled(false);return;}
+    if(!paceAllowedRef.current)return;
+    const voice=window.speechSynthesis?.getVoices?.().find(v=>v.localService===true && /^en/i.test(v.lang||""));
+    if(!voice){setVoiceError("No confirmed on-device English voice is available. Visual tempo cues still work.");return;}
+    tempoVoiceRef.current=voice;lastTempoCueRef.current="";setDeviceCueEnabled(true);
+  }
+  const tempo = paceAllowed && followMyLead && !isTimedExercise && session?.tempo_guide?.enabled===true && session?.set_active && !session?.paused ? suggestedTempoPhase(session.current_set_seconds||0,session.tempo_guide.inhale??3,session.tempo_guide.exhale??1):null;
+  useEffect(()=>{
+    if(!open||!paceAllowed||!deviceCueEnabled||!tempo||repListening||voiceListening||document.visibilityState==="hidden"||!tempoVoiceRef.current?.localService){stopDeviceCue();return;}
+    const key=String(session?.id)+":"+String(session?.active_set_started_at)+":"+tempo.cycle+":"+tempo.phase;
+    if(lastTempoCueRef.current===key)return;
+    lastTempoCueRef.current=key;stopDeviceCue();
+    try{
+      const utterance=new SpeechSynthesisUtterance(tempo.phase==="inhale_lower"?"Inhale, lower":"Exhale, lift");
+      utterance.voice=tempoVoiceRef.current;utterance.lang=tempoVoiceRef.current.lang;
+      utterance.onend=()=>{if(tempoUtteranceRef.current===utterance)tempoUtteranceRef.current=null;};
+      tempoUtteranceRef.current=utterance;window.speechSynthesis.speak(utterance);
+    }catch{tempoUtteranceRef.current=null;}
+  },[open,paceAllowed,deviceCueEnabled,tempo?.cycle,tempo?.phase,repListening,voiceListening,session?.id,session?.active_set_started_at]);
+  useEffect(()=>{
+    const hide=()=>{if(document.visibilityState==="hidden")stopDeviceCue();};
+    document.addEventListener("visibilitychange",hide);
+    return()=>{document.removeEventListener("visibilitychange",hide);stopDeviceCue();};
+  },[]);
+  useEffect(()=>{if(!open||!paceAllowed){stopDeviceCue();tempoVoiceRef.current=null;setDeviceCueEnabled(false);}},[open,paceAllowed]);
 
   function useCoachRecommendation(
     recommendation
@@ -4274,8 +4317,10 @@ export default function ActiveWorkoutSessionDrawer({
 
     setSavingSet(true);
 
+    const repTiming=reportedRepTiming(session,Number(setLog.actual_reps??setLog.reps));
     const enrichedSetLog = {
       ...setLog,
+      ...(repTiming?.events?.length?{reported_rep_events:repTiming.events,reported_rep_timing:repTiming.summary}:{}),
       set_duration_seconds:
         setLog.set_duration_seconds ||
         pendingSetDurationSeconds ||
@@ -5081,6 +5126,7 @@ export default function ActiveWorkoutSessionDrawer({
     );
   }
 
+  const paceSummary=paceAllowed&&followMyLead&&repDraftKey(session)?reportedRepTiming(session)?.summary:null;
   const followRestRecap=useMemo(()=>followMyLead && session?.rest_active && !session?.pending_set_logging ? userLedRestRecap(session,history):null,[followMyLead,session?.id,session?.rest_active,session?.pending_set_logging,session?.current_exercise_index,session?.exercises,history]);
   if (!open) return null;
 
@@ -5247,7 +5293,7 @@ export default function ActiveWorkoutSessionDrawer({
         </header>
 
         <main className="health-active-workout-main mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-2.5 py-2.5 pb-[calc(7.2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-40">
-              {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && session.source==="user_led_workout" && !warmupReady && <button type="button" onClick={skipPreparation} className="mt-2 min-h-11 w-full rounded-lg border border-[#805b49] text-xs">I have warmed up — skip the guided warm-up</button>}{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” or “rep 12” while supported local speech is listening. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} suggested rest left</div><div className="text-[11px] text-slate-300">Elapsed since set end: {formatSeconds(session.current_rest_seconds||0)}</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followRestRecap && <div className="mt-2 rounded-xl border border-[#805b49]/50 bg-white/[.03] p-2 text-xs leading-5"><div className="font-bold text-white">Set recap</div><div>Just logged: {followRestRecap.last}</div><div>{followRestRecap.prior?`Previous recorded set: ${followRestRecap.prior}${followRestRecap.comparable?"":" (load basis or unit may differ)"}`:"No comparable previous working set recorded."}</div><p className="mt-1 text-[#e2b5a0]">{followRestRecap.advice}</p></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
+              {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && session.source==="user_led_workout" && !warmupReady && <button type="button" onClick={skipPreparation} className="mt-2 min-h-11 w-full rounded-lg border border-[#805b49] text-xs">I have warmed up — skip the guided warm-up</button>}{paceAllowed && followMyLead && !isTimedExercise && !repDraftKey(session) && <button type="button" aria-pressed={Boolean(session.rep_timing_enabled)} onClick={()=>setSession(previous=>previous?{...previous,rep_timing_enabled:!previous.rep_timing_enabled}:previous)} className="mt-2 min-h-11 w-full rounded-lg border border-[#805b49] px-2 text-xs">Premium rep timing: {session.rep_timing_enabled?"On":"Off"} (opt in before set)</button>}{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{paceAllowed && <div className="col-span-3 mt-1 rounded-lg border border-[#805b49]/60 p-2 text-xs"><div className="flex items-center justify-between gap-2"><strong>Premium rep timing</strong><button type="button" aria-pressed={Boolean(session.rep_timing_enabled)} onClick={()=>setSession(previous=>previous?{...previous,rep_timing_enabled:!previous.rep_timing_enabled}:previous)} className="min-h-10 rounded-lg border border-[#805b49] px-3">{session.rep_timing_enabled?"On":"Off"}</button></div>{session.rep_timing_enabled&&<><p className="my-1 text-slate-300">Say the completed rep number on the exhale, or mark a rep once it is safe. Total-count corrections do not invent timings.</p>{session.set_active&&<button type="button" disabled={session.paused} onClick={()=>changeRepDraft(1,true)} className="min-h-11 w-full rounded-lg bg-[#c58f77] px-2 font-bold text-black">Mark completed rep now</button>}<div aria-live="polite" className="mt-1">Timestamped {paceSummary?.timestamped_reps||0}/{paceSummary?.reported_total||0} · {paceSummary?.consecutive_intervals||0} consecutive intervals</div><div>Average reported interval: {paceSummary?.average_interval_seconds??"—"} s · variability: {paceSummary?.variability_seconds??"—"} s</div><div>Elapsed set: {formatSeconds(session.pending_set_logging?session.pending_set_duration_seconds||0:session.current_set_seconds||0)}</div><div className="text-[10px] text-slate-400">Speech/tap receipt time, not a motion or oxygen sensor.</div></>}</div>}{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” for a total or “rep 12” for a completed rep. With premium timing enabled, single spoken numbers count as completed reps. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{paceAllowed && followMyLead && !isTimedExercise && <details className="mt-2 rounded-xl border border-[#805b49]/50 p-2"><summary className="min-h-9 font-bold text-xs">Premium tempo / breathing guide</summary><div className="flex flex-wrap items-center gap-2 text-xs"><button type="button" aria-pressed={Boolean(session.tempo_guide?.enabled)} onClick={()=>updateTempo({enabled:!session.tempo_guide?.enabled})} className="min-h-10 rounded-lg border border-[#805b49] px-2">{session.tempo_guide?.enabled?"Disable guide":"Enable guide"}</button><label>Inhale/lower <select value={session.tempo_guide?.inhale??3} onChange={e=>updateTempo({inhale:Number(e.target.value)})} className="min-h-10 rounded bg-black border border-white/20">{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}s</option>)}</select></label><label>Exhale/lift <select value={session.tempo_guide?.exhale??1} onChange={e=>updateTempo({exhale:Number(e.target.value)})} className="min-h-10 rounded bg-black border border-white/20">{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}s</option>)}</select></label><button type="button" onClick={toggleDeviceCue} className="min-h-10 rounded-lg border border-[#805b49] px-2">{deviceCueEnabled?"Device voice off":"Enable on-device voice"}</button></div><p className="mt-1 text-[10px] text-slate-300">A suggested pace only, not measured breathing or form. Device voice uses local speech only, and stays silent while listening to reps. Adjust safely; do not force the rhythm.</p>{tempo&&<div role="status" className="mt-2 rounded-lg bg-black/30 p-2 text-center font-bold">{tempo.phase==="inhale_lower"?"Suggested inhale / lower":"Suggested exhale / lift"} · {tempo.remaining}s</div>}</details>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} suggested rest left</div><div className="text-[11px] text-slate-300">Elapsed since set end: {formatSeconds(session.current_rest_seconds||0)}</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followRestRecap && <div className="mt-2 rounded-xl border border-[#805b49]/50 bg-white/[.03] p-2 text-xs leading-5"><div className="font-bold text-white">Set recap</div><div>Just logged: {followRestRecap.last}</div><div>{followRestRecap.prior?`Previous recorded set: ${followRestRecap.prior}${followRestRecap.comparable?"":" (load basis or unit may differ)"}`:"No comparable previous working set recorded."}</div><p className="mt-1 text-[#e2b5a0]">{followRestRecap.advice}</p></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
           {!session ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-sm text-slate-300">
               {restoreStatus==="checking"?"Checking your saved workout…":"No active workout available. Retry or close to preserve your records."}
