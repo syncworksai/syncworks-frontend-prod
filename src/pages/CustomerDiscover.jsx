@@ -155,7 +155,7 @@ export default function CustomerDiscover() {
 
   return (
     <DashboardShell modeBarTitle="SyncWorks" modeBarSubtitle="Local discovery">
-      <div className="mx-auto max-w-6xl space-y-4 pb-24">
+      <div data-classic-utility="discover" className="mx-auto max-w-6xl space-y-4 pb-24">
         <section className="relative overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_86%_12%,rgba(139,92,246,.22),transparent_32%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>

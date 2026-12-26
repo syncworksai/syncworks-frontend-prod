@@ -124,7 +124,7 @@ export default function PMOnboardingHub(){
     });
   }
   const sections=[["Lead","Capture inquiry"],["Application","Email-matched link"],["Approval","PM decision"],["Lease","Reuse property data"],["Signature","Approved signing method"],["Move-in","Portal and ledger"]];
-  return <main className="min-h-screen space-y-4 bg-[#020611] px-3 py-4 pb-24 text-white sm:px-6">
+  return <main data-classic-utility="pm-onboarding" className="min-h-screen space-y-4 bg-[#020611] px-3 py-4 pb-24 text-white sm:px-6">
     <section className={panel}>
       <div className="text-[10px] font-black uppercase tracking-widest text-cyan-300">SyncWorks · PM Onboarding</div>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">

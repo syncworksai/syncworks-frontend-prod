@@ -337,7 +337,7 @@ export default function Upgrade() {
   }
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-utility="upgrade" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Upgrade Hub — activate products and add-ons." />
 
       <div className="max-w-6xl mx-auto px-4 py-8">

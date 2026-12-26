@@ -1,6 +1,6 @@
 // Existing notification read ownership, only for known authenticated phone surfaces.
 const PM_DIRECT=new Set(["/pm/properties/new","/pm/properties","/pm/tenants","/pm/projects","/pm/work-orders","/pm/leasing","/pm/payments"]);
-const PERSONAL=new Set(["/customer/tasks","/calendar","/inbox","/customer/inbox","/customer/tickets","/customer/invoices","/customer/settings","/customer/finance","/customer/projects","/customer/new-request","/customer/appointments","/customer/rolodex","/customer/business-cards","/customer/marketplace","/customer/games","/profile","/profile/legacy","/settings"]);
+const PERSONAL=new Set(["/customer/tasks","/calendar","/inbox","/customer/inbox","/customer/tickets","/customer/invoices","/customer/settings","/customer/finance","/customer/projects","/customer/new-request","/customer/appointments","/customer/rolodex","/customer/business-cards","/customer/marketplace","/customer/games","/customer/favorites","/customer/discover","/customer/discover/professional","/customer/affiliate","/support","/upgrade","/profile","/profile/legacy","/settings"]);
 export function phoneAlertSurface(pathname){
  const path=String(pathname||"").replace(/\/+$/,"")||"/";
  if(["/tenant/accept","/tenant/invite","/investor/accept"].includes(path))return {header:false,sync:false};

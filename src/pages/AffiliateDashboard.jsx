@@ -100,7 +100,7 @@ export default function AffiliateDashboard() {
   }));
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-utility="affiliate" className="min-h-screen bg-[#020617] text-slate-100">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full blur-3xl opacity-30 bg-cyan-500/30" />
         <div className="absolute top-0 right-0 w-[560px] h-[560px] rounded-full blur-3xl opacity-20 bg-fuchsia-500/20" />

@@ -24,7 +24,7 @@ const PLANS = [
 export default function CustomerPlans() {
   const nav = useNavigate();
   return (
-    <div className="min-h-dvh bg-[#020617] text-slate-100">
+    <div data-classic-utility="plans" className="min-h-dvh bg-[#020617] text-slate-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,.10),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,.10),transparent_34%)]" />
       <main className="relative mx-auto max-w-6xl px-3 pb-24 pt-4 sm:px-5">
         <button type="button" onClick={() => nav(-1)} className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-white/10 bg-white/[.03] px-3 text-xs font-black text-slate-200"><ArrowLeft className="h-4 w-4" />Back</button>

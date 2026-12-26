@@ -324,7 +324,7 @@ export default function SyncVoiceDemo() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#020617] p-2 text-white md:p-4">
+    <div data-classic-utility="sync-voice" className="min-h-dvh bg-[#020617] p-2 text-white md:p-4">
       <div className="mx-auto max-w-[1500px]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-950/85 p-3">
           <button
