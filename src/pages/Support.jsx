@@ -209,7 +209,7 @@ export default function Support() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-utility="support" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Support"
         subtitle="Message SyncWorks Support • Track requests • Get help fast"

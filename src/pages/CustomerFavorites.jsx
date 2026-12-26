@@ -201,7 +201,7 @@ export default function CustomerFavorites() {
   }
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-utility="favorites" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar />
 
       <div className="max-w-6xl mx-auto px-4 py-6">

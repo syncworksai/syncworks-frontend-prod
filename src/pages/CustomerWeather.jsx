@@ -88,7 +88,7 @@ export default function CustomerWeather() {
   const focusHour = hourly[selectedHour] || null;
 
   return (
-    <div className="min-h-dvh bg-[#020617] px-3 pb-32 pt-4 text-slate-100">
+    <div data-classic-utility="weather" className="min-h-dvh bg-[#020617] px-3 pb-32 pt-4 text-slate-100">
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={() => nav("/customer")} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/[.03] px-4 text-sm font-black"><ArrowLeft className="h-4 w-4" />Back</button>

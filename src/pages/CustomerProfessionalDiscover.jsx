@@ -38,7 +38,7 @@ export default function CustomerProfessionalDiscover() {
 
   return (
     <DashboardShell modeBarTitle="SyncWorks" modeBarSubtitle="Professional care">
-      <div className="mx-auto max-w-6xl space-y-4 pb-24">
+      <div data-classic-utility="professional" className="mx-auto max-w-6xl space-y-4 pb-24">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_10%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.92)] p-5 sm:p-7">
           <div className="text-[10px] font-black uppercase tracking-[.22em] text-cyan-200">Professional discovery</div>
           <h1 className="mt-2 text-3xl font-black text-white sm:text-4xl">Find an office that fits.</h1>

@@ -50,6 +50,7 @@ export default function Button({
     <button
       type={type}
       title={title}
+      data-sw-button-tone={tone}
       disabled={disabled}
       onClick={disabled ? undefined : onClick}
       className={cx(

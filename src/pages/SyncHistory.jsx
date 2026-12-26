@@ -158,7 +158,7 @@ export default function SyncHistory() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#020617] text-slate-100">
+    <div data-classic-utility="sync-history" className="min-h-dvh bg-[#020617] text-slate-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.14),transparent_34%)]" />
 
       <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-950/85 px-4 py-3 backdrop-blur-xl">
