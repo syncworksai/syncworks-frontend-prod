@@ -108,3 +108,10 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 .sw-simple-weather>span{max-width:66px;min-width:0;overflow:hidden}
 .sw-simple-weather small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.64rem;font-weight:500;color:var(--simple-muted);line-height:1.2}
 @media(max-width:360px){.sw-simple-home-actions{gap:5px}.sw-simple-weather{padding:4px 5px;min-width:60px;max-width:80px}.sw-simple-weather>svg{width:15px}.sw-simple-home-title .sw-simple-local-clock{font-size:.7rem}}
+
+/* Recent weather stays readable without opening the full forecast. */
+.sw-simple-weather{min-width:92px;max-width:125px;justify-content:flex-start;min-height:47px}
+.sw-simple-weather>span{max-width:94px;min-width:0}
+.sw-simple-weather small{white-space:normal;overflow-wrap:anywhere;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sw-simple-weather .sw-simple-weather-rain{color:var(--simple-ink);font-weight:650;font-size:.61rem}
+@media(max-width:360px){.sw-simple-weather{min-width:78px;max-width:100px}.sw-simple-weather>span{max-width:70px}.sw-simple-weather small{font-size:.58rem}}

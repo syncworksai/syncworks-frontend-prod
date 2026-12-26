@@ -68,3 +68,10 @@ export function mobileAppTone(path){
  if(value==="/customer/new-request"||value==="/customer/tickets"||value==="/sbo"||value==="/pm"||value==="/customer/marketplace"||value==="/customer/projects")return "amber";
  return "neutral";
 }
+
+// Use only explicit deadlines / priority from the already verified task rows.
+export function homeTaskGlance(rows,now,status){
+ if(status!=="ready"||!Array.isArray(rows))return {overdue:0,urgent:0,verified:false};
+ const open=rows.filter(row=>String(row?.metadata?.entity_type||"").toUpperCase()==="TASK"&&String(row?.status||"ACTIVE").toUpperCase()==="ACTIVE"&&String(row?.metadata?.task_status||"OPEN").toUpperCase()==="OPEN");
+ return {verified:true,urgent:open.filter(row=>String(row?.metadata?.task_priority||"").toUpperCase()==="URGENT").length,overdue:open.filter(row=>{const raw=row?.metadata?.task_deadline;if(typeof raw!=="string"||!/^\d{4}-\d{2}-\d{2}T/.test(raw))return false;const deadline=Date.parse(raw);return Number.isFinite(deadline)&&deadline<now.getTime();}).length};
+}

@@ -326,3 +326,14 @@ test("Core customer service and invoice phone routes are exact role-specific and
  const css=readFileSync("src/components/navigation/SimpleCustomerModuleShell.css","utf8"),req=readFileSync("src/pages/CustomerNewRequest.jsx","utf8"),appointments=readFileSync("src/pages/CustomerAppointments.jsx","utf8"),invoices=readFileSync("src/pages/CustomerInvoices.jsx","utf8");
  assert.match(css,/sw-new-request-page:not\(\.sw-concierge-embedded-request\)/);assert.match(css,/data-simple-customer-transactions/);assert.match(req,/onCreated=\{handleCreated\}/);assert.match(appointments,/respondToCustomerAppointment/);assert.match(invoices,/startInvoiceCheckout/);assert.match(invoices,/summary.outstanding==null/);
 });
+
+test("Home glance shows only fresh authorized forecast and explicit verified task deadlines",async()=>{
+ const {weatherDisplaySnapshot,readWeatherDisplaySnapshot,weatherGlanceRain,WEATHER_SNAPSHOT_MAX_AGE_MS}=await import("../src/api/currentWeatherSnapshot.mjs");const {homeTaskGlance}=await import("../src/components/customer/customerMobileLayout.mjs");
+ const now=Date.UTC(2026,5,1,12),s=weatherDisplaySnapshot({current:{temp_f:62,description:"Cloudy"},minute_forecast:{available:true,next_precipitation:{timestamp:now/1000+600}},location:{latitude:30,longitude:-85}},now);
+ assert.equal(weatherGlanceRain(s,now),"Rain in ~10 min");assert.equal(weatherGlanceRain(s,now+WEATHER_SNAPSHOT_MAX_AGE_MS+1),"");assert.equal(s.location,undefined);assert.equal(readWeatherDisplaySnapshot({scope:"a",weather:s},"b",now),null);
+ assert.equal(weatherGlanceRain(weatherDisplaySnapshot({current:{temp_f:70},hourly:[{timestamp:now/1000+1800,precip_probability:25}]},now),now),"Rain 25% next hour");
+ assert.equal(weatherGlanceRain(weatherDisplaySnapshot({current:{temp_f:70},hourly:[{timestamp:now/1000+1800,precip_probability:0}]},now),now),"");
+ const rows=[{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:new Date(now-60000).toISOString(),task_priority:"URGENT"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_unscheduled:true},start_at:new Date(now-300000).toISOString()},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"DONE",task_deadline:new Date(now-60000).toISOString()}}];
+ assert.deepEqual(homeTaskGlance(rows,new Date(now),"ready"),{verified:true,urgent:1,overdue:1});assert.equal(homeTaskGlance(rows,new Date(now),"unavailable").verified,false);
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
+});
