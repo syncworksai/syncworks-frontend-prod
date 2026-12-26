@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
 import api from "../api/client";
 import "./GodModeScene.css";
+import { godModePhoneBounds } from "../components/platform/godModePhoneBounds.mjs";
 
 import GodModeCockpit from "../components/platform/GodModeCockpit";
 import FounderOperationsDesk from "../components/platform/FounderOperationsDesk";
@@ -1454,6 +1455,7 @@ function Stat({ label, value }) {
 }
 
 export default function PlatformDashboard() {
+  const sceneRef = useRef(null);
   const [query, setQuery] = useSearchParams();
   const requestedTab = query.get("tab");
   const tab = requestedTab === "__build_backlog" || TABS.some(item => item.id === requestedTab) ? requestedTab : "overview";
@@ -1463,6 +1465,35 @@ export default function PlatformDashboard() {
     setQuery(params);
   };
   const drawerOrder = ["operations_desk","users","user_directory","businesses","prospects","testers","growth_os","marketplace_acquisition","affiliates","billing","requests","ads","broadcasts","news","__build_backlog","developer_agent","pilot_readiness","health_launch_lock","health_smoke_test"];
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const phone = window.matchMedia("(max-width: 1023px)");
+    const header = document.querySelector("[data-syncworks-global-header=true]");
+    const dock = scene.querySelector(".sw-god-mobile-dock");
+    let frame = 0;
+    const measure = () => {
+      if (!phone.matches) return;
+      const bounds = godModePhoneBounds(window.innerHeight, header?.getBoundingClientRect().bottom, dock?.getBoundingClientRect().top);
+      if (bounds.top !== null) scene.style.setProperty("--god-top", bounds.top + "px");
+      if (bounds.bottom !== null) scene.style.setProperty("--god-bottom", bounds.bottom + "px");
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    if (header) observer?.observe(header);
+    if (dock) observer?.observe(dock);
+    window.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    phone.addEventListener?.("change", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      phone.removeEventListener?.("change", schedule);
+    };
+  }, []);
   const drawerIndex = drawerOrder.indexOf(tab);
   const adjacentTab = (step) => drawerOrder[(drawerIndex + step + drawerOrder.length) % drawerOrder.length];
   useEffect(() => {
@@ -1475,7 +1506,7 @@ export default function PlatformDashboard() {
   }, [tab, query, setQuery]);
 
   return (
-    <div className="sw-god-scene min-h-screen min-w-0 overflow-x-hidden text-slate-100" data-sw-god-mode="true">
+    <div ref={sceneRef} className="sw-god-scene min-h-screen min-w-0 overflow-x-hidden text-slate-100" data-sw-god-mode="true">
       <div className="sw-god-scene-ambient absolute inset-0 pointer-events-none">
         <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full blur-3xl opacity-30 bg-cyan-500/30" />
         <div className="absolute -top-20 -right-40 w-[560px] h-[560px] rounded-full blur-3xl opacity-25 bg-fuchsia-500/25" />

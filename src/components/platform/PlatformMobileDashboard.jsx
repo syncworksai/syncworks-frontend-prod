@@ -198,7 +198,7 @@ export default function PlatformMobileDashboard({ activeTab, tabs, onChange }) {
       <button type="button" onClick={()=>go("overview")} aria-current={activeTab==="overview"?"page":undefined} className={activeTab==="overview"?"active":""}><Home size={18} aria-hidden="true"/><span>Home</span></button>
       <button type="button" onClick={()=>go("testers")} aria-current={activeTab==="testers"?"page":undefined} className={activeTab==="testers"?"active":""}><ClipboardCheck size={18} aria-hidden="true"/><span>Testers</span></button>
       <button type="button" onClick={()=>go("pilot_readiness")} aria-label="Open Pilot Readiness" aria-current={activeTab==="pilot_readiness"?"page":undefined} className={`sw-god-mobile-dock-center ${activeTab==="pilot_readiness"?"active":""}`}>
-        <span className="sw-god-mobile-cube"><img src="/brands/syncworks-icon-192.png" alt="" /></span><span>Pilot</span>
+        <span className="sw-god-mobile-cube"><img src="/brands/syncworks new logo.jpg" alt="" /></span><span>Pilot</span>
       </button>
       <button type="button" onClick={()=>go("billing")} aria-current={activeTab==="billing"?"page":undefined} className={activeTab==="billing"?"active":""}><CreditCard size={18} aria-hidden="true"/><span>Billing</span></button>
       <button type="button" onClick={()=>setMoreOpen(true)} aria-controls="sw-god-more-panel" aria-expanded={moreOpen}><MoreHorizontal size={18} aria-hidden="true"/><span>More</span></button>
