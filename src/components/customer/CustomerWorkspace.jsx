@@ -125,7 +125,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
   // Deduplicate aliases by destination while retaining the primary app label.
   const completeApps = [...new Map([...APPS, ...OFFICE_CATEGORIES.flatMap(category => category.items)].reverse().map(item => [item[1], item])).values()].reverse();
   const apps = [
-    ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name]) => dayTradingEnabled || name !== "Day Trade"),
+    ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name,path]) => (dayTradingEnabled || name !== "Day Trade") && (!phoneMode || path !== "/customer/projects" || forgeEnabled)),
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
     ...(privateExecutivePilot && panel === "personal" ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
