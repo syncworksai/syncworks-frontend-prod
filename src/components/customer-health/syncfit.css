@@ -582,3 +582,125 @@ body:has(nav[data-syncfit-route="true"]:not([data-sync-theme="light"])) .syncfit
 .syncfit-start-actions > .syncfit-start-mission,.syncfit-start-actions > .syncfit-open-workout {grid-column:auto;grid-row:auto;min-width:0;min-height:44px;padding:5px 8px;font-size:11px;letter-spacing:.04em;text-align:center;}
 .syncfit-open-workout {display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #805b49;border-radius:12px;background:rgba(19,15,13,.85);color:#e2b5a0;font-weight:900;}
 @media(min-width:1024px){.syncfit-lobby-page .syncfit-start-actions{grid-column:2;grid-row:3}}
+
+/* SYNCFIT phone-only canvas: the fixed dock paints the whole bottom safe area.
+   Scope the fallback canvas and browser color to Health; never repaint Sydney
+   or other workspace navigation. Keep the lobby's own artwork above the dock. */
+html:has([data-syncfit-mobile-canvas="true"]),
+body:has([data-syncfit-mobile-canvas="true"]),
+body:has([data-syncfit-mobile-canvas="true"]) :is(#root,.sw-autoglow,.sw-mobile-route-stage) {
+  background: #080808 !important;
+  color-scheme: dark;
+}
+@media (max-width: 1023px) {
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center {
+    transform: none !important;
+    color: #e2b5a0 !important;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center-orb,
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center.is-sync .sw-role-mobile-nav-center-orb {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    border: 1px solid #c58f77 !important;
+    background: #15110f !important;
+    color: #e2b5a0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center-orb::after { display: none !important; }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center-orb img,
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-center.is-sync .sw-role-mobile-nav-center-orb img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: top !important;
+    border-radius: 50% !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"] .sw-role-mobile-nav-grid .icon i {
+    background: #c58f77 !important;
+    color: #14100e !important;
+    box-shadow: none !important;
+    border: 1px solid #e2b5a0;
+    min-width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"][data-syncfit-phone="true"] {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    z-index: 2147481000 !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-top: 1px solid #805b49a0 !important;
+    border-radius: 16px 16px 0 0 !important;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+    background: #080808 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"][data-syncfit-phone="true"] .sw-role-mobile-nav-grid {
+    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    gap: 2px;
+    align-items: stretch;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"][data-syncfit-phone="true"] .sw-role-mobile-nav-grid > button {
+    min-height: 58px !important;
+    min-width: 0;
+    gap: 3px !important;
+    font-size: 11px !important;
+    line-height: 1.1;
+    letter-spacing: 0 !important;
+    color: #e2b5a0 !important;
+    background: transparent !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"][data-syncfit-phone="true"] .sw-role-mobile-nav-grid > button.active {
+    background: #171310 !important;
+    color: #f5d4bd !important;
+  }
+  nav.sw-role-mobile-nav[data-syncfit-route="true"][data-syncfit-phone="true"] .sw-role-mobile-nav-grid > button:focus-visible {
+    outline: 2px solid #e2b5a0 !important;
+    outline-offset: 1px;
+  }
+  .syncfit-lobby-page[data-syncfit-mobile-canvas="true"] {
+    padding-bottom: var(--syncfit-mobile-dock-reserve, calc(74px + env(safe-area-inset-bottom, 0px))) !important;
+  }
+  /* Scrolling specialist pages must also reserve the dock area. */
+  [data-syncfit-mobile-canvas="true"]:not(.syncfit-lobby-page) {
+    padding-bottom: var(--syncfit-mobile-dock-reserve, calc(74px + env(safe-area-inset-bottom, 0px))) !important;
+  }
+}
+.syncfit-arena-neutral {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #805b49;
+  background: #171310;
+  color: #e2b5a0;
+}
+.syncfit-sarah-plan-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+  margin: 5px 0 0;
+}
+.syncfit-sarah-plan-actions button {
+  min-height: 44px;
+  background: #171310 !important;
+  color: #e2b5a0 !important;
+  border: 1px solid #805b49 !important;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
