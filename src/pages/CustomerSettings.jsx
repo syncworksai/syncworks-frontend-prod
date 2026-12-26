@@ -283,7 +283,7 @@ export default function CustomerSettings() {
   }, []);
 
   const categories = [
-    ["appearance",phone?"Display & motion":"Appearance","Themes and motion",Palette],
+    ["appearance","Appearance","Themes and motion",Palette],
     ["usage","AI Usage","Allowance and reset",Gauge],
     ["profile","Profile","Identity and photo",UserRound],
     ["defaults","Addresses","Default location",MapPin],
@@ -329,8 +329,8 @@ export default function CustomerSettings() {
             {editable && err && <div role="alert" className="mb-3 space-y-2 text-red-300"><p>{err}</p><Button tone="slate" onClick={load} disabled={loading||saving}>Retry preferences</Button></div>}
             {ok && <p role="status" className="mb-3 text-emerald-200">{ok}</p>}
             {panel==="group"&&group&&<div className="sw-personal-settings-options">{group[2].map(id=>{const item=categories.find(item=>item[0]===id);const target=destinations[id];return <button key={id} type="button" onClick={()=>target?nav(target[1]):setPanel(id)}><span><strong>{item?.[1]||target?.[0]}</strong>{item&&<small>{item[2]}</small>}</span><ChevronRight size={17}/></button>})}{group[0]==="Businesses"&&<button type="button" onClick={()=>{setPanel(null);setGroup(null);requestAnimationFrame(()=>window.dispatchEvent(new Event("sw:dashboards-open")))}}><strong>Switch workspace</strong><ChevronRight size={17}/></button>}</div>}
-            {panel==="appearance" && (<section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label={phone?"Display and motion":"Workspace appearance"}>
-          <h2 className="text-lg font-bold">{phone?"Display & motion":"Workspace Appearance"}</h2>
+            {panel==="appearance" && (<section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label="Workspace appearance">
+          <h2 className="text-lg font-bold">{phone?"Appearance & motion":"Workspace Appearance"}</h2>
           <WorkspaceAppearancePanel settings={workspaceAppearance} update={updateWorkspaceAppearance} />
         </section>)}
             {panel==="usage" && <AIUsagePanel />}
