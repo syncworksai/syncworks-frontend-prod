@@ -95,3 +95,18 @@
 }
 
 @media(max-width:767px){[data-pm-simple-surface="true"] [data-pm-owner-projects="true"]>div.fixed{overflow-y:auto;overscroll-behavior:contain}[data-pm-simple-surface="true"] [data-pm-owner-projects="true"]>div.fixed>div{max-height:calc(100dvh - 30px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+
+/* Owner-only specialty forms: neutral surface; keep bank/disclosure, approval and warning colors. */
+@media(max-width:767px){
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty]{padding:8px 10px 12px!important;min-width:0}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty] h1{font-size:19px;line-height:1.2}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea){font-size:16px!important;max-width:100%}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty] :is(section,article){border-radius:14px;min-width:0}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty]>.grid.grid-cols-3{gap:5px}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty]>.grid.grid-cols-3>div{padding:7px;min-width:0}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty="payment"] .pm-setup-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty="payment"] .pm-setup-tabs button{min-height:44px;padding:6px;font-size:11px;white-space:normal}
+ [data-pm-simple-surface="true"] [data-pm-owner-specialty="payment"] .pm-method-options{grid-template-columns:minmax(0,1fr)}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] [data-pm-owner-specialty] :is(section,article,div)[class*="bg-[#07111f"]{background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-simple-surface="true"] [data-pm-owner-specialty] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea){background:#101010!important;border-color:#606060!important;color:#f7f7f7}
+}

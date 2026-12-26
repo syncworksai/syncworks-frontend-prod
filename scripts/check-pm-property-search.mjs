@@ -50,7 +50,7 @@ test("PM detail/operations phone shell preserves section gates, role dock and ex
  const entry=readFileSync("src/main.jsx","utf8");
  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
  const css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");
- for(const path of ["/pm","/pm/properties","/pm/properties/29","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects","/pm/investors"])assert.equal(pmSimplePhoneRoute(path),true,path);
+ for(const path of ["/pm","/pm/properties","/pm/properties/29","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects","/pm/investors","/pm/payment-setup","/pm/document-requests","/pm/rent-increases","/pm/team"])assert.equal(pmSimplePhoneRoute(path),true,path);
  for(const path of ["/pm/properties/new","/pm/settings","/pm/calendar","/pm/properties/29/other","/tenant","/investor","/sbo"])assert.equal(pmSimplePhoneRoute(path),false,path);
  for(const path of ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects"])assert.equal(pmDirectMobileDockRoute(path),true,path);
  for(const path of ["/pm","/pm/properties/29","/pm/investors","/tenant","/sbo"])assert.equal(pmDirectMobileDockRoute(path),false,path);
@@ -123,4 +123,12 @@ test("PM settings and leasing have compact scoped phone forms",()=>{
 test("Owner projects and investor management use compact phone panels without changing portal scope",()=>{
  const project=readFileSync("src/pages/PMProjects.jsx","utf8"),owner=readFileSync("src/pages/PMInvestorManagement.jsx","utf8"),css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");
  assert.match(project,/data-pm-owner-projects="true"/);assert.match(owner,/data-pm-owner-investors="true"/);assert.match(project,/Create Project/);assert.match(owner,/inviteOwner/);assert.match(owner,/saveStatement/);assert.match(owner,/Share property documents/);assert.match(css,/pm-owner-panel/);assert.equal(pmSimplePhoneRoute("/investor/properties"),false);assert.equal(pmSimplePhoneRoute("/tenant"),false);
+});
+
+test("Owner PM setup, document, review and team forms preserve data and access",()=>{
+ for(const p of ["/pm/payment-setup","/pm/document-requests","/pm/rent-increases","/pm/team"])assert.equal(pmSimplePhoneRoute(p),true);
+ for(const p of ["/tenant","/investor/properties","/pm/staff","/pm/handoff"])assert.equal(pmSimplePhoneRoute(p),false);
+ const css=readFileSync("src/components/pm/PMDetailSimpleMobile.css","utf8");assert.match(css,/data-pm-owner-specialty="payment"/);assert.match(css,/data-menu-theme="light"/);
+ for(const p of ["PMCollectionSetup","PMDocumentCoordination","PMRentIncrease","PMTeamOwner"])assert.match(readFileSync("src/pages/"+p+".jsx","utf8"),/data-pm-owner-specialty/);
+ const payment=readFileSync("src/pages/PMCollectionSetup.jsx","utf8");assert.match(payment,/Transaction fee policy/);const rent=readFileSync("src/pages/PMRentIncrease.jsx","utf8");assert.match(rent,/Never change a rent charge without confirmation/);
 });

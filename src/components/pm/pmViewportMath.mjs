@@ -10,7 +10,7 @@ export function pmMobileInsets(viewportHeight,headerBottom,dockTops=[]) {
 /* Explicit owner-only phone migration, preserving all specialty/portal routes. */
 export function pmSimplePhoneRoute(path) {
   const pathname=String(path||"").replace(/\/+$/,"")||"/";
-  return ["/pm","/pm/properties","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects","/pm/investors"].includes(pathname) || /^\/pm\/properties\/\d+$/.test(pathname);
+  return ["/pm","/pm/properties","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects","/pm/investors","/pm/payment-setup","/pm/document-requests","/pm/rent-increases","/pm/team"].includes(pathname) || /^\/pm\/properties\/\d+$/.test(pathname);
 }
 export function pmDirectMobileDockRoute(path) {
   return ["/pm/properties","/pm/payments","/pm/tenants","/pm/work-orders","/pm/leasing","/pm/projects"].includes(String(path||"").replace(/\/+$/,""));
