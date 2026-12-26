@@ -107,3 +107,34 @@ test("Founder portrait opens Operations Desk with a Sydney briefing action", () 
   assert.match(desk, /Speak with Sydney/);
   assert.match(desk, /sendSyncAiMessage/);
 });
+
+import { godModePhoneBounds } from "../src/components/platform/godModePhoneBounds.mjs";
+import { phoneAlertSurface } from "../src/components/navigation/phoneAlertSurface.mjs";
+
+test("phone founder viewport honors measured chrome at synthetic 375 and 390 geometries",()=>{
+  for(const [width,height,headerBottom,dockTop] of [[375,667,115,595],[390,844,115,747],[390,844,103,753]]){
+    const b=godModePhoneBounds(height,headerBottom,dockTop);
+    assert.equal(b.top,headerBottom,width);
+    assert.equal(height-b.bottom,dockTop,width);
+    assert.ok(height-b.bottom-b.top>0,width);
+  }
+  assert.deepEqual(godModePhoneBounds(844,undefined,undefined),{top:null,bottom:null});
+  const scene=read("src/pages/GodModeScene.css"), dashboard=read("src/pages/PlatformDashboard.jsx");
+  assert.match(dashboard,/getBoundingClientRect\(\)\.bottom/);
+  assert.match(dashboard,/getBoundingClientRect\(\)\.top/);
+  assert.match(dashboard,/ResizeObserver/);
+  assert.match(scene,/position:fixed; inset:var\(--god-top\) 0 var\(--god-bottom\)/);
+  assert.match(scene,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(scene,/sw-god-scene::before,\.sw-god-scene::after,\.sw-god-scene-ambient \{display:none!important;\}/);
+});
+
+test("founder phone routes use one safe header notification and keep pilot logo/action",()=>{
+  for(const path of ["/platform","/platform/support","/platform/business-assist","/platform/business-tech-board"]){
+    assert.deepEqual(phoneAlertSurface(path),{header:true,sync:true});
+  }
+  assert.deepEqual(phoneAlertSurface("/platform/nonexistent"),{header:false,sync:false});
+  const header=read("src/components/navigation/GlobalModeBar.jsx"), mobile=read("src/components/platform/PlatformMobileDashboard.jsx");
+  assert.match(header,/data-platform-mobile-chrome/);
+  assert.match(mobile,/aria-label="Open Pilot Readiness"/);
+  assert.match(mobile,/src="\/brands\/syncworks new logo.jpg"/);
+});
