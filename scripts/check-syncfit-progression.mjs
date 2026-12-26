@@ -70,3 +70,53 @@ test("athlete profile is a body portal, one focused mobile panel, anchored safe 
  assert.match(css,/\.syncfit-profile-footer\s*\{[\s\S]*?flex: none !important/);
  assert.match(css,/font-size: 16px !important/);
 });
+
+import {verifiedSarahAccess,syncfitCenterConfig,syncfitDockReserve,SYNCFIT_SARAH_AVATAR} from "../src/components/customer-health/healthCoachDock.mjs";
+test("Sarah appears only with authenticated owner or active SYNCFIT subscription proof",()=>{
+ const paid={has_ai_access:true,access_source:"subscription",subscription_active:true};
+ const founder={has_ai_access:true,access_source:"owner",owner_access:true};
+ assert.equal(verifiedSarahAccess(paid,true),true);
+ assert.equal(verifiedSarahAccess(founder,true),true);
+ for(const status of [null,{has_ai_access:true},{...paid,subscription_active:false},{...founder,owner_access:false},{has_ai_access:true,access_source:"promo",promo_redeemed:true},{has_ai_access:true,access_source:"complimentary"}, {...paid,has_ai_access:false}])assert.equal(verifiedSarahAccess(status,true),false);
+ assert.equal(verifiedSarahAccess(paid,false),false);
+ const proof={owner:"A",healthAccess:true,sarahAllowed:true};
+ assert.equal(syncfitCenterConfig(proof,"A").portrait,SYNCFIT_SARAH_AVATAR);
+ assert.equal(syncfitCenterConfig(proof,"A").label,"Sarah");
+ for(const invalid of [null,{...proof,owner:"B"},{...proof,sarahAllowed:false},{...proof,healthAccess:false}]){const c=syncfitCenterConfig(invalid,"A");assert.equal(c.label,"Plan");assert.equal(c.portrait,null);}
+ assert.equal(syncfitCenterConfig(proof,"").label,"Plan");
+});
+test("measured dock reserve covers compact 375 and 390 phone safe area without blank gap",()=>{
+ assert.equal(syncfitDockReserve(667,595),78);
+ assert.equal(syncfitDockReserve(844,744),106);
+ assert.equal(syncfitDockReserve(844,743.5),107);
+ assert.equal(syncfitDockReserve(844,0),null);
+ assert.equal(syncfitDockReserve(0,0),null);
+});
+test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium chat and artwork gated",()=>{
+ const nav=readAthleteFile(new URL("../src/components/navigation/RoleAwareMobileNav.jsx",import.meta.url),"utf8");
+ const page=readAthleteFile(new URL("../src/pages/CustomerHealth.jsx",import.meta.url),"utf8");
+ const css=readAthleteFile(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
+ const home=readAthleteFile(new URL("../src/components/customer-health/HealthMobileHome.jsx",import.meta.url),"utf8");
+ const chat=readAthleteFile(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");
+ assert.match(nav,/const center = healthRoute \? syncfitCenterConfig\(syncfitCoachProof,user.id\) : personalPilot/);
+ assert.match(nav,/if\(healthRoute\)\{[^}]+SYNCFIT_DOCK_OPEN/);
+ assert.match(nav,/healthRoute\?\(center.portrait\?<img src=\{center.portrait\}/);
+ assert.match(nav,/!healthRoute&&personalPilot&&assistantCounts.workday/);
+ assert.match(nav,/syncfitDockReserve\(window.innerHeight,dock.getBoundingClientRect\(\).top\)/);
+ assert.match(page,/verifiedSarahAccess\(status,true\)/);
+ assert.match(page,/sarahAllowed\?"coach-chat":"plan-today"/);
+ assert.match(page,/getToken\(\)!==authToken \|\| !hasHealthAccess \|\| drawer/);
+ assert.match(page,/themeColor.setAttribute\("content","#080808"\)/);
+ assert.match(page,/data-syncfit-mobile-canvas/);
+ assert.match(home,/sarahAllowed\?<img src=\{SYNCFIT_SARAH_AVATAR\}/);
+ assert.match(chat,/return sarahAllowed \? <img src=\{SYNCFIT_SARAH_AVATAR\}/);
+ assert.match(chat,/!sarahAccessRef.current \|\| getToken\(\)!==authToken\)\{setProviderNote\("Local planning only/);
+ assert.match(chat,/draftPlanIntent\("build"\)/);
+ assert.match(chat,/draftPlanIntent\("adjust"\)/);
+ assert.match(chat,/prepareGroundedApproval/);
+ assert.match(chat,/patchCustomerHealthProfile\(\{approve_workout_plan/);
+ assert.match(css,/nav.sw-role-mobile-nav\[data-syncfit-route="true"\]\[data-syncfit-phone="true"\] \{[\s\S]*?bottom: 0 !important/);
+ assert.match(css,/env\(safe-area-inset-bottom, 0px\)/);
+ assert.match(css,/--syncfit-mobile-dock-reserve/);
+ assert.match(css,/html:has\(\[data-syncfit-mobile-canvas="true"\]\)/);
+});
