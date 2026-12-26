@@ -20,7 +20,7 @@ export const OFFICE_CATEGORIES = [
   {id:"daily",name:"Daily",description:"Your agenda, tasks, messages and requests",items:[["Calendar","/calendar",CalendarDays],["Tasks","/customer/tasks",ListTodo],["Inbox","/customer/inbox",Inbox],["New service request","/customer/new-request",LayoutGrid]]},
   {id:"personal",name:"Personal",description:"Money, wellbeing and your groups",items:[["Finance","/customer/finance",Wallet],["Messages","/customer/inbox",Inbox],["SYNCFIT","/customer/health",Heart],["Groups","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode]]},
   {id:"business",name:"Business",description:"Work, properties and service operations",items:[["Business","/sbo",BriefcaseBusiness],["Property","/pm",Building2],["Services","/customer/marketplace",LayoutGrid]]},
-  {id:"apps",name:"Apps",description:"All your applications, modules and everyday tools",items:[["Projects","/customer/projects",BriefcaseBusiness],["Games","/customer/games",Spade],["Social","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode],["Shop Assist","/customer/store",ShoppingBag],["Weather","/customer/weather",CloudSun],["Traffic","/customer/traffic",MapPinned],["Local","/customer/discover",MapPinned],["Day Trade","/customer/day-trading-futures",TrendingUp]]},
+  {id:"apps",name:"Apps",description:"All your applications, modules and everyday tools",items:[["Personal Projects","/customer/projects?scope=personal",BriefcaseBusiness],["Business Projects","/customer/projects?scope=business",BriefcaseBusiness],["Games","/customer/games",Spade],["Social","/connect",Users],["Rolodex","/customer/rolodex",ContactRound],["My QR","/customer/my-qr",QrCode],["Shop Assist","/customer/store",ShoppingBag],["Weather","/customer/weather",CloudSun],["Traffic","/customer/traffic",MapPinned],["Local","/customer/discover",MapPinned],["Day Trade","/customer/day-trading-futures",TrendingUp]]},
 ];
 const APPS = [
   ["Calendar", "/calendar", CalendarDays], ["Tasks", "/customer/tasks", ListTodo],
@@ -125,7 +125,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
   // Deduplicate aliases by destination while retaining the primary app label.
   const completeApps = [...new Map([...APPS, ...OFFICE_CATEGORIES.flatMap(category => category.items)].reverse().map(item => [item[1], item])).values()].reverse();
   const apps = [
-    ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name,path]) => (dayTradingEnabled || name !== "Day Trade") && (!phoneMode || path !== "/customer/projects" || forgeEnabled)),
+    ...(panel === "apps" ? completeApps : activeCategory ? activeCategory.items : APPS).filter(([name,path]) => (dayTradingEnabled || name !== "Day Trade") && (path !== "/customer/projects?scope=business" || forgeEnabled)),
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
     ...(privateExecutivePilot && panel === "personal" ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
