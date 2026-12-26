@@ -574,7 +574,7 @@ function HealthSignupScreen({
               </div>
             </div>
 
-            <div className="w-full shrink-0 rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5 lg:w-[360px]">
+            <div data-syncfit-enrollment-plan tabIndex={-1} className="w-full shrink-0 rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5 lg:w-[360px]">
               <div className="text-sm font-black uppercase tracking-[0.16em] text-slate-400">
                 Plan
               </div>
@@ -806,7 +806,8 @@ function OwnedCustomerHealth({owner}) {
   ] = useState(false);
   useEffect(()=>{
     const open=event=>{
-      if(String(event.detail?.owner??"")!==resumeOwner || getToken()!==authToken || !hasHealthAccess || drawer || quickLogType || releaseUpdateOpen)return;
+      if(String(event.detail?.owner??"")!==resumeOwner || getToken()!==authToken || drawer || quickLogType || releaseUpdateOpen)return;
+      if(!hasHealthAccess){const plan=document.querySelector("[data-syncfit-enrollment-plan]");plan?.focus({preventScroll:true});plan?.scrollIntoView({block:"nearest",behavior:"auto"});return;}
       setDrawer(sarahAllowed?"coach-chat":"plan-today");
     };
     window.addEventListener(SYNCFIT_DOCK_OPEN,open);
