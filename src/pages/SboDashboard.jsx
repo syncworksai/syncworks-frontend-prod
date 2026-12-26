@@ -460,6 +460,7 @@ export default function SboDashboard() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [kpiRows, setKpiRows] = useState([]);
+  const [kpiProof,setKpiProof]=useState({business:"",ready:false});
   const [ticketRows, setTicketRows] = useState([]);
   const [billingStatus, setBillingStatus] = useState(null);
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
@@ -484,7 +485,7 @@ export default function SboDashboard() {
     }
 
     setLoading(true);
-    setErr("");
+    setErr("");setKpiProof({business:String(activeBusinessId),ready:false});
 
     try {
       const [kpiRes, ticketsRes, billingRes, catalogRes, subscriptionRes, connectRes] =
@@ -498,6 +499,8 @@ export default function SboDashboard() {
         ]);
 
       setKpiRows(kpiRes.status === "fulfilled" ? safeList(kpiRes.value?.data) : []);
+      const scopeHeader=kpiRes.status==="fulfilled"?(kpiRes.value?.config?.headers?.get?.("X-Business-Id")??kpiRes.value?.config?.headers?.["X-Business-Id"]):null;
+      setKpiProof({business:String(activeBusinessId),ready:kpiRes.status==="fulfilled"&&String(scopeHeader||"")===String(activeBusinessId)});
       setTicketRows(ticketsRes.status === "fulfilled" ? safeList(ticketsRes.value?.data) : []);
       setBillingStatus(
         billingRes.status === "fulfilled"
@@ -663,6 +666,7 @@ export default function SboDashboard() {
       kpiRows={kpiRows}
       activeBusinessId={activeBusinessId}
       openTickets={openTickets}
+      kpiProof={kpiProof}
       revenueThisMonth={revenueThisMonth}
       completedJobs={completedJobs}
       onRefresh={loadAll}
