@@ -1,3 +1,4 @@
+import {healthOwnerKey} from './healthOwnedRecovery.mjs';
 // src/components/customer-health/healthExerciseMemory.js
 
 export const EXERCISE_MEMORY_KEY =
@@ -245,10 +246,10 @@ function mergeRow(memory, row) {
   };
 }
 
-export function readExerciseMemory() {
-  if (typeof window === "undefined") return {};
+export function readExerciseMemory(owner) {
+  if (typeof window === "undefined" || !owner) return {};
   try {
-    const raw = window.localStorage.getItem(EXERCISE_MEMORY_KEY);
+    const raw = window.localStorage.getItem(healthOwnerKey(EXERCISE_MEMORY_KEY,owner));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
@@ -259,9 +260,9 @@ export function readExerciseMemory() {
   }
 }
 
-export function writeExerciseMemory(memory) {
+export function writeExerciseMemory(memory,owner) {
   if (
-    typeof window === "undefined" ||
+    typeof window === "undefined" || !owner ||
     !memory ||
     typeof memory !== "object"
   ) {
@@ -270,7 +271,7 @@ export function writeExerciseMemory(memory) {
 
   try {
     window.localStorage.setItem(
-      EXERCISE_MEMORY_KEY,
+      healthOwnerKey(EXERCISE_MEMORY_KEY,owner),
       JSON.stringify(memory)
     );
   } catch {
@@ -448,14 +449,14 @@ function getRecommendation(memory) {
   };
 }
 
-export function hydrateSessionWithExerciseMemory({ session, history }) {
+export function hydrateSessionWithExerciseMemory({ session, history, owner }) {
   if (!session || typeof session !== "object") return session;
 
   const memory = buildExerciseMemoryFromHistory(
     history,
-    readExerciseMemory()
+    readExerciseMemory(owner)
   );
-  writeExerciseMemory(memory);
+  writeExerciseMemory(memory,owner);
 
   const exercises = Array.isArray(session.exercises)
     ? session.exercises
@@ -521,13 +522,13 @@ export function hydrateSessionWithExerciseMemory({ session, history }) {
   };
 }
 
-export function persistSessionExerciseMemory(session, history) {
+export function persistSessionExerciseMemory(session, history, owner) {
   const fromHistory = buildExerciseMemoryFromHistory(
     history,
-    readExerciseMemory()
+    readExerciseMemory(owner)
   );
   const next = mergeSessionIntoExerciseMemory(fromHistory, session);
-  writeExerciseMemory(next);
+  writeExerciseMemory(next,owner);
   return next;
 }
 /** Spoken recap uses actual working sets from supplied account history only.

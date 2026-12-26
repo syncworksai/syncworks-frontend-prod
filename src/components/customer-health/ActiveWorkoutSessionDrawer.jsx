@@ -110,8 +110,9 @@ import {
   trackWorkoutAdaptationKpi,
 } from "./healthWorkoutAdaptation";
 
-const ACTIVE_WORKOUT_STORAGE_KEY =
-  "syncworks_health_active_workout_v1";
+import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
+import {getToken} from "../../api/client";
+
 
 function PerformanceVolumeHUD({session}) {
   const exercises=Array.isArray(session.exercises)?session.exercises:[];
@@ -202,12 +203,12 @@ function formatLoad(value) {
   return `${text} lb`;
 }
 
-function readPersistedWorkout() {
-  if (typeof window === "undefined") return null;
+function readPersistedWorkout(owner, plannerItem) {
+  if (typeof window === "undefined" || !activeWorkoutStorageKey(owner, plannerItem)) return null;
 
   try {
     const raw = window.localStorage.getItem(
-      ACTIVE_WORKOUT_STORAGE_KEY
+      activeWorkoutStorageKey(owner, plannerItem)
     );
 
     if (!raw) return null;
@@ -229,9 +230,9 @@ function readPersistedWorkout() {
   }
 }
 
-function persistWorkoutSession(session, plannerItem) {
+function persistWorkoutSession(session, plannerItem, owner) {
   if (
-    typeof window === "undefined" ||
+    typeof window === "undefined" || !activeWorkoutStorageKey(owner, plannerItem) ||
     !session ||
     session.status !== "active"
   ) {
@@ -240,7 +241,7 @@ function persistWorkoutSession(session, plannerItem) {
 
   try {
     window.localStorage.setItem(
-      ACTIVE_WORKOUT_STORAGE_KEY,
+      activeWorkoutStorageKey(owner, plannerItem),
       JSON.stringify({
         version: 1,
         persisted_at: new Date().toISOString(),
@@ -255,17 +256,25 @@ function persistWorkoutSession(session, plannerItem) {
         session,
       })
     );
+    if (persistedSessionHasProgress({session})) {
+      const markerKey = "syncfit_resume_" + owner;
+      const marker = JSON.parse(window.localStorage.getItem(markerKey) || "null");
+      if (marker?.sessionId !== session.id) {
+        window.localStorage.setItem(markerKey,JSON.stringify({sessionId:session.id,plannerItem}));
+        window.dispatchEvent(new Event("syncfit:paused"));
+      }
+    }
   } catch {
     // Local persistence is best effort.
   }
 }
 
-function clearPersistedWorkout() {
-  if (typeof window === "undefined") return;
+function clearPersistedWorkout(owner, plannerItem) {
+  if (typeof window === "undefined" || !activeWorkoutStorageKey(owner,plannerItem)) return;
 
   try {
     window.localStorage.removeItem(
-      ACTIVE_WORKOUT_STORAGE_KEY
+      activeWorkoutStorageKey(owner, plannerItem)
     );
   } catch {
     // Local persistence is best effort.
@@ -2699,6 +2708,9 @@ export default function ActiveWorkoutSessionDrawer({
   adaptiveCoachAllowed = false,
 }) {
   const [session, setSession] = useState(null);
+  const authToken = useRef(getToken()).current;
+  const [restoreStatus,setRestoreStatus] = useState("checking");
+  const [restoreAttempt,setRestoreAttempt] = useState(0);
   const [chatViewport, setChatViewport] = useState(null);
   useEffect(()=>{
     if(!open || !window.visualViewport) return;
@@ -2794,7 +2806,7 @@ export default function ActiveWorkoutSessionDrawer({
       const hydrated =
         hydrateSessionWithExerciseMemory({
           session: previous,
-          history,
+          history, owner: preferenceOwner,
         });
 
       return sanitizeLegacyWorkoutData(hydrated);
@@ -2818,7 +2830,8 @@ export default function ActiveWorkoutSessionDrawer({
       return;
     }
 
-    const persisted = readPersistedWorkout();
+    setRestoreStatus("checking");
+    const persisted = readPersistedWorkout(preferenceOwner, plannerItem);
     const restored =
       persistedWorkoutMatches(
         persisted,
@@ -2827,9 +2840,7 @@ export default function ActiveWorkoutSessionDrawer({
         ? restorePersistedSession(persisted)
         : null;
 
-    if (persisted && !restored) {
-      clearPersistedWorkout();
-    }
+    // Keep an unmatched saved workout recoverable until its owner resolves it.
 
     const initializedSession =
       hydrateSessionWithExerciseMemory({
@@ -2841,7 +2852,7 @@ export default function ActiveWorkoutSessionDrawer({
             }),
           snapshot || {}
         ),
-        history,
+        history, owner: preferenceOwner,
       });
 
     setSession(
@@ -2885,49 +2896,37 @@ export default function ActiveWorkoutSessionDrawer({
 
     let cancelled = false;
 
-    loadCloudActiveWorkout()
+    setRestoreStatus("checking");
+    loadCloudActiveWorkout(authToken)
       .then((activeWorkout) => {
-        if (
-          cancelled ||
-          !activeWorkout?.session ||
-          activeWorkout.session.status !== "active" ||
-          !cloudWorkoutMatchesPlanner(activeWorkout, plannerItem)
-        ) {
-          return;
+        if (cancelled || getToken() !== authToken) return;
+        if (!activeWorkout?.session || activeWorkout.session.status !== "active") {
+          setRestoreStatus("ready"); return;
         }
-
-        const localPersisted = readPersistedWorkout();
-        if (persistedSessionHasProgress(localPersisted)) return;
-
-        const restored = restorePersistedSession({
-          session: activeWorkout.session,
-          persisted_at: activeWorkout.saved_at,
-        });
-
-        if (!restored) return;
-
-        setSession(
-          sanitizeLegacyWorkoutData(
-            hydrateSessionWithExerciseMemory({
-              session: ensureDynamicPreparation(restored, snapshot || {}),
-              history,
-            })
-          )
-        );
-        setFinishMessage(
-          `Workout restored from SYNC Cloud at exercise ${
-            Number(restored.current_exercise_index || 0) + 1
-          } of ${restored.exercises?.length || 0}.`
-        );
+        if (!cloudWorkoutMatchesPlanner(activeWorkout, plannerItem)) {
+          setRestoreStatus("conflict"); return;
+        }
+        const localPersisted = readPersistedWorkout(preferenceOwner, plannerItem);
+        const matchingLocal = persistedWorkoutMatches(localPersisted, plannerItem);
+        // Never replace sets logged while the request was in flight with an older cloud copy.
+        if (!matchingLocal || !persistedSessionHasProgress(localPersisted)) {
+          const restored = restorePersistedSession({session:activeWorkout.session,persisted_at:activeWorkout.saved_at});
+          if (restored) {
+            setSession(sanitizeLegacyWorkoutData(hydrateSessionWithExerciseMemory({
+              session:ensureDynamicPreparation(restored,snapshot || {}),history,owner:preferenceOwner,
+            })));
+            setSetCheckInOpen(Boolean(restored.pending_set_logging));
+            setPendingSetDurationSeconds(Number(restored.pending_set_duration_seconds || 0));
+            setFinishMessage("Workout restored from SYNC Cloud. Your saved sets and timers are preserved.");
+          }
+        }
+        setRestoreStatus("ready");
       })
-      .catch((error) => {
-        console.warn("Health cloud workout restore unavailable.", error);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, plannerItem?.id]);
+      .catch(() => { if (!cancelled) setRestoreStatus("offline"); });
+    const retry = () => setRestoreAttempt(value => value + 1);
+    window.addEventListener("online",retry);
+    return () => { cancelled = true; window.removeEventListener("online",retry); };
+  }, [open, plannerItem?.id, plannerItem?.workout_id, preferenceOwner, restoreAttempt]);
 
   useEffect(() => {
     if (
@@ -2939,6 +2938,7 @@ export default function ActiveWorkoutSessionDrawer({
     }
 
     const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
       setSession((previous) =>
         previous &&
         previous.status === "active"
@@ -2951,24 +2951,18 @@ export default function ActiveWorkoutSessionDrawer({
   }, [open, session?.id, session?.status]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || !preferenceOwner || getToken() !== authToken) return;
 
-    persistSessionExerciseMemory(
-      session,
-      history
-    );
+    persistSessionExerciseMemory(session, history, preferenceOwner);
 
     if (session.status === "active") {
-      persistWorkoutSession(
-        session,
-        plannerItem
-      );
-      queueCloudActiveWorkoutSave(session, plannerItem);
+      persistWorkoutSession(session, plannerItem, preferenceOwner);
+      if (restoreStatus === "ready") queueCloudActiveWorkoutSave(session, plannerItem, {authToken});
       return;
     }
 
-    clearPersistedWorkout();
-  }, [session, plannerItem, history]);
+    clearPersistedWorkout(preferenceOwner, plannerItem);
+  }, [session, plannerItem, history, restoreStatus, preferenceOwner]);
 
   useEffect(() => {
     if (!open || !session?.id) {
@@ -2981,14 +2975,8 @@ export default function ActiveWorkoutSessionDrawer({
       if (document.visibilityState === "hidden") {
         hiddenAt = Date.now();
 
-        persistWorkoutSession(
-          latestSessionRef.current,
-          plannerItem
-        );
-        flushCloudActiveWorkoutSave(
-          latestSessionRef.current,
-          plannerItem
-        ).catch(() => undefined);
+        persistWorkoutSession(latestSessionRef.current, plannerItem, preferenceOwner);
+        if (restoreStatus === "ready") flushCloudActiveWorkoutSave(latestSessionRef.current, plannerItem, authToken).catch(() => undefined);
 
         return;
       }
@@ -3013,14 +3001,8 @@ export default function ActiveWorkoutSessionDrawer({
     }
 
     function handlePageHide() {
-      persistWorkoutSession(
-        latestSessionRef.current,
-        plannerItem
-      );
-      flushCloudActiveWorkoutSave(
-        latestSessionRef.current,
-        plannerItem
-      ).catch(() => undefined);
+      persistWorkoutSession(latestSessionRef.current, plannerItem, preferenceOwner);
+      if (restoreStatus === "ready") flushCloudActiveWorkoutSave(latestSessionRef.current, plannerItem, authToken).catch(() => undefined);
     }
 
     document.addEventListener(
@@ -3044,7 +3026,7 @@ export default function ActiveWorkoutSessionDrawer({
         handlePageHide
       );
     };
-  }, [open, session?.id, plannerItem]);
+  }, [open, session?.id, plannerItem, restoreStatus, preferenceOwner]);
 
   useEffect(() => {
     if (!open) stopWorkoutCoachAudio();
@@ -4029,7 +4011,7 @@ export default function ActiveWorkoutSessionDrawer({
           completed_at: new Date().toISOString(),
         },
       };
-      persistWorkoutSession(next, plannerItem);
+      persistWorkoutSession(next, plannerItem, preferenceOwner);
       return next;
     });
     setFinishMessage("Warmup skipped. Your first exercise is ready.");
@@ -4341,15 +4323,10 @@ export default function ActiveWorkoutSessionDrawer({
     const adaptationNotice = [automaticTarget ? "Coach updated your next set target. You can change it at any time." : "", automaticRest ? `Added ${automaticRest.extra} seconds of rest after that hard set.` : ""].filter(Boolean).join(" ");
     if (adaptationNotice) setFinishMessage(adaptationNotice);
 
-    persistWorkoutSession(
-      nextSession,
-      plannerItem
-    );
+    persistWorkoutSession(nextSession, plannerItem, preferenceOwner);
 
-    persistSessionExerciseMemory(
-      nextSession,
-      history
-    );
+    persistSessionExerciseMemory(nextSession, history, preferenceOwner);
+    if (restoreStatus === "ready") flushCloudActiveWorkoutSave(nextSession, plannerItem, authToken).catch(() => setRestoreStatus("offline"));
 
     const liveTrainingSummary =
       buildLiveTrainingSummary(
@@ -4471,7 +4448,7 @@ export default function ActiveWorkoutSessionDrawer({
     const [chosen] = exercises.splice(index, 1);
     exercises.splice(Math.min(current, exercises.length), 0, chosen);
     const next = {...session, exercises, current_exercise_index: Math.min(current, exercises.length - 1)};
-    persistWorkoutSession(next, plannerItem);
+    persistWorkoutSession(next, plannerItem, preferenceOwner);
     setSession(next);
     setSetCheckInOpen(false);
     setFinishMessage("Now training: "+(chosen.substitute_name || chosen.name)+". Unfinished exercises remain in your workout.");
@@ -4674,7 +4651,7 @@ export default function ActiveWorkoutSessionDrawer({
       return;
     }
 
-    clearPersistedWorkout();
+    clearPersistedWorkout(preferenceOwner, plannerItem);
     initializedWorkoutKeyRef.current = "";
     latestSessionRef.current = null;
     preWorkoutBriefingRef.current = "";
@@ -4720,8 +4697,8 @@ export default function ActiveWorkoutSessionDrawer({
       const pausedSession = { ...activeSession, paused: true };
       latestSessionRef.current = pausedSession;
       setSession(pausedSession);
-      persistWorkoutSession(pausedSession, plannerItem);
-      flushCloudActiveWorkoutSave(pausedSession, plannerItem).catch(() => undefined);
+      persistWorkoutSession(pausedSession, plannerItem, preferenceOwner);
+      restoreStatus === "ready" && flushCloudActiveWorkoutSave(pausedSession, plannerItem, authToken).catch(() => undefined);
       onPauseSaved?.(pausedSession, plannerItem);
     }
 
@@ -4773,7 +4750,7 @@ export default function ActiveWorkoutSessionDrawer({
         history: history || [],
       });
 
-      clearPersistedWorkout();
+      clearPersistedWorkout(preferenceOwner, plannerItem);
       initializedWorkoutKeyRef.current = "";
       const completedAt =
         result.finishedSession.finished_at ||
@@ -4877,7 +4854,7 @@ export default function ActiveWorkoutSessionDrawer({
           Boolean(completedPlannerItem),
       };
 
-      const cloudSave = saveCompletedWorkoutToCloud(finishedSession)
+      const cloudSave = saveCompletedWorkoutToCloud(finishedSession,authToken)
         .then((receipt) => {
           if (!receipt?.saved || receipt?.session?.id !== finishedSession.id) {
             throw new Error("Workout save receipt did not match session.");
@@ -4912,7 +4889,7 @@ export default function ActiveWorkoutSessionDrawer({
       setEditAfterFinish(false);
 
       setFinishMessage(
-        `Workout saved. ${
+        `Workout saved on this device. Cloud confirmation pending. ${
           result.summary.completed_sets
         } sets logged in ${formatSeconds(
           result.summary.total_seconds
@@ -5036,7 +5013,7 @@ export default function ActiveWorkoutSessionDrawer({
     setHistory?.(result.nextHistory);
     setSnapshot?.(nextSnapshot);
     setSession(result.editedSession);
-    saveCompletedWorkoutToCloud(result.editedSession).catch((error) => {
+    saveCompletedWorkoutToCloud(result.editedSession,authToken).catch((error) => {
       console.warn("Edited workout cloud save failed.", error);
     });
     setEditAfterFinish(false);
@@ -5051,6 +5028,7 @@ export default function ActiveWorkoutSessionDrawer({
     <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]" style={conversationView&&chatViewport?.keyboard?{top:chatViewport.top,bottom:"auto",height:chatViewport.height,maxHeight:chatViewport.height}:undefined}>
 <section style={conversationView&&chatViewport?.keyboard?{height:"100%",maxHeight:"100%"}:undefined} className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
         <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
+          {restoreStatus !== "ready" && <div role="status" className="mb-2 rounded-lg border border-amber-500/30 px-2 py-1 text-xs text-amber-100">{restoreStatus === "checking" ? "Checking saved workout…" : restoreStatus === "conflict" ? "Another workout is saved in SYNC Cloud. This workout stays on this device until resolved." : "Offline: sets are saved on this device. Cloud recovery is unavailable."} {restoreStatus !== "checking" && <button type="button" className="underline" onClick={()=>setRestoreAttempt(value=>value+1)}>Retry sync</button>}</div>}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[9px] font-black uppercase tracking-[0.24em] text-[#c99b83] sm:text-xs">

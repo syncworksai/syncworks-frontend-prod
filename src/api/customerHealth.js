@@ -1,19 +1,19 @@
 import api from "./client";
 
-export async function getCustomerHealthProfile() {
+export async function getCustomerHealthProfile(expectedAuthToken) {
   const response = await api.get(
-    "/customer-health/me/"
+    "/customer-health/me/", {expectedAuthToken}
   );
 
   return response.data;
 }
 
 export async function patchCustomerHealthProfile(
-  payload
+  payload, expectedAuthToken
 ) {
   const response = await api.patch(
     "/customer-health/me/",
-    payload
+    payload, {expectedAuthToken}
   );
 
   return response.data;
@@ -32,26 +32,26 @@ export async function redeemHealthAccessCode(code) {
   return response.data;
 }
 
-export async function getHealthWorkoutSessions() {
+export async function getHealthWorkoutSessions(expectedAuthToken) {
   const response = await api.get(
-    "/customer-health/workout-sessions/"
+    "/customer-health/workout-sessions/", {expectedAuthToken}
   );
 
   return response.data;
 }
 
-export async function saveHealthWorkoutSession(session) {
+export async function saveHealthWorkoutSession(session,expectedAuthToken) {
   const response = await api.post(
     "/customer-health/workout-sessions/",
-    { session }
+    { session }, {expectedAuthToken}
   );
 
   return response.data;
 }
 
-export async function getHealthActiveWorkout() {
+export async function getHealthActiveWorkout(expectedAuthToken) {
   const response = await api.get(
-    "/customer-health/workout-sessions/active/"
+    "/customer-health/workout-sessions/active/", {expectedAuthToken}
   );
 
   return response.data;
@@ -61,23 +61,23 @@ export async function saveHealthActiveWorkout({
   session,
   plannerItemId = "",
   workoutId = "",
-}) {
+}, expectedAuthToken) {
   const response = await api.put(
     "/customer-health/workout-sessions/active/",
     {
       session,
       planner_item_id: plannerItemId,
       workout_id: workoutId,
-    }
+    }, {expectedAuthToken}
   );
 
   return response.data;
 }
 
-export async function clearHealthActiveWorkout(sessionId) {
+export async function clearHealthActiveWorkout(sessionId,expectedAuthToken) {
   const response = await api.delete(
     "/customer-health/workout-sessions/active/",
-    { params: { session_id: sessionId } }
+    { params: { session_id: sessionId }, expectedAuthToken }
   );
 
   return response.data;
