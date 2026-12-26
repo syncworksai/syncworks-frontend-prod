@@ -108,6 +108,7 @@ export default function GlobalModeBar() {
   const isGodMode = String(user?.email || "").trim().toLowerCase() === GOD_MODE_EMAIL;
   // Protected Social and Sports pages use this ONE header for navigation and notifications.
   const showConnectNotifications = location.pathname === "/connect" || location.pathname.startsWith("/connect/");
+  const showBusinessPhoneNotifications=phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname);
   const hidden = /^\/customer\/health\/?$/.test(location.pathname) || ["/login", "/register", "/employee/invite", "/accept-invite"].some((path) => location.pathname.startsWith(path));
   const modes = useMemo(() => Object.entries(MODE_ROUTES).filter(([key]) => availableModes?.[key] && (key !== "PLATFORM" || isGodMode)), [availableModes, isGodMode]);
   const topLevelRoutes = new Set(["/customer", "/sbo", "/employee", "/pm", "/tenant", "/investor", "/connect", "/calendar", "/inbox", "/settings", "/profile"]);
@@ -156,7 +157,7 @@ export default function GlobalModeBar() {
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
           <Link to="/customer" className="flex min-w-0 items-center gap-3" aria-label="Open SyncWorks home"><img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-10 w-10 rounded-xl border border-cyan-400/20 object-cover shadow-[0_0_22px_rgba(34,211,238,0.16)]" /><span className="truncate text-sm font-black tracking-[0.18em] text-white">SYNCWORKS</span></Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications ? <NotificationsBell inline /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
+        <div className="flex shrink-0 items-center gap-2">{showConnectNotifications || showBusinessPhoneNotifications ? <NotificationsBell inline mobileBusiness={showBusinessPhoneNotifications} /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
       </div>
     </div>
     {open ? <div ref={menuRef} className="sw-global-menu-layer" data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} data-menu-theme={menuTheme} data-header-motion={menuMotion ? "on" : "off"}>

@@ -1,4 +1,6 @@
-import React from "react";
+import React, {useEffect,useRef,useState} from "react";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import "./SboSettingsMobile.css";
 import {
   BadgeDollarSign,
   Building2,
@@ -107,8 +109,16 @@ const CARDS = [
   },
 ];
 
+const GROUPS=[["Setup & profile",Building2,[0,1]],["Services & coverage",PackageCheck,[2,3]],["Finance & billing",CreditCard,[4,5,6]],["Team & workforce",UsersRound,[7]],["Scheduling & dispatch",CalendarClock,[8,9]],["Data & security",ShieldCheck,[10,11]]];
+
 export default function SboSettingsHub() {
   const nav = useNavigate();
+  const phone=useCustomerPhoneMode();
+  const [group,setGroup]=useState(null);
+  const host=useRef(null),closeRef=useRef(null),opener=useRef(null);
+  useEffect(()=>{if(!phone)return;const measure=()=>{const h=document.querySelector("[data-syncworks-global-header]"),d=document.querySelector(".sw-role-mobile-nav");const top=h?.getBoundingClientRect().bottom||115;const end=Math.min(d?.getBoundingClientRect().top||window.innerHeight-84,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);host.current?.style.setProperty("--sbo-settings-top",`${Math.ceil(top)}px`);host.current?.style.setProperty("--sbo-settings-bottom",`${Math.max(0,window.innerHeight-end+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const el of [document.querySelector("[data-syncworks-global-header]"),document.querySelector(".sw-role-mobile-nav")])if(el)ro?.observe(el);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
+  const close=()=>{setGroup(null);requestAnimationFrame(()=>opener.current?.focus())};
+  useEffect(()=>{if(!group)return;closeRef.current?.focus();const key=e=>{if(e.key==="Escape"){e.preventDefault();close()}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[group]);
   const tone = {
     cyan: "border-cyan-400/20 bg-cyan-500/[.06] text-cyan-200",
     violet: "border-violet-400/20 bg-violet-500/[.06] text-violet-200",
@@ -119,7 +129,7 @@ export default function SboSettingsHub() {
 
   return (
     <DashboardShell modeBarTitle="Business" modeBarSubtitle="Settings">
-      <div className="sw-sbo-settings-simple mx-auto max-w-5xl space-y-4">
+      {phone?<div ref={host} className="sw-sbo-settings-phone" data-sbo-settings-phone="true"><div className="sw-sbo-settings-overview" hidden={Boolean(group)}><header><small>Business control center</small><h1>Settings</h1><p>Choose an area to manage.</p></header><div className="sw-sbo-setting-grid">{GROUPS.map(([title,Icon,indices])=><button key={title} type="button" onClick={e=>{opener.current=e.currentTarget;setGroup([title,indices])}}><Icon size={21}/><strong>{title}</strong><small>{indices.length} options{title==="Finance & billing"?" + Finance":""}</small></button>)}</div></div>{group&&<section className="sw-sbo-settings-panel" role="dialog" aria-modal="true" aria-label={group[0]}><header><button ref={closeRef} type="button" onClick={close}>← Settings</button><h2>{group[0]}</h2></header><div className="sw-sbo-settings-options">{group[1].map(i=>{const item=CARDS[i];return <button key={item.title} type="button" onClick={()=>nav(item.route)}><item.icon size={19}/><span><strong>{item.title}</strong><small>{item.detail}</small></span><ChevronRight size={17}/></button>})}{group[0]==="Finance & billing"&&<button type="button" onClick={()=>nav("/sbo/finance")}><BadgeDollarSign size={19}/><span><strong>Open Finance</strong><small>Revenue, expenses, invoices & performance</small></span><ChevronRight size={17}/></button>}</div></section>}</div>:<div className="sw-sbo-settings-simple mx-auto max-w-5xl space-y-4">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_10%,rgba(139,92,246,.2),transparent_32%),rgba(2,6,23,.92)] p-5 sm:p-7">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.22em] text-cyan-200">
             <Settings2 className="h-4 w-4" /> Business control center
@@ -167,7 +177,7 @@ export default function SboSettingsHub() {
             </div>
           </div>
         </section>
-      </div>
+      </div>}
     </DashboardShell>
   );
 }
