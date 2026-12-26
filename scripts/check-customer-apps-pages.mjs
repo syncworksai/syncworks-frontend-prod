@@ -379,3 +379,29 @@ test("Mobile App folders distinguish Property and require an authorized business
 
 import {businessCanvasBounds} from "../src/components/sbo/businessMobileViewport.mjs";
 test("Business canvas uses actual safe header and dock and distinct scoped business alert source",()=>{assert.deepEqual(businessCanvasBounds(844,115,760,844),{top:115,bottom:88,short:false});assert.deepEqual(businessCanvasBounds(568,115,490,350),{top:115,bottom:222,short:true});const office=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8");const invoice=readFileSync("src/pages/sbo/SboInvoices.jsx","utf8");assert.match(office,/measureBusinessCanvas\(\)/);assert.match(invoice,/measureBusinessCanvas\(\)/);const bell=readFileSync("src/components/sbo/BusinessAlertsBell.jsx","utf8");assert.match(bell,/sw:business-alerts-open/);assert.match(bell,/owner,business:String\(activeBusinessId/);assert.match(bell,/!phoneMode&&<button/);const general=readFileSync("src/components/NotificationsBell.jsx","utf8");assert.match(general,/verifiedBusinessAlerts/);assert.match(general,/Business alerts/);});
+
+import {mobileDockMode,mobileDockItems,mobileDockPreference} from "../src/components/navigation/mobileDockPolicy.mjs";
+import {contextualRouteMode as routeModeForDock} from "../src/components/navigation/routeOwnership.mjs";
+test("legacy Projects shortcut redirect cannot produce an undefined mobile dock",()=>{
+  const access={CUSTOMER:true,SALES:true,SBO:true,PM:true};
+  const legacy=routeModeForDock("/sales","", "SALES", access);
+  assert.equal(legacy,"SALES");
+  assert.equal(mobileDockMode(legacy),null);
+  assert.deepEqual(mobileDockPreference(legacy,null),[]);
+  assert.deepEqual(mobileDockItems(legacy,undefined).map(x=>x),[]);
+  const real=routeModeForDock("/customer/projects","", "SALES", access);
+  assert.equal(mobileDockMode(real),"CUSTOMER");
+  assert.deepEqual(mobileDockItems(real,undefined),["home","workspace","apps","appearance"]);
+  assert.deepEqual(mobileDockItems(real,["home","requests","inbox","more"]),["home","requests","inbox","more"]);
+  for(const bad of [undefined,null,"","PLATFORM","SALES","TENANT","__proto__","constructor"]) assert.deepEqual(mobileDockItems(bad,undefined),[]);
+  assert.deepEqual(mobileDockPreference("PM","malformed JSON"),["home","schedule","inbox","more"]);
+  assert.equal(mobileAppGroupForPath("/customer/projects"),"Business");
+  const nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8");
+  assert.match(nav,/mobileDockMode\(contextualRouteMode\(pathname,location.search,mode,availableModes\)\)/);
+  assert.match(nav,/mobileDockItems\(navMode,items\)\)\.map/);
+  const menu=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
+  assert.match(menu,/!phoneMode\|\|key!=="SALES"/);
+  const workspace=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
+  assert.match(workspace,/\["Projects","\/customer\/projects",BriefcaseBusiness\]/);
+  assert.match(workspace,/!phoneMode \|\| path !== "\/customer\/projects" \|\| forgeEnabled/);
+});
