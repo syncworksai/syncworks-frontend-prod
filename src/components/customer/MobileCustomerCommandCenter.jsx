@@ -6,7 +6,8 @@ import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
-import {quickUpdateLabel,todayCalendarSnapshot} from "./customerMobileLayout.mjs";
+import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance} from "./customerMobileLayout.mjs";
+import {weatherGlanceRain} from "../../api/currentWeatherSnapshot.mjs";
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
@@ -66,8 +67,11 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const open = (route) => { setActivePanel(null); onNavigate(route); };
   const attentionItems=notifications.filter(item=>!archivedNotices.some(row=>row.id===item.id));
   const calendarSnapshot=todayCalendarSnapshot(calendarEvents,now,snapshotStatus.calendar);
+  const rainSummary=weatherState==="ready"?weatherGlanceRain(weather,now.getTime()):"";
+  const taskGlance=homeTaskGlance(taskRows,now,snapshotStatus.calendar);
+  const tasksDetail=taskGlance.overdue>0?`${taskGlance.overdue} overdue · ${taskRows.length} open`:taskGlance.urgent>0?`${taskGlance.urgent} urgent · ${taskRows.length} open`:quickUpdateLabel(snapshotStatus.calendar,taskRows.length,"open task","open tasks");
   const quickUpdates=[
-    {label:"Tasks",detail:quickUpdateLabel(snapshotStatus.calendar,taskRows.length,"open task","open tasks"),icon:ListTodo,tone:"tasks",route:"/customer/tasks"},
+    {label:"Tasks",detail:tasksDetail,icon:ListTodo,tone:"tasks",route:"/customer/tasks"},
     {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
     {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Inbox,tone:"inbox",route:"/customer/inbox"},
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardList,tone:"requests",route:"/customer/tickets"},
@@ -79,7 +83,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
-        <button type="button" className="sw-simple-weather" onClick={()=>open("/customer/weather")} aria-label={weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast; conditions not loaded"}><CloudSun size={19} aria-hidden="true"/><span>{weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{weatherState==="ready"?(weather?.current?.description||"Recent update"):weatherState==="disabled"?"Off":"Open"}</small></span></button>
+        <button type="button" className="sw-simple-weather" onClick={()=>open("/customer/weather")} aria-label={weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit, ${weather?.current?.description||"condition unavailable"}${rainSummary?`, ${rainSummary}`:""}`:weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast; conditions not loaded"}><CloudSun size={19} aria-hidden="true"/><span>{weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{weatherState==="ready"?(weather?.current?.description||"Recent update"):weatherState==="disabled"?"Display off":"Tap to refresh"}</small>{rainSummary?<small className="sw-simple-weather-rain">{rainSummary}</small>:null}</span></button>
         <button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       </header>
       <section className="sw-simple-updates" aria-label="Quick Updates">
