@@ -39,3 +39,19 @@ export function readActiveWorkoutMarker(storage, owner) {
     return saved?.session?.id === marker.sessionId && saved.session.status === "active" ? marker : null;
   } catch { return null; }
 }
+
+export function isDiscardableEmptyOpenWorkout(session) {
+  return Boolean(session?.id&&session.status==="active"&&session.source==="user_led_workout"&&!(session.set_logs?.length)&&Array.isArray(session.exercises)&&session.exercises.length&&session.exercises.every(row=>Array.isArray(row?.set_logs)&&row.set_logs.length===0));
+}
+export function clearExactEmptyDraftLocal(storage,owner,plannerItem,sessionId) {
+  const key=activeWorkoutStorageKey(owner,plannerItem);
+  if(!key||!sessionId)return false;
+  try {
+    const saved=JSON.parse(storage.getItem(key)||"null");
+    if(saved?.session && (saved.session.id!==sessionId||!isDiscardableEmptyOpenWorkout(saved.session)))return false;
+    const markerKey="syncfit_resume_"+owner,marker=JSON.parse(storage.getItem(markerKey)||"null");
+    if(saved?.session?.id===sessionId)storage.removeItem(key);
+    if(marker?.sessionId===sessionId)storage.removeItem(markerKey);
+    return true;
+  }catch{return false;}
+}

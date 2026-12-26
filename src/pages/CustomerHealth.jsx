@@ -3412,7 +3412,7 @@ function OwnedCustomerHealth({owner}) {
 
       {workoutReceipt?.owner === resumeOwner && !drawer && healthView === "home" && (
         <aside role="status" className="syncfit-workout-receipt fixed left-3 right-3 top-[max(76px,env(safe-area-inset-top))] z-[1100] mx-auto max-w-md rounded-xl border border-[#805b49] bg-[#171310] p-3 text-sm text-[#e2b5a0] shadow-lg">
-          <div className="flex items-start justify-between gap-2"><div><strong>{workoutReceipt.status === "saved" ? "Workout cloud save confirmed" : workoutReceipt.status === "saving" ? "Saving workout to cloud…" : "Workout cloud save not verified"}</strong><p className="mt-1 text-xs text-slate-200">{workoutReceipt.status === "unverified" ? "Check history before retrying. Keep your local workout details." : workoutReceipt.title}</p></div><button type="button" aria-label="Dismiss save status" onClick={()=>setWorkoutReceipt(null)} className="min-h-10 min-w-10 rounded-lg border border-[#805b49]">×</button></div>
+          <div className="flex items-start justify-between gap-2"><div><strong>{workoutReceipt.status === "discarded" ? "Empty workout draft discarded" : workoutReceipt.status === "local_retained" ? "Cloud draft discarded; local record retained" : workoutReceipt.status === "saved" ? "Workout cloud save confirmed" : workoutReceipt.status === "saving" ? "Saving workout to cloud…" : "Workout cloud save not verified"}</strong><p className="mt-1 text-xs text-slate-200">{workoutReceipt.status === "unverified" ? "Check history before retrying. Keep your local workout details." : workoutReceipt.title}</p></div><button type="button" aria-label="Dismiss save status" onClick={()=>setWorkoutReceipt(null)} className="min-h-10 min-w-10 rounded-lg border border-[#805b49]">×</button></div>
         </aside>
       )}
       <main
@@ -4230,6 +4230,7 @@ function OwnedCustomerHealth({owner}) {
             setSnapshot={setSnapshot}
             history={history}
             setHistory={setHistory}
+            onEmptyDraftDiscarded={({sessionId,localCleared})=>{setWorkoutReceipt({owner:resumeOwner,sessionId,status:localCleared?"discarded":"local_retained",title:localCleared?"Completed workouts in History were not changed.":"A separate local record was preserved. Review it before starting another workout."});setActivePlannerItem(null);setHealthView("home");setDrawer("");}}
             onPauseSaved={(session, plannerItem) => {
               if (!resumeOwner || !plannerItem) return;
               try { localStorage.setItem("syncfit_resume_" + resumeOwner, JSON.stringify({ sessionId: session.id, plannerItem })); window.dispatchEvent(new Event("syncfit:paused")); } catch {}

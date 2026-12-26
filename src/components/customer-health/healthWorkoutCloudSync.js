@@ -149,12 +149,12 @@ export async function archiveExpiredCloudWorkout(activeWorkout,authToken = getTo
   return partialSession;
 }
 
-export async function clearCloudActiveWorkout(sessionId,authToken = getToken()) {
+export async function clearCloudActiveWorkout(sessionId,authToken = getToken(),options={}) {
   if (!sessionId) throw new Error("Workout session identity required.");
   checkpoints.clear(); payloadToken = authToken;
 
   lastPayload = "";
-  return (inFlight = inFlight.catch(() => undefined).then(() => { if (!authToken || getToken() !== authToken) throw new Error("Workout account changed."); return clearHealthActiveWorkout(sessionId,authToken); }));
+  return (inFlight = inFlight.catch(() => undefined).then(() => { if (!authToken || getToken() !== authToken) throw new Error("Workout account changed."); return clearHealthActiveWorkout(sessionId,authToken,options); }));
 }
 
 export function cloudWorkoutMatchesPlanner(active, plannerItem) {
