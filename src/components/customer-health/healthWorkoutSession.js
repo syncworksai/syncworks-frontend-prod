@@ -651,6 +651,8 @@ function createSetRecord({
     actual_reps: actualReps,
     weight_unit: setLog.weight_unit || exercise.weight_unit || "",
     weight_basis: setLog.weight_basis || exercise.weight_basis || "",
+    ...(["left","right","both"].includes(setLog.side)?{side:setLog.side}:{}),
+    ...(setLog.guided_rep_summary?.source==="user_confirmed_actual_not_motion"&&Number(setLog.guided_rep_summary.confirmed_actual)===Number(actualReps)?{guided_rep_summary:{guided_cycles:Math.max(0,Number(setLog.guided_rep_summary.guided_cycles)||0),checkpoint_target:Math.max(0,Number(setLog.guided_rep_summary.checkpoint_target)||0),confirmed_actual:Number(actualReps),source:"user_confirmed_actual_not_motion"}}:{}),
     ...(Array.isArray(setLog.reported_rep_events)&&setLog.reported_rep_events.length?{reported_rep_events:setLog.reported_rep_events,reported_rep_timing:setLog.reported_rep_timing||null}:{}),
 
     // Backwards compatibility.
