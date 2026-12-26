@@ -108,17 +108,25 @@ function calendarSummary(snapshot) {
   };
 }
 
-export default function HealthDailyCoachStatusCard({
+import {useAuth} from "../../auth/AuthContext";
+
+export default function HealthDailyCoachStatusCard(props){
+  const {user}=useAuth();
+  const owner=String(user?.id || user?.email || "");
+  return owner ? <OwnedHealthDailyCoachStatusCard key={owner} {...props} owner={owner}/> : null;
+}
+function OwnedHealthDailyCoachStatusCard({
+  owner,
   profile,
   snapshot,
   onQuickLog,
   onOpen,
 }) {
   const [context, setContext] = useState(
-    () => readHealthCoachingContext()
+    () => readHealthCoachingContext(owner)
   );
   const [measurementSettings, setMeasurementSettings] =
-    useState(() => readMeasurementSettings());
+    useState(() => readMeasurementSettings(owner));
 
   const measurementsDue = useMemo(
     () => buildMeasurementDue(measurementSettings),
@@ -184,7 +192,7 @@ export default function HealthDailyCoachStatusCard({
     };
 
     setMeasurementSettings(next);
-    writeMeasurementSettings(next);
+    writeMeasurementSettings(next,owner);
 
     if (item.key === "weight") {
       onQuickLog?.("weight");
@@ -201,7 +209,7 @@ export default function HealthDailyCoachStatusCard({
 
   function updatePain(area, status) {
     const now = new Date().toISOString();
-    const current = readHealthCoachingContext();
+    const current = readHealthCoachingContext(owner);
     const active = Array.isArray(
       current?.health_constraints?.active_pain_areas
     )
@@ -250,7 +258,7 @@ export default function HealthDailyCoachStatusCard({
         active_pain_areas: nextActive,
         resolved_pain_areas: nextResolved,
       },
-    });
+    },owner);
 
     setContext(next);
   }

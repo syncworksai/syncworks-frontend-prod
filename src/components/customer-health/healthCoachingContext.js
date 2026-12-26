@@ -1,3 +1,4 @@
+import {readOwnedHealthJson,writeOwnedHealthJson} from "./healthOwnedRecovery.mjs";
 // src/components/customer-health/healthCoachingContext.js
 
 export const HEALTH_COACHING_CONTEXT_KEY = "sw_customer_health_coaching_context_v1";
@@ -12,26 +13,13 @@ function safeObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
-function readLocalJson(key, fallback) {
-  if (typeof window === "undefined") return fallback;
-
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) ?? fallback;
-  } catch {
-    return fallback;
-  }
+function readLocalJson(key, fallback, owner) {
+  if(typeof window==="undefined" || !owner)return fallback;
+  try{return readOwnedHealthJson(window.localStorage,key,owner,fallback);}catch{return fallback;}
 }
-
-function writeLocalJson(key, value) {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Coaching context persistence must never block Health.
-  }
+function writeLocalJson(key,value,owner) {
+  if(typeof window==="undefined" || !owner)return;
+  try{writeOwnedHealthJson(window.localStorage,key,owner,value);}catch{}
 }
 
 export function defaultSavedGyms() {
@@ -196,39 +184,39 @@ function mergeContext(base, saved) {
   };
 }
 
-export function readHealthCoachingContext() {
+export function readHealthCoachingContext(owner) {
   return mergeContext(
     defaultHealthCoachingContext(),
-    readLocalJson(HEALTH_COACHING_CONTEXT_KEY, {})
+    readLocalJson(HEALTH_COACHING_CONTEXT_KEY, {},owner)
   );
 }
 
-export function writeHealthCoachingContext(context) {
+export function writeHealthCoachingContext(context,owner) {
   const next = {
     ...mergeContext(defaultHealthCoachingContext(), context),
     updated_at: new Date().toISOString(),
   };
 
-  writeLocalJson(HEALTH_COACHING_CONTEXT_KEY, next);
+  writeLocalJson(HEALTH_COACHING_CONTEXT_KEY, next,owner);
   return next;
 }
 
-export function readSavedGyms() {
-  const saved = readLocalJson(HEALTH_SAVED_GYMS_KEY, defaultSavedGyms());
+export function readSavedGyms(owner) {
+  const saved = readLocalJson(HEALTH_SAVED_GYMS_KEY, defaultSavedGyms(),owner);
   return safeArray(saved).length ? safeArray(saved) : defaultSavedGyms();
 }
 
-export function writeSavedGyms(gyms) {
+export function writeSavedGyms(gyms,owner) {
   const next = safeArray(gyms);
   writeLocalJson(
     HEALTH_SAVED_GYMS_KEY,
-    next.length ? next : defaultSavedGyms()
+    next.length ? next : defaultSavedGyms(),owner
   );
 }
 
-export function readMeasurementSettings() {
+export function readMeasurementSettings(owner) {
   const saved = safeObject(
-    readLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, {})
+    readLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, {},owner)
   );
   const defaults = defaultMeasurementSettings();
   const next = {};
@@ -240,7 +228,7 @@ export function readMeasurementSettings() {
   return next;
 }
 
-export function writeMeasurementSettings(settings) {
+export function writeMeasurementSettings(settings,owner) {
   const saved = safeObject(settings);
   const defaults = defaultMeasurementSettings();
   const next = {};
@@ -249,11 +237,11 @@ export function writeMeasurementSettings(settings) {
     next[key] = { ...value, ...safeObject(saved[key]) };
   }
 
-  writeLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, next);
+  writeLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, next,owner);
 }
 
-export function syncProfileIntoCoachingContext(profile = {}) {
-  const current = readHealthCoachingContext();
+export function syncProfileIntoCoachingContext(profile = {},owner) {
+  const current = readHealthCoachingContext(owner);
   const safeProfile = safeObject(profile);
 
   return writeHealthCoachingContext({
@@ -288,18 +276,18 @@ export function syncProfileIntoCoachingContext(profile = {}) {
         current.health_constraints.medical_clearance,
     },
     source_profile_updated_at: new Date().toISOString(),
-  });
+  },owner);
 }
 
-export function ensureHealthCoachingContext(profile = {}) {
-  const context = syncProfileIntoCoachingContext(profile);
+export function ensureHealthCoachingContext(profile = {},owner) {
+  const context = syncProfileIntoCoachingContext(profile,owner);
 
-  if (!readLocalJson(HEALTH_SAVED_GYMS_KEY, null)) {
-    writeSavedGyms(defaultSavedGyms());
+  if (!readLocalJson(HEALTH_SAVED_GYMS_KEY, null,owner)) {
+    writeSavedGyms(defaultSavedGyms(),owner);
   }
 
-  if (!readLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, null)) {
-    writeMeasurementSettings(defaultMeasurementSettings());
+  if (!readLocalJson(HEALTH_MEASUREMENT_SETTINGS_KEY, null,owner)) {
+    writeMeasurementSettings(defaultMeasurementSettings(),owner);
   }
 
   return context;
