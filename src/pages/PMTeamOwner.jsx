@@ -39,7 +39,7 @@ export default function PMTeamOwner(){
  try{await api.patch(`/pm-hub/access/team/${member.id}/`,{status:newStatus},{headers});await load();setNotice("Access revoked.");}
  catch(e){setErr(e?.response?.data?.detail||"Unable to change access.");}}
  const allowed=useMemo(()=>caps[employee.role]||[],[employee.role]);
- return <PMShell><main className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-24 sm:px-5">
+ return <PMShell><main data-pm-owner-specialty="team" className="mx-auto max-w-6xl space-y-3 px-3 py-3 pb-24 sm:px-5">
   <div className="flex items-start justify-between gap-2"><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-cyan-300">Portfolio owner control</div><h1 className="text-xl font-black">Team & Responsibilities</h1><p className="mt-1 text-xs text-slate-400">Give employees specific work without exposing the entire company ledger.</p></div><button onClick={()=>nav("/pm")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs">Dashboard</button></div>
   {err?<p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-100">{err}</p>:null}{notice?<p role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">{notice}</p>:null}
   <div className="grid grid-cols-3 gap-2">{[["Employees",staff.length],["Open work",tasks.filter(x=>!["DONE","CANCELED"].includes(x.status)).length],["Properties",props.length]].map(([k,v])=><div className="rounded-xl border border-slate-700 bg-[#07111f] p-2.5" key={k}><div className="text-[10px] text-slate-400">{k}</div><div className="mt-1 text-xl font-black">{v}</div></div>)}</div>

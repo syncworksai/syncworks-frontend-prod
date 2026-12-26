@@ -99,7 +99,7 @@ export default function PMDocumentCoordination(){
  }
  const outstanding=requests.filter(r=>!["VERIFIED","CANCELED"].includes(r.status));
  const due=requests.filter(r=>r.overdue||r.followup_due);
- return <PMShell><main className="mx-auto max-w-5xl space-y-3 px-3 py-3 pb-[calc(8rem+env(safe-area-inset-bottom))] text-slate-100 sm:px-5">
+ return <PMShell><main data-pm-owner-specialty="documents" className="mx-auto max-w-5xl space-y-3 px-3 py-3 pb-[calc(8rem+env(safe-area-inset-bottom))] text-slate-100 sm:px-5">
   <div className="flex items-start justify-between gap-2"><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-cyan-300">Document workflow</div><h1 className="text-xl font-black">Requests & Signatures</h1><p className="mt-1 text-xs text-slate-400">Request, follow up and verify without chasing different inbox threads.</p></div><button type="button" onClick={()=>nav("/pm")} className="min-h-9 shrink-0 rounded-lg border border-slate-700 px-3 text-xs">Dashboard</button></div>
   {error?<p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-100">{error}</p>:null}
   {notice?<p role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">{notice}</p>:null}

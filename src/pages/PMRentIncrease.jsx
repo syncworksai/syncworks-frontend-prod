@@ -93,7 +93,7 @@ export default function PMRentIncrease(){
  }catch(e){setError(e?.response?.data?.detail||"Could not update status.");}
  finally{setBusy(false);}
  }
- return <PMShell><main className="mx-auto max-w-5xl space-y-3 px-3 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-3 text-slate-100 sm:px-6">
+ return <PMShell><main data-pm-owner-specialty="rent-review" className="mx-auto max-w-5xl space-y-3 px-3 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-3 text-slate-100 sm:px-6">
   <div className="flex items-center justify-between gap-2"><div><div className="text-[10px] font-bold uppercase tracking-[.18em] text-cyan-300">Lease lifecycle</div><h1 className="text-xl font-black">Rent increase planner</h1><p className="mt-1 text-xs text-slate-400">Prepare, sign, submit and track approval. Never change a rent charge without confirmation.</p></div><button type="button" onClick={()=>nav("/pm")} className="min-h-9 rounded-lg border border-slate-700 px-3 text-xs">Back</button></div>
   {error?<div role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/5 p-3 text-xs text-rose-200">{error}</div>:null}
   {notice?<div role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/5 p-3 text-xs text-emerald-100">{notice}</div>:null}
