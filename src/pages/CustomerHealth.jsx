@@ -8,6 +8,7 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
+import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
 import HealthAppHeader from "../components/customer-health/HealthAppHeader";
 import { useAuth } from "../auth/AuthContext";
 
@@ -719,6 +720,7 @@ function HealthSignupScreen({
 
 export default function CustomerHealth() {
   const nav = useNavigate();
+  const {theme:classicHealthTheme}=useBusinessWorkspaceTheme();
 
   const {
     user,
@@ -3441,7 +3443,7 @@ export default function CustomerHealth() {
     !!syncedSnapshot?.coach_plan_proposal;
 
   return (
-    <div className={`syncfit-theme health-ui-polish health-obsidian-electric min-h-dvh overflow-x-hidden bg-[#020617] pb-24 text-slate-100 lg:pb-0 ${hasHealthAccess && healthView === "home" ? "syncfit-lobby-page" : ""} ${drawer || quickLogType || releaseUpdateOpen ? "syncfit-modal-open" : ""}`}>
+    <div data-classic-health-theme={classicHealthTheme} className={`syncfit-theme health-ui-polish health-obsidian-electric min-h-dvh overflow-x-hidden bg-[#020617] pb-24 text-slate-100 lg:pb-0 ${hasHealthAccess && healthView === "home" ? "syncfit-lobby-page" : ""} ${drawer || quickLogType || releaseUpdateOpen ? "syncfit-modal-open" : ""}`}>
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
         <div
           className="absolute inset-0 sw-health-environment-image"

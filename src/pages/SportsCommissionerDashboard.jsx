@@ -345,7 +345,7 @@ export default function SportsCommissionerDashboard() {
   const powerRows = [...standingsRows].sort((a,b)=>n(a.power_rank)-n(b.power_rank));
   const nextGames = games.filter((g)=>g.status==="SCHEDULED").slice(0,5);
 
-  return <div className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
+  return <div data-classic-specialty="sports-commissioner" className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
     <ModeBar title="Commissioner" subtitle="League Command Center" />
     <main className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-5">
       <div className="flex items-center justify-between gap-2">

@@ -12,7 +12,7 @@ const tiles = [
 ];
 export default function CustomerGamesLibrary() {
   const nav = useNavigate();
-  return <main className="min-h-dvh bg-[#020817] px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))] text-white">
+  return <main data-classic-specialty="games-library" className="min-h-dvh bg-[#020817] px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))] text-white">
     <div className="mx-auto max-w-4xl">
       <header className="mb-6 flex items-start justify-between gap-3">
         <button type="button" onClick={()=>nav("/customer")} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-xs font-bold text-slate-200"><ArrowLeft size={17}/> Customer</button>

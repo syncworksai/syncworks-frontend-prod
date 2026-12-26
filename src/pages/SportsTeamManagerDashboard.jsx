@@ -1219,7 +1219,7 @@ export default function SportsTeamManagerDashboard({ initialMemberships = [] }) 
   const managerOutstanding = managerOpenAssignments.reduce((sum, row) => sum + Math.max(0, num(row.amount_cents) - num(row.amount_paid_cents)), 0);
 
   return (
-    <div className="min-h-screen bg-[#02060c] pb-24 text-slate-100">
+    <div data-classic-specialty="sports-manager" className="min-h-screen bg-[#02060c] pb-24 text-slate-100">
       
       <main className="mx-auto w-full max-w-[1800px] space-y-3 px-3 py-3 sm:px-5 lg:px-6 xl:px-8">
         <div className="flex items-center justify-between gap-2">

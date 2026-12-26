@@ -65,7 +65,7 @@ export default function SyncAssistGrowth() {
     catch(e) {setError(e?.response?.data?.detail || "Could not update prospect.");}
     finally {setBusy(false);}
   }
-  return <main className="h-dvh overflow-hidden bg-[#020617] px-4 pb-24 pt-24 text-white">
+  return <main data-classic-specialty="assistant-growth" className="h-dvh overflow-hidden bg-[#020617] px-4 pb-24 pt-24 text-white">
     <div className="mx-auto flex h-full max-w-5xl flex-col overflow-hidden">
       <button type="button" onClick={()=>navigate("/sync/assist")} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 text-sm"><ArrowLeft size={18}/> Control Center</button>
       <header className="shrink-0 rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-[#082439] to-[#180d34] p-3">
