@@ -435,9 +435,9 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
                 key={t.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => nav(`/tickets/${t.id}`)}
+                onClick={() => nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") nav(`/tickets/${t.id}`);
+                  if (e.key === "Enter" || e.key === " ") nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`);
                 }}
                 className="group cursor-pointer rounded-[1.75rem] border border-slate-800 bg-slate-950/55 p-4 outline-none transition hover:border-cyan-400/25 hover:bg-slate-900/45 focus:ring-2 focus:ring-cyan-500/30"
               >

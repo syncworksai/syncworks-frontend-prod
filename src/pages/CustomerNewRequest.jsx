@@ -32,7 +32,7 @@ export default function CustomerNewRequest({ embedded = false } = {}) {
   function handleCreated({ id }) {
     window.setTimeout(() => {
       if (id) {
-        navigate(`/tickets/${id}`);
+        navigate(`/tickets/${id}?return=${encodeURIComponent("/customer/tickets")}`);
       } else {
         navigate("/customer/tickets");
       }

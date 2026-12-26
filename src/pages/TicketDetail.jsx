@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../api/client";
+import {validatedReturn,explicitRouteOwner} from "../components/navigation/routeOwnership.mjs";
 import ModeBar from "../components/ModeBar";
 import "./TicketDetailCockpit.css";
 import { useAuth } from "../auth/AuthContext";
@@ -25,12 +26,6 @@ import { providerFromTicket, saveProvider } from "../utils/savedProviders";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
-}
-
-function safeInternalReturn(raw) {
-  if (!raw) return null;
-  if (raw.startsWith("/")) return raw;
-  return null;
 }
 
 function upperStatus(status) {
@@ -818,19 +813,18 @@ export default function TicketDetail() {
   const { id } = useParams();
   const loc = useLocation();
   const nav = useNavigate();
-  const { user, mode, activeBusinessId } = useAuth();
+  const { user, mode:storedMode, activeBusinessId, availableModes } = useAuth();
+  // Explicit customer origin can reduce presentation privileges, never grant a business role.
+  const returnTo = validatedReturn(loc.search, availableModes);
+  const mode = (returnTo&&explicitRouteOwner(returnTo.split("?")[0])==="CUSTOMER") || !availableModes?.[storedMode] ? "CUSTOMER" : storedMode;
 
   const isCustomer = mode === "CUSTOMER";
   const isSboLike = mode === "SBO" || mode === "EMPLOYEE" || mode === "PROPERTY_MGR" || mode === "PM";
 
-  const returnTo = useMemo(() => {
-    const qs = new URLSearchParams(loc.search);
-    return safeInternalReturn(qs.get("return") || qs.get("return_to"));
-  }, [loc.search]);
 
   const backHref = useMemo(() => {
     if (returnTo) return returnTo;
-    if (isCustomer) return "/customer?tab=orders";
+    if (isCustomer) return "/customer/tickets";
     return "/tickets?view=new";
   }, [returnTo, isCustomer]);
 
