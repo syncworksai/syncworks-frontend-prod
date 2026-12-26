@@ -26,6 +26,8 @@ jobs:
         run: node scripts/check-coastal-environment.mjs
       - name: Coastal weather renderer regression
         run: node scripts/check-coastal-weather-render.mjs
+      - name: Game Book permission receipt regression
+        run: node --test scripts/check-sports-gamebook-authority.mjs
       - name: Build
         shell: bash
         run: |
