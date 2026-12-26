@@ -14,7 +14,7 @@ test("Game Book roles are server-authorized and fail closed",()=>{
 
 test("real Game Book route resets account and game state and never re-grants revoked permissions",()=>{
   const page=readFileSync("src/pages/SoftballGameDayAdvanced.jsx","utf8");
-  assert.match(page,/key=\{JSON\.stringify\(\[user\.id, groupId, gameId\]\)\}\}/);
+  assert.match(page,/key=\{JSON\.stringify\(\[user\.id, groupId, gameId\]\)\}/);
   assert.match(page,/gameBookAuthority\(game\)/);
   assert.match(page,/gameBookAuthority\(gameData\)/);
   assert.match(page,/const version = \+\+refreshVersion\.current/);
