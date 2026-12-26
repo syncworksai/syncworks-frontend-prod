@@ -1,4 +1,5 @@
 import {getToken} from "../../api/client";
+import {SYNCFIT_SARAH_AVATAR} from "./healthCoachDock.mjs";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
@@ -122,6 +123,7 @@ function displayMeasurement(value, unit = "") {
 }
 
 export default function HealthMobileHome({
+  sarahAllowed = false,
   profile = {},
   snapshot = {},
   history = [],
@@ -305,7 +307,7 @@ export default function HealthMobileHome({
         <div className="syncfit-arena-light" aria-hidden="true" />
         <img className="syncfit-arena-mark" src="/health/brand/syncfit-mark.svg" alt=""/>
         <div className="syncfit-arena-copy"><small>DAILY MISSION</small><h1>{resumePreviousWorkout ? resumePreviousWorkout.workout_name : workoutName}</h1><span>{nextWorkout ? `${workoutExercises || "—"} exercises${workoutMinutes ? ` · ${workoutMinutes} min` : ""}` : snapshot?.workout_completed_today ? "Today’s training is logged. Add another session if you’re ready." : "Build your personalized training plan"}</span></div>
-        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label="Talk to SYNCFIT fitness coach"><img src="/jarvis-avatars/sarahgym1.png" alt=""/><span>SYNCFIT</span></button>
+        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.(sarahAllowed?"coach-chat":"ai-coach-upgrade")} aria-label={sarahAllowed?"Talk to Sarah, SYNCFIT coach":"View premium fitness coaching"}>{sarahAllowed?<img src={SYNCFIT_SARAH_AVATAR} alt=""/>:<span className="syncfit-arena-neutral" aria-hidden="true"><BrainCircuit size={25}/></span>}<span>{sarahAllowed?"Sarah":"Premium"}</span></button>
       </div>
       <div className="syncfit-mission-grid" aria-label="Training zones">
         <button type="button" onClick={openTodayMission}><Dumbbell/><strong>TRAIN</strong><small>{snapshot?.workout_completed_today ? "Complete" : "Today"}</small></button>
@@ -352,7 +354,7 @@ export default function HealthMobileHome({
                 { label: "Body Metrics", detail: "Measurements and health profile", icon: Scale, action: () => onOpen?.("profile-intake") },
                 { label: "Performance", detail: "Trends, progress and records", icon: BarChart3, action: () => onOpen?.("progress") },
                 { label: "Strength Progression", detail: "Personal weights, reps and improvement", icon: BarChart3, action: () => setProgressionOpen(true) },
-                { label: "SYNCFIT Coach", detail: "Ask questions and adjust your plan", icon: BrainCircuit, action: () => onOpen?.("coach-chat") },
+                { label: sarahAllowed ? "Sarah" : "Premium coaching", detail: sarahAllowed ? "Ask questions, build or adjust your plan" : "View optional fitness coach upgrade", icon: BrainCircuit, action: () => onOpen?.(sarahAllowed?"coach-chat":"ai-coach-upgrade") },
               ].map(({label,detail,icon:Icon,action}) => (
                 <button key={label} type="button" className="sw-health-tool-item"
                   onClick={() => { setToolsOpen(false); action(); }}>
