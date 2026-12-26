@@ -78,3 +78,8 @@ test("Business specialty form routes preserve real workflows and phone-only styl
  const intake=readFileSync("src/pages/sbo/BusinessQuickIntake.jsx","utf8"),settings=readFileSync("src/pages/SboSettings.jsx","utf8"),catalog=readFileSync("src/pages/SboCatalog.jsx","utf8"),intakeCSS=readFileSync("src/pages/sbo/BusinessQuickIntake.css","utf8");
  assert.match(shell,/data-sbo-simple-detail/);assert.match(shell,/\/sbo\/settings\/practice\/automation/);assert.match(intake,/useMobileBusinessViewport\(!supportMode\)/);assert.match(intakeCSS,/data-sw-business-specialty="intake"/);assert.match(settings,/data-sbo-standalone-detail="true"/);assert.match(catalog,/data-sbo-standalone-detail="true"/);assert.match(settings,/saveSettings/);assert.match(css,/data-business-mobile-chrome="true"/);assert.match(css,/data-menu-theme="light"/);
 });
+
+test("Business phone at a glance uses scoped verified existing performance reads",()=>{
+ const dashboard=readFileSync("src/pages/SboDashboard.jsx","utf8"),office=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8"),styles=readFileSync("src/components/sbo/SboCompactOffice.css","utf8");
+ assert.match(dashboard,/scopeHeader/);assert.match(dashboard,/String\(scopeHeader\|\|""\)===String\(activeBusinessId\)/);assert.match(office,/kpiProof.business===String\(activeBusinessId\)/);assert.match(office,/String\(ops\?\.business_id\|\|""\)===String\(activeBusinessId\)/);assert.match(office,/Scheduled today/);assert.match(office,/Collected · 30d/);assert.match(office,/Active clocks:/);assert.match(styles,/sw-sbo-glance\{display:none\}/);assert.match(styles,/repeat\(4,minmax\(0,1fr\)\)/);
+});

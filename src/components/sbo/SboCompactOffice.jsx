@@ -44,7 +44,7 @@ function MiniBars({rows}) {
   </div>;
 }
 
-export default function SboCompactOffice({businessName,loading,err,ticketRows=[],kpiRows=[],openTickets,revenueThisMonth,completedJobs,onRefresh,activeBusinessId}) {
+export default function SboCompactOffice({businessName,loading,err,ticketRows=[],kpiRows=[],openTickets,kpiProof,revenueThisMonth,completedJobs,onRefresh,activeBusinessId}) {
   const nav=useNavigate();
   const {user,myBusinesses=[]}=useAuth();
   const [showBusinessQr,setShowBusinessQr]=useState(false);
@@ -198,6 +198,8 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
   },[panel]);
   const staff=ops?.staff||[];
   const summary=ops?.summary||{};
+  const mobileKpiReady=!loading&&Boolean(activeBusinessId)&&kpiProof?.ready===true&&kpiProof.business===String(activeBusinessId);
+  const mobileOpsReady=Boolean(activeBusinessId)&&String(ops?.business_id||"")===String(activeBusinessId);
   const unassignedStaff=ops ? staff.filter(person=>!(person.jobs||[]).length) : [];
   const assignedStaff=ops ? staff.filter(person=>(person.jobs||[]).length>0) : [];
   const leaderboard=useMemo(()=>{
@@ -236,13 +238,19 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
         </header>
         {err&&<p role="alert" className="shrink-0 truncate rounded-lg bg-rose-900/45 p-2 text-xs">{err}</p>}
         <section className="sw-sbo-briefing flex shrink-0 items-center justify-between gap-2 rounded-2xl p-3">
-          <div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Operations pulse</div><div className="truncate text-xs text-slate-200">{summary.at_risk_or_late ? `${summary.at_risk_or_late} job(s) at risk` : ops && unassignedStaff.length ? `${unassignedStaff.length} schedulable technician(s) have no assigned jobs today` : "Review calls, scheduling and team performance"}</div></div>
+          <div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Operations pulse</div><div className="hidden md:block truncate text-xs text-slate-200">{summary.at_risk_or_late ? `${summary.at_risk_or_late} job(s) at risk` : ops && unassignedStaff.length ? `${unassignedStaff.length} schedulable technician(s) have no assigned jobs today` : "Review calls, scheduling and team performance"}</div><div className="md:hidden truncate text-xs text-slate-200">{!mobileOpsReady?"Live operations unavailable":summary.at_risk_or_late?`${summary.at_risk_or_late} job(s) at risk`:unassignedStaff.length?`${unassignedStaff.length} schedulable technician(s) unassigned`:"Review calls, scheduling and team performance"}</div><div className="md:hidden text-[10px] text-slate-300">Active clocks: {mobileOpsReady&&summary.active_clocks!=null?fmt(summary.active_clocks):"—"}</div></div>
           <button onClick={event=>openPanel("operations",event)} className="shrink-0 text-xs font-semibold text-cyan-200">Details →</button>
         </section>
-        <div className="sw-sbo-kpis grid shrink-0 grid-cols-3 gap-2">
+        <div className="sw-sbo-kpis hidden md:grid shrink-0 grid-cols-3 gap-2">
           <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("jobs",event)}><strong className="block text-lg text-cyan-200">{fmt(openTickets)}</strong><small className="text-[10px] text-slate-300">Open jobs</small></button>
           <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-amber-200">{ops?fmt(summary.at_risk_or_late):"—"}</strong><small className="text-[10px] text-slate-300">At risk</small></button>
           <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-emerald-200">{ops?fmt(summary.active_clocks):"—"}</strong><small className="text-[10px] text-slate-300">Active clocks</small></button>
+        </div>
+        <div className="sw-sbo-glance" aria-label="Business at a glance">
+          <button className="sw-sbo-stat" type="button" onClick={event=>openPanel("jobs",event)}><strong>{mobileKpiReady&&kpiRows.some(row=>row?.tickets_open_count!=null)?fmt(openTickets):"—"}</strong><small>Open jobs</small></button>
+          <button className="sw-sbo-stat" type="button" onClick={event=>openPanel("schedule",event)}><strong>{mobileOpsReady&&summary.scheduled_jobs!=null?fmt(summary.scheduled_jobs):"—"}</strong><small>Scheduled today</small></button>
+          <button className="sw-sbo-stat" type="button" onClick={event=>openPanel("operations",event)}><strong>{mobileOpsReady&&summary.at_risk_or_late!=null?fmt(summary.at_risk_or_late):"—"}</strong><small>At risk</small></button>
+          <button className="sw-sbo-stat" type="button" onClick={()=>nav("/sbo/finance")}><strong>{mobileKpiReady&&kpiRows.length>0&&kpiRows.every(row=>row?.gmv_paid_cents!=null&&Number.isFinite(Number(row.gmv_paid_cents)))?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:1}).format(revenueThisMonth):"—"}</strong><small>Collected · 30d</small></button>
         </div>
         <div className="sw-sbo-desktop-operations hidden min-h-0 flex-1 gap-3 md:grid" aria-label="Business operations overview">
           <section className="sw-sbo-ops-panel flex min-h-0 flex-col overflow-hidden rounded-2xl border p-3">
