@@ -248,7 +248,7 @@ export default function IdentitySettings() {
   const route=useLocation();
   const phone=useCustomerPhoneMode();
   const {theme}=useBusinessWorkspaceTheme();
-  const [panel,setPanel]=useState(()=>new URLSearchParams(route.search).get("panel")==="location"?"Your location book":"");
+  const [panel,setPanel]=useState(()=>new URLSearchParams(route.search).get("panel")==="location"?"Your location book":new URLSearchParams(route.search).get("panel")==="privacy"?"Profile visibility":"");
   const [photoFailed,setPhotoFailed]=useState(false);
   const detailRef=useRef(null);
   const opener=useRef(null);
@@ -297,7 +297,7 @@ export default function IdentitySettings() {
 
   useEffect(()=>{setPhotoFailed(false)},[profile?.identity?.profile_photo_url]);
   useEffect(()=>{if(phone&&panel){detailRef.current?.focus();detailRef.current?.scrollIntoView({block:"nearest"});}},[phone,panel]);
-  useEffect(()=>{if(new URLSearchParams(route.search).get("panel")==="location")setPanel("Your location book")},[route.search]);
+  useEffect(()=>{if(new URLSearchParams(route.search).get("panel")==="location")setPanel("Your location book");else if(new URLSearchParams(route.search).get("panel")==="privacy")setPanel("Profile visibility")},[route.search]);
   const closePanel=()=>{setPanel("");requestAnimationFrame(()=>opener.current?.focus())};
   const locations = profile?.locations || [];
   const home = profile?.home_location || null;

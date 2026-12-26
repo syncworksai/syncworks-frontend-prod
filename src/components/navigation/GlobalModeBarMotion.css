@@ -308,3 +308,12 @@
  .sw-global-menu-layer .sw-global-menu-tabs{padding-bottom:5px;gap:5px;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
  .sw-global-menu-layer .sw-global-menu-foot{padding-top:5px;}
 }
+
+/* All phone workspace switchers share neutral glass without changing workspace access. */
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]){--gm-accent:#dedede;--gm-text:#f5f5f5;--gm-muted:#c5c5c5;--gm-edge:#606060;--gm-glass:#050505;--gm-tile:#090909;--gm-image:none}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-drawer{background:#050505!important;background-image:none!important;border-color:#606060!important;box-shadow:0 18px 45px #0009!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) :is(.sw-global-menu-item,.sw-global-menu-group-toggle,.sw-global-menu-tabs button,.sw-global-menu-close,.sw-global-menu-symbol){background:#0a0a0a!important;border-color:#606060!important;box-shadow:none!important}
+.sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) :is(.sw-global-menu-item.is-active,.sw-global-menu-tabs button.is-active){background:#202020!important;border-color:#b4b4b4!important;color:#fff!important}
+[data-syncworks-global-header=true][data-phone-menu=true] button[aria-expanded=true][aria-label="Open SyncWorks app navigation"]{visibility:hidden}
+.sw-global-menu-layer[data-phone-menu=true][data-header-motion=on] .sw-global-menu-drawer{animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-drawer{animation:none!important}}
