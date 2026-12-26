@@ -1,5 +1,7 @@
 // src/components/customer-health/CoachVoiceSettingsCard.jsx
-import React from "react";
+import React,{useEffect,useRef,useState} from "react";
+import {getHealthLiveVoiceReadiness} from "../../api/customerHealth";
+import {getToken} from "../../api/client";
 import {
   AUDIO_MODE_PROFILES,
   normalizeWorkoutAudioMode,
@@ -44,7 +46,22 @@ export default function CoachVoiceSettingsCard({
   audioMode = "basic",
   voicePreference = "australian_female",
   onChange,
+  liveVoicePilot = false,
 }) {
+  const [liveStatus,setLiveStatus]=useState("");
+  const readinessRef=useRef(null);
+  useEffect(()=>()=>{readinessRef.current?.abort();readinessRef.current=null;},[]);
+  useEffect(()=>{if(!liveVoicePilot){readinessRef.current?.abort();readinessRef.current=null;setLiveStatus("");}},[liveVoicePilot]);
+  async function checkLiveVoice(){
+    const auth=getToken();if(!auth||!liveVoicePilot||readinessRef.current)return;
+    const abort=new AbortController();readinessRef.current=abort;setLiveStatus("Checking…");
+    try{
+      const result=await getHealthLiveVoiceReadiness(auth,abort.signal);
+      if(readinessRef.current!==abort||getToken()!==auth)return;
+      setLiveStatus(result?.available===false? "Continuous voice is not active yet. Guided cycles and manual logging are still available.":"Live conversation is not enabled in this build.");
+    }catch{if(readinessRef.current===abort&&getToken()===auth)setLiveStatus("Could not check availability. Your workout is unchanged.");}
+    finally{if(readinessRef.current===abort)readinessRef.current=null;}
+  }
   const normalizedMode = normalizeWorkoutAudioMode(audioMode);
   const currentProfile =
     AUDIO_MODE_PROFILES[normalizedMode] ||
@@ -110,6 +127,7 @@ export default function CoachVoiceSettingsCard({
         ) : null}
       </div>
 
+      {liveVoicePilot&&<div className="mt-3 rounded-xl border border-[#805b49]/40 bg-black/20 p-2 text-xs"><div className="flex items-center justify-between gap-2"><strong>Live conversation</strong><button type="button" disabled={liveStatus==="Checking…"} onClick={checkLiveVoice} className="min-h-10 rounded-lg border border-[#805b49] px-2 font-bold">Check availability</button></div>{liveStatus&&<p aria-live="polite" className="mt-1 text-slate-300">{liveStatus}</p>}<p className="text-[10px] text-slate-400">Status check only. No mic, recording or voice credits used.</p></div>}
       <div className="mt-4">
         <div className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
           Voice preference
