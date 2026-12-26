@@ -1,0 +1,221 @@
+/* Mobile only: a single viewport, one focused card, and visible Save.
+ * The portal avoids transformed/layered Health ancestors clipping the sheet.
+ * Desktop preserves its existing drawer, all sections and multi-column layout. */
+.athlete-profile-panels { display: none; }
+@media (max-width: 1023px) {
+  body > .syncfit-athlete-profile.syncfit-profile-sheet {
+    position: fixed !important;
+    inset: auto !important;
+    top: var(--athlete-viewport-top, 0px) !important;
+    left: var(--athlete-viewport-left, 0px) !important;
+    width: var(--athlete-viewport-width, 100%) !important;
+    height: var(--athlete-viewport-height, 100dvh) !important;
+    max-height: var(--athlete-viewport-height, 100dvh) !important;
+    z-index: 2147483000 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    background: #050504 !important;
+    animation: none !important;
+    transform: none !important;
+    overscroll-behavior: contain;
+  }
+  body:has(> .syncfit-athlete-profile) .sw-role-mobile-nav {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  body > .syncfit-athlete-profile.syncfit-profile-sheet > .athlete-profile-dialog {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: linear-gradient(180deg, #070605ba, #07060598 55%, #070605cc), url("/health/syncfit-bg.png") center/cover no-repeat !important;
+  }
+  body > .syncfit-athlete-profile.syncfit-profile-sheet header {
+    position: relative !important;
+    flex: none !important;
+    top: auto !important;
+    margin: 0 !important;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)) !important;
+    background: #090807f7 !important;
+    border-color: #805b495e !important;
+  }
+  .syncfit-athlete-profile header > div:first-child {
+    align-items: center;
+    gap: 8px;
+  }
+  .syncfit-athlete-profile header h2 {
+    margin: 0 !important;
+    font-size: 20px !important;
+    line-height: 1.2 !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-eyebrow,
+  .syncfit-athlete-profile .athlete-profile-intro { display: none; }
+  .syncfit-athlete-profile .athlete-profile-close {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    color: #e2b5a0 !important;
+    background: #16110ee8 !important;
+    border: 1px solid #805b49a1 !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-tabs,
+  .syncfit-athlete-profile .athlete-profile-panels {
+    display: flex !important;
+    gap: 6px;
+    margin: 6px 0 0 !important;
+    min-width: 0;
+  }
+  .syncfit-athlete-profile :is(.athlete-profile-tabs,.athlete-profile-panels) button {
+    display: grid;
+    place-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid #805b497a !important;
+    border-radius: 12px;
+    padding: 4px 4px !important;
+    background: #17120fed !important;
+    color: #e5d9cd !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .syncfit-athlete-profile .athlete-profile-panels button { background: #0b0a09f0 !important; }
+  .syncfit-athlete-profile :is(.athlete-profile-tabs,.athlete-profile-panels,.athlete-equipment-grid) button[aria-pressed="true"] {
+    background: #c58f77 !important;
+    border-color: #e2b5a0 !important;
+    color: #17110e !important;
+  }
+  body > .syncfit-athlete-profile .athlete-profile-content {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto;
+    overflow: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding: 10px;
+    padding: 10px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px)) !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-content [data-athlete-visible="false"],
+  .syncfit-athlete-profile .athlete-profile-extra { display: none !important; }
+  .syncfit-athlete-profile .athlete-profile-content > div > section { margin: 0 !important; }
+  .syncfit-athlete-profile .athlete-profile-card {
+    border: 1px solid #805b4980 !important;
+    border-radius: 18px !important;
+    padding: 12px !important;
+    background: #100e0de5 !important;
+    box-shadow: none !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-card > div:first-child {
+    font-size: 10px !important;
+    letter-spacing: .08em !important;
+    color: #e2b5a0 !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-card h3 {
+    margin-top: 2px !important;
+    font-size: 17px !important;
+    line-height: 1.25 !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-card p {
+    color: #c9bdb3 !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-card > div:last-child { margin-top: 10px !important; }
+  .syncfit-athlete-profile .athlete-profile-card .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-card .grid:has(> label > textarea) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start;
+  }
+  .syncfit-athlete-profile .athlete-profile-card label { min-width: 0; }
+  .syncfit-athlete-profile .athlete-profile-card label > div:first-child {
+    color: #e1c7b6 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    line-height: 1.25;
+    min-height: 15px;
+  }
+  .syncfit-athlete-profile.syncfit-profile-sheet .athlete-profile-card :is(input, select, textarea) {
+    display: block;
+    font: inherit;
+    font-size: 16px !important; /* prevents iOS focus-zoom */
+    line-height: 1.2 !important;
+    font-weight: 500 !important;
+    width: 100%;
+    min-width: 0;
+    margin-top: 4px !important;
+    padding: 8px !important;
+    border: 1px solid #805b497a !important;
+    background: #14100eeb !important;
+    color: #f5efe9 !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+    min-height: 44px;
+    scroll-margin: 8px;
+  }
+  .syncfit-athlete-profile .athlete-profile-card :is(input, select) { height: 44px !important; }
+  .syncfit-athlete-profile .athlete-profile-card textarea {
+    min-height: 80px;
+    height: auto;
+    resize: vertical;
+  }
+  .syncfit-athlete-profile .athlete-profile-card :is(input,textarea)::placeholder { color: #b0a69d !important; opacity: 1; }
+  .syncfit-athlete-profile :is(button,input,select,textarea):focus-visible {
+    outline: 2px solid #e2b5a0 !important;
+    outline-offset: 1px;
+  }
+  .syncfit-athlete-profile .athlete-profile-card .athlete-equipment-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .syncfit-athlete-profile .athlete-equipment-grid button {
+    min-height: 44px;
+    border: 1px solid #805b497a !important;
+    background: #17120fee !important;
+    color: #e5d9cd !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    padding: 5px !important;
+    overflow-wrap: anywhere;
+    border-radius: 10px !important;
+  }
+  body > .syncfit-athlete-profile.syncfit-profile-sheet .syncfit-profile-footer {
+    position: relative !important;
+    flex: none !important;
+    margin: 0 !important;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
+    background: #090807fa !important;
+    border-color: #805b496e !important;
+  }
+  .syncfit-athlete-profile .athlete-profile-footer-note { display: none; }
+  .syncfit-athlete-profile.syncfit-profile-sheet .athlete-profile-save {
+    width: 100%;
+    min-height: 44px !important;
+    background: #c58f77 !important;
+    color: #17110e !important;
+    border: 1px solid #e2b5a0 !important;
+    border-radius: 12px !important;
+    font-size: 14px !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+  }
+}
+@media (max-width: 359px) {
+  .syncfit-athlete-profile :is(.athlete-profile-tabs,.athlete-profile-panels) button { font-size: 11px !important; }
+  .syncfit-athlete-profile .athlete-profile-card .athlete-equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
