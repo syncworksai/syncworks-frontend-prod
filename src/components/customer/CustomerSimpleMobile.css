@@ -122,3 +122,17 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 
 [data-customer-mobile-home=true]:not([data-workspace-theme=light]) .sw-simple-mobile-home{--simple-accent:var(--sw-classic-gold)}
 [data-customer-mobile-home=true]:not([data-workspace-theme=light]) .sw-simple-update-grid button[data-tone]>svg{color:var(--sw-classic-gold)}
+
+/* Native-app icon badges: one compact shape, muted category tint, no extra animation. */
+.sw-simple-mobile-home .sw-simple-app-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:var(--simple-icon-tint,rgba(223,193,141,.1));color:var(--simple-icon-ink,#dfc18d)}
+.sw-simple-mobile-home .sw-simple-update-grid button[data-tone] .sw-simple-app-icon>svg{color:var(--simple-icon-ink,#dfc18d)!important;flex:none}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=tasks]{--simple-icon-tint:rgba(99,188,157,.13);--simple-icon-ink:#9ddac6}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=calendar]{--simple-icon-tint:rgba(99,151,210,.15);--simple-icon-ink:#a6c7ef}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=inbox]{--simple-icon-tint:rgba(158,134,205,.14);--simple-icon-ink:#c6b6ea}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=requests]{--simple-icon-tint:rgba(220,174,111,.13);--simple-icon-ink:#e7c38e}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=settings]{--simple-icon-tint:rgba(167,180,198,.12);--simple-icon-ink:#c0cbd9}
+.sw-simple-mobile-home:not([data-simple-theme=light]) .sw-simple-update-grid button[data-tone=brief]{--simple-icon-tint:rgba(204,166,125,.13);--simple-icon-ink:#e0c1a0}
+.sw-simple-mobile-home[data-simple-theme=light] .sw-simple-app-icon{--simple-icon-tint:rgba(54,90,117,.09);--simple-icon-ink:#365a75;border-color:rgba(54,90,117,.12)}
+.sw-simple-sydney-footer>button{width:60px;height:60px;padding:3px;gap:1px}
+.sw-simple-sydney-portrait{width:41px;height:41px;flex:none;object-fit:cover;object-position:center 24%;border-radius:50%;border:1px solid rgba(223,193,141,.46)}
+@media(max-width:360px){.sw-simple-mobile-home .sw-simple-app-icon{width:30px;height:30px;border-radius:9px}.sw-simple-mobile-home .sw-simple-app-icon>svg{width:20px;height:20px}}
