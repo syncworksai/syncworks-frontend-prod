@@ -5863,6 +5863,7 @@ export default function ActiveWorkoutSessionDrawer({
                     </label>
                   )}
                   <CoachVoiceSettingsCard
+                    liveVoicePilot={paceAllowed && followMyLead}
                     audioMode={coachAudioMode}
                     voicePreference={
                       coachVoicePreference
