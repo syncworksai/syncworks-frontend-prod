@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import useCustomerPhoneMode from "../../components/customer/useCustomerPhoneMode";
+import {measureBusinessCanvas} from "../../components/sbo/businessMobileViewport.mjs";
 import DashboardShell from "../../components/dashboard/DashboardShell";
 import "./SboInvoices.css";
 import SboNewInvoiceDrawer from "./SboNewInvoiceDrawer";
@@ -275,6 +277,9 @@ function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSe
 
 export default function SboInvoices() {
   const navigate = useNavigate();
+  const phone=useCustomerPhoneMode();
+  const invoiceHost=useRef(null);
+  useEffect(()=>{if(!phone)return;const measure=()=>{const bounds=measureBusinessCanvas();const node=invoiceHost.current;if(node){node.style.setProperty("--invoice-top",`${bounds.top}px`);node.style.setProperty("--invoice-bottom",`${bounds.bottom}px`);node.dataset.invoiceShort=bounds.short?"true":"false"}};const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header=true]"),document.querySelector("nav.sw-role-mobile-nav")])if(node)observer?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{observer?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
   const [data, setData] = useState({ summary: {}, results: [], ready_to_bill: [], suggestions: [] });
   const [filter, setFilter] = useState(() => {const requested=new URLSearchParams(window.location.search).get("state")?.toUpperCase()||"ALL";return FILTERS.includes(requested)?requested:"ALL";});
   const [workspaceTab,setWorkspaceTab]=useState("invoices");
@@ -370,7 +375,7 @@ export default function SboInvoices() {
 
   return (
     <DashboardShell modeBarTitle="Business" modeBarSubtitle="Invoice Center">
-      <div className="sw-sterling-invoice-office mx-auto max-w-7xl">
+      <div ref={invoiceHost} data-invoice-phone={phone?"true":undefined} className="sw-sterling-invoice-office mx-auto max-w-7xl">
         <header className="sw-invoice-office-header">
           <div><div className="text-[10px] font-black uppercase tracking-[.18em] text-cyan-200">SYNCWORKS · BUSINESS OPERATIONS</div><h1>Invoices & Payments</h1><p>Real business invoice records · select an invoice for details</p></div>
           <div className="flex items-center gap-2">
@@ -394,7 +399,7 @@ export default function SboInvoices() {
           ].map(([id,label])=><button type="button" key={id} onClick={()=>setWorkspaceTab(id)} aria-current={workspaceTab===id?"page":undefined} className={`min-h-10 rounded-lg border px-3 text-xs font-bold ${workspaceTab===id?"border-cyan-400/40 bg-cyan-500/20 text-cyan-50":"border-slate-700 bg-slate-900/40 text-slate-300"}`}>{label}</button>)}
         </nav>
 
-        {canManage&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-2">
+        {canManage&&<div className="sw-invoice-reminder-strip flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-2">
           <button type="button" onClick={()=>setShowReminderSettings(v=>!v)} className="sw-invoice-toolbar-button"><CalendarClock size={16}/> Automated reminders</button>
           <span className="text-xs text-slate-400">{reminderSettings?.auto_reminders_enabled? `Enabled · ${(reminderSettings.reminder_after_due_days||[]).join(", ")} day(s) after due`:"Off · manual review"}</span>
         </div>}

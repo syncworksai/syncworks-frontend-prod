@@ -1,4 +1,5 @@
 import "./SboCompactOffice.css";
+import {measureBusinessCanvas} from "./businessMobileViewport.mjs";
 import "../../styles/SyncWorksMotion.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -128,16 +129,14 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
     const update=()=>{
       window.cancelAnimationFrame(frame);
       frame=window.requestAnimationFrame(()=>{
-        const header=document.querySelector(".sw-modebar");
-        const dock=document.querySelector(".sw-role-mobile-nav");
-        const headH=header?.getBoundingClientRect().height||0;
-        const dockH=dock?.getBoundingClientRect().height||0;
-        body.style.setProperty("--sw-sbo-header-height",headH+"px");
-        body.style.setProperty("--sw-sbo-dock-reserve",(dockH+18)+"px");
+        const bounds=measureBusinessCanvas();
+        body.style.setProperty("--sw-sbo-header-height",bounds.top+"px");
+        body.style.setProperty("--sw-sbo-dock-reserve",bounds.bottom+"px");
+        if(rootRef.current)rootRef.current.dataset.sboShort=bounds.short?"true":"false";
       });
     };
     const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(update):null;
-    const header=document.querySelector(".sw-modebar");
+    const header=document.querySelector("[data-syncworks-global-header=true]");
     const dock=document.querySelector(".sw-role-mobile-nav");
     if(header)observer?.observe(header);
     if(dock)observer?.observe(dock);
