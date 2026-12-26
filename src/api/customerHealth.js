@@ -220,3 +220,12 @@ export async function deleteHealthWorkoutSession(sessionId) {
   const response = await api.delete("/customer-health/workout-sessions/", {params:{session_id:sessionId}});
   return response.data;
 }
+
+
+// Status only. Never starts microphone, obtains a credential or consumes voice credits.
+export async function getHealthLiveVoiceReadiness(expectedAuthToken, signal) {
+  const response = await api.get("/customer-health/voice/live-readiness/", {
+    expectedAuthToken, signal, timeout: 8000,
+  });
+  return response.data;
+}
