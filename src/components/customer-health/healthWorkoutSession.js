@@ -1,11 +1,11 @@
 // src/components/customer-health/healthWorkoutSession.js
 
-import { buildExercisesForWorkoutName } from "./healthExerciseKnowledge";
+import { buildExercisesForWorkoutName } from "./healthExerciseKnowledge.js";
 import {
   classifyWorkout,
   ymdFromIso,
-} from "./healthTrainingClassification";
-import { enrichWorkoutExercises } from "./healthWorkoutStructure";
+} from "./healthTrainingClassification.js";
+import { enrichWorkoutExercises } from "./healthWorkoutStructure.js";
 
 function nowIso() {
   return new Date().toISOString();
@@ -870,6 +870,7 @@ export function createWorkoutSessionFromPlannerItem({
     source:
       safePlannerItem.source ||
       "planner",
+    user_led_training: safePlannerItem.source === "user_led_workout" && safePlannerItem.user_led_training === true,
 
     status: "active",
     started_at: nowIso(),

@@ -1,3 +1,4 @@
+import {getToken} from "../../api/client";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
@@ -224,17 +225,20 @@ export default function HealthMobileHome({
 
   useEffect(() => {
     let cancelled = false;
+    const authToken=getToken();
     async function refreshDay() {
       setDayKey(localYmd());
       try {
-        const active = await loadCloudActiveWorkout();
-        if (cancelled || !active?.session) {
+        if(!authToken||getToken()!==authToken)return;
+        const active = await loadCloudActiveWorkout(authToken);
+        if (cancelled || getToken()!==authToken || !active?.session) {
           if (!cancelled) setPreviousWorkout(null);
           return;
         }
+        if(active.session.status==="active" && active.session.source==="user_led_workout"){setPreviousWorkout({...active,label:"Unfinished open workout"});return;}
         const lifecycle = shouldOfferPreviousWorkout(active);
         if (lifecycle.expired) {
-          await archiveExpiredCloudWorkout(active);
+          await archiveExpiredCloudWorkout(active,authToken);
           if (!cancelled) setPreviousWorkout(null);
           return;
         }
@@ -265,6 +269,8 @@ export default function HealthMobileHome({
         workout_id: previousWorkout.workout_id || previousWorkout.session?.workout_id || "",
         ymd: previousWorkout.session?.scheduled_ymd || previousWorkout.session?.ymd || "",
         workout_name: previousWorkout.session?.workout_name || "Previous workout",
+        resume_existing_active_workout:true,
+        cloud_resume_expected_session_id:previousWorkout.session?.id,
       }
     : null;
 
@@ -314,7 +320,7 @@ export default function HealthMobileHome({
           ["Steps", stepGoal ? clampPct(steps / stepGoal * 100) : 0, () => openQuick("steps","daily-goals")]
         ].map(([label,pct,action]) => <button type="button" key={label} onClick={action}><span>{label}</span><span className="syncfit-meter"><i style={{width:pct+"%"}}/></span><small>{pct}%</small></button>)}
       </div>
-      <button type="button" className="syncfit-start-mission" onClick={openTodayMission}>{resumePreviousWorkout ? "RESUME MISSION" : snapshot?.workout_completed_today ? "ADD ANOTHER WORKOUT" : nextWorkout && !decision?.needsRebuild ? "START TODAY’S WORKOUT" : "PLAN TODAY’S WORKOUT"} <ChevronRight size={20}/></button>
+      <div className="syncfit-start-actions">      <button type="button" className="syncfit-start-mission" onClick={openTodayMission}>{resumePreviousWorkout ? "RESUME MISSION" : snapshot?.workout_completed_today ? "ADD ANOTHER WORKOUT" : nextWorkout && !decision?.needsRebuild ? "START TODAY’S WORKOUT" : "PLAN TODAY’S WORKOUT"} <ChevronRight size={20}/></button><button type="button" className="syncfit-open-workout" onClick={()=>onOpen?.("open-workout")}><Dumbbell size={18}/> OPEN WORKOUT</button></div>
       {toolsOpen ? (
         <div className="sw-health-tools-layer" role="presentation">
           <button type="button" className="sw-health-tools-backdrop"

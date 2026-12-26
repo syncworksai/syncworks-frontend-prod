@@ -14,6 +14,7 @@ import { useAuth } from "../auth/AuthContext";
 
 import {
   getCustomerHealthProfile,
+  getHealthActiveWorkout,
   getHealthAiStatus,
   patchCustomerHealthProfile,
   redeemHealthAccessCode,
@@ -55,6 +56,8 @@ import ExerciseLibraryDrawer from "../components/customer-health/ExerciseLibrary
 import AiCoachDrawer from "../components/customer-health/AiCoachDrawer";
 import CoachChatDrawer from "../components/customer-health/CoachChatDrawer";
 import ActiveWorkoutSessionDrawer from "../components/customer-health/ActiveWorkoutSessionDrawer";
+import OpenWorkoutStartDrawer from "../components/customer-health/OpenWorkoutStartDrawer";
+import {buildOpenWorkoutItem,decideOpenWorkoutLaunch} from "../components/customer-health/healthOpenWorkout.mjs";
 
 import SyncWorksAffiliateStore from "../components/store/SyncWorksAffiliateStore";
 import HealthReleaseUpdateModal, {
@@ -750,6 +753,10 @@ function OwnedCustomerHealth({owner}) {
 
   const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false});
   const [drawer, setDrawer] = useState("");
+  const [openWorkoutCheck,setOpenWorkoutCheck]=useState({status:"idle",message:"",resume:null});
+  const openWorkoutAttempt=useRef(0);
+  const openWorkoutBusy=useRef(false);
+  useEffect(()=>{if(drawer!=="open-workout"){++openWorkoutAttempt.current;openWorkoutBusy.current=false;}},[drawer]);
   useEffect(() => {
     let cancelled = false;
     setAdaptiveAccess({owner:resumeOwner,allowed:false});
@@ -2182,7 +2189,40 @@ function OwnedCustomerHealth({owner}) {
     setQuickLogType("");
   }
 
+  function openOwnWorkout() {
+    if(!hasHealthAccess || !resumeOwner || getToken()!==authToken)return;
+    ++openWorkoutAttempt.current;openWorkoutBusy.current=false;
+    setOpenWorkoutCheck({status:"idle",message:"",resume:null});setDrawer("open-workout");
+  }
+  function closeOwnWorkout() {
+    ++openWorkoutAttempt.current;openWorkoutBusy.current=false;setDrawer("");
+  }
+  async function chooseOpenWorkout(exercise) {
+    if(openWorkoutBusy.current||!hasHealthAccess||!resumeOwner||getToken()!==authToken)return;
+    const now=new Date(),item=buildOpenWorkoutItem({exercise,id:uid("open-workout"),ymd:todayYmd(),time:now.toTimeString().slice(0,5),dayLabel:now.toLocaleDateString(undefined,{weekday:"short"})});
+    if(!item)return;
+    const attempt=++openWorkoutAttempt.current;openWorkoutBusy.current=true;
+    setOpenWorkoutCheck({status:"checking",message:"Checking for an unfinished workout…",resume:null});
+    try {
+      const cloudResponse=await getHealthActiveWorkout(authToken);
+      if(attempt!==openWorkoutAttempt.current||getToken()!==authToken)return;
+      let localMarker=null;try{localMarker=readActiveWorkoutMarker(window.localStorage,resumeOwner);}catch{}
+      const decision=decideOpenWorkoutLaunch({localMarker,cloudResponse});
+      if(decision.kind==="conflict"){setOpenWorkoutCheck({status:"blocked",message:"Two unfinished workouts were found across this device and SYNC Cloud. Neither was changed. Resolve the existing workout before starting a new one.",resume:null});return;}
+      if(decision.kind==="resume"){setOpenWorkoutCheck({status:"blocked",message:"You have an unfinished workout. Resume it first; nothing has been replaced.",resume:decision.plannerItem});return;}
+      if(decision.kind!=="start"){setOpenWorkoutCheck({status:"blocked",message:"Unable to confirm the existing workout state. Try again before starting another.",resume:null});return;}
+      setActivePlannerItem(item);setHealthView("home");setDrawer("active-workout");
+    } catch {
+      if(attempt===openWorkoutAttempt.current && getToken()===authToken)setOpenWorkoutCheck({status:"blocked",message:"Could not check SYNC Cloud. Your existing workout is unchanged. Try again when connected.",resume:null});
+    } finally {if(attempt===openWorkoutAttempt.current)openWorkoutBusy.current=false;}
+  }
+  function resumeFromOpenWorkout() {
+    if(!openWorkoutCheck.resume || getToken()!==authToken)return;
+    ++openWorkoutAttempt.current;setActivePlannerItem(openWorkoutCheck.resume);setHealthView("home");setDrawer("active-workout");
+  }
+
   function handleDashboardOpen(target) {
+    if(target==="open-workout"){openOwnWorkout();return;}
     if (target === "quick-log") {
       setDrawer("");
       setQuickLogType("menu");
@@ -2591,6 +2631,7 @@ function OwnedCustomerHealth({owner}) {
     plannerItem
   ) {
     if (!plannerItem) return;
+    if(plannerItem.resume_existing_active_workout && plannerItem.source==="user_led_workout" && getToken()===authToken){setActivePlannerItem(plannerItem);setDrawer("active-workout");return;}
 
     const blockedStatuses = [
       "Completed",
@@ -3688,6 +3729,7 @@ function OwnedCustomerHealth({owner}) {
 
       {hasHealthAccess ? (
         <>
+          {drawer==="open-workout" && <OpenWorkoutStartDrawer onClose={closeOwnWorkout} onStart={chooseOpenWorkout} onResume={resumeFromOpenWorkout} status={openWorkoutCheck.status} message={openWorkoutCheck.message} canResume={Boolean(openWorkoutCheck.resume)}/>}
           <WorkoutLocationCheckInDrawer
             open={
               drawer ===
