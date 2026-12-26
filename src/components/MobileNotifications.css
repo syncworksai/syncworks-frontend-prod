@@ -2,21 +2,21 @@
 @media(max-width:899px){
 body:has([data-business-phone-notification=true]) [data-floating-sync-alert=true]{display:none!important}
 [data-business-phone-notification=true]{width:40px;height:40px;box-shadow:none!important}
-[data-syncworks-global-header=true]:not([data-menu-theme=light]) [data-business-phone-notification=true]{background:#090909!important;border-color:#606060!important;color:#eee!important}
+[data-syncworks-global-header=true]:not([data-menu-theme=light]) [data-business-phone-notification=true]{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:var(--sw-classic-gold)!important}
 [data-business-phone-notification-panel=true]{position:fixed!important;inset:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))!important;width:auto!important;max-height:none!important;display:flex;flex-direction:column;overflow:auto!important;overscroll-behavior:contain;animation:sw-mobile-notification-enter 180ms ease-out both}
-body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-business-phone-notification-panel=true],body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-business-phone-notification-panel=true]>div:first-child{background:#050505!important;border-color:#606060!important}
+body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-business-phone-notification-panel=true],body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-business-phone-notification-panel=true]>div:first-child{background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important}
 [data-business-phone-notification-panel=true]>div:first-child{position:sticky;top:0;z-index:1;flex:none}
 [data-business-phone-notification-panel=true]>div{max-height:none!important;overflow:visible!important}
 [data-business-phone-notification-panel=true] button{min-height:40px}
 [data-sync-alert-sheet=true]{z-index:99998!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 [data-sync-alert-sheet=true]>aside{animation:sw-mobile-notification-enter 180ms ease-out both}
-body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-sync-alert-sheet=true]>aside,body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-sync-alert-sheet=true]>aside>div:first-child{background:#050505!important;border-color:#606060!important}
+body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-sync-alert-sheet=true]>aside,body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data-sync-alert-sheet=true]>aside>div:first-child{background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important}
 .sw-mobile-attention-top-backdrop{position:fixed!important;inset:0!important;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;z-index:99999!important}
 .sw-mobile-attention-top-sheet{width:100%!important;height:auto!important;max-height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;animation:sw-mobile-notification-enter 180ms ease-out both}
 .sw-mobile-attention-top-sheet .sw-mobile-attention-scroll{flex:1 1 auto;min-height:0;overflow:auto!important;max-height:none!important;padding-bottom:14px;overscroll-behavior:contain}
 .sw-mobile-attention-top-sheet .sw-mobile-attention-sticky-head{flex:none}
-[data-attention-theme]:not([data-attention-theme=light]) .sw-mobile-attention-top-sheet{background:#050505!important;border-color:#606060!important}
-[data-attention-theme]:not([data-attention-theme=light]) .sw-mobile-attention-top-sheet :is(.sw-mobile-attention-entry,.sw-mobile-task-attention,.sw-mobile-sheet-head){background:#0a0a0a!important;border-color:#606060!important;box-shadow:none!important}
+[data-attention-theme]:not([data-attention-theme=light]) .sw-mobile-attention-top-sheet{background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important}
+[data-attention-theme]:not([data-attention-theme=light]) .sw-mobile-attention-top-sheet :is(.sw-mobile-attention-entry,.sw-mobile-task-attention,.sw-mobile-sheet-head){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:none!important}
 }
 @keyframes sw-mobile-notification-enter{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){[data-business-phone-notification-panel=true],[data-sync-alert-sheet=true]>aside,.sw-mobile-attention-top-sheet{animation:none!important}}

@@ -132,8 +132,8 @@
 .sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-workspace-close{width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
 .sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"]{
  --app-catalog-panel:#020202;
- --app-catalog-glass:linear-gradient(145deg,rgba(255,255,255,.036),rgba(255,255,255,.008) 42%,transparent 70%),#020202;
- --app-catalog-edge:#606060;--app-catalog-active:#909090;--app-catalog-ink:#f4f4f4;--app-catalog-muted:#c6c6c6;
+ --app-catalog-glass:var(--sw-classic-glass);
+ --app-catalog-edge:var(--sw-classic-edge);--app-catalog-active:var(--sw-classic-active);--app-catalog-ink:#f4f4f4;--app-catalog-muted:#c6c6c6;
  --office-drawer-text:var(--app-catalog-ink);--office-drawer-muted:var(--app-catalog-muted);
  --office-drawer-tile:var(--app-catalog-panel);--office-drawer-border:var(--app-catalog-edge);
  --office-drawer-accent:#ddd;
@@ -170,3 +170,6 @@
 .sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-apps-short="true"] .sw-office-theme-drawer{overflow-y:auto!important;overscroll-behavior:contain}
 .sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"][data-apps-short="true"] .sw-workspace-app-pages{flex:0 0 auto;overflow:visible!important}
 @media(max-width:360px){.sw-simple-app-groups button{font-size:.7rem}.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-office-theme-drawer{padding:8px!important}}
+
+.sw-workspace-overlay-themed[data-simple-apps=true][data-motion-layout=phone]:not([data-office-drawer-theme=light]) .sw-workspace-app-grid button[data-mobile-app-tone] svg{color:var(--sw-classic-gold)!important}
+.sw-workspace-overlay-themed[data-simple-apps=true][data-motion-layout=phone]:not([data-office-drawer-theme=light]) .sw-simple-app-groups button[aria-pressed=true]{background:var(--sw-classic-selected)!important;color:var(--sw-classic-gold)!important}

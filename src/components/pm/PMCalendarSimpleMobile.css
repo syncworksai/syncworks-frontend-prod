@@ -13,3 +13,5 @@
   :where([data-pm-calendar-simple]:not(:has(.sw-modebar[data-sw-modebar-theme='light']))) .pm-calendar-day>div:first-child>span{padding:1px 4px;}
   :where([data-pm-calendar-simple]:not(:has(.sw-modebar[data-sw-modebar-theme='light']))) .pm-calendar-day .truncate{font-size:9px;}
 }
+
+@media(max-width:767px){body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-pm-calendar-simple]:not(:has(.sw-modebar[data-sw-modebar-theme=light])) :is(main>.pm-calendar-context,main>div.rounded-3xl,.pm-calendar-day){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important}}

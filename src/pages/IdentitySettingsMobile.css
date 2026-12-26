@@ -25,7 +25,7 @@
 [data-identity-mobile=true] input,[data-identity-mobile=true] textarea,[data-identity-mobile=true] select{font-size:16px}
 [data-identity-mobile=true] :is(button,a,input):focus-visible{outline:2px solid #93b9f4;outline-offset:2px}
 [data-identity-mobile=true]:not([data-identity-theme=light]),[data-identity-mobile=true]:not([data-identity-theme=light]) [data-identity-section]{background:#000!important}
-[data-identity-mobile=true]:not([data-identity-theme=light]) :is(.sw-identity-summary,.sw-identity-category-grid>button,[data-identity-section] div.rounded-3xl,[data-identity-section] div.rounded-2xl){background:linear-gradient(145deg,#151515,#080808)!important;border-color:#606060!important;box-shadow:none!important}
+[data-identity-mobile=true]:not([data-identity-theme=light]) :is(.sw-identity-summary,.sw-identity-category-grid>button,[data-identity-section] div.rounded-3xl,[data-identity-section] div.rounded-2xl){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:none!important}
 [data-identity-mobile=true]:not([data-identity-theme=light]) :is(input,select,textarea){background:#090909!important;border-color:#606060!important}
 [data-identity-mobile=true]:not([data-identity-theme=light]) :is(.text-slate-500,.text-slate-600){color:#bdbdbd!important}
 @media(max-width:767px){
@@ -43,3 +43,5 @@
 
 /* Preserve prior desktop sibling spacing and make the detail area flush on phones. */
 @media(min-width:768px){[data-simple-settings-hub=true] .sw-settings-hub-detail{display:contents}}
+
+[data-identity-mobile=true]:not([data-identity-theme=light]) .sw-identity-category-grid>button>svg{color:var(--sw-classic-gold)}

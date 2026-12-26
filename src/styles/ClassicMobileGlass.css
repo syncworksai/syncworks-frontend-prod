@@ -1,0 +1,10 @@
+/* SyncWorks Classic phone palette. Variables carry no styling until explicitly
+ * adopted by existing dark-phone route markers; light, desktop and data semantics remain independent. */
+:root{
+ --sw-classic-gold:#dfc18d;
+ --sw-classic-edge:#71624d;
+ --sw-classic-active:#bda276;
+ --sw-classic-glass:linear-gradient(143deg,rgba(231,203,154,.085) 0%,rgba(255,255,255,.032) 38%,rgba(255,255,255,.009) 68%,rgba(209,180,127,.022) 100%);
+ --sw-classic-selected:linear-gradient(143deg,rgba(222,187,126,.14),rgba(255,255,255,.026) 70%);
+ --sw-classic-sheen:inset 0 1px rgba(255,244,220,.08),inset 0 -1px rgba(0,0,0,.46);
+}

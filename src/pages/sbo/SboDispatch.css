@@ -39,6 +39,6 @@
  [data-sw-business-specialty="dispatch"]>.grid:last-of-type>aside>div,[data-sw-business-specialty="dispatch"]>.grid:last-of-type>aside>p{display:block}
  [data-sw-business-specialty="dispatch"]:not([data-sw-business-theme="light"]){background:#000!important;--sw-business-layer:#101010;--sw-business-outline:#555}
  [data-sw-business-specialty="dispatch"]:not([data-sw-business-theme="light"]) :is(.sw-business-themed-photo,.sw-business-themed-overlay){display:none}
- [data-sw-business-specialty="dispatch"]:not([data-sw-business-theme="light"]) :is(.sw-business-themed-card,.sw-dispatch-job){background:#0a0a0a!important;border-color:#555!important;box-shadow:none!important}
+ [data-sw-business-specialty="dispatch"]:not([data-sw-business-theme="light"]) :is(.sw-business-themed-card,.sw-dispatch-job){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:none!important}
  [data-sw-business-specialty="dispatch"]:not([data-sw-business-theme="light"]) :is(input,select){background:#101010!important;border-color:#606060!important;color:#f7f7f7}
 }

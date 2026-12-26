@@ -1,9 +1,9 @@
 [data-simple-customer-settings=true] .sw-personal-settings-group{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:74px;padding:11px;border-radius:14px;text-align:left;border:1px solid #ffffff38;background:#ffffff0a}
 [data-simple-customer-settings=true] .sw-personal-settings-group small{font-size:11px;opacity:.8}
-[data-simple-customer-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group{background:linear-gradient(145deg,#151515,#060606);border-color:#606060}
+[data-simple-customer-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group{background:var(--sw-classic-glass);border-color:var(--sw-classic-edge)}
 dialog[data-personal-settings-phone=true]{inset:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))!important;height:auto!important;width:100%!important;max-height:none!important;border-radius:16px 16px 0 0}
 dialog[data-personal-settings-phone=true][open]{animation:sw-personal-sheet-enter 180ms ease-out both}
-dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]){background:#050505!important;border-color:#606060!important}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]){background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important}
 .sw-personal-settings-options{display:grid;gap:8px}
 .sw-personal-settings-options>button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:58px;padding:12px;border:1px solid #ffffff38;border-radius:12px;background:#ffffff09}
 .sw-personal-settings-options>button small,.sw-personal-settings-options>button strong{display:block}
@@ -15,8 +15,11 @@ body:has([data-syncworks-global-header=true][data-header-motion=off]) dialog[dat
 body:has(nav[data-simple-customer-surface=settings]) [data-phone-settings=true]{position:fixed!important;inset:var(--personal-settings-top,var(--sw-module-top,115px)) 0 var(--personal-settings-bottom,var(--sw-module-bottom,80px))!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
 [data-phone-settings=true]>main{flex:1 1 auto;min-height:0;justify-content:flex-start!important;padding:10px 12px 14px!important;overflow-y:auto!important;overscroll-behavior:contain}
 [data-phone-settings=true]>main>div{margin:0 auto;min-height:max-content;flex:none}
-[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=sky]>svg{color:#94bff1}
-[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=mint]>svg{color:#85d8b4}
-[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=amber]>svg{color:#e8c086}
-[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=violet]>svg{color:#c8b4ee}
-[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=rose]>svg{color:#e5a3ae}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=sky]>svg{color:var(--sw-classic-gold)}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=mint]>svg{color:var(--sw-classic-gold)}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=amber]>svg{color:var(--sw-classic-gold)}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=violet]>svg{color:var(--sw-classic-gold)}
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone=rose]>svg{color:var(--sw-classic-gold)}
+
+[data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone]{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:var(--sw-classic-sheen)!important}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) .sw-personal-settings-options>button{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important}
