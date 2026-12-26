@@ -112,6 +112,7 @@ import {
 
 import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
 import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
+import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validReportedSet,addUserRequestedSet} from "./healthUserLedTraining.mjs";
 import {getToken} from "../../api/client";
 
 
@@ -702,6 +703,8 @@ function SetCompletionSheet({
   restRemainingSeconds = 0,
   suggestion,
   saving = false,
+  userLed = false,
+  initialReportedReps = null,
   onCancel,
   onSave,
 }) {
@@ -723,19 +726,19 @@ function SetCompletionSheet({
     // whenever a different set check-in opens.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReps(
-      exercise.current_target_reps ||
+      initialReportedReps !== null ? String(initialReportedReps) : userLed ? "" : (exercise.current_target_reps ||
         suggestion?.target_reps ||
         suggestion?.reps ||
         exercise.planned_reps ||
-        ""
+        "")
     );
 
     setWeight(
-      exercise.current_target_weight ||
+      userLed ? "" : (exercise.current_target_weight ||
         suggestion?.target_weight ||
         suggestion?.weight ||
         exercise.planned_weight ||
-        ""
+        "")
     );
 
     setRpe("");
@@ -755,6 +758,8 @@ function SetCompletionSheet({
     suggestion?.target_weight,
     suggestion?.reps,
     suggestion?.weight,
+    initialReportedReps,
+    userLed,
   ]);
 
   if (!open || !exercise) return null;
@@ -770,6 +775,7 @@ function SetCompletionSheet({
     "";
 
   function saveSet() {
+    if (userLed && !validReportedSet(reps,weight)) return;
     onSave({
       actual_reps: reps,
       actual_weight: weight,
@@ -853,6 +859,7 @@ function SetCompletionSheet({
           </div>
         </div>
 
+        {userLed && <p className="mt-3 text-xs text-slate-300">Confirm the reps actually performed and actual load. Enter 0 for bodyweight; the goal is not a recorded result.</p>}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label>
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
@@ -1065,7 +1072,7 @@ function SetCompletionSheet({
           <button
             type="button"
             onClick={saveSet}
-            disabled={saving}
+            disabled={saving || (userLed && !validReportedSet(reps,weight))}
             className="health-primary-action syncfit-save-set h-12 rounded-2xl border text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving Set..." : "Save Set"}
@@ -2709,6 +2716,8 @@ export default function ActiveWorkoutSessionDrawer({
   adaptiveCoachAllowed = false,
 }) {
   const [session, setSession] = useState(null);
+  const followMyLead = session?.user_led_training === true;
+  const [repListening,setRepListening] = useState(false);
   const authToken = useRef(getToken()).current;
   const [restoreStatus,setRestoreStatus] = useState("checking");
   const [restoreAttempt,setRestoreAttempt] = useState(0);
@@ -2720,7 +2729,7 @@ export default function ActiveWorkoutSessionDrawer({
     update();vv.addEventListener("resize",update);vv.addEventListener("scroll",update);
     return()=>{vv.removeEventListener("resize",update);vv.removeEventListener("scroll",update);setChatViewport(null);};
   },[open]);
-  const adaptiveEnabled = adaptiveCoachAllowed === true && snapshot?.adaptive_coaching_enabled !== false;
+  const adaptiveEnabled = !followMyLead && adaptiveCoachAllowed === true && snapshot?.adaptive_coaching_enabled !== false;
   const pendingCoachAction = useRef(null);
   const [queueOpen,setQueueOpen]=useState(false);
   const [viewPreference, setViewPreference] = useState({ owner: "", mode: "" });
@@ -3040,11 +3049,15 @@ export default function ActiveWorkoutSessionDrawer({
   useEffect(() => {
     const cancel = () => cancelWorkoutRecognition(voiceRecognitionRef,voiceListenTimeoutRef,window.clearTimeout.bind(window));
     const hide = () => { if (document.visibilityState === "hidden") finishVoiceListening(); };
-    if (!open) { cancel(); setVoiceListening(false); return; }
+    if (!open) { cancel(); setVoiceListening(false); setRepListening(false); return; }
     document.addEventListener("visibilitychange",hide);
     window.addEventListener("pagehide",cancel);
     return () => { document.removeEventListener("visibilitychange",hide); window.removeEventListener("pagehide",cancel); cancel(); };
   }, [open]);
+
+  useEffect(() => {
+    if (repListening && (!open || !session?.set_active || session?.paused || !followMyLead || reviewMode)) finishVoiceListening();
+  }, [open,session?.set_active,session?.paused,followMyLead,repListening,reviewMode]);
 
   const currentExercise = useMemo(() => {
     if (!Array.isArray(session?.exercises)) return null;
@@ -3333,7 +3346,7 @@ export default function ActiveWorkoutSessionDrawer({
 
 
   const autoStartSets =
-    snapshot?.auto_start_active_set !== false;
+    !followMyLead && snapshot?.auto_start_active_set !== false;
 
   function toggleCoachAudio() {
     if (coachAudioMode === "off") {
@@ -3629,6 +3642,7 @@ export default function ActiveWorkoutSessionDrawer({
   function finishVoiceListening() {
     cancelWorkoutRecognition(voiceRecognitionRef,voiceListenTimeoutRef,window.clearTimeout.bind(window));
     setVoiceListening(false);
+    setRepListening(false);
   }
 
   function executeWorkoutVoiceCommand(rawCommand) {
@@ -3847,6 +3861,43 @@ export default function ActiveWorkoutSessionDrawer({
     }
   }
 
+  function changeRepDraft(delta) {
+    const key=repDraftKey(session);
+    if (!key || isTimedExercise) return;
+    setSession(previous=>setReportedReps(previous,Math.max(0,Math.min(100,(readReportedReps(previous)??0)+delta)),key));
+  }
+  function startLocalRepListening() {
+    if (!open || !followMyLead || !session?.set_active || session.paused || isTimedExercise || getToken()!==authToken) return;
+    const key=repDraftKey(session);
+    if (!key) return;
+    const Speech=window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {setVoiceError("On-device rep speech is unavailable. Use +/− or report your total in the set log.");return;}
+    let recognition;
+    try {
+      recognition=new Speech();
+      if (!("processLocally" in recognition)) throw new Error("local recognition unavailable");
+      recognition.processLocally=true;
+      if (recognition.processLocally!==true) throw new Error("local recognition unavailable");
+    } catch {setVoiceError("This browser does not support on-device speech counting. Use +/− or enter the actual total.");return;}
+    finishVoiceListening();stopWorkoutCoachAudio();setVoiceError("");
+    recognition.lang="en-US";recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
+    recognition.onresult=event=>{
+      if (!isCurrentWorkoutRecognition(voiceRecognitionRef,recognition) || getToken()!==authToken) return;
+      const current=latestSessionRef.current;
+      if (!current?.set_active || current.paused || repDraftKey(current)!==key) {finishVoiceListening();return;}
+      for(let i=event.resultIndex??0;i<(event.results?.length||0);i++){
+        if (!event.results[i]?.isFinal) continue;
+        const count=parseReportedRepCount(event.results[i]?.[0]?.transcript);
+        if(count!==null)setSession(previous=>setReportedReps(previous,count,key));
+      }
+    };
+    recognition.onerror=()=>{if(isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)){finishVoiceListening();setVoiceError("Local speech stopped. Check your count or use the set log.");}};
+    recognition.onend=()=>{if(isCurrentWorkoutRecognition(voiceRecognitionRef,recognition))finishVoiceListening();};
+    voiceRecognitionRef.current=recognition;setRepListening(true);setVoiceListening(true);
+    try {recognition.start();voiceListenTimeoutRef.current=window.setTimeout(()=>{if(isCurrentWorkoutRecognition(voiceRecognitionRef,recognition)){finishVoiceListening();setVoiceError("60-second listening window ended. Check your count.");}},60000);}
+    catch {finishVoiceListening();setVoiceError("Local speech could not start. Use the set log.");}
+  }
+
   function useCoachRecommendation(
     recommendation
   ) {
@@ -4057,6 +4108,7 @@ export default function ActiveWorkoutSessionDrawer({
       return;
     }
 
+    const useCountdown = autoStartSets && !followMyLead;
     const beginSet = () => {
       const activeSession = latestSessionRef.current;
       setCountdownSeconds(0);
@@ -4085,12 +4137,12 @@ export default function ActiveWorkoutSessionDrawer({
     primaryActionLockRef.current = true;
     window.setTimeout(() => {
       primaryActionLockRef.current = false;
-    }, autoStartSets ? 3800 : 700);
+    }, useCountdown ? 3800 : 700);
 
     countdownTimerRef.current.forEach((timer) => window.clearTimeout(timer));
     countdownTimerRef.current = [];
 
-    if (!autoStartSets) {
+    if (!useCountdown) {
       beginSet();
       return;
     }
@@ -4120,6 +4172,7 @@ export default function ActiveWorkoutSessionDrawer({
       return;
     }
 
+    if (repListening) finishVoiceListening();
     primaryActionLockRef.current = true;
     window.setTimeout(() => {
       primaryActionLockRef.current = false;
@@ -4281,7 +4334,8 @@ export default function ActiveWorkoutSessionDrawer({
       pending_set_exercise_id: "",
       pending_set_duration_seconds: 0,
       pending_set_started_at: "",
-      current_exercise_index: hasNextExercise
+      reported_reps_draft: null,
+      current_exercise_index: hasNextExercise && !followMyLead
         ? currentIndex + 1
         : currentIndex,
       last_completed_exercise_name: exerciseFinished
@@ -4368,7 +4422,7 @@ export default function ActiveWorkoutSessionDrawer({
 
       setFinishMessage(
         nextExercise
-          ? `${currentExercise.name} complete. Next: ${nextExercise.name}.`
+          ? followMyLead ? `${currentExercise.name} complete. Choose your next exercise or add another set.` : `${currentExercise.name} complete. Next: ${nextExercise.name}.`
           : `${currentExercise.name} complete. All planned exercises are resolved.`
       );
     }
@@ -4402,7 +4456,7 @@ export default function ActiveWorkoutSessionDrawer({
           restSeconds,
           exerciseFinished,
           nextExerciseName:
-            hasNextExercise
+            hasNextExercise && !followMyLead
               ? nextSession.exercises[
                   currentIndex + 1
                 ]?.name || ""
@@ -4577,6 +4631,7 @@ export default function ActiveWorkoutSessionDrawer({
         return {
           ...previous,
           exercises,
+          current_exercise_index: previous.user_led_training && mode === "variation" ? insertAt : previous.current_exercise_index,
           workout_extended:
             mode === "finisher" ||
             previous.workout_extended,
@@ -5080,6 +5135,7 @@ export default function ActiveWorkoutSessionDrawer({
                   ))}
                 </div>
               )}
+
               <div className={conversationView ? "hidden" : "mt-2 grid grid-cols-4 gap-1 sm:hidden"}>
                 <MobileStat
                   label="Total"
@@ -5176,6 +5232,7 @@ export default function ActiveWorkoutSessionDrawer({
         </header>
 
         <main className="health-active-workout-main mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-2.5 py-2.5 pb-[calc(7.2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-40">
+              {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” or “rep 12” while supported local speech is listening. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} rest left</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
           {!session ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-sm text-slate-300">
               No active workout selected.
@@ -5687,7 +5744,7 @@ export default function ActiveWorkoutSessionDrawer({
                   {adaptiveCoachAllowed && (
                     <label className="mb-3 flex items-center justify-between gap-3 text-sm font-bold text-white">
                       Adaptive set targets
-                      <input type="checkbox" checked={adaptiveEnabled}
+                      <input type="checkbox" checked={adaptiveEnabled} disabled={followMyLead}
                         onChange={event => { const enabled = event.target.checked; setSnapshot?.(previous => ({...previous, adaptive_coaching_enabled: enabled})); }} />
                     </label>
                   )}
@@ -6168,7 +6225,7 @@ export default function ActiveWorkoutSessionDrawer({
         {conversationView && session && !isCompleted && !reviewMode && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#130f0d] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-lg">
             {voiceError && <p className="mb-2 text-xs text-amber-200">{voiceError}</p>}
-            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[#e2b5a0]"><button type="button" onClick={toggleCoachAudio}>{coachAudioMode==="off"?"Unmute trainer":"Mute trainer"}</button><label><input type="checkbox" checked={adaptiveEnabled} onChange={event=>{const enabled=event.target.checked;setSnapshot?.(previous=>({...previous,adaptive_coaching_enabled:enabled}));}}/> Adaptive targets</label></div>
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[#e2b5a0]"><button type="button" onClick={toggleCoachAudio}>{coachAudioMode==="off"?"Unmute trainer":"Mute trainer"}</button><label><input type="checkbox" checked={adaptiveEnabled} disabled={followMyLead} onChange={event=>{const enabled=event.target.checked;setSnapshot?.(previous=>({...previous,adaptive_coaching_enabled:enabled}));}}/> Adaptive targets</label></div>
             <form onSubmit={event=>{event.preventDefault();submitAskSync(askSyncDraft);}} className="grid grid-cols-[44px_1fr_44px] gap-2"><button type="button" onClick={voiceListening?finishVoiceListening:startVoiceListening} aria-label="Talk to trainer" className="h-11 rounded-xl border border-[#805b49]">{voiceListening?"■":"🎙️"}</button><input value={askSyncDraft} onChange={event=>setAskSyncDraft(event.target.value)} placeholder="Talk to your trainer…" className="h-11 min-w-0 rounded-xl border border-[#805b49] bg-black/30 px-3 text-base text-white"/><button type="submit" aria-label="Send" className="h-11 rounded-xl bg-[#c58f77] font-black text-black">↑</button></form>
           </div>
         </div>}
@@ -6269,6 +6326,8 @@ export default function ActiveWorkoutSessionDrawer({
             session?.rest_remaining_seconds || 0
           }
           suggestion={currentSuggestion}
+          userLed={followMyLead || readReportedReps(session)!==null}
+          initialReportedReps={readReportedReps(session)}
           saving={savingSet}
           onCancel={() => {
             setSetCheckInOpen(false);
