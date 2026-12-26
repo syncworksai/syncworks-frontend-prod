@@ -1,4 +1,5 @@
 import {readActiveWorkoutMarker} from "../customer-health/healthOwnedRecovery.mjs";
+import {syncfitCenterConfig, syncfitDockReserve, SYNCFIT_COACH_ACCESS, SYNCFIT_COACH_ACCESS_REQUEST, SYNCFIT_DOCK_OPEN} from "../customer-health/healthCoachDock.mjs";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import {createPortal} from "react-dom";
@@ -197,6 +198,28 @@ function AccountScopedMobileNav({passive=false}) {
   const navMode = contextualRouteMode(pathname,location.search,mode,availableModes);
   const healthRoute = /^\/customer\/health\/?$/.test(pathname);
   const phoneMode=useCustomerPhoneMode();
+  const [syncfitCoachProof,setSyncfitCoachProof]=useState(null);
+  useEffect(()=>{
+    setSyncfitCoachProof(null);
+    if(!healthRoute)return;
+    const owner=String(user.id);
+    const receive=event=>{if(String(event.detail?.owner??"")===owner)setSyncfitCoachProof(event.detail);};
+    window.addEventListener(SYNCFIT_COACH_ACCESS,receive);
+    window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS_REQUEST,{detail:{owner}}));
+    return()=>window.removeEventListener(SYNCFIT_COACH_ACCESS,receive);
+  },[healthRoute,user.id]);
+  useEffect(()=>{
+    if(!healthRoute||!phoneMode)return;
+    const root=document.documentElement;
+    let frame=0;
+    const dock=document.querySelector('nav[data-syncfit-route="true"]');
+    const measure=()=>{frame=0;if(!dock)return;const reserve=syncfitDockReserve(window.innerHeight,dock.getBoundingClientRect().top);if(reserve!==null)root.style.setProperty("--syncfit-mobile-dock-reserve",`${reserve}px`);};
+    const queue=()=>{if(!frame)frame=window.requestAnimationFrame(measure);};
+    const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(queue);
+    if(dock)observer?.observe(dock);
+    queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);
+    return()=>{observer?.disconnect();window.cancelAnimationFrame(frame);window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);root.style.removeProperty("--syncfit-mobile-dock-reserve");};
+  },[healthRoute,phoneMode]);
   const simpleHome=phoneMode&&navMode==="CUSTOMER"&&pathname==="/customer";
   const simpleSydney=phoneMode&&navMode==="CUSTOMER"&&pathname==="/sync"&&new URLSearchParams(location.search).get("return")==="/customer";
   const moduleSurface=phoneMode?simpleCustomerModule(pathname,navMode):"";
@@ -320,7 +343,7 @@ function AccountScopedMobileNav({passive=false}) {
   if (hidden) return null;
 
   const personalPilot=founderPilot&&navMode==="CUSTOMER";
-  const center = personalPilot ? {label:"Sydney",route:"/sync/assist/chief",sync:true} : healthRoute ? { label: "Sydney", route: "/sync/assist/chief", sync: true } : centerConfig(navMode);
+  const center = healthRoute ? syncfitCenterConfig(syncfitCoachProof,user.id) : personalPilot ? {label:"Sydney",route:"/sync/assist/chief",sync:true} : centerConfig(navMode);
   const renderedItems = (personalPilot?["home","workspace","apps","agents"]:items).map((itemId) => {
     const item = ITEM_LIBRARY[itemId];
     const target = routeFor(itemId, navMode);
@@ -352,8 +375,8 @@ function AccountScopedMobileNav({passive=false}) {
   };
 
   function openCenter() {
+    if(healthRoute){setAiTeamOpen(false);setMobileAgentId(null);window.dispatchEvent(new CustomEvent(SYNCFIT_DOCK_OPEN,{detail:{owner:String(user.id)}}));return;}
     if(personalPilot){setAiTeamOpen(false);setMobileAgentPanel("brief");setMobileAgentId("executive-female");return;}
-    if (healthRoute) { navigate(`/sync/assist/chief?return=${encodeURIComponent(location.pathname + location.search)}`); return; }
     // The separate employee dock already opens individual bots and the team tray.
     // The center SYNC button is the direct launch point for the main assistant.
     if (center.sync) {
@@ -426,12 +449,12 @@ function AccountScopedMobileNav({passive=false}) {
             if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}
           }}>{id==="concierge"?<img className="sw-simple-concierge-mark" src="/brands/syncworks new logo.jpg" alt=""/>:<Icon size={23} aria-hidden="true"/>}<span>{label}</span>{id==="inbox"&&unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope==="PERSONAL"&&unread>0?<i aria-label={`${unread} unread messages`}>{unread>99?"99+":unread}</i>:null}</button>
         })}
-      </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-role-theme={customerTheme} data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
+      </nav> :       <nav className={`sw-role-mobile-nav lg:hidden ${taskDialogOpen?"hidden":""}`} aria-label="Mobile quick navigation" data-role-theme={customerTheme} data-sync-theme={navMode === "CUSTOMER" ? customerTheme : undefined} data-forge-route={pathname === "/customer/forge" ? "true" : undefined} data-syncfit-route={healthRoute ? "true" : undefined} data-syncfit-phone={healthRoute&&phoneMode ? "true" : undefined} data-pm-nav={navMode==="PM"?"true":undefined}>
         <div className="sw-role-mobile-nav-grid">
           {renderedItems.slice(0, 2).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
-          <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={personalPilot ? "Open Sydney briefing" : healthRoute ? "Open Sydney Chief of Staff" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
-            <span className="sw-role-mobile-nav-center-orb">{phoneMode&&!healthRoute?<img src="/brands/syncworks new logo.jpg" alt="" />:(personalPilot||healthRoute) ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</span>
-            <span>{center.label}</span>{personalPilot&&assistantCounts.workday>0&&<i className="absolute right-1 top-0 rounded-full bg-rose-500 px-1 text-[10px] text-white" aria-label={`${assistantCounts.workday} new workday results`}>{Math.min(99,assistantCounts.workday)}</i>}
+          <button type="button" className={`sw-role-mobile-nav-center ${center.sync ? "is-sync" : ""}`} onClick={openCenter} aria-label={healthRoute ? center.ariaLabel : personalPilot ? "Open Sydney briefing" : center.sync ? "Open SYNC Assistant" : `New ${center.label}`}>
+            <span className="sw-role-mobile-nav-center-orb">{healthRoute?(center.portrait?<img src={center.portrait} alt="" />:<CalendarDays size={26} aria-hidden="true"/>):phoneMode?<img src="/brands/syncworks new logo.jpg" alt="" />:personalPilot ? <img src={getAvatarPhotoForUser(chiefAvatar, user)} alt="" /> : center.sync ? <Sparkles aria-hidden="true" size={27} strokeWidth={2.3} /> : navMode === "SBO" ? <Plus aria-hidden="true" size={31} strokeWidth={2.6} /> : <img src="/brands/syncworks new logo.jpg" alt="" />}</span>
+            <span>{center.label}</span>{!healthRoute&&personalPilot&&assistantCounts.workday>0&&<i className="absolute right-1 top-0 rounded-full bg-rose-500 px-1 text-[10px] text-white" aria-label={`${assistantCounts.workday} new workday results`}>{Math.min(99,assistantCounts.workday)}</i>}
           </button>
           {renderedItems.slice(2, 4).map((item) => <NavButton key={item.id} item={item} onClick={() => openItem(item)} />)}
         </div>
