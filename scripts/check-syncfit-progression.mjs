@@ -105,7 +105,8 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(nav,/syncfitDockReserve\(window.innerHeight,dock.getBoundingClientRect\(\).top\)/);
  assert.match(page,/verifiedSarahAccess\(status,true\)/);
  assert.match(page,/sarahAllowed\?"coach-chat":"plan-today"/);
- assert.match(page,/getToken\(\)!==authToken \|\| !hasHealthAccess \|\| drawer/);
+ assert.match(page,/getToken\(\)!==authToken \|\| drawer/);
+ assert.match(page,/if\(!hasHealthAccess\)\{const plan=document.querySelector\("\[data-syncfit-enrollment-plan\]"\)/);
  assert.match(page,/themeColor.setAttribute\("content","#080808"\)/);
  assert.match(page,/data-syncfit-mobile-canvas/);
  assert.match(home,/sarahAllowed\?<img src=\{SYNCFIT_SARAH_AVATAR\}/);
