@@ -2837,7 +2837,7 @@ export default function ActiveWorkoutSessionDrawer({
 
     if (
       initializedWorkoutKeyRef.current === workoutKey &&
-      session
+      (session || plannerItem.cloud_resume_expected_session_id)
     ) {
       return;
     }
@@ -2947,7 +2947,7 @@ export default function ActiveWorkoutSessionDrawer({
     const retry = () => setRestoreAttempt(value => value + 1);
     window.addEventListener("online",retry);
     return () => { cancelled = true; window.removeEventListener("online",retry); };
-  }, [open, plannerItem?.id, plannerItem?.workout_id, preferenceOwner, restoreAttempt]);
+  }, [open, plannerItem?.id, plannerItem?.workout_id, plannerItem?.cloud_resume_expected_session_id, preferenceOwner, restoreAttempt]);
 
   useEffect(() => {
     if (
