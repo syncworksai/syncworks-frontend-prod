@@ -386,7 +386,7 @@ function BusinessDrawer({
             </span>
 
             <span className="mt-1 block text-xs leading-5 text-slate-400">
-              Allow nearby customers to send service requests.
+              Optional. Allow nearby customers to send service requests. You can change this later in Business Settings → Coverage.
             </span>
           </span>
         </label>
@@ -593,7 +593,7 @@ export default function Register() {
     state: "",
     zip: "",
     accessCode: "",
-    acceptsMarketplace: !["retail","food"].includes(chosenRole),
+    acceptsMarketplace: false,
     acceptsFee: false,
   });
 
