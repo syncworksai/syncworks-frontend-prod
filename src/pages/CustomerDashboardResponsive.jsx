@@ -11,6 +11,7 @@ import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeRe
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
 import { getIdentityProfile } from "../api/identity";
 import { readCurrentWeatherSnapshot } from "../api/liveContext";
+import { getFreeHomeForecast } from "../api/homeForecast";
 import { homeWeatherDisplayAllowed } from "../api/currentWeatherSnapshot.mjs";
 import { useAuth } from "../auth/AuthContext";
 import {readPokerResume} from "../games/pokerResume.mjs";
@@ -47,13 +48,15 @@ export default function CustomerDashboardResponsive() {
   const [invoices, setInvoices] = useState([]);
   const [identity, setIdentity] = useState(null);
   const [calendarEvents, setCalendarEvents] = useState([]);
-  const [weatherProof,setWeatherProof]=useState({owner:"",weather:null});
+  const [weatherProof,setWeatherProof]=useState({owner:"",weather:null,forecast:null});
   const [loading, setLoading] = useState(true);
   const phoneMode = useCustomerPhoneMode();
   const snapshotOwner=String(user?.id||user?.email||"");
   const weatherEnabled=homeWeatherDisplayAllowed({user,profiles,customerSettings});
   const liveWeather=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.weather:null;
-  const weatherState=!weatherEnabled?"disabled":liveWeather?"ready":"unavailable";
+  const forecast=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.forecast:null;
+  const forecastReason=forecast?.reason;
+  const weatherState=!weatherEnabled||forecastReason==="DISPLAY_DISABLED"?"disabled":forecast?.available?"forecast":forecastReason==="SAVED_HOME_REQUIRED"||forecastReason==="SAVED_COORDINATES_REQUIRED"?"location_required":forecastReason==="US_ONLY"?"us_only":liveWeather&&!forecast?"ready":forecast?"unavailable":"loading";
   const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tickets:"loading",invoices:"loading"});
   const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tickets:"loading",invoices:"loading"};
   const snapshotGeneration=useRef(0);
@@ -191,14 +194,22 @@ export default function CustomerDashboardResponsive() {
   }, [user?.id,phoneMode]);
   useEffect(()=>{
     if(!phoneMode)return;
-    // Reuse only already-authorized, fresh in-memory conditions. Home never
-    // requests GPS, calls a weather provider, or provisions identity settings.
-    const update=()=>setWeatherProof({owner:snapshotOwner,weather:isAuthed&&weatherEnabled?readCurrentWeatherSnapshot():null});
+    // Free NWS Home forecast uses existing authenticated saved coordinates on
+    // the server. No GPS, paid forecast fallback, periodic provider polling or provisioning.
+    let active=true;
+    const current=()=>isAuthed&&weatherEnabled?readCurrentWeatherSnapshot():null;
+    const update=()=>{
+      if(!active)return;
+      setWeatherProof(old=>({owner:snapshotOwner,weather:current(),forecast:old.owner===snapshotOwner?old.forecast:null}));
+      if(!isAuthed||!snapshotOwner||!weatherEnabled)return;
+      getFreeHomeForecast().then(result=>{if(active&&result)setWeatherProof({owner:snapshotOwner,weather:current(),forecast:result});});
+    };
     update();
     window.addEventListener("focus",update);
-    document.addEventListener("visibilitychange",update);
-    const timer=window.setInterval(update,60000);
-    return()=>{window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",update);window.clearInterval(timer);};
+    const visible=()=>{if(document.visibilityState==="visible")update();};
+    document.addEventListener("visibilitychange",visible);
+    const cacheOnly=window.setInterval(()=>{if(active)setWeatherProof(old=>({...old,owner:snapshotOwner,weather:current()}));},60000);
+    return()=>{active=false;window.clearInterval(cacheOnly);window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",visible);};
   },[phoneMode,isAuthed,snapshotOwner,weatherEnabled]);
 
   const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
@@ -207,7 +218,7 @@ export default function CustomerDashboardResponsive() {
   const profilePhotoUrl = String(identity?.identity?.profile_photo_url || "").trim();
   const todayEvents = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && !["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase()) && item?.start_at && new Date(item.start_at).toDateString() === new Date().toDateString());
   const overdueCount = dueInvoices.filter(item => ["OVERDUE", "PAST_DUE"].includes(String(item?.derived_state || item?.status || "").toUpperCase())).length;
-  const weatherAlerts = Array.isArray(liveWeather?.alerts) ? liveWeather.alerts : [];
+  const weatherAlerts = weatherState!=="disabled"&&Array.isArray(liveWeather?.alerts) ? liveWeather.alerts : [];
   const calendarTasks = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && String(item?.metadata?.entity_type || "").toUpperCase() === "TASK" && String(item?.metadata?.task_status || "OPEN").toUpperCase() === "OPEN");
   const futureEvents = calendarEvents.filter(item => {
     if (!item?.start_at || ["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase())) return false;
@@ -253,7 +264,7 @@ export default function CustomerDashboardResponsive() {
         calendarEvents={snapshotStatus.calendar==="ready"?calendarEvents:[]}
         openTickets={openTickets.length}
         weatherValue="Weather"
-        weather={liveWeather}
+        weather={weatherState==="forecast"?forecast:liveWeather}
         weatherState={weatherState}
         notifications={notificationItems}
         taskRows={snapshotStatus.calendar==="ready"?calendarTasks:[]}
