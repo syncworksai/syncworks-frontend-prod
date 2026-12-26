@@ -101,11 +101,11 @@ body:has(.sb-full) [data-syncworks-global-header="true"]{display:none!important}
 .sb-game .sb-tools #replay[hidden]{display:none}
 .sb-game .sb-tools:has(#replay:not([hidden])) button{font-size:clamp(11px,2.9vw,13px);padding-inline:1px}
 .sb-game [hidden]{display:none!important}
-.sb-match-info{position:absolute;bottom:4px;right:5px;display:flex;gap:8px;align-items:center;background:#071126e8;color:white;font-size:12px;padding:5px 9px;border-radius:8px;max-width:92%;pointer-events:none}
+.sb-match-info{position:absolute;z-index:1;bottom:4px;right:5px;display:flex;gap:8px;align-items:center;background:#071126e8;color:white;font-size:12px;padding:5px 9px;border-radius:8px;max-width:92%;pointer-events:none}
 .sb-match-info #batterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-match-info #traffic{font-size:14px;color:#daf96b;white-space:nowrap}
 .sb-controls #pitchLane{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sb-game #boxScore{position:absolute;bottom:4px;left:5px;min-width:86px;background:#071126ed;border-color:#b9f05c82;color:#daf96b;font-size:13px;padding:5px 9px}
+.sb-game #boxScore{position:absolute;z-index:1;bottom:4px;left:5px;min-width:86px;background:#071126ed;border-color:#b9f05c82;color:#daf96b;font-size:13px;padding:5px 9px}
 .sb-game .sb-match-info{max-width:calc(100% - 108px)}
 .sb-game #scoreSheet{padding:0 12px 12px;width:min(96vw,520px);overscroll-behavior:contain}
 .sb-sheet-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0c1a2c;padding:8px 0;z-index:1}
@@ -116,3 +116,6 @@ body:has(.sb-full) [data-syncworks-global-header="true"]{display:none!important}
 .sb-game #scoreSheet th:first-child{text-align:left;max-width:28vw;overflow-wrap:anywhere}
 .sb-game #scoreSheet :is(thead,tfoot){background:#18283e;font-weight:700;color:#c4ecff}
 .sb-game #scoreSheet p{margin-top:8px}
+.sb-game .sb-spray summary{cursor:pointer;color:#daf96b;font-weight:700;padding:14px 0}
+.sb-game .sb-spray div{background:#0a1322;border-radius:12px;margin:6px 0;padding:10px}
+.sb-game .sb-spray svg{width:100%;max-width:340px;display:block;margin:auto}

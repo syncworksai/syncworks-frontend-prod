@@ -66,3 +66,15 @@ Check the latest commit's CI, deployment, any overlapping changes and outstandin
 - [ ] Add server-authorized, expiring game-only scoring invitations, acceptance, exclusive handoff, audit and coach review. Never grant fans team manager access. Connect live brackets, record, lineup and stats.
 - [ ] Reuse one claimed player ID across associations with claim links, duplicate review and separate class histories. Add opt-in public individual rankings, state/league/association filters, spray charts, reviewed book and CSV import, and team finances. Define pitching and defensive metrics separately. Model paid coaching and ad-free tier costs against an 80% margin target before launch.
 - [ ] Keep paid raffles and prize payments disabled pending legal, platform and payment approval.
+
+## 6. SYNCSPORTS pilot • December 25, 2026
+
+- [x] Phase 1. Apps → SYNCSPORTS → My Sports → Men’s Slow-Pitch. Keep Teams & leagues accessible, scope the player card to the selected team and use the existing player center. Include next game, AVG, OBP, SLG, OPS, H, HR, RBI and runs with all/league/tournament splits. Current team metadata distinguishes softball only. Do not infer sex or division from membership.
+- [ ] Verify division mapping, real shell and mobile safe areas with isolated accounts. Add optional sports selection as new sports become available.
+- [ ] Phase 2. Reuse Team & roster for existing players and managers. Verify matching, disputed claims, role separation and substitutions with synthetic accounts before expanding claims.
+- [x] Phase 3. Add practice batting rates and player hit totals. Derive stats after each undo from the scored rows, treating excess homers as outs. Retain scorer attribution.
+- [ ] Confirm QAB values with founder. Review production scorer permissions, game revisions and corrected team/player rollups before enabling official QAB.
+- [x] Game. Add exhibition rates and fair-contact charts for both sides to Box score. Rebuild from existing saves without changing their format. Fix landscape and full-screen canvas intercepting Box score.
+- [ ] Later phases. Complete the real stat categories, verified player development, competition and community workflows, then opt-in rating integration and additional sports. Keep game data out of real records.
+- [x] Local checks. 38 Node tests plus SQLite. Chromium at 320×650, 390×844, 844×390 and 1440×900 with mocked APIs, header and league manager. Covered group filtering, split/team switches, practice HR limit and undo, resumed exhibition, repeated chart opening and full-screen box score.
+- [ ] Release. Check CI and preview at the candidate commit, signed-in route behavior, physical iPhone and deployment scope. Initial UI publishing approval does not cover shipping a combined game update.

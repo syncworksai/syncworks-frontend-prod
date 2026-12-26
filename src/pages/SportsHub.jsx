@@ -1,7 +1,8 @@
 import "./PersonalSocialMobile.css";
 import SoftballGroups from "./SoftballGroups";
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import MySports from "./MySports";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Loader2, Plus, ShieldCheck, Trophy, Users } from "lucide-react";
 
 import ModeBar from "../components/ModeBar";
@@ -14,7 +15,13 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const cx = (...values) => values.filter(Boolean).join(" ");
 const errorText = (error) => error?.response?.data?.detail || error?.message || "Something went wrong.";
 
-export default function SportsHub({softball=false}) {
+export default function SportsHub(props) {
+  const { user } = useAuth();
+  return <AccountSports key={user?.id} {...props} />;
+}
+
+function AccountSports({softball=false}) {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const userId = Number(user?.id || 0);
@@ -49,7 +56,7 @@ export default function SportsHub({softball=false}) {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [userId]);
 
   const activeGroupIds = useMemo(
     () => new Set(memberships.filter((row) => Number(row.user) === userId && row.status === "ACTIVE").map((row) => Number(row.group))),
@@ -60,10 +67,21 @@ export default function SportsHub({softball=false}) {
   const commissionerMembership = organizationMemberships.find((row) => row.status === "ACTIVE" && ["COMMISSIONER", "ADMIN"].includes(row.role));
 
   if (softball) return <SoftballGroups key={userId} groups={teamGroups.filter(g=>!sportsByGroup.get(Number(g.id))?.sport || sportsByGroup.get(Number(g.id)).sport==="SOFTBALL")} loading={loading} error={error} />;
+  if (params.get("view") !== "clubs") {
+    const clubs = teamGroups.flatMap(group => {
+      const team = sportsByGroup.get(Number(group.id));
+      return team?.sport === "SOFTBALL" ? [{group, team}] : [];
+    });
+    return <div data-simple-sports-hub="true" className="min-h-screen bg-black text-white">
+      <ModeBar title="SYNCSPORTS" subtitle="My Sports" />
+      <MySports key={userId} clubs={clubs} loading={loading} error={error} />
+    </div>;
+  }
   return (
     <div data-simple-sports-hub="true" className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
       <ModeBar title="Teams & Clubs" subtitle="SyncWorks Social" />
       <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-5">
+        <button className="sw-sports-hub-link mr-2" onClick={() => navigate("/connect/sports")}>My Sports</button>
         <button type="button" onClick={() => navigate("/connect")} className="sw-sports-hub-link min-h-11 rounded-2xl border border-white/10 bg-white/[.04] px-4 text-sm font-black"><ArrowLeft className="mr-2 inline h-4 w-4" />Back to Social</button>
         <button type="button" onClick={()=>navigate("/connect/softball")} className="sw-sports-hub-link ml-2 min-h-11 rounded-2xl bg-lime-300 px-4 text-sm font-black text-black">Softball groups</button>
 
@@ -111,7 +129,8 @@ export default function SportsHub({softball=false}) {
                   <Plus className="mx-auto h-6 w-6 text-slate-500" />
                   <b className="mt-3 block text-white">Create a Team group first</b>
                   <p className="mt-1 text-sm text-slate-500">Go back to Social → Groups → Create and choose Team. Then you can add softball club tools to that Social group.</p>
-                  <button type="button" onClick={() => navigate("/connect")} className="mt-4 min-h-11 rounded-2xl bg-cyan-300 px-4 text-sm font-black text-slate-950">Open Social Groups</button>
+                  <button className="sw-sports-hub-link mr-2" onClick={() => navigate("/connect/sports")}>My Sports</button>
+        <button type="button" onClick={() => navigate("/connect")} className="mt-4 min-h-11 rounded-2xl bg-cyan-300 px-4 text-sm font-black text-slate-950">Open Social Groups</button>
                 </div>
               ) : null}
             </section>
