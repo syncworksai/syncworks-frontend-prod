@@ -250,7 +250,7 @@ export default function SettingsHub() {
           </div>
         </div>
 
-        <div className="sw-settings-hub-detail">
+        <div className="sw-settings-hub-detail space-y-4">
         {tab === "CONNECTIONS" ? (
           <>
             <Card title="Connected workspaces" subtitle="These statuses come from your account access and role profiles.">

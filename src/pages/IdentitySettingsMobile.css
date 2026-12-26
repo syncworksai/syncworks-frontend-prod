@@ -40,3 +40,6 @@
 [data-simple-customer-settings=true] .grid>button{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){[data-identity-mobile=true] *,[data-simple-settings-hub=true] *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Preserve prior desktop sibling spacing and make the detail area flush on phones. */
+@media(min-width:768px){[data-simple-settings-hub=true] .sw-settings-hub-detail{display:contents}}

@@ -116,7 +116,7 @@ function navModeFromPath(pathname, fallbackMode, search = "") {
     if (returnTo.startsWith("/employee")) return "EMPLOYEE";
     if (returnTo.startsWith("/pm")) return "PM";
     if (returnTo.startsWith("/customer")) return "CUSTOMER";
-    if (pathname === "/profile" || pathname === "/settings") return "CUSTOMER";
+    if (pathname === "/profile") return "CUSTOMER";
   }
 
   return ["CUSTOMER", "SBO", "EMPLOYEE", "PM"].includes(fallbackMode) ? fallbackMode : "CUSTOMER";

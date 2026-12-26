@@ -202,7 +202,7 @@ function TrustCard({ business, compact = false, ordinal }) {
   const [submitting, setSubmitting] = useState(false);
 
   async function load() {
-    if (!business?.id) return;
+    if (!business?.id) {setTrust(null);setLoading(false);return;}
     setLoading(true);
     try { setTrust(await getBusinessTrust(business.id)); } catch { setTrust(null); } finally { setLoading(false); }
   }
