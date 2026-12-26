@@ -1371,6 +1371,7 @@ function OwnedCustomerHealth({owner}) {
               ...endpointHistory,
               ...profileHistory,
             ],
+            deletedIds: data?.snapshot_json?._deleted_workout_ids,
           });
 
         const cloudHistory =
@@ -1453,7 +1454,7 @@ function OwnedCustomerHealth({owner}) {
           );
         }
 
-        setHistory(cloudHistory);
+        setHistory(previous=>mergeHealthHistory({localHistory:[...(Array.isArray(previous)?previous:[]),...localHistory],cloudHistory:[...endpointHistory,...profileHistory],deletedIds:data?.snapshot_json?._deleted_workout_ids}).history);
 
         const recoveredExerciseMemory =
           buildExerciseMemoryFromHistory(
@@ -1462,10 +1463,7 @@ function OwnedCustomerHealth({owner}) {
           );
         writeExerciseMemory(recoveredExerciseMemory,owner);
 
-        writeJson(
-          HISTORY_KEY,
-          cloudHistory
-        );
+        // The history-state persistence effect writes the merged owner-scoped result.
 
         if (
           historyMerge.report.local_preserved
@@ -2200,6 +2198,13 @@ function OwnedCustomerHealth({owner}) {
     if(!receipt?.saved||!matchesManualHistoryReceipt(record,payload))throw new Error("The exact workout receipt could not be verified. Check History before retrying.");
     skipNextCloudSaveRef.current=true;
     setHistory(previous=>[record,...(Array.isArray(previous)?previous:[]).filter(row=>(row?.session?.id||row?.id)!==record.id)]);
+    // A write receipt alone is not enough: verify a fresh dedicated History read before claiming saved and verified.
+    let fresh;try{fresh=await loadCloudWorkoutHistory(authToken);}catch{throw new Error("The save receipt was received, but fresh History could not be verified. Do not submit again; reopen History. ");}
+    if(getToken()!==authToken)throw new Error("Signed-in account changed.");
+    const saved=(Array.isArray(fresh?.results)?fresh.results:[]).map(row=>row?.session||row).find(row=>row?.id===record.id);
+    if(!saved?.server_saved_at||!matchesManualHistoryReceipt(saved,payload))throw new Error("The save receipt was received, but fresh History could not be verified. Do not submit again; reopen History.");
+    skipNextCloudSaveRef.current=true;
+    setHistory(previous=>mergeHealthHistory({localHistory:previous,cloudHistory:fresh.results}).history);
     return receipt;
   }
 
