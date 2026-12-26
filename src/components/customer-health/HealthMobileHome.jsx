@@ -270,6 +270,7 @@ export default function HealthMobileHome({
         ymd: previousWorkout.session?.scheduled_ymd || previousWorkout.session?.ymd || "",
         workout_name: previousWorkout.session?.workout_name || "Previous workout",
         resume_existing_active_workout:true,
+        cloud_resume_expected_session_id:previousWorkout.session?.id,
       }
     : null;
 

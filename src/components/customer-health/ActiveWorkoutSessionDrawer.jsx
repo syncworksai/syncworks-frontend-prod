@@ -2852,7 +2852,13 @@ export default function ActiveWorkoutSessionDrawer({
         ? restorePersistedSession(persisted)
         : null;
 
-    // Keep an unmatched saved workout recoverable until its owner resolves it.
+    // A cloud resume is never initialized as a new workout from its copied exercise logs.
+    const expectedCloudId=plannerItem.cloud_resume_expected_session_id;
+    if (expectedCloudId && restored?.id!==expectedCloudId) {
+      initializedWorkoutKeyRef.current=workoutKey;
+      setSession(null);
+      return;
+    }
 
     const initializedSession =
       hydrateSessionWithExerciseMemory({
@@ -2912,14 +2918,17 @@ export default function ActiveWorkoutSessionDrawer({
     loadCloudActiveWorkout(authToken)
       .then((activeWorkout) => {
         if (cancelled || getToken() !== authToken) return;
+        const expectedCloudId=plannerItem.cloud_resume_expected_session_id;
         if (!activeWorkout?.session || activeWorkout.session.status !== "active") {
-          setRestoreStatus("ready"); return;
+          setRestoreStatus(expectedCloudId ? "conflict" : "ready"); return;
         }
+        if(expectedCloudId && activeWorkout.session.id!==expectedCloudId){setRestoreStatus("conflict");return;}
         if (!cloudWorkoutMatchesPlanner(activeWorkout, plannerItem)) {
           setRestoreStatus("conflict"); return;
         }
         const localPersisted = readPersistedWorkout(preferenceOwner, plannerItem);
         const matchingLocal = persistedWorkoutMatches(localPersisted, plannerItem);
+        if(matchingLocal && persistedSessionHasProgress(localPersisted) && localPersisted.session.id!==activeWorkout.session.id){setRestoreStatus("conflict");return;}
         // Never replace sets logged while the request was in flight with an older cloud copy.
         if (!matchingLocal || !persistedSessionHasProgress(localPersisted)) {
           const restored = restorePersistedSession({session:activeWorkout.session,persisted_at:activeWorkout.saved_at});
@@ -5072,7 +5081,7 @@ export default function ActiveWorkoutSessionDrawer({
     <div className="syncfit-workout-hud health-active-workout-root fixed inset-0 z-[1100] bg-[#020617]" style={conversationView&&chatViewport?.keyboard?{top:chatViewport.top,bottom:"auto",height:chatViewport.height,maxHeight:chatViewport.height}:undefined}>
 <section style={conversationView&&chatViewport?.keyboard?{height:"100%",maxHeight:"100%"}:undefined} className="health-active-workout-shell relative z-[1101] flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_50%_-10%,rgba(34,211,238,0.12),transparent_30%),linear-gradient(180deg,#050816_0%,#020617_100%)]">
         <header className="health-active-workout-header shrink-0 relative z-30 border-b border-[#9e6e56]/40 bg-[#130f0d] px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-4">
-          {restoreStatus !== "ready" && <div role="status" className="mb-2 rounded-lg border border-amber-500/30 px-2 py-1 text-xs text-amber-100">{restoreStatus === "checking" ? "Checking saved workout…" : restoreStatus === "conflict" ? "Another workout is saved in SYNC Cloud. This workout stays on this device until resolved." : "Offline: sets are saved on this device. Cloud recovery is unavailable."} {restoreStatus !== "checking" && <button type="button" className="underline" onClick={()=>setRestoreAttempt(value=>value+1)}>Retry sync</button>}</div>}
+          {restoreStatus !== "ready" && <div role="status" className="mb-2 rounded-lg border border-amber-500/30 px-2 py-1 text-xs text-amber-100">{restoreStatus === "checking" ? "Checking saved workout…" : restoreStatus === "conflict" ? "The saved workout state changed or conflicts. No cloud workout was replaced." : session ? "Offline: sets are saved on this device. Cloud recovery is unavailable." : "Unable to recover this saved workout. Retry when connected."} {restoreStatus !== "checking" && <button type="button" className="underline" onClick={()=>setRestoreAttempt(value=>value+1)}>Retry sync</button>}</div>}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[9px] font-black uppercase tracking-[0.24em] text-[#c99b83] sm:text-xs">
@@ -5234,7 +5243,7 @@ export default function ActiveWorkoutSessionDrawer({
               {session && !isCompleted && !reviewMode && <div className="mx-auto mb-3 w-full max-w-lg rounded-xl border border-[#805b49]/50 bg-black/30 p-3 text-sm text-white"><div className="flex items-center justify-between gap-2"><div><div className="font-bold">Follow my lead</div><div className="text-[11px] text-slate-300">You choose sets and movements. Targets are suggestions.</div></div><button type="button" aria-pressed={followMyLead} onClick={()=>{if(repListening)finishVoiceListening();setSession(previous=>previous?{...previous,user_led_training:!previous.user_led_training}:previous);}} className="min-h-10 rounded-lg border border-[#805b49] px-3 text-xs font-bold">{followMyLead?"On":"Off"}</button></div>{followMyLead && session.source==="user_led_workout" && !warmupReady && <button type="button" onClick={skipPreparation} className="mt-2 min-h-11 w-full rounded-lg border border-[#805b49] text-xs">I have warmed up — skip the guided warm-up</button>}{followMyLead && !isTimedExercise && repDraftKey(session) && <div className="mt-2 grid grid-cols-[44px_1fr_44px] items-center gap-1"><button type="button" aria-label="Remove one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(-1)} className="h-11 rounded-lg border border-white/20">−</button><div aria-live="polite" className="text-center"><span className="text-xl font-black tabular-nums">{readReportedReps(session)??"—"}</span><span className="block text-[10px] text-slate-300">Reported reps · not sensor counted</span></div><button type="button" aria-label="Add one reported rep" disabled={session.paused} onClick={()=>changeRepDraft(1)} className="h-11 rounded-lg border border-white/20">+</button>{session.set_active && <button type="button" onClick={repListening?finishVoiceListening:startLocalRepListening} disabled={session.paused} className="col-span-3 min-h-10 rounded-lg border border-[#805b49] text-xs font-bold">{repListening?"Stop listening":"Try on-device rep speech (60s)"} </button>}<p className="col-span-3 text-[10px] text-slate-300">Say “count 12” or “rep 12” while supported local speech is listening. No automatic logging. Check the total after your set; only tap when safe.</p></div>}{followMyLead && session.rest_active && !session.pending_set_logging && !session.paused && <div className="mt-2 flex items-center justify-between gap-2"><div><div className="font-bold tabular-nums">{formatSeconds(session.rest_remaining_seconds)} suggested rest left</div><div className="text-[11px] text-slate-300">Elapsed since set end: {formatSeconds(session.current_rest_seconds||0)}</div><div className="text-[10px] text-slate-300">Recover at your own pace.</div></div><button type="button" onClick={()=>setSession(previous=>stopRestTimer(previous))} className="min-h-11 rounded-lg border border-[#805b49] px-3 text-xs">Rest done</button></div>}{followRestRecap && <div className="mt-2 rounded-xl border border-[#805b49]/50 bg-white/[.03] p-2 text-xs leading-5"><div className="font-bold text-white">Set recap</div><div>Just logged: {followRestRecap.last}</div><div>{followRestRecap.prior?`Previous recorded set: ${followRestRecap.prior}${followRestRecap.comparable?"":" (load basis or unit may differ)"}`:"No comparable previous working set recorded."}</div><p className="mt-1 text-[#e2b5a0]">{followRestRecap.advice}</p></div>}{followMyLead && !session.set_active && !session.pending_set_logging && !session.rest_active && !session.paused && warmupReady && <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>setQueueOpen(true)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Choose exercise</button><button type="button" onClick={()=>openAdaptation("variation")} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add exercise</button>{currentExercise?.completed && !currentExercise.skipped && (currentExercise.set_logs||[]).length<30 && <button type="button" onClick={()=>setSession(addUserRequestedSet)} className="min-h-10 rounded-lg border border-[#805b49] px-2 text-xs">Add another set</button>}</div>}{followMyLead && voiceError && <p role="status" className="mt-1 text-xs text-amber-100">{voiceError}</p>}</div>}
           {!session ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 text-sm text-slate-300">
-              No active workout selected.
+              {restoreStatus==="checking"?"Checking your saved workout…":"No active workout available. Retry or close to preserve your records."}
             </div>
           ) : reviewMode ? (
             <FinishReviewPanel

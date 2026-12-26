@@ -14,7 +14,7 @@ export function decideOpenWorkoutLaunch({localMarker,cloudResponse}) {
     if(!s || s.status!=="active" || !s.id || !plannerId || !Array.isArray(s.exercises) || !s.exercises.length)return{kind:"blocked"};
     if(localMarker?.sessionId===s.id && String(localMarker?.plannerItem?.id||"")===plannerId)return {kind:"resume",plannerItem:localMarker.plannerItem,sessionId:s.id};
     if(localMarker)return {kind:"conflict"};
-    return{kind:"resume",sessionId:s.id,plannerItem:{...s,id:plannerId,workout_id:active.workout_id||s.workout_id||plannerId,status:"Planned"}};
+    return{kind:"resume",sessionId:s.id,plannerItem:{...s,id:plannerId,workout_id:active.workout_id||s.workout_id||plannerId,status:"Planned",cloud_resume_expected_session_id:s.id,resume_existing_active_workout:true}};
   }
   if(localMarker?.plannerItem && localMarker?.sessionId)return {kind:"resume",plannerItem:localMarker.plannerItem,sessionId:localMarker.sessionId};
   return{kind:"start"};
