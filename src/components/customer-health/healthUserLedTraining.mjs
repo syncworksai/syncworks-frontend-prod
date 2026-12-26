@@ -26,6 +26,9 @@ export function validReportedSet(reps,weight) {
   const r=String(reps??"").trim(),w=String(weight??"").trim();
   return /^\d{1,3}$/.test(r)&&Number(r)>=1&&Number(r)<=100&&/^\d{1,4}(?:\.\d+)?$/.test(w)&&Number(w)>=0&&Number(w)<=2000;
 }
+export function validUserLedLoad(reps,weight,unit) {
+  return validReportedSet(reps,weight)&&(Number(weight)===0||unit==='lb'||unit==='kg');
+}
 export function addUserRequestedSet(session) {
   if (!session?.user_led_training || session.status!=="active" || session.paused || session.rest_active || session.set_active || session.pending_set_logging) return session;
   const index=Number(session.current_exercise_index||0), e=session.exercises?.[index], n=(e?.set_logs||[]).length;
@@ -38,7 +41,7 @@ function repText(log) {
   const reps=String(log.actual_reps??log.reps??"").trim(),weight=String(log.actual_weight??log.weight??"").trim(),unit=String(log.weight_unit||"").trim().toLowerCase();
   if(!/^\d{1,3}$/.test(reps)||Number(reps)<1||Number(reps)>100||!weight)return null;
   const unitText=unit==="lbs"?"lb":unit;
-  const load= /^(?:bodyweight|body weight|bw)$/i.test(weight) ? "bodyweight" : /^\d+(?:\.\d+)?$/.test(weight) ? weight+(unitText==="lb"||unitText==="kg"?" "+unitText:" (unit not recorded)") : null;
+  const load= /^(?:bodyweight|body weight|bw)$/i.test(weight) || (Number(weight)===0&&log.weight_basis==="bodyweight") ? "bodyweight" : /^\d+(?:\.\d+)?$/.test(weight) ? weight+(unitText==="lb"||unitText==="kg"?" "+unitText:" (unit not recorded)") : null;
   if(!load)return null;
   return {text:reps+" reps at "+load, reps:Number(reps),weight,unit:unitText,basis:String(log.weight_basis||"").trim()};
 }

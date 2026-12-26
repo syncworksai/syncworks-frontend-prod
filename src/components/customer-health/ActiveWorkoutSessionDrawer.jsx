@@ -112,7 +112,7 @@ import {
 
 import {activeWorkoutStorageKey} from "./healthOwnedRecovery.mjs";
 import {cancelWorkoutRecognition,isCurrentWorkoutRecognition} from "./healthSpeechCapture.mjs";
-import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validReportedSet,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
+import {repDraftKey,readReportedReps,setReportedReps,parseReportedRepCount,validUserLedLoad,addUserRequestedSet,userLedRestRecap} from "./healthUserLedTraining.mjs";
 import {getToken} from "../../api/client";
 
 
@@ -710,6 +710,8 @@ function SetCompletionSheet({
 }) {
   const [reps, setReps] = useState("");
   const [weight, setWeight] = useState("");
+  const [weightUnit,setWeightUnit]=useState("");
+  const [weightBasis,setWeightBasis]=useState("");
   const [rpe, setRpe] = useState("");
   const [effortLabel, setEffortLabel] = useState("");
   const [formQuality, setFormQuality] = useState("Good");
@@ -741,6 +743,9 @@ function SetCompletionSheet({
         "")
     );
 
+    const storedUnit=String(exercise.weight_unit||"").toLowerCase().replace(/^lbs$/,"lb");
+    setWeightUnit(["lb","kg"].includes(storedUnit)?storedUnit:"");
+    setWeightBasis(["total","per_hand"].includes(exercise.weight_basis)?exercise.weight_basis:"");
     setRpe("");
     setEffortLabel("");
     setFormQuality("Good");
@@ -775,10 +780,11 @@ function SetCompletionSheet({
     "";
 
   function saveSet() {
-    if (userLed && !validReportedSet(reps,weight)) return;
+    if (userLed && !validUserLedLoad(reps,weight,weightUnit)) return;
     onSave({
       actual_reps: reps,
       actual_weight: weight,
+      ...(userLed?{weight_unit:weightUnit,weight_basis:Number(weight)===0?"bodyweight":weightBasis}:{}),
       reps,
       weight,
       target_reps: targetReps,
@@ -889,6 +895,7 @@ function SetCompletionSheet({
           </label>
         </div>
 
+        {userLed && Number(weight)!==0 && <div className="mt-3 rounded-xl border border-white/10 p-2"><div className="text-xs font-bold">Load unit (confirm before saving)</div><div className="mt-2 grid grid-cols-2 gap-2">{["lb","kg"].map(unit=><button key={unit} type="button" aria-pressed={weightUnit===unit} onClick={()=>setWeightUnit(unit)} className={cx("min-h-11 rounded-xl border text-sm font-bold",weightUnit===unit?"border-[#c58f77] bg-[#c58f77] text-black":"border-white/15")}>{unit}</button>)}</div><label className="mt-2 block text-xs">Load convention (optional)<select value={weightBasis} onChange={event=>setWeightBasis(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-black p-2 text-sm"><option value="">Not specified</option><option value="total">Total / machine</option><option value="per_hand">Per hand</option></select></label></div>}
         <div className="mt-4 rounded-2xl border border-fuchsia-300/15 bg-fuchsia-300/[0.06] p-3">
           <div className="text-xs font-black text-white">How did that feel?</div>
           <div className="mt-1 text-[11px] leading-5 text-slate-400">Choose what best describes the set. No number needed.</div>
@@ -1072,7 +1079,7 @@ function SetCompletionSheet({
           <button
             type="button"
             onClick={saveSet}
-            disabled={saving || (userLed && !validReportedSet(reps,weight))}
+            disabled={saving || (userLed && !validUserLedLoad(reps,weight,weightUnit))}
             className="health-primary-action syncfit-save-set h-12 rounded-2xl border text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving Set..." : "Save Set"}
