@@ -145,7 +145,7 @@ export default function InvestorSettings() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-portal-settings="investor" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Property Owner / Partner Settings"
         subtitle="Identity • Entity details • Notifications • Claim linking"

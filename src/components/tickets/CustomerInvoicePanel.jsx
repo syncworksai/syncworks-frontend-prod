@@ -242,7 +242,7 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
   }
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-slate-800 bg-slate-950/65">
+    <div data-classic-billing="ticket-customer" className="overflow-hidden rounded-[2rem] border border-slate-800 bg-slate-950/65">
       <section className={cx("border-b border-slate-800 bg-gradient-to-br p-5 sm:p-6", meta.accent)}>
         <div className="flex items-start justify-between gap-4">
           <div>

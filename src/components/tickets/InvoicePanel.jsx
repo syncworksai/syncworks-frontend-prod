@@ -544,7 +544,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div data-classic-billing="ticket-business" className="space-y-4">
       {err ? (
         <div className="rounded-3xl border border-rose-800 bg-rose-900/10 p-4 text-sm text-rose-200">
           {err}

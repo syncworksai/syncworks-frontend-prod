@@ -77,7 +77,7 @@ export default function SboBillingAutomation() {
 
   return (
     <DashboardShell modeBarTitle="Business" modeBarSubtitle="Billing automation">
-      <div className="mx-auto max-w-6xl space-y-4 pb-24">
+      <div data-classic-billing="automation" className="mx-auto max-w-6xl space-y-4 pb-24">
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.18),transparent_30%),rgba(2,6,23,.94)] p-5 sm:p-7">
           <button type="button" onClick={() => nav("/sbo/settings")} className="inline-flex items-center gap-2 text-xs font-black text-slate-400"><ArrowLeft className="h-4 w-4" />Business settings</button>
           <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-cyan-200"><Bot className="h-4 w-4" />SYNC accounts receivable</div>

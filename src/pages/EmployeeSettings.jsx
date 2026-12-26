@@ -118,7 +118,7 @@ export default function EmployeeSettings() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-portal-settings="employee" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Employee Settings"
         subtitle="Identity • Company • Contact preferences"

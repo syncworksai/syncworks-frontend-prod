@@ -67,11 +67,11 @@ function Toggle({ label, detail, checked, onChange, disabled = false }) {
   );
 }
 
-export default function NotificationsBell({ inline = false, mobileBusiness = false }) {
+export default function NotificationsBell({ inline = false, mobileBusiness = false, showSyncAlerts = true }) {
   const nav = useNavigate();
   const {user}=useAuth();
   const [syncCount,setSyncCount]=useState(null);
-  useEffect(()=>{setSyncCount(null);if(!mobileBusiness||user?.id==null)return;const handle=event=>{if(String(event.detail?.owner)!==String(user.id))return;const count=Number(event.detail?.alerts);if(Number.isFinite(count)&&count>=0)setSyncCount(count)};window.addEventListener("syncworks:mobile-assistant-counts",handle);window.dispatchEvent(new Event("syncworks:request-mobile-assistant-counts"));return()=>window.removeEventListener("syncworks:mobile-assistant-counts",handle)},[mobileBusiness,user?.id]);
+  useEffect(()=>{setSyncCount(null);if(!mobileBusiness||!showSyncAlerts||user?.id==null)return;const handle=event=>{if(String(event.detail?.owner)!==String(user.id))return;const count=Number(event.detail?.alerts);if(Number.isFinite(count)&&count>=0)setSyncCount(count)};window.addEventListener("syncworks:mobile-assistant-counts",handle);window.dispatchEvent(new Event("syncworks:request-mobile-assistant-counts"));return()=>window.removeEventListener("syncworks:mobile-assistant-counts",handle)},[mobileBusiness,showSyncAlerts,user?.id]);
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -250,7 +250,7 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {mobileBusiness&&<button type="button" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-200" onClick={()=>{setOpen(false);window.dispatchEvent(new Event("sync-assistant:open-alerts"));}}>SYNC alerts{syncCount!==null?` (${syncCount})`:""}</button>}
+          {mobileBusiness&&showSyncAlerts&&<button type="button" className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-200" onClick={()=>{setOpen(false);window.dispatchEvent(new Event("sync-assistant:open-alerts"));}}>SYNC alerts{syncCount!==null?` (${syncCount})`:""}</button>}
           <button type="button" disabled={loading} onClick={loadAll} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-[10px] font-black text-slate-200 disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />Refresh</button>
           <button type="button" disabled={saving || !visibleUnread} onClick={markAllRead} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/[.07] px-3 py-2 text-[10px] font-black text-emerald-100 disabled:opacity-40"><CheckCheck className="h-3.5 w-3.5" />Mark all read</button>
         </div>

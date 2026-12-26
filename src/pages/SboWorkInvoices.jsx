@@ -13,7 +13,7 @@ export default function SboWorkInvoices() {
   }, [tick]);
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div data-classic-billing="queue" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
         title="Invoice Queue"
         subtitle="SBO-only • Ready to Send / Sent"
