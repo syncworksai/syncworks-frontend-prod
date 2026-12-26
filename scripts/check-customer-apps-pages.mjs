@@ -264,7 +264,7 @@ test("Finance and Projects adopt only the customer phone shell; debt action and 
  assert.match(fcss,/\.sw-finance-mobile-payment\{display:none\}/);
  assert.match(fcss,/nav\[data-simple-customer-surface="finance"\].*sw-finance-payment-floating\{display:none!important\}/);
  assert.match(fcss,/inset:var\(--sw-module-top,115px\) 0 var\(--sw-module-bottom,80px\) 0!important/);
- assert.match(projects,/if\(!pilotAccess\)return/);
+ assert.match(projects,/projectsRecordsForScope\(await getWorkspaceRecords\(\),scope\)/);
  assert.match(projects,/onClick=\{\(\)=>setCreating\(true\)\}/);
  assert.match(projects,/onClick=\{\(\)=>setSelected\(project\)\}/);
  assert.match(pcss,/nav\[data-simple-customer-surface="projects"\].*\.sw-projects-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -402,6 +402,26 @@ test("legacy Projects shortcut redirect cannot produce an undefined mobile dock"
   const menu=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
   assert.match(menu,/!phoneMode\|\|key!=="SALES"/);
   const workspace=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
-  assert.match(workspace,/\["Projects","\/customer\/projects",BriefcaseBusiness\]/);
-  assert.match(workspace,/!phoneMode \|\| path !== "\/customer\/projects" \|\| forgeEnabled/);
+  assert.match(workspace,/\["Personal Projects","\/customer\/projects\?scope=personal",BriefcaseBusiness\]/);
+  assert.match(workspace,/path !== "\/customer\/projects\?scope=business" \|\| forgeEnabled/);
+});
+
+import {projectsFounderAccess,projectViewScope,projectTypeAllowed,projectsRecordsForScope} from "../src/components/customer/projectsScope.mjs";
+test("one Projects page separates personal/home records from private founder business tracker",()=>{
+ const regular={id:100,email:"someone@example.test"},founder={id:101,email:"JACOBLORD7@OUTLOOK.COM"};
+ assert.equal(projectViewScope(regular,"business"),"personal");
+ assert.equal(projectViewScope(founder,"personal"),"personal");
+ assert.equal(projectViewScope(founder,null),"business");
+ assert.equal(projectsFounderAccess(regular),false);
+ const rows=[{id:1,metadata:{entity_type:"PROJECT",project_type:"HOME"}},{id:2,metadata:{entity_type:"PROJECT",project_type:"PERSONAL"}},{id:3,metadata:{entity_type:"PROJECT",project_type:"BUSINESS"}},{id:4,metadata:{entity_type:"PROJECT"}},{id:5,metadata:{entity_type:"TASK",project_id:"1"}},{id:6,metadata:{entity_type:"TASK",project_id:"4"}},{id:7,metadata:{entity_type:"TASK",project_id:"999"}},{id:8,metadata:{entity_type:"TASK"}}];
+ assert.deepEqual(projectsRecordsForScope(rows,"personal").map(x=>x.id),[1,2,5]);
+ assert.deepEqual(projectsRecordsForScope(rows,"business").map(x=>x.id),[3,4,6]);
+ assert.equal(projectTypeAllowed("personal","BUSINESS"),false);
+ assert.equal(projectTypeAllowed("personal","HOME"),true);
+ assert.equal(mobileAppGroupForPath("/customer/projects?scope=personal"),"Personal");
+ assert.equal(mobileAppGroupForPath("/customer/projects?scope=business"),"Business");
+ const projects=readFileSync("src/pages/CustomerProjects.jsx","utf8");
+ assert.match(projects,/key=\{JSON\.stringify\(\[user\.id,scope\]\)\}/);
+ assert.match(projects,/if\(!businessScope\|\|busy\|\|loading\|\|error\)return/);
+ assert.match(projects,/businessScope&&<><button type="button" onClick=\{\(\)=>seedLaunch/);
 });

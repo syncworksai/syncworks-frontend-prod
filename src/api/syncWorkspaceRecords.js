@@ -14,7 +14,7 @@ export async function addVictoriaTask(title,{projectId=null,priority="NORMAL",de
   if(!value||value.length>180)throw new Error("Enter a task title under 180 characters.");
   const notes=String(description||"").slice(0,2000);
   const safeMetadata=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?metadata:{};
-  const response=await api.post("/personal-calendar/events/",unscheduledPayload(value,notes,{...safeMetadata,entity_type:"TASK",task_status:"OPEN",task_priority:priority,origin:safeMetadata.origin==="SARAH_PM"?"SARAH_PM":"VICTORIA",...(projectId?{project_id:String(projectId)}:{})}));
+  const response=await api.post("/personal-calendar/events/",unscheduledPayload(value,notes,{...safeMetadata,entity_type:"TASK",task_status:"OPEN",task_priority:priority,origin:["SARAH_PM","SYNC_PROJECTS"].includes(safeMetadata.origin)?safeMetadata.origin:"VICTORIA",...(projectId?{project_id:String(projectId)}:{})}));
   if(!response.data?.id)throw new Error("Task was not confirmed by SyncWorks.");
   window.dispatchEvent(new Event("syncworks:tasks-changed"));
   return response.data;
