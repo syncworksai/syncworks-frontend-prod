@@ -14,3 +14,54 @@
 @keyframes lpFade{from{opacity:0}to{opacity:1}}@keyframes lpSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(max-width:639px){.sw-leads-preview{border-radius:0;max-height:calc(100dvh - 115px)}.sw-leads-preview .lp-drawer{height:auto;max-height:85dvh;align-self:flex-end;border-radius:16px 16px 0 0}}
 @media(prefers-reduced-motion:reduce){.sw-leads-preview .lp-shade,.sw-leads-preview .lp-drawer{animation:none}}
+
+
+/* Leads Only phone parity: measured shell and a single compact CRM invitation.
+   Desktop retains the existing layout. */
+@media(max-width:1023px){
+ body:has(.sw-leads-preview){background:#000!important;}
+ body:has(.sw-leads-preview) [data-syncworks-global-header="true"][data-phone-menu="true"]{
+   background:#000!important;border-color:rgba(215,193,159,.18)!important;box-shadow:none!important;
+ }
+ .sw-leads-preview{
+   --lp-edge:rgba(215,193,159,.22);--lp-gold:#dbc39f;
+   --lp-glass:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));
+   position:fixed;inset:var(--lp-top,115px) 0 0 0;width:100%;height:auto!important;max-height:none!important;margin:0;
+   border-radius:0;background:#000!important;color:#f5f3ef;padding:8px 10px max(8px,env(safe-area-inset-bottom));
+   gap:7px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ }
+ .sw-leads-preview .lp-head{flex:none;gap:7px}
+ .sw-leads-preview h1{font-size:19px;line-height:1.15}
+ .sw-leads-preview h2{font-size:14px}
+ .sw-leads-preview small,.sw-leads-preview .lp-business{color:#b5b1ab}
+ .sw-leads-preview .lp-head small,.sw-leads-preview .lp-promo small{color:var(--lp-gold);font-size:9px;font-weight:800}
+ .sw-leads-preview :is(.lp-head button,.lp-business select,.lp-stats>div,.lp-inbox,.lp-promo,.lp-lead,.lp-nav button,.lp-drawer button){
+  background:var(--lp-glass)!important;border-color:var(--lp-edge)!important;color:#f5f3ef;box-shadow:none!important;
+ }
+ .sw-leads-preview button:hover,.sw-leads-preview select:hover{border-color:var(--lp-gold)!important}
+ .sw-leads-preview button:focus-visible,.sw-leads-preview select:focus-visible{outline-color:var(--lp-gold)}
+ .sw-leads-preview .lp-business{flex:none;gap:4px}
+ .sw-leads-preview .lp-business label{display:flex;align-items:center;flex:1;min-width:0;gap:6px;font-size:12px}
+ .sw-leads-preview .lp-business select{flex:1;max-width:200px;margin:0;padding:8px;font-size:14px;min-height:40px}
+ .sw-leads-preview .lp-business select option{background:#121212;color:#fff}
+ .sw-leads-preview .lp-head button{display:grid;place-items:center;min-width:42px;min-height:42px}
+ .sw-leads-preview .lp-stats{flex:none;gap:6px}
+ .sw-leads-preview .lp-stats>div{padding:7px 9px;border-radius:11px}
+ .sw-leads-preview .lp-stats strong{font-size:19px;color:#fff}
+ .sw-leads-preview .lp-inbox{padding:9px;flex:1 1 auto;min-height:94px;border-radius:12px}
+ .sw-leads-preview .lp-inbox[data-lead-list="compact"]{flex:0 0 auto;min-height:0}
+ .sw-leads-preview .lp-inbox[data-lead-list="compact"] .lp-list{flex:none;overflow:visible;margin-top:6px}
+ .sw-leads-preview .lp-list p,.sw-leads-preview .lp-loading{font-size:12px;line-height:1.4}
+ .sw-leads-preview .lp-empty{height:auto;min-height:0;padding:8px 2px;gap:3px}
+ .sw-leads-preview .lp-empty svg{color:var(--lp-gold)}
+ .sw-leads-preview .lp-promo{flex:none;align-items:flex-start;padding:9px 10px;border-radius:12px}
+ .sw-leads-preview .lp-promo strong{font-size:14px;line-height:1.25;color:white}
+ .sw-leads-preview .lp-promo p{font-size:11px;color:#b5b1ab;line-height:1.35;margin:3px 0}
+ .sw-leads-preview .lp-promo div>button:first-of-type{background:rgba(215,193,159,.15)!important;color:var(--lp-gold);font-weight:800;min-height:36px;padding:6px 9px}
+ .sw-leads-preview .lp-promo>button{display:grid;place-items:center;min-width:34px;min-height:34px;margin:0;padding:6px}
+ .sw-leads-preview .lp-nav{margin-top:auto;padding:2px 0 0;gap:6px;background:#000;position:sticky;bottom:0;z-index:1}
+ .sw-leads-preview .lp-nav button{min-height:44px;font-size:12px}
+ .sw-leads-preview .lp-nav button:first-child{color:var(--lp-gold);border-color:rgba(215,193,159,.55)!important}
+ .sw-leads-preview .lp-drawer{background:#0b0b0b!important;color:#eee;border-color:var(--lp-edge);height:auto;max-height:calc(100dvh - var(--lp-top,115px));align-self:flex-end;padding:14px 12px max(14px,env(safe-area-inset-bottom));}
+ .sw-leads-preview .lp-shade{inset:var(--lp-top,115px) 0 0 0;background:#000b}
+}

@@ -44,3 +44,24 @@ test("quick intake offers a one-step handoff to the ticket or dispatcher", () =>
   assert.match(app, /path="\/sbo\/pilot"/);
   assert.match(app, /BusinessPilotTest/);
 });
+
+import {leadPreviewReceipt} from "../src/components/customer/leadPreviewReceipt.mjs";
+test("Leads Only requires exact selected business receipt, truthful counts, and safe preview UI",()=>{
+ const good={business_id:7,counts:{total:120,new:10,other:100,won:10},rows:[{id:1,title:"One"}]};
+ assert.deepEqual(leadPreviewReceipt(good,"7"),{counts:good.counts,rows:good.rows});
+ assert.equal(leadPreviewReceipt(good,"8"),null);
+ assert.equal(leadPreviewReceipt({...good,counts:{...good.counts,total:0}},"7"),null);
+ assert.equal(leadPreviewReceipt({business_id:7,rows:[]},"7"),null);
+ assert.deepEqual(leadPreviewReceipt({business_id:7,counts:{total:0,new:0,other:0,won:0},rows:[]},"7").rows,[]);
+ const page=readFileSync("src/pages/LeadsOnlyPreview.jsx","utf8"),css=readFileSync("src/pages/LeadsOnlyPreview.css","utf8");
+ assert.match(page,/\/sales\/prospects\/business-preview\//);
+ assert.doesNotMatch(page,/api\.get\("\/sales\/leads\/"\)/);
+ assert.match(page,/business_id:businessId\},timeout:12000,signal:controller.signal/);
+ assert.match(page,/controller.abort\(\)/);
+ assert.match(page,/data.key===businessId&&data.state==="ready"&&valid/);
+ assert.match(page,/Turn leads into jobs\./);
+ assert.match(page,/View plan options/);
+ assert.match(page,/Dismiss upgrade promotion/);
+ assert.match(css,/position:fixed;inset:var\(--lp-top,115px\) 0 0 0/);
+ assert.match(css,/lp-inbox\[data-lead-list="compact"\]\{flex:0 0 auto/);
+});
