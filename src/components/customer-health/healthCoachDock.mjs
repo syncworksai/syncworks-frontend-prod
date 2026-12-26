@@ -22,7 +22,7 @@ export function syncfitDockAccess(proof, owner) {
 export function syncfitCenterConfig(proof, owner) {
   return syncfitDockAccess(proof, owner)
     ? { label:"Sarah", ariaLabel:"Open Sarah, SYNCFIT coach", portrait:SYNCFIT_SARAH_AVATAR, sync:true }
-    : { label:"Plan", ariaLabel:"Open workout planner", portrait:null, sync:false };
+    : { label:"Plan", ariaLabel:proof?.healthAccess===true&&String(proof?.owner??"")===String(owner)?"Open workout planner":"View fitness plan options", portrait:null, sync:false };
 }
 
 export function syncfitDockReserve(viewportHeight, dockTop) {
