@@ -79,7 +79,7 @@ export default function SyncAssistEmployeeDashboard() {
   if (!portrait) return <div className="grid min-h-dvh place-items-center bg-[#020817] text-white"><button onClick={() => navigate("/sync")}>Return to SYNC</button></div>;
   const queueByGoal = new Map(jobs.map((job) => [String(job.goal_id), job]));
   return (
-    <div className="relative h-dvh overflow-hidden bg-[#020817] text-white">
+    <div data-classic-specialty="assistant-employee" className="relative h-dvh overflow-hidden bg-[#020817] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-65" style={{backgroundImage: 'linear-gradient(90deg,rgba(2,8,23,.93),rgba(2,8,23,.75)),url("/assist-themes/executive-office.svg")', backgroundSize:"cover", backgroundPosition:"center"}} />
       <main className="relative mx-auto flex h-full max-w-6xl flex-col gap-3 overflow-hidden px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
         <header className="flex shrink-0 items-center justify-between gap-2">

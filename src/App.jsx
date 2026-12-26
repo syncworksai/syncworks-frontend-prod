@@ -1,5 +1,6 @@
 import "./styles/ClassicMobileGlass.css";
 import "./styles/ClassicMobileFinancialPolish.css";
+import "./styles/ClassicMobileSpecialtyPolish.css";
 // src/App.jsx
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";

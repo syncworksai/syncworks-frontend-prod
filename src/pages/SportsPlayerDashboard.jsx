@@ -288,7 +288,7 @@ export default function SportsPlayerDashboard() {
     </main>
   </div>;
 
-  return <div className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
+  return <div data-classic-specialty="sports-player" className="min-h-screen bg-[#02060c] pb-28 text-slate-100">
     
     <main className="mx-auto max-w-6xl space-y-3 px-3 py-3 sm:px-5">
       <div className="flex items-center justify-between gap-2"><Btn onClick={()=>navigate("/connect")}><ArrowLeft className="mr-1 inline h-4 w-4"/>Groups</Btn><Btn onClick={()=>setChatOpen(true)}><MessageCircle className="mr-1 inline h-4 w-4"/>Team chat</Btn></div>

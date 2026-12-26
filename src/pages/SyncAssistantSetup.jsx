@@ -143,7 +143,7 @@ export default function SyncAssistantSetup() {
   if (!draft) return <div className="grid min-h-dvh place-items-center bg-[#020617] text-cyan-200"><LoaderCircle className="h-8 w-8 animate-spin" /></div>;
 
   return (
-    <div className="min-h-dvh bg-[#020617] pb-20 text-slate-100">
+    <div data-classic-specialty="assistant-setup" className="min-h-dvh bg-[#020617] pb-20 text-slate-100">
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <button type="button" onClick={() => nav("/customer")} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-slate-700 px-4 text-sm font-black"><ArrowLeft className="h-4 w-4" />Home</button>
