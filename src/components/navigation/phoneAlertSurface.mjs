@@ -8,6 +8,7 @@ export function phoneAlertSurface(pathname){
  if(/^\/pm(?:\/|$)/.test(path))return {header:true,sync:!PM_DIRECT.has(path)};
  if(/^\/(?:sbo|employee)(?:\/|$)/.test(path)&&path!=="/employee/invite")return {header:true,sync:true};
  if(path==="/billing/cash-fee-invoices"||/^\/tickets(?:\/|$)/.test(path)||PERSONAL.has(path)||/^\/sync(?:\/|$)/.test(path))return {header:true,sync:true};
+ if(["/platform","/platform/support","/platform/business-assist","/platform/business-tech-board"].includes(path))return {header:true,sync:true};
  if(/^\/connect(?:\/|$)/.test(path))return {header:true,sync:false};
  return {header:false,sync:false};
 }
