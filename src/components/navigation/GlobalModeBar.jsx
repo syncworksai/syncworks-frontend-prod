@@ -9,6 +9,7 @@ import NotificationsBell from "../NotificationsBell";
 import api from "../../api/client";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
+import {contextualRouteMode,explicitRouteOwner,parentRouteFor} from "./routeOwnership.mjs";
 import {simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 
 const MENU_ICONS={CUSTOMER:Home,SBO:Building2,PM:House,EMPLOYEE:Users,SALES:BriefcaseBusiness,PLATFORM:ShieldCheck,Office:BriefcaseBusiness,Apps:Grid2X2,"To-do list":ClipboardList,Requests:ClipboardList,"New request":Plus,Health:HeartPulse,Sports:Trophy,Tenant:UserRound,"Property Owner":House,Inbox,Calendar:CalendarDays,Settings};
@@ -38,26 +39,6 @@ function BackIcon() {
   return <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true"><path d="M15 5 8 12l7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-function parentRouteFor(pathname, mode) {
-  const clean = String(pathname || "").replace(/\/+$/, "") || "/";
-  const game = clean.match(/^\/connect\/groups\/([^/]+)\/sports\/games\/[^/]+$/);
-  if (game) return `/connect/groups/${game[1]}/sports`;
-  const sports = clean.match(/^\/connect\/groups\/([^/]+)\/sports$/);
-  if (sports) return `/connect/groups/${sports[1]}`;
-  if (/^\/connect\/groups\/[^/]+$/.test(clean) || /^\/connect\/events\/[^/]+$/.test(clean)) return "/connect";
-  if (/^\/customer\/business-cards\/[^/]+$/.test(clean)) return "/customer/business-cards";
-  if (clean.startsWith("/customer/")) return "/customer";
-  if (clean.startsWith("/sbo/")) return "/sbo";
-  if (/^\/pm\/properties\/[^/]+$/.test(clean)) return "/pm/properties";
-  if (clean.startsWith("/pm/")) return "/pm";
-  if (clean.startsWith("/employee/")) return "/employee";
-  if (clean.startsWith("/tenant/")) return "/tenant";
-  if (clean.startsWith("/investor/")) return "/investor";
-  if (/^\/tickets\/[^/]+$/.test(clean)) return "/tickets";
-  if (clean.startsWith("/connect/")) return "/connect";
-  return MODE_ROUTES[mode]?.to || "/customer";
-}
-
 function MenuIcon({ open }) {
   return <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /> : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>;
 }
@@ -67,8 +48,10 @@ export default function GlobalModeBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const phoneMode=useCustomerPhoneMode();
-  const displayedMode=phoneMode&&(/^\/customer(?:\/|$)/.test(location.pathname)||location.pathname==="/profile"||location.pathname==="/calendar")?"CUSTOMER":mode;
-  const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,location.pathname.startsWith("/customer/")||location.pathname==="/calendar"?"CUSTOMER":(mode||"CUSTOMER"));
+  const displayedMode=contextualRouteMode(location.pathname,location.search,mode,availableModes);
+  const routeOwner=explicitRouteOwner(location.pathname);
+  useEffect(()=>{if(isAuthed&&routeOwner==="CUSTOMER"&&mode!=="CUSTOMER")setMode("CUSTOMER");},[isAuthed,routeOwner,displayedMode,mode,setMode]);
+  const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,displayedMode||"CUSTOMER");
   const [open, setOpen] = useState(false);
   const [menuSection, setMenuSection] = useState("dashboards");
   const [businessExpanded, setBusinessExpanded] = useState(false);
@@ -122,7 +105,9 @@ export default function GlobalModeBar() {
   const showBack = !topLevelRoutes.has(location.pathname.replace(/\/+$/, "") || "/") && !location.pathname.startsWith("/platform");
   const goBack = () => {
     setOpen(false);
-    navigate(parentRouteFor(location.pathname, mode));
+    const target=parentRouteFor(location.pathname,location.search,mode,availableModes);
+    const owner=explicitRouteOwner(target.split("?")[0]);if(owner==="CUSTOMER")setMode("CUSTOMER");
+    navigate(target);
   };
 
   useEffect(() => setOpen(false), [location.pathname, location.search]);
@@ -163,7 +148,7 @@ export default function GlobalModeBar() {
       <div className="mx-auto flex h-full max-w-[1900px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
-          <Link to="/customer" className="flex min-w-0 items-center gap-3" aria-label="Open SyncWorks home"><img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-10 w-10 rounded-xl border border-cyan-400/20 object-cover shadow-[0_0_22px_rgba(34,211,238,0.16)]" /><span className="truncate text-sm font-black tracking-[0.18em] text-white">SYNCWORKS</span></Link>
+          <Link to="/customer" onClick={()=>setMode("CUSTOMER")} className="flex min-w-0 items-center gap-3" aria-label="Open SyncWorks home"><img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-10 w-10 rounded-xl border border-cyan-400/20 object-cover shadow-[0_0_22px_rgba(34,211,238,0.16)]" /><span className="truncate text-sm font-black tracking-[0.18em] text-white">SYNCWORKS</span></Link>
         </div>
         <div className="flex shrink-0 items-center gap-2">{showConnectNotifications || safePhoneAlerts.header ? <NotificationsBell inline mobileBusiness={safePhoneAlerts.header} showSyncAlerts={safePhoneAlerts.sync&&!showBusinessPhoneNotifications} showBusinessAlerts={showBusinessPhoneNotifications} /> : null}<button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-sm font-black text-cyan-100" aria-label="Open SyncWorks app navigation" aria-expanded={open}><MenuIcon open={open} /></button></div>
       </div>

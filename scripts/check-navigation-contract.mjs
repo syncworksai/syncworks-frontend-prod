@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import {contextualRouteMode,explicitRouteOwner,parentRouteFor,validatedReturn} from "../src/components/navigation/routeOwnership.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const app = read("src/App.jsx");
@@ -33,6 +34,7 @@ for (const pattern of [
 }
 
 const globalModeBar = read("src/components/navigation/GlobalModeBar.jsx");
+const routeOwner = read("src/components/navigation/routeOwnership.mjs");
 for (const token of [
   "parentRouteFor",
   "/connect/groups/",
@@ -40,7 +42,7 @@ for (const token of [
   "/pm/properties",
   'aria-label="Back to previous SyncWorks section"',
 ]) {
-  assert.ok(globalModeBar.includes(token), `Global protected navigation is missing ${token}`);
+  assert.ok((globalModeBar+routeOwner).includes(token), `Global protected navigation is missing ${token}`);
 }
 
 assert.ok(mobileCss.includes('body:has([data-syncworks-global-header="true"]) .sw-modebar'), "Legacy page ModeBars must be suppressed under the protected global header");
@@ -61,3 +63,28 @@ for (const [path, label] of drawerContracts) {
 }
 
 console.log(`Navigation contract passed: ${routes.size} routes checked with core links, parent navigation and drawer exits.`);
+
+const access={CUSTOMER:true,PM:true,SBO:true,EMPLOYEE:true};
+const returning=path=>"?return="+encodeURIComponent(path);
+assert.equal(explicitRouteOwner("/customer"),"CUSTOMER");
+assert.equal(contextualRouteMode("/customer","","PM",access),"CUSTOMER");
+assert.equal(contextualRouteMode("/sync",returning("/customer"),"PM",access),"CUSTOMER");
+assert.equal(parentRouteFor("/sync",returning("/customer"),"PM",access),"/customer");
+assert.equal(parentRouteFor("/upgrade",returning("/customer/settings"),"PM",access),"/customer/settings");
+assert.equal(parentRouteFor("/profile/legacy","","PM",access),"/profile");
+assert.equal(parentRouteFor("/support","","PM",access),"/customer");
+assert.equal(parentRouteFor("/sync/assist/employees","","PM",access),"/customer/settings");
+assert.equal(parentRouteFor("/pm/properties/42","","PM",access),"/pm/properties");
+assert.equal(parentRouteFor("/connect/groups/7/sports/games/8","","PM",access),"/connect/groups/7/sports");
+assert.equal(contextualRouteMode("/connect/sports","","PM",access),"CUSTOMER");
+assert.equal(contextualRouteMode("/tickets/10",returning("/customer/tickets"),"PM",access),"CUSTOMER");
+assert.equal(parentRouteFor("/tickets/10",returning("/customer/tickets"),"PM",access),"/customer/tickets");
+assert.equal(contextualRouteMode("/tickets/10",returning("/sbo"),"CUSTOMER",access),"CUSTOMER","Return URL may not elevate ticket presentation");
+assert.equal(contextualRouteMode("/tickets/10","","SBO",access),"SBO");
+assert.equal(contextualRouteMode("/tenant/properties","","PM",access),null);
+assert.equal(validatedReturn(returning("/pm"),{CUSTOMER:true}),null);
+for(const invalid of ["//evil.example","/\\evil.example","https://evil.example","/customer/../pm","/customer/%2f../pm","/customer?return=%2Fpm","/login","/platform","/customer#bad"])assert.equal(validatedReturn(returning(invalid),access),null);
+assert.equal(validatedReturn(returning("/customer?workspace=apps"),access),"/customer?workspace=apps");
+assert.ok(globalModeBar.includes('routeOwner==="CUSTOMER"&&mode!=="CUSTOMER"'),"Explicit personal entry reconciles stale workspace mode");
+for(const file of ["src/pages/CustomerNewRequest.jsx","src/pages/CustomerTickets.jsx"])assert.ok(read(file).includes('encodeURIComponent("/customer/tickets")'),"Customer ticket origin must be explicit");
+assert.ok(read("src/pages/TicketDetail.jsx").includes("mode:storedMode"),"Ticket presentation derives from validated customer origin without elevating role");

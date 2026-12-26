@@ -27,6 +27,7 @@ import {
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import "./RoleAwareMobileNav.css";
+import {contextualRouteMode} from "./routeOwnership.mjs";
 import "./SimpleCustomerModuleShell.css";
 
 const STORAGE_PREFIX = "sw_mobile_nav_v1";
@@ -105,29 +106,6 @@ function routeMatches(pathname, target) {
   const cleanTarget = String(target || "").split("?")[0];
   if (["/customer", "/sbo", "/employee", "/pm"].includes(cleanTarget)) return pathname === cleanTarget;
   return pathname.startsWith(cleanTarget);
-}
-
-function navModeFromPath(pathname, fallbackMode, search = "") {
-  // External property portals use their own actions, never personal or PM shortcuts.
-  if (/^\/(?:tenant|investor)(?:\/|$)/.test(pathname)) return null;
-  // Platform founders have a dedicated compact navigation dock, never Customer shortcuts.
-  if (pathname === "/platform" || pathname === "/god-mode") return null;
-  if (pathname.startsWith("/customer") || pathname === "/calendar") return "CUSTOMER";
-  if (pathname.startsWith("/sbo")) return "SBO";
-  if (pathname.startsWith("/employee")) return "EMPLOYEE";
-  if (pathname.startsWith("/pm")) return "PM";
-
-  if (pathname.startsWith("/sync") || pathname.startsWith("/connect") || pathname === "/profile" || pathname === "/settings") {
-    const params = new URLSearchParams(search || "");
-    const returnTo = String(params.get("return") || "").toLowerCase();
-    if (returnTo.startsWith("/sbo") || returnTo.startsWith("/business")) return "SBO";
-    if (returnTo.startsWith("/employee")) return "EMPLOYEE";
-    if (returnTo.startsWith("/pm")) return "PM";
-    if (returnTo.startsWith("/customer")) return "CUSTOMER";
-    if (pathname === "/profile") return "CUSTOMER";
-  }
-
-  return ["CUSTOMER", "SBO", "EMPLOYEE", "PM"].includes(fallbackMode) ? fallbackMode : "CUSTOMER";
 }
 
 function centerConfig(mode) {
@@ -212,11 +190,11 @@ export function PMDirectMobileNav(){
 function AccountScopedMobileNav({passive=false}) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, mode } = useAuth();
+  const { user, mode, setMode, availableModes } = useAuth();
   const founderPilot = String(user?.email || "").trim().toLowerCase() === "jacoblord7@outlook.com";
   const teamAgents = getPilotAgentsForUser(user, []);
   const pathname = String(location.pathname || "").toLowerCase();
-  const navMode = navModeFromPath(pathname, mode, location.search);
+  const navMode = contextualRouteMode(pathname,location.search,mode,availableModes);
   const healthRoute = /^\/customer\/health\/?$/.test(pathname);
   const phoneMode=useCustomerPhoneMode();
   const simpleHome=phoneMode&&navMode==="CUSTOMER"&&pathname==="/customer";
@@ -441,6 +419,7 @@ function AccountScopedMobileNav({passive=false}) {
           return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":activeContext?"page":id==="apps"&&moduleSurface&&!anyContextActive?"location":undefined} onClick={()=>{
             setAiTeamOpen(false);
             if(simpleHome&&simpleAppsOpen&&id!=="apps")window.dispatchEvent(new Event("sw:workspace-close"));
+            if(["home","concierge","apps"].includes(id)||SIMPLE_CONTEXT_ROUTES[id])setMode("CUSTOMER");
             if(id==="home")navigate("/customer");
             if(id==="concierge")navigate("/customer?concierge=1");
             if(SIMPLE_CONTEXT_ROUTES[id])navigate(SIMPLE_CONTEXT_ROUTES[id]);

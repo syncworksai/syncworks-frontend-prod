@@ -40,7 +40,8 @@ test("Founder phone metrics use real APIs and do not pretend missing data is zer
 
 test("Global mobile dock does not overlap God Mode mobile dock", () => {
   const nav = read("src/components/navigation/RoleAwareMobileNav.jsx");
-  assert.match(nav, /pathname === "\/platform" \|\| pathname === "\/god-mode"/);
+  assert.match(nav, /contextualRouteMode\(pathname,location.search,mode,availableModes\)/);
+  const ownership=read("src/components/navigation/routeOwnership.mjs");assert.ok(ownership.includes("|platform)")&&ownership.includes('path==="/god-mode"'));
 });
 
 test("Founder root route renders the live cockpit rather than legacy operations", () => {
