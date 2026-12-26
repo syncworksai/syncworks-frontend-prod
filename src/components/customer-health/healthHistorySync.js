@@ -17,9 +17,12 @@ function normalizeSession(entry = {}) {
     return entry.session;
   }
 
+  // The dedicated workout-history API returns flat canonical session rows.
+  // They need not carry the legacy client wrapper or type field.
   if (
-    entry?.type === "workout_session" &&
-    Array.isArray(entry?.exercises)
+    Array.isArray(entry?.exercises) &&
+    (entry?.type === "workout_session" ||
+      (entry?.source === "manual_history" && entry?.manual_entry === true && entry?.status === "completed" && /^manual-\d{4}-\d{2}-\d{2}-[a-f0-9]{24}$/.test(String(entry.id || "")) && /^[a-f0-9]{64}$/.test(String(entry.manual_fingerprint || "")) && Number.isFinite(Date.parse(entry?.server_saved_at || ""))))
   ) {
     return entry;
   }
@@ -152,28 +155,38 @@ function chooseMoreComplete(current, candidate) {
 export function mergeHealthHistory({
   localHistory = [],
   cloudHistory = [],
+  deletedIds = [],
 } = {}) {
+  const deleted = new Set(asArray(deletedIds).map(String));
+  const kept = entry => !deleted.has(String(entry?.session?.id || entry?.session?.session_id || entry?.session?.client_session_id || entry?.id || ""));
   const normalizedLocal = asArray(localHistory)
     .map(normalizeHistoryEntry)
-    .filter(Boolean);
+    .filter(Boolean).filter(kept);
 
   const normalizedCloud = asArray(cloudHistory)
     .map(normalizeHistoryEntry)
-    .filter(Boolean);
+    .filter(Boolean).filter(kept);
 
   const mergedByKey = new Map();
   let duplicatesMerged = 0;
+  const authoritative = new Set();
 
-  [...normalizedLocal, ...normalizedCloud].forEach(
-    (entry, index) => {
+  [...normalizedLocal.map(entry=>({entry,cloud:false})), ...normalizedCloud.map(entry=>({entry,cloud:true}))].forEach(
+    ({entry,cloud}, index) => {
       const key = historyKey(entry, index);
 
+      const confirmed = cloud && Boolean(entry?.session?.server_saved_at);
       if (!mergedByKey.has(key)) {
-        mergedByKey.set(key, entry);
+        mergedByKey.set(key, entry);if(confirmed)authoritative.add(key);
         return;
       }
 
       duplicatesMerged += 1;
+      // A fresh confirmed server row wins over cached/unconfirmed data even
+      // when the local copy contains more old set logs. Keep endpoint ordering
+      // for two identical server receipts rather than reinterpreting history.
+      if(confirmed&&!authoritative.has(key)){mergedByKey.set(key,entry);authoritative.add(key);return;}
+      if(authoritative.has(key))return;
       mergedByKey.set(
         key,
         chooseMoreComplete(

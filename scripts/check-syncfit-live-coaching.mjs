@@ -104,3 +104,18 @@ test("verified empty discard removes only matching owner+planner+session and pre
  map.set(key,JSON.stringify({session:draft}));
  assert.equal(clearExactEmptyDraftLocal(storage,"A",planner,"draft"),true);assert.equal(map.has(key),false);assert.equal(map.has("syncfit_resume_A"),false);assert.ok(map.has(otherKey));assert.ok(map.has("syncfit_resume_B"));
 });
+
+import {mergeHealthHistory} from "../src/components/customer-health/healthHistorySync.js";
+test("canonical verified manual workout returned by dedicated History survives reload and deduplicates profile and local copies",()=>{
+ const id="manual-2026-12-26-"+"a".repeat(24);
+ const manual={id,source:"manual_history",manual_entry:true,status:"completed",manual_fingerprint:"a".repeat(64),server_saved_at:"2026-12-26T12:34:00Z",actual_completion_date:"2026-12-26",finished_at:"2026-12-26",completion_time_unknown:true,total_seconds:1800,exercises:[{name:"Synthetic movement",set_logs:[{actual_reps:"8",actual_weight:"20",weight_unit:"lb",set_duration_seconds:null}]}]};
+ const reload=mergeHealthHistory({cloudHistory:[manual,manual]});
+ assert.equal(reload.history.length,1);assert.equal(reload.history[0].session.id,id);
+ assert.equal(reload.history[0].session.total_seconds,1800);assert.equal(reload.history[0].session.completion_time_unknown,true);assert.equal(reload.history[0].session.exercises[0].set_logs[0].actual_reps,"8");
+ const local={...reload.history[0],session:{...manual,server_saved_at:null,exercises:[{...manual.exercises[0],set_logs:[{actual_reps:"99"},{actual_reps:"99"}]}]}};
+ const merged=mergeHealthHistory({localHistory:[local],cloudHistory:[manual]});assert.equal(merged.history[0].session.exercises[0].set_logs.length,1);assert.equal(merged.history[0].session.exercises[0].set_logs[0].actual_reps,"8");
+ assert.equal(mergeHealthHistory({localHistory:[local],cloudHistory:[manual],deletedIds:[id]}).history.length,0);
+ assert.equal(mergeHealthHistory({cloudHistory:[{...manual,server_saved_at:""}]}).history.length,0);
+ assert.equal(mergeHealthHistory({cloudHistory:[{...manual,source:"unverified"}]}).history.length,0);
+ assert.equal(mergeHealthHistory({cloudHistory:[{...manual,status:"active"}]}).history.length,0);
+});
