@@ -42,7 +42,7 @@ const TABS = [
   { id: "requests", label: "Requests" },
   { id: "ads", label: "Ads Orders" },
   { id: "news", label: "News Reel" },
-  { id: "broadcasts", label: "Broadcasts" },
+  { id: "broadcasts", label: "Communications" },
   { id: "affiliates", label: "Affiliates" },
   { id: "health_launch_lock", label: "Health Launch Lock" },
   { id: "health_smoke_test", label: "Health Smoke Test" },
@@ -1462,6 +1462,7 @@ export default function PlatformDashboard() {
   const setTab = (next) => {
     const params = new URLSearchParams(query);
     params.set("tab", next);
+    if(next!=="broadcasts"){params.delete("audience");params.delete("target")}
     setQuery(params);
   };
   const drawerOrder = ["operations_desk","users","user_directory","businesses","prospects","testers","growth_os","marketplace_acquisition","affiliates","billing","requests","ads","broadcasts","news","__build_backlog","developer_agent","pilot_readiness","health_launch_lock","health_smoke_test"];
@@ -1543,7 +1544,7 @@ export default function PlatformDashboard() {
             {tab === "requests" ? <SupportRequestsManager embedded /> : null}
             {tab === "ads" ? <AdsOrdersManager /> : null}
             {tab === "news" ? <NewsReelManager /> : null}
-            {tab === "broadcasts" ? <BroadcastsManager /> : null}
+            {tab === "broadcasts" ? <BroadcastsManager key={query.get("audience")||"USERS"} /> : null}
             {tab === "affiliates" ? <GodModeAffiliates /> : null}
             {tab === "health_launch_lock" ? <HealthLaunchLockPanel /> : null}
             {tab === "health_smoke_test" ? <HealthSmokeTestPanel /> : null}
