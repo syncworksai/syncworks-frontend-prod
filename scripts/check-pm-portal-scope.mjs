@@ -80,3 +80,20 @@ test("Owner settings phone drawers preserve verified-account preference scope an
  assert.match(css,/inset:var\(--sw-phone-drawer-top,108px\) 0 var\(--sw-phone-drawer-bottom,84px\) 0/);
  assert.match(css,/sw-investor-settings-panel-body\{flex:1;min-height:0;overflow-y:auto/);
 });
+
+test("PM collection setup presentation remains scoped and preserves disabled collection and explicit setup contracts",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("src/pages/PMCollectionSetup.jsx"),css=read("src/pages/PMCollectionPhone.css"),migration=read("src/components/payments/PaymentMigrationChecklist.jsx");
+ assert.match(read("src/App.jsx"),/path="\/pm\/payment-setup" element=\{<ProtectedRoute><PMCollectionSetup/);
+ assert.match(page,/import "\.\/PMCollectionPhone.css"/);
+ assert.match(page,/Online tenant rent collection is currently <strong>disabled<\/strong>/);
+ assert.match(page,/api.patch\("\/pm-collection\/setup\//);
+ assert.match(page,/api.post\("\/connect\/express\/start\//);
+ assert.match(page,/policyAvailable\?\{processing_fee_payer:payer\}:\{\}/);
+ assert.match(page,/disabled=\{!businessId\|\|saving\|\|loading\|\|method==="UNCONFIGURED"\}/);
+ assert.match(page,/<PaymentMigrationChecklist businessId=\{businessId\} isPM/);
+ assert.match(migration,/Collections are NOT automatically switched/);
+ assert.match(css,/\[data-pm-route="\/pm\/payment-setup"\]/);
+ assert.match(css,/min-height:44px!important/);
+ assert.match(css,/position:sticky;top:0/);
+});
