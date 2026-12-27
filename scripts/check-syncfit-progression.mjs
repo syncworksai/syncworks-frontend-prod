@@ -84,6 +84,10 @@ test("Sarah appears only with authenticated owner or active SYNCFIT subscription
  assert.equal(syncfitCenterConfig(proof,"A").label,"Sarah");
  for(const invalid of [null,{...proof,owner:"B"},{...proof,sarahAllowed:false},{...proof,healthAccess:false}]){const c=syncfitCenterConfig(invalid,"A");assert.equal(c.label,invalid?.owner==="A"&&invalid?.healthAccess===true?"Coach":"Plan");assert.equal(c.portrait,null);}
  assert.equal(syncfitCenterConfig(proof,"").label,"Plan");
+ const pending={owner:"A",healthAccess:true,sarahAllowed:false,coachAccessPending:true};
+ assert.equal(syncfitCenterConfig(pending,"A").ariaLabel,"Open SYNCFIT coach (checking access)");
+ assert.equal(syncfitCenterConfig(pending,"A").portrait,null);
+ assert.equal(syncfitCenterConfig(pending,"B").label,"Plan");
 });
 test("measured dock reserve covers compact 375 and 390 phone safe area without blank gap",()=>{
  assert.equal(syncfitDockReserve(667,595),78);
@@ -113,6 +117,9 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(chat,/return sarahAllowed \? <img src=\{SYNCFIT_SARAH_AVATAR\}/);
  assert.match(chat,/!sarahAccessRef.current \|\| getToken\(\)!==authToken\)\{setProviderNote\("Local planning only/);
  assert.match(chat,/draftPlanIntent\("build"\)/);
+ assert.match(chat,/coachAccessPending \|\| !planningOwner \|\| getToken\(\)!==authToken\)return;\s*if\(kind==="adjust"/);
+ assert.match(chat,/Checking coach access/);
+ assert.match(chat,/disabled=\{!input.trim\(\) \|\| sending \|\| coachAccessPending\}/);
  assert.match(chat,/aria-label="Check Sarah live phone call availability"/);
  assert.match(chat,/getHealthLiveVoiceReadiness\(authToken,abort.signal\)/);
  assert.match(chat,/No microphone or paid call started/);

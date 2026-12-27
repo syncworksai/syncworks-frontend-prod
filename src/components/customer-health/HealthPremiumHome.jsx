@@ -27,6 +27,7 @@ function buildRecoveryPlaceholder(proposedWorkout = {}, reason = "") {
 
 export default function HealthPremiumHome({
   sarahAllowed = false,
+  coachAccessPending = false,
   profile = {},
   snapshot = {},
   history = [],
@@ -188,6 +189,7 @@ export default function HealthPremiumHome({
 
   return (
     <HealthMobileHome
+      coachAccessPending={coachAccessPending}
       sarahAllowed={sarahAllowed}
       profile={profile}
       snapshot={guardedSnapshot}
