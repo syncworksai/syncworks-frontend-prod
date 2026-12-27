@@ -174,7 +174,7 @@ export default function CashFeeInvoices() {
             </div>
           </div>
 
-          <div className="mt-4 overflow-auto">
+          <div className="hidden md:block mt-4 overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-slate-400">
@@ -225,6 +225,14 @@ export default function CashFeeInvoices() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="md:hidden mt-3 grid gap-2" data-cash-fee-mobile-cards>
+            {loading?<p role="status" className="text-sm text-slate-400">Loading invoices…</p>:!items.length?<p className="text-sm text-slate-300">No cash fee invoices found.</p>:items.map(inv=>{
+              const status=String(inv?.status||"").toUpperCase()||"—";
+              const tone=status==="OVERDUE"?"rose":status==="OPEN"?"amber":status==="PAID"?"emerald":"slate";
+              return <article key={inv.id} className="rounded-2xl border border-white/10 bg-slate-950/55 p-3"><div className="flex items-center justify-between gap-2"><strong className="text-lg">{fmtMoneyCents(inv?.amount_cents,inv?.currency||"USD")}</strong><Pill tone={tone}>{status}</Pill></div><dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="text-slate-400">Period</dt><dd>{fmtShortDate(inv?.period_start)} → {fmtShortDate(inv?.period_end)}</dd></div><div><dt className="text-slate-400">Due</dt><dd>{fmtShortDate(inv?.due_date)}</dd></div><div className="col-span-2"><dt className="text-slate-400">Created</dt><dd>{fmtDate(inv?.created_at)}</dd></div><div className="col-span-2 break-words"><dt className="text-slate-400">Memo</dt><dd>{String(inv?.memo||inv?.note||inv?.description||"—")}</dd></div></dl></article>;
+            })}
           </div>
 
           <div className="mt-4 text-xs text-slate-500">

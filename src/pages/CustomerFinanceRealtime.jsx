@@ -3,6 +3,7 @@ import { CheckCircle2, CreditCard, LoaderCircle, X } from "lucide-react";
 
 import api from "../api/client";
 import DebtPaymentDrawer from "../components/finance/DebtPaymentDrawer";
+import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
 import CustomerFinanceBase from "./CustomerFinanceBase";
 import "./FinancePaymentDrawerV36.css";
 
@@ -73,15 +74,16 @@ export default function CustomerFinanceRealtime() {
       ) : null}
 
       {pickerOpen ? (
-        <div className="sw-finance-payment-backdrop fixed inset-0 z-[94] flex items-end justify-center bg-black/75 sm:items-center sm:p-4">
-          <div className="sw-finance-payment-sheet max-h-[84vh] w-full max-w-xl overflow-y-auto rounded-t-[1.5rem] border border-cyan-400/20 bg-[#07111f] p-4 sm:rounded-[1.5rem]">
+        <FinanceFormDrawer label="Choose a debt payment account" onDismiss={()=>setPickerOpen(false)} kind="payment-picker"
+          desktopOuter="sw-finance-payment-backdrop fixed inset-0 z-[94] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+          desktopInner="sw-finance-payment-sheet max-h-[84vh] w-full max-w-xl overflow-y-auto rounded-t-[1.5rem] border border-cyan-400/20 bg-[#07111f] p-4 sm:rounded-[1.5rem]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-200">Real-time debt plan</div>
                 <h2 className="mt-1 text-lg font-black">Which account did you pay?</h2>
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">Record the actual payment. SyncWorks will update the balance, minimum progress, interest estimate and Debt Plan 1 immediately.</p>
+                <p className="mt-1 text-[11px] leading-5 text-slate-500">Record a payment that has already happened. No money is sent. SyncWorks will update the balance, minimum progress, interest estimate and Debt Plan 1 immediately.</p>
               </div>
-              <button type="button" onClick={() => setPickerOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setPickerOpen(false)} aria-label="Close debt payment accounts" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10"><X className="h-4 w-4" /></button>
             </div>
 
             {loading ? <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 p-6 text-xs text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" /> Loading debts…</div> : (
@@ -108,8 +110,7 @@ export default function CustomerFinanceRealtime() {
                 ))}
               </div>
             )}
-          </div>
-        </div>
+        </FinanceFormDrawer>
       ) : null}
 
       {activePaymentLiability ? (
