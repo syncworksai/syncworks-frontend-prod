@@ -213,7 +213,8 @@ test("local workout voice re-arms across normal recognition ends while bounded a
  assert.equal(commands.length,0);
  instances[1].onresult({results:[Object.assign([{transcript:"Sarah, actual 12"}],{isFinal:true})]});
  assert.deepEqual(commands,[{type:"actual",reps:12}]);
- authorized=false;instances[1].onend();assert.equal(listener.isActive(),false);assert.equal(statuses.at(-1),false);
+ const staleMovement=instances[1].onresult;assert.equal(listener.rebind(),true);staleMovement({results:[Object.assign([{transcript:"save set"}],{isFinal:true})]});assert.equal(commands.length,1);const fresh=[...timers.values()].filter(t=>t.ms===350).at(-1);fresh.fn();assert.equal(instances.length,3);
+ authorized=false;instances[2].onend();assert.equal(listener.isActive(),false);assert.equal(statuses.at(-1),false);
 });
 test("local mic never attempts remote speech or retries denied permission",()=>{
  let starts=0,status=false;class Remote {start(){starts++;}}
