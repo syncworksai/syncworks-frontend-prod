@@ -158,6 +158,10 @@ export default function WorkoutFocusCompactPanel({
   suggestion,
   audioOn,
   manualMode = false,
+  sarahAllowed = false,
+  guidedEnabled = false,
+  onSwap,
+  onComeBackLater,
   onStartSet,
   onFinishSet,
   onStopRest,
@@ -193,7 +197,7 @@ export default function WorkoutFocusCompactPanel({
   const canonicalSlug = exerciseImageSlug(exerciseName);
   useEffect(()=>setImageFailed(false),[exerciseName]);
   const fallbackImage = `/health/exercises/${canonicalSlug}/${canonicalSlug}-hero.png`;
-  const image = "/jarvis-avatars/sarahgym1.png";
+  const image = sarahAllowed ? "/jarvis-avatars/sarahgym1.png" : "";
   const loadLabel = timed ? "—" : weight
     ? formatLoad(weight)
     : isBodyweightExercise(exerciseName)
@@ -221,6 +225,7 @@ export default function WorkoutFocusCompactPanel({
 
   function openSwapNow() {
     setDrawerMode("");
+    if(onSwap){onSwap();return;}
     onModify?.();
     window.setTimeout(() => clickLegacyWorkoutControl("Swap Exercise"), 60);
   }
@@ -263,7 +268,7 @@ export default function WorkoutFocusCompactPanel({
         <div className="border-b border-white/8 px-3 py-2">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-[#c99b83]">{manualMode ? "FREE · MANUAL LOG" : "PREMIUM · AI COACH"}</div>
+              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-[#c99b83]">{manualMode ? "WORKOUT LOG" : sarahAllowed ? "SARAH · SYNCFIT" : "SYNCFIT COACH"}</div>
               <div className="mt-0.5 truncate text-[12px] font-black text-white">{cleanText(session.workout_name, "Workout")}</div>
             </div>
             <button type="button" onClick={onEndWorkout} disabled={session.set_active} className="h-8 rounded-lg border border-rose-300/20 bg-rose-300/8 px-3 text-[8px] font-black text-rose-100 disabled:opacity-35">Finish</button>
@@ -272,13 +277,7 @@ export default function WorkoutFocusCompactPanel({
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-[#c58f77]" style={{ width: `${workoutProgress.percent}%` }} /></div>
             <div className="text-[7px] font-black text-slate-500">{workoutProgress.resolved}/{workoutProgress.total}</div>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-1">
-            {exercises.map((exercise, index) => (
-              <div key={exercise.id || `${exercise.name}-${index}`} className={`flex h-7 min-w-7 items-center justify-center rounded-full border text-xs font-bold ${index === safeNumber(session.current_exercise_index, 0) ? "border-[#c58f77] bg-[#523729] text-white" : "border-[#9e6e56]/40 bg-black/20 text-[#c99b83]"}`}>
-                {(exercise.set_logs || []).length >= safeNumber(exercise.planned_sets,1) ? "✓" : index+1}
-              </div>
-            ))}
-          </div>
+          <div className="mt-1 text-[10px] text-slate-300">{completedSets} sets logged · {workoutProgress.resolved}/{workoutProgress.total} exercises resolved</div>
         </div>
 
         <div key={currentExercise.id || exerciseName} className="syncfit-current-exercise p-2.5 pb-3 sm:p-4">
@@ -291,13 +290,7 @@ export default function WorkoutFocusCompactPanel({
             <button type="button" onClick={() => setDrawerMode("insight")} className="h-8 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] px-3 text-[8px] font-black text-[#e2b5a0]">Info</button>
           </div>
 
-          {image ? (
-            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 flex w-full items-start justify-center overflow-hidden rounded-xl border border-[#9e6e56]/35 bg-[#17110f]" style={{height:"clamp(112px, 22dvh, 190px)",padding:0}}>
-              <img src={image} alt="SYNCFIT fitness coach" className="syncfit-coach-face" ref={node=>{if(node){for(const [k,v] of Object.entries({"width":"100%","height":"100%","object-fit":"contain","object-position":"center top","transform":"none","max-height":"100%"}))node.style.setProperty(k,v,"important");}}} style={{display:"block"}} />
-            </button>
-          ) : (
-            <button type="button" onClick={() => setDrawerMode("insight")} className="mt-2 flex h-20 w-full items-center justify-center rounded-xl border border-dashed border-[#9e6e56]/40 bg-[#291d17] text-center text-[9px] font-bold text-slate-500">Exercise guide · tap for movement details</button>
-          )}
+          {image && <div className="mt-1 flex items-center gap-2 text-xs text-[#e2b5a0]"><img src={image} alt="" className="h-8 w-8 rounded-full object-cover object-top"/> Sarah · local guidance when enabled</div>}
 
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <div className="rounded-lg border border-white/10 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">{timed ? "Duration" : "Reps"}</div><div className="mt-0.5 text-[15px] font-black text-white">{reps}</div></div>
@@ -307,20 +300,15 @@ export default function WorkoutFocusCompactPanel({
 
           {!manualMode && !timed && <RecommendationBanner suggestion={suggestion} hasHistory={hasHistory} onUse={onUseRecommendation} onKeep={onKeepCurrent} onAdjust={onAdjustManually} />}
 
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            <button type="button" onClick={() => setDrawerMode("history")} className="h-8 rounded-lg border border-white/10 bg-white/[0.035] text-[8px] font-black text-slate-200">History</button>
-            <button type="button" onClick={() => setDrawerMode("insight")} className="h-8 rounded-lg border border-white/10 bg-white/[0.035] text-[8px] font-black text-slate-200">Exercise</button>
-            <button type="button" onClick={() => setDrawerMode("change")} disabled={session.set_active} className="h-8 rounded-lg border border-white/10 bg-white/[0.035] text-[8px] font-black text-slate-200 disabled:opacity-35">Change</button>
-          </div>
-          {allSetsComplete ? <button type="button" onClick={onEndWorkout} className="mt-2 h-11 w-full rounded-xl border border-lime-300/40 bg-lime-300 text-[10px] font-black uppercase tracking-[0.08em] text-black">End Workout and Review</button> : null}
+          <button type="button" onClick={() => setDrawerMode("change")} disabled={session.set_active||session.pending_set_logging||session.rest_active||session.paused} className="mt-2 min-h-11 w-full rounded-lg border border-white/15 bg-white/[0.035] text-xs font-bold text-slate-200 disabled:opacity-35">Change exercise</button>
         </div>
       </section>
 
       <div className="syncfit-compact-actions mt-2 rounded-xl border border-[#9e6e56]/40 bg-[#17110f] px-3 py-2">
         <div className="mx-auto grid max-w-xl grid-cols-[48px_1fr_48px] gap-1.5">
-          <button type="button" onClick={onToggleAudio} className={`h-10 rounded-lg border text-[8px] font-black ${audioOn ? "border-[#9e6e56]/40 bg-[#291d17] text-[#e2b5a0]" : "border-white/10 bg-white/[0.04] text-slate-300"}`}>Audio<br />{audioOn ? "On" : "Off"}</button>
-          <button type="button" onClick={primaryAction} disabled={session.paused} className={`h-11 rounded-xl border text-[11px] font-black uppercase tracking-[0.07em] shadow-[0_0_20px_rgba(34,211,238,0.18)] disabled:opacity-55 ${session.rest_active ? "border-amber-300/35 bg-amber-300/15 text-amber-100" : "border-[#9e6e56]/40 bg-[#95654e] text-white"}`}>{primaryLabel}</button>
-          <button type="button" onClick={manualMode ? onFinishSet : onAskSync} className="h-10 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] text-[10px] font-black text-[#e2b5a0]">{manualMode ? "Log" : "Ask"}<br />{manualMode ? "Set" : "SYNC"}</button>
+          <button type="button" onClick={manualMode?()=>setDrawerMode("insight"):onToggleAudio} className={`h-10 rounded-lg border text-[8px] font-black ${audioOn ? "border-[#9e6e56]/40 bg-[#291d17] text-[#e2b5a0]" : "border-white/10 bg-white/[0.04] text-slate-300"}`}>{manualMode?"Guide":<>Audio<br />{audioOn ? "On" : "Off"}</>}</button>
+          <button type="button" onClick={guidedEnabled?()=>document.querySelector('[aria-label="Optional guided workout coach"]')?.scrollIntoView({block:"start",behavior:"auto"}):primaryAction} disabled={session.paused&&!guidedEnabled} className={`h-11 rounded-xl border text-[11px] font-black uppercase tracking-[0.07em] shadow-[0_0_20px_rgba(34,211,238,0.18)] disabled:opacity-55 ${session.rest_active ? "border-amber-300/35 bg-amber-300/15 text-amber-100" : "border-[#9e6e56]/40 bg-[#95654e] text-white"}`}>{guidedEnabled?"Use guided controls":primaryLabel}</button>
+          <button type="button" onClick={manualMode ? ()=>setDrawerMode("history") : onAskSync} className="h-10 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] text-[10px] font-black text-[#e2b5a0]">{manualMode ? "Past" : "Ask"}<br />{manualMode ? "sets" : "Coach"}</button>
         </div>
         <div className="mx-auto mt-0.5 flex max-w-xl items-center justify-between px-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#c99b83]"><button type="button" onClick={onPause} className="py-1">{session.paused ? "Resume" : "Pause"}</button><button type="button" onClick={() => setDrawerMode("timer")} className="py-1">Timer</button><button type="button" onClick={() => setDrawerMode("more")} className="py-1">More</button></div>
       </div>
@@ -334,10 +322,11 @@ export default function WorkoutFocusCompactPanel({
         timerPreferences={timerPreferences}
         onTimerPreferencesChange={updateTimer}
         onClose={() => setDrawerMode("")}
-        onReplay={() => { onReplay?.(); setDrawerMode(""); }}
+        onReplay={manualMode?undefined:() => { onReplay?.(); setDrawerMode(""); }}
+        onAskCoach={manualMode?undefined:()=>{setDrawerMode("");onAskSync?.();}}
         onSwap={openSwapNow}
         onSkip={skipCurrentNow}
-        onComeBackLater={skipCurrentNow}
+        onComeBackLater={()=>{setDrawerMode("");onComeBackLater?.();}}
         onFinish={() => { setDrawerMode(""); onEndWorkout?.(); }}
       />
     </>

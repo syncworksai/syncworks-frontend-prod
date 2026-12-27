@@ -2724,6 +2724,7 @@ export default function ActiveWorkoutSessionDrawer({
   onEmptyDraftDiscarded,
   preferenceOwner,
   adaptiveCoachAllowed = false,
+  sarahAllowed = false,
 }) {
   const [session, setSession] = useState(null);
   const followMyLead = session?.user_led_training === true;
@@ -5201,7 +5202,7 @@ export default function ActiveWorkoutSessionDrawer({
           {discardError&&<div role="alert" className="mb-2 rounded-lg border border-amber-500/30 p-2 text-xs text-amber-100">{discardError}</div>}
           {discardBusy&&<div role="status" aria-live="polite" className="fixed inset-0 z-[190] grid place-items-center bg-black/90 text-white">Verifying empty draft discard…</div>}
           {restoreStatus !== "ready" && <div role="status" className="mb-2 rounded-lg border border-amber-500/30 px-2 py-1 text-xs text-amber-100">{restoreStatus === "checking" ? "Checking saved workout…" : restoreStatus === "conflict" ? "The saved workout state changed or conflicts. No cloud workout was replaced." : session ? "Offline: sets are saved on this device. Cloud recovery is unavailable." : "Unable to recover this saved workout. Retry when connected."} {restoreStatus !== "checking" && <button type="button" className="underline" onClick={()=>setRestoreAttempt(value=>value+1)}>Retry sync</button>}</div>}
-          <div className="flex items-start justify-between gap-3">
+          <div className="syncfit-workout-header-row flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[9px] font-black uppercase tracking-[0.24em] text-[#c99b83] sm:text-xs">
                 {formatHealthDay(session?.scheduled_ymd || session?.ymd || new Date())} · SYNCFIT TRAINING
@@ -5250,7 +5251,7 @@ export default function ActiveWorkoutSessionDrawer({
 
           {session ? (
             <>
-              {!conversationView && <PerformanceVolumeHUD session={session} />}
+              {!conversationView && <div className="syncfit-workout-header-stats"><PerformanceVolumeHUD session={session} /></div>}
               {!isCompleted && !reviewMode && (
                 <div role="group" aria-label="Workout viewing mode" className={`syncfit-view-switch mt-2 grid ${adaptiveCoachAllowed ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-[#805b49]/50 p-1`}>
                   {(adaptiveCoachAllowed ? ["chat","focus","full"] : ["focus","full"]).map(mode => (
@@ -5263,7 +5264,7 @@ export default function ActiveWorkoutSessionDrawer({
                 </div>
               )}
 
-              <div className={conversationView ? "hidden" : "mt-2 grid grid-cols-4 gap-1 sm:hidden"}>
+              <div className={conversationView ? "hidden" : "syncfit-workout-header-stats mt-2 grid grid-cols-4 gap-1 sm:hidden"}>
                 <MobileStat
                   label="Total"
                   value={formatSeconds(
@@ -5301,7 +5302,7 @@ export default function ActiveWorkoutSessionDrawer({
                 />
               </div>
 
-              <div className={conversationView ? "hidden" : "mt-4 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-6"}>
+              <div className={conversationView ? "hidden" : "syncfit-workout-header-stats mt-4 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-6"}>
                 <StatTile
                   label="Total"
                   value={formatSeconds(
@@ -5431,6 +5432,12 @@ export default function ActiveWorkoutSessionDrawer({
                     formatSeconds={formatSeconds}
                     suggestion={currentSuggestion}
                     audioOn={coachAudioMode !== "off"}
+                    manualMode={!adaptiveCoachAllowed}
+                    sarahAllowed={sarahAllowed}
+                    onSwap={()=>openAdaptation("replace")}
+                    onComeBackLater={()=>setQueueOpen(true)}
+                    onSkipExercise={()=>setSession(previous=>markExerciseSkipped(previous,currentExercise.id))}
+                    guidedEnabled={guidedEnabled}
                     onStartSet={startSet}
                     onFinishSet={()=>session.pending_set_logging?setSetCheckInOpen(true):requestCompleteSet()}
                     onStopRest={()=>setSession(previous=>stopRestTimer(previous))}

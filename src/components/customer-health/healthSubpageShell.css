@@ -118,3 +118,12 @@
     scroll-margin-top: calc(env(safe-area-inset-top) + 4.5rem);
   }
 }
+
+/* Shared mobile Health drawers use the same black glass as the customer app. */
+@media(max-width:1023px){
+ .sw-health-drawer-layer .sw-health-drawer-panel{background:linear-gradient(145deg,#ffffff06,transparent 70%),#030303!important;border-color:#5b514b!important}
+ .sw-health-drawer-layer .sw-health-drawer-header,.sw-health-drawer-layer .syncfit-fixed-footer{background:#080808!important;border-color:#5b514b!important}
+ .sw-health-drawer-layer .sw-health-drawer-brand,.sw-health-drawer-layer .sw-health-drawer-back{color:#e2b5a0!important}
+ .sw-health-drawer-layer .sw-health-drawer-back{background:#080808!important;border-color:#5b514b!important;min-height:44px;min-width:44px}
+ .sw-health-drawer-layer .sw-health-drawer-body{background:transparent!important;min-height:0;overscroll-behavior:contain}
+}
