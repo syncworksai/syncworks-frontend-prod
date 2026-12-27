@@ -24,3 +24,13 @@ dialog.sw-flow-drawer>.sw-projects-drawer{width:100%;height:100%;margin:0}
 @media(min-width:900px){dialog.sw-flow-drawer[data-flow-size=wide]{width:min(42rem,100vw)}}
 
 dialog.sw-flow-drawer[data-flow-motion=off][open]{animation:none!important}
+
+@media(max-width:767px){
+ dialog.sw-flow-drawer:is([data-pm-ledger-drawer=true],[data-pm-record-drawer])>[data-flow-content]{max-width:none;min-height:0;padding:0;overflow:hidden}
+ dialog.sw-flow-drawer:is([data-pm-ledger-drawer=true],[data-pm-record-drawer])>[data-flow-content]>header{padding:12px;flex-shrink:0}
+ dialog.sw-flow-drawer:is([data-pm-ledger-drawer=true],[data-pm-record-drawer])>[data-flow-content]>footer{padding:10px;flex-shrink:0}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) dialog.sw-flow-drawer[data-pm-record-drawer] :is(button,[role=tab])[class*="border-cyan-"]{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:var(--sw-classic-gold)!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) dialog.sw-flow-drawer[data-pm-record-drawer] :is(button,[role=tab])[class*="bg-cyan-"]{background:var(--sw-classic-gold)!important;color:#14110c!important;border-color:var(--sw-classic-edge)!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) dialog.sw-flow-drawer[data-pm-record-drawer] :is(header,footer,div)[class*="border-cyan-"]{border-color:var(--sw-classic-edge)!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) dialog.sw-flow-drawer[data-pm-record-drawer] [class*="text-cyan-"]:not(button){color:var(--sw-classic-gold)!important}
+}

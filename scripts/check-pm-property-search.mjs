@@ -29,7 +29,7 @@ test("PM true-black phone shell is bounded to owner Home, inventory and standalo
  const css=readFileSync("src/components/pm/PMSimpleMobile.css","utf8");
  assert.match(shell,/data-pm-simple-surface=\{viewport.phone&&pmSimplePhoneRoute\(pathname\)\?"true":undefined\}/);
  assert.match(pay,/data-pm-ledger-page="true"/);
- assert.match(pay,/data-pm-ledger-drawer="true"/);
+ assert.match(pay,/drawerProps=\{\{"data-pm-ledger-drawer":"true"\}\}/);
  assert.match(pay,/pmMobileInsets\(window.innerHeight,header\?\.bottom\?\?115,docks.map\(rect=>rect.top\)\)/);
  assert.match(css,/@media\(max-width:767px\)/);
  assert.match(css,/data-pm-nav="true"/);
