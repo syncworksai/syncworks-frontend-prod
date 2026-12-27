@@ -223,7 +223,8 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
 test("phone Apps anchors below actual header and above nav, true-black catalog and short viewport fallback",()=>{
  assert.match(ui,/mobileAppsBounds\(window\.innerHeight,headerRect\?\.height\?headerRect\.bottom:null,navRect\?\.height\?navRect\.top:null/);
  assert.match(ui,/window\.visualViewport\?\.addEventListener\("resize",schedule\)/);
- assert.match(ui,/ref=\{mobileAppPanel\?mobileCatalogRef:undefined\}/);
+ assert.match(ui,/ref=\{mobileCatalogRef\}/); // Shared ref; the Apps-only measuring effect remains guarded.
+ assert.match(ui,/if\(!mobileAppPanel\)return;/);
  assert.match(ui,/activeCategory && !mobileAppPanel && <button/);
  assert.match(ui,/data-mobile-app-tone=\{mobileAppPanel\?mobileAppTone\(path\):undefined\}/);
  assert.match(ui,/aria-label="Search all apps"/);

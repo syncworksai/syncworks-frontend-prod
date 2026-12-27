@@ -197,3 +197,21 @@ test("PM Communications and Business Home open the same native phone drawer whil
  assert.match(responsive,/phone\?<WorkspaceDrawer variant="sheet"/);
  assert.match(responsive,/<div \{\.\.\.desktopProps\}>\{children\(false\)\}/);
 });
+
+test("global navigation and office launcher use measured phone chrome while preserving routes and keyboard flow",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const menu=file("src/components/navigation/GlobalModeBar.jsx"), launcher=file("src/components/customer/CustomerWorkspace.jsx"), hook=file("src/components/shell/useAnchoredPhoneDrawer.js"), css=file("src/components/navigation/GlobalModeBarMotion.css"), office=file("src/components/customer/MobileWorkspaceMotion.css");
+ assert.match(menu,/useAnchoredPhoneDrawer\(menuRef,open&&phoneMode\)/);
+ assert.match(launcher,/useAnchoredPhoneDrawer\(mobileCatalogRef,phoneMode&&Boolean\(panel\)&&!mobileAppPanel\)/);
+ assert.match(launcher,/usePhoneDrawerFocus\(mobileCatalogRef,phoneMode&&Boolean\(panel\),".sw-office-theme-drawer",true\)/);
+ assert.match(launcher,/mobileAppsBounds\(window\.innerHeight/);
+ assert.match(hook,/nav\.sw-role-mobile-nav/);
+ assert.match(hook,/header\?\.getBoundingClientRect\(\)/);
+ assert.match(hook,/event\.key!=="Tab"/);
+ assert.match(hook,/event\.preventDefault\(\)/);
+ assert.match(css,/data-phone-drawer-bounds=true/);
+ assert.match(css,/bottom:var\(--sw-phone-drawer-bottom\)!important/);
+ assert.match(office,/not\(\[data-simple-apps=true\]\)/);
+ assert.match(office,/sw-motion-native-panel-enter/);
+ for(const route of ["/customer","/leads","/pm","/sbo"])assert.ok(menu.includes(route));
+});

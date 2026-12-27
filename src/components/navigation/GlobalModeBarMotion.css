@@ -326,3 +326,16 @@
 .sw-global-menu-layer[data-phone-menu=true]:not([data-menu-theme=light]) .sw-global-menu-symbol[data-menu-icon-tone=violet]{color:var(--sw-classic-gold)!important}
 
 [data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light]) :is(button[aria-label="Open SyncWorks app navigation"],button[aria-label="Back to previous SyncWorks section"]){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:var(--sw-classic-gold)!important}
+
+/* Phone menu stays between the measured persistent header/dock and visual
+   viewport, instead of hard-coded 121px/9rem offsets. */
+.sw-global-menu-layer[data-phone-menu=true][data-phone-drawer-bounds=true] .sw-global-menu-drawer{
+ top:calc(var(--sw-phone-drawer-top) + 6px)!important;
+ bottom:var(--sw-phone-drawer-bottom)!important;
+ left:max(8px,env(safe-area-inset-left))!important;
+ right:max(8px,env(safe-area-inset-right))!important;
+ width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;
+}
+.sw-global-menu-layer[data-phone-menu=true][data-phone-drawer-bounds=true] .sw-global-menu-panel{
+ min-height:0;overflow:auto;overscroll-behavior:contain;
+}

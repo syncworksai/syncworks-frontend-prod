@@ -1,4 +1,5 @@
 import "./GlobalModeBarMotion.css";
+import {useAnchoredPhoneDrawer,usePhoneDrawerFocus} from "../shell/useAnchoredPhoneDrawer";
 import {phoneAlertSurface} from "./phoneAlertSurface.mjs";
 import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical} from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -67,6 +68,8 @@ export default function GlobalModeBar() {
   const [pmWorkspace, setPmWorkspace] = useState(null);
   const rootRef = useRef(null);
   const menuRef = useRef(null);
+  useAnchoredPhoneDrawer(menuRef,open&&phoneMode);
+  usePhoneDrawerFocus(menuRef,open&&phoneMode,".sw-global-menu-drawer");
   const businessWorkspaces = useMemo(() => {
     const seen = new Set();
     return (Array.isArray(myBusinesses) ? myBusinesses : []).map(member => {

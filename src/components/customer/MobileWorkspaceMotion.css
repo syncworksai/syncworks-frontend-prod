@@ -188,3 +188,21 @@
   filter:none!important;
   will-change:auto!important;
 }
+
+/* The non-catalog launchers share measured header/dock/keyboard boundaries.
+   Apps already has its own measured grid; retain that independent layout. */
+.sw-workspace-overlay-themed[data-motion-layout=phone][data-phone-drawer-bounds=true]:not([data-simple-apps=true]){
+ top:var(--sw-phone-drawer-top)!important;bottom:var(--sw-phone-drawer-bottom)!important;
+ left:max(0px,env(safe-area-inset-left));right:max(0px,env(safe-area-inset-right));
+ box-sizing:border-box;background:#0008;perspective:none;
+}
+.sw-workspace-overlay-themed[data-motion-layout=phone]:not([data-office-drawer-theme=light])[data-workspace-transition=hologram] .sw-office-theme-drawer{
+ border-color:var(--sw-classic-edge)!important;background:var(--sw-classic-glass),#090909!important;
+ box-shadow:var(--sw-classic-sheen)!important;
+ animation-name:sw-motion-native-panel-enter;animation-duration:.22s;
+}
+.sw-workspace-overlay-themed[data-motion-layout=phone]:not([data-office-drawer-theme=light])[data-workspace-transition=hologram] .sw-office-theme-drawer::after{display:none}
+.sw-workspace-overlay-themed[data-motion-layout=phone]:not([data-office-drawer-theme=light])[data-workspace-transition=hologram].sw-workspace-overlay-closing .sw-office-theme-drawer{animation-name:sw-motion-native-panel-leave;animation-duration:.18s}
+.sw-workspace-overlay-themed[data-motion-layout=phone] .sw-mobile-drawer-grip{box-shadow:none}
+@keyframes sw-motion-native-panel-enter{from{opacity:.5;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes sw-motion-native-panel-leave{from{opacity:1;transform:none}to{opacity:0;transform:translateY(12px)}}
