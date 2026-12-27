@@ -1,3 +1,4 @@
+import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
 import PMPropertyFeatureChecklist from "./PMPropertyFeatureChecklist";
@@ -84,9 +85,9 @@ export default function PMPropertyDetailsDrawer({ open, onClose, workspace, prop
   }
 
   if (!open) return null;
-  return <div className="fixed inset-0 z-[260] bg-black/70" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <aside className="ml-auto flex h-full w-full max-w-4xl flex-col overflow-hidden border-l border-cyan-400/20 bg-[#040b14] shadow-2xl">
-      <header className="flex items-start justify-between gap-4 border-b border-cyan-500/15 p-5"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Property Profile</div><h2 className="mt-2 text-2xl font-black text-white">Details & Inventory</h2><p className="mt-1 text-sm text-slate-400">{property?.name} · check common features once, then only type the exceptions.</p></div><button type="button" onClick={onClose} aria-label="Close property details" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-700 text-slate-300">✕</button></header>
+  return <ResponsiveWorkspaceDrawer variant="side" label="Property Details and Inventory" onDismiss={onClose} drawerProps={{"data-pm-record-drawer":"property"}} desktopProps={{className:"fixed inset-0 z-[260] bg-black/70",onMouseDown:event=>{if(event.target===event.currentTarget)onClose();}}}>
+    {phoneDrawer=><aside data-flow-content={phoneDrawer?"true":undefined} className="ml-auto flex h-full w-full max-w-4xl flex-col overflow-hidden border-l border-cyan-400/20 bg-[#040b14] shadow-2xl">
+      <header className="flex items-start justify-between gap-4 border-b border-cyan-500/15 p-5"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Property Profile</div><h2 className="mt-2 text-2xl font-black text-white">Details & Inventory</h2><p className="mt-1 text-sm text-slate-400">{property?.name} · check common features once, then only type the exceptions.</p></div><button type="button" onClick={onClose} autoFocus={phoneDrawer} aria-label="Close property details" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-700 text-slate-300">✕</button></header>
       <div className="flex gap-2 overflow-x-auto border-b border-cyan-500/10 p-3"><button onClick={() => setSection("details")} className={`rounded-xl px-4 py-2 text-xs font-black ${section === "details" ? "bg-cyan-400 text-slate-950" : "text-slate-300"}`}>Property Details</button><button onClick={() => setSection("inventory")} className={`rounded-xl px-4 py-2 text-xs font-black ${section === "inventory" ? "bg-cyan-400 text-slate-950" : "text-slate-300"}`}>Inventory ({items.length})</button></div>
       <div className="flex-1 overflow-y-auto p-5">
         {error ? <div className="mb-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-100">{error}</div> : null}
@@ -117,6 +118,6 @@ export default function PMPropertyDetailsDrawer({ open, onClose, workspace, prop
           <div className="space-y-3">{items.length ? items.map((row) => <article key={row.id} className="rounded-2xl border border-slate-800 bg-black/20 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h4 className="font-black text-white">{row.name}</h4><span className="rounded-full border border-cyan-400/20 px-2 py-1 text-[10px] font-black text-cyan-200">{pretty(row.category)}</span>{row.furnished_item ? <span className="rounded-full border border-fuchsia-400/20 px-2 py-1 text-[10px] font-black text-fuchsia-200">Furnished</span> : null}</div><div className="mt-1 text-xs text-slate-500">{[row.unit_label, row.room_location].filter(Boolean).join(" · ") || "Whole property"}</div></div><div className="flex gap-2"><button onClick={() => beginEdit(row)} className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-black text-cyan-100">Edit</button><button onClick={() => deleteItem(row)} className="rounded-xl border border-rose-400/30 px-3 py-2 text-xs font-black text-rose-100">Delete</button></div></div><div className="mt-3 grid gap-2 text-xs text-slate-400 sm:grid-cols-3"><div>Condition: <span className="text-white">{pretty(row.condition)}</span></div><div>Qty: <span className="text-white">{row.quantity}</span></div><div>Replacement: <span className="text-white">{row.replacement_cost ? money(row.replacement_cost) : "—"}</span></div>{row.brand || row.model_number ? <div className="sm:col-span-3">Brand / model: <span className="text-white">{[row.brand, row.model_number].filter(Boolean).join(" · ")}</span></div> : null}{row.notes ? <div className="sm:col-span-3">Notes: <span className="text-white">{row.notes}</span></div> : null}</div></article>) : <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-500">No inventory items yet. Add furniture, appliances, utilities, systems, keys, or warranties as needed.</div>}</div>
         </div> : null}
       </div>
-    </aside>
-  </div>;
+    </aside>}
+  </ResponsiveWorkspaceDrawer>;
 }
