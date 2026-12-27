@@ -189,7 +189,7 @@ test("PM Communications and Business Home open the same native phone drawer whil
  for(const operation of ["createOccupancy","createCase","sendEmail"])assert.ok(pm.includes("onSubmit={"+operation+"}"));
  assert.match(pm,/navigate\("\/sbo\/inbox"\)/);
  assert.match(pm,/navigate\("\/settings\?tab=CONNECTIONS"\)/);
- assert.match(business,/<ResponsiveWorkspaceDrawer label=\{panel/);
+ assert.match(business,/<ResponsiveWorkspaceDrawer motionEnabled=\{motionEnabled\} label=\{panel/);
  assert.match(business,/desktopProps=\{\{className:"sw-sbo-panel-shade/);
  assert.match(business,/!phoneDrawer&&popoverPosition\?/);
  assert.match(business,/<SubcontractorQuickInvite activeBusinessId=\{activeBusinessId\}/);
