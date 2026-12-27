@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
 import api from "../api/client";
+import { useAuth } from "../auth/AuthContext";
+import { readInvestorSettings, writeInvestorSettings, investorSettingsAccountId, investorSettingsReturnPath } from "./investorSettingsStorage.mjs";
 
 function Field({ label, hint, children }) {
   return (
@@ -14,30 +16,38 @@ function Field({ label, hint, children }) {
   );
 }
 
-function readLocal() {
-  try {
-    const raw = localStorage.getItem("sw_investor_settings");
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+function deviceStorage() {
+  try { return window.localStorage; } catch { return null; }
 }
 
-function writeLocal(obj) {
-  localStorage.setItem("sw_investor_settings", JSON.stringify(obj || {}));
-}
-
+// Never expose a previously mounted preference draft to a different account.
 export default function InvestorSettings() {
+  const { user, isAuthed } = useAuth();
+  const [sessionChanged, setSessionChanged] = useState(false);
+  useEffect(() => {
+    const invalidate = (event) => {
+      if (event.key === "sw_token" || event.key === null) setSessionChanged(true);
+    };
+    window.addEventListener("storage", invalidate);
+    return () => window.removeEventListener("storage", invalidate);
+  }, []);
+  const accountId = !sessionChanged && isAuthed ? investorSettingsAccountId(user?.id) : null;
+  if (sessionChanged) return <main className="p-6 text-slate-200" role="status">
+    Account changed in another tab. Reload this page to continue.
+    <Button onClick={() => window.location.reload()}>Reload</Button>
+  </main>;
+  if (!accountId) return <main className="p-6 text-slate-200" role="status">Reconnect to your account to open Property Owner settings.</main>;
+  return <InvestorSettingsEditor key={accountId} accountId={accountId} />;
+}
+
+function InvestorSettingsEditor({ accountId }) {
   const nav = useNavigate();
   const loc = useLocation();
   const redirectTimerRef = useRef(null);
+  const activeRef = useRef(false);
 
   const qs = useMemo(() => new URLSearchParams(loc.search), [loc.search]);
-  const returnTo = useMemo(() => {
-    const raw = qs.get("return") || qs.get("return_to") || "";
-    if (!raw) return "/investor";
-    return raw.startsWith("/") ? raw : "/investor";
-  }, [qs]);
+  const returnTo = useMemo(() => investorSettingsReturnPath(qs.get("return") || qs.get("return_to")), [qs]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,64 +55,38 @@ export default function InvestorSettings() {
   const [ok, setOk] = useState("");
   const [err, setErr] = useState("");
 
-  const [form, setForm] = useState({
-    full_name: "",
-    email: "",
-    phone: "",
-    mailing_address: "",
-    entity_name: "",
-    reporting_contact_name: "",
-    tax_document_contact: "",
-    investor_code: "",
-    notify_email: true,
-    notify_sms: false,
-    notify_push: true,
-  });
+  const [form, setForm] = useState(() => readInvestorSettings(deviceStorage(), accountId));
 
-  function clearRedirectTimer() {
+  const clearRedirectTimer = useCallback(() => {
     if (redirectTimerRef.current) {
       clearTimeout(redirectTimerRef.current);
       redirectTimerRef.current = null;
     }
-  }
+  }, []);
 
-  async function load() {
+  const load = useCallback(async () => {
     clearRedirectTimer();
     setLoading(true);
     setErr("");
     setOk("");
-
     try {
-      const local = readLocal();
-      setForm((prev) => ({
-        ...prev,
-        full_name: local.full_name ?? "",
-        email: local.email ?? "",
-        phone: local.phone ?? "",
-        mailing_address: local.mailing_address ?? "",
-        entity_name: local.entity_name ?? "",
-        reporting_contact_name: local.reporting_contact_name ?? "",
-        tax_document_contact: local.tax_document_contact ?? "",
-        investor_code: local.investor_code ?? "",
-        notify_email: typeof local.notify_email === "boolean" ? local.notify_email : true,
-        notify_sms: typeof local.notify_sms === "boolean" ? local.notify_sms : false,
-        notify_push: typeof local.notify_push === "boolean" ? local.notify_push : true,
-      }));
+      setForm(readInvestorSettings(deviceStorage(), accountId));
     } catch (e) {
       setErr(e?.message || "Failed to load property-owner settings.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [accountId, clearRedirectTimer]);
 
   async function save() {
+    if (loading || saving || busyCode) return;
     clearRedirectTimer();
     setSaving(true);
     setErr("");
     setOk("");
 
     try {
-      writeLocal(form);
+      writeInvestorSettings(deviceStorage(), accountId, form);
       setOk("Property Owner settings saved. Returning…");
       redirectTimerRef.current = setTimeout(() => {
         nav(returnTo, { replace: true });
@@ -115,6 +99,8 @@ export default function InvestorSettings() {
   }
 
   async function claimCode() {
+    if (loading || saving || busyCode) return;
+    clearRedirectTimer();
     setBusyCode(true);
     setErr("");
     setOk("");
@@ -127,22 +113,25 @@ export default function InvestorSettings() {
       }
 
       await api.post("/pm-hub/access/investors/accept/", { code });
+      if (!activeRef.current) return;
+      setForm(prev => ({ ...prev, investor_code: "" }));
       setOk("Property Owner / Partner portal linked. Redirecting…");
       redirectTimerRef.current = setTimeout(() => {
         nav("/investor/properties", { replace: true });
       }, 700);
 
     } catch (e) {
-      setErr(e?.response?.data?.detail || e?.message || "Unable to accept the property-owner invitation code.");
+      if (activeRef.current) setErr(e?.response?.data?.detail || "Unable to accept the property-owner invitation code.");
     } finally {
-      setBusyCode(false);
+      if (activeRef.current) setBusyCode(false);
     }
   }
 
   useEffect(() => {
-    load();
-    return () => clearRedirectTimer();
-  }, []);
+    activeRef.current = true;
+    void load();
+    return () => { activeRef.current = false; clearRedirectTimer(); };
+  }, [clearRedirectTimer, load]);
 
   return (
     <div data-classic-portal-settings="investor" className="min-h-screen bg-[#020617] text-slate-100">
@@ -175,7 +164,7 @@ export default function InvestorSettings() {
           <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
             <div className="font-semibold">Property Owner / Partner Profile</div>
             <div className="text-xs text-slate-400 mt-1">
-              Contact details for portfolio correspondence, owner statements and property reporting.
+              These preferences are saved on this device for your signed-in account. They do not change your verified login, ownership, reporting or property-management records. Older shared-device preferences are not restored; review your own details before saving.
             </div>
 
             <div className="mt-4 grid md:grid-cols-2 gap-4">
@@ -262,7 +251,7 @@ export default function InvestorSettings() {
                 />
               </Field>
 
-              <Button tone="cyan" onClick={claimCode} disabled={busyCode}>
+              <Button tone="cyan" onClick={claimCode} disabled={loading || saving || busyCode}>
                 {busyCode ? "Linking…" : "Claim Code"}
               </Button>
             </div>
@@ -302,10 +291,10 @@ export default function InvestorSettings() {
           </div>
 
           <div className="mt-6 flex gap-2 flex-wrap">
-            <Button tone="cyan" onClick={save} disabled={saving}>
+            <Button tone="cyan" onClick={save} disabled={loading || saving || busyCode}>
               {saving ? "Saving…" : "Save Property Owner Settings"}
             </Button>
-            <Button tone="slate" onClick={load} disabled={loading || saving}>
+            <Button tone="slate" onClick={load} disabled={loading || saving || busyCode}>
               Reset
             </Button>
             <Button tone="indigo" className="ml-auto" onClick={() => nav(returnTo)}>
