@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, CreditCard, LoaderCircle, X } from "lucide-react";
 
 import api from "../api/client";
+import {useAuth} from "../auth/AuthContext";
+import {financeAccess,financeAccountId,financeSessionKey,verifiedLiability} from "./financeEntrySafety.mjs";
 import DebtPaymentDrawer from "../components/finance/DebtPaymentDrawer";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
 import CustomerFinanceBase from "./CustomerFinanceBase";
@@ -20,25 +22,39 @@ function dateLabel(value) {
 }
 
 export default function CustomerFinanceRealtime() {
+  const auth=useAuth();
+  const [sessionChanged,setSessionChanged]=useState(false);
+  useEffect(()=>{const invalidate=e=>{if(e.key==="sw_token"||e.key===null)setSessionChanged(true);};window.addEventListener("storage",invalidate);return()=>window.removeEventListener("storage",invalidate);},[]);
+  const accountId=!sessionChanged&&auth.isAuthed?financeAccountId(auth.user?.id):null;
+  if(sessionChanged)return <main role="status" className="p-6">Account changed in another tab. Reload Finance to continue.<button type="button" onClick={()=>window.location.reload()}>Reload</button></main>;
+  if(!accountId)return <main role="status" className="p-6">Reconnect to your account to open Finance.</main>;
+  const access=financeAccess(auth);
+  return <FinanceSession key={financeSessionKey(accountId,access)} access={access}/>;
+}
+function FinanceSession({access}) {
   const [finance, setFinance] = useState(null);
   const [loading, setLoading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [paymentLiability, setPaymentLiability] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const activeRef=useRef(false),requestRef=useRef(0);
+  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;requestRef.current++;};},[]);
 
   const load = async () => {
+    if(!access||!activeRef.current)return;
+    const version=++requestRef.current;
     setLoading(true);
     try {
       const response = await api.get(`${FINANCE_API}/dashboard/`);
-      setFinance(response?.data || {});
+      if(activeRef.current&&version===requestRef.current)setFinance(response?.data || {});
     } catch {
-      setFinance(null);
+      if(activeRef.current&&version===requestRef.current)setFinance(null);
     } finally {
-      setLoading(false);
+      if(activeRef.current&&version===requestRef.current)setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, [refreshKey]);
+  useEffect(() => { if(access)load(); }, [refreshKey,access]);
 
   const liabilities = finance?.liabilities || [];
   const cashAccounts = useMemo(
@@ -46,15 +62,14 @@ export default function CustomerFinanceRealtime() {
     [finance?.accounts],
   );
 
-  const activePaymentLiability = paymentLiability
-    ? liabilities.find((item) => Number(item.id) === Number(paymentLiability.id)) || paymentLiability
-    : null;
+  const activePaymentLiability = verifiedLiability(access,liabilities,paymentLiability);
 
   const paymentSaved = async () => {
     await load();
-    setRefreshKey((value) => value + 1);
+    if(activeRef.current)setRefreshKey((value) => value + 1);
   };
 
+  if(!access)return <CustomerFinanceBase/>;
   return (
     <>
       <CustomerFinanceBase key={refreshKey} mobilePaymentAction={liabilities.length ? (
