@@ -5,12 +5,15 @@ import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "./CustomerWork
 import { WORKSPACE_APPEARANCE_REQUEST } from "./workspaceAppearanceNavigation.mjs";
 import { MobileNavSettings } from "../navigation/RoleAwareMobileNav";
 import "./WorkspaceAppearanceDialog.css";
+import "../shell/WorkspaceDrawer.css";
+import {useMobileDrawerViewport} from "../shell/useMobileDrawerViewport";
 
 // One authenticated-route dialog. Keep the current URL, mode, selected business
 // and mounted workspace intact. The native modal supplies focus trapping, Escape
 // dismissal and proper top-layer behavior on desktop and mobile.
 export default function WorkspaceAppearanceDialog() {
   const dialogRef = useRef(null);
+  useMobileDrawerViewport(dialogRef);
   const titleId = useId();
   const location = useLocation();
   const [settings, update] = useWorkspaceAppearance();
