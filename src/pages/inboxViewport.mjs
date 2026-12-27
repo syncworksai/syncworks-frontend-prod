@@ -7,3 +7,7 @@ export function inboxViewportBounds(height,header,docks,viewport){
 }
 export function inboxInstanceKey(userId,scope,businessId){return JSON.stringify([userId??null,scope,scope==="BUSINESS"?businessId??null:null]);}
 export function currentInboxReceipt(active,expected,current,thread,selected){return active&&expected===current&&String(thread)===String(selected);}
+// Component-local map only; never store message drafts in browser storage.
+export function threadDraft(drafts,id){return id==null?"":drafts.get(String(id))||"";}
+export function setThreadDraft(drafts,id,value){if(id==null)return;if(value)drafts.set(String(id),value);else drafts.delete(String(id));}
+export function clearSentThreadDraft(drafts,id,sent){if(threadDraft(drafts,id)===sent){setThreadDraft(drafts,id,"");return true;}return false;}

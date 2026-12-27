@@ -9,7 +9,7 @@ import BusinessPicker from "../components/BusinessPicker";
 import SyncUnifiedInboxCard from "../components/sync/SyncUnifiedInboxCard";
 import MessageSourceTabs from "../components/messages/MessageSourceTabs";
 import "./InboxMobileShell.css";
-import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt} from "./inboxViewport.mjs";
+import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt,threadDraft,setThreadDraft,clearSentThreadDraft} from "./inboxViewport.mjs";
 
 function cx(...parts) { return parts.filter(Boolean).join(" "); }
 function safeList(data) {
@@ -74,6 +74,8 @@ function InboxScope() {
   const [statusFilter, setStatusFilter] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [draft, setDraft] = useState("");
+  const drafts=useRef(new Map());
+  function updateDraft(value){setThreadDraft(drafts.current,selectionRef.current,value);setDraft(value)}
   const [loadingThreads, setLoadingThreads] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -81,7 +83,7 @@ function InboxScope() {
   const [lastLoadedAt, setLastLoadedAt] = useState(null);
   const selected = useMemo(() => threads.find((thread) => Number(thread.id) === Number(selectedId)) || null, [threads, selectedId]);
 
-  function chooseThread(id){if(String(selectionRef.current)===String(id))return;selectionRef.current=id;++messageVersion.current;setMessages([]);setDraft("");setSelectedId(id)}
+  function chooseThread(id){if(String(selectionRef.current)===String(id))return;selectionRef.current=id;++messageVersion.current;setMessages([]);setDraft(threadDraft(drafts.current,id));setSelectedId(id)}
   async function loadThreads({ preserveSelection = true } = {}) {
     const version=++threadVersion.current;
     const current=()=>activeRef.current&&version===threadVersion.current;
@@ -145,13 +147,14 @@ function InboxScope() {
     event.preventDefault();
     const body = draft.trim();
     if (!selectedId || !selected || !body || sending || loadingMessages || String(selectionRef.current)!==String(selectedId)) return;
-    const targetId=selectedId;
+    const targetId=selectedId;const sentDraft=draft;
     const current=()=>activeRef.current&&String(selectionRef.current)===String(targetId);
     setSending(true); setError("");
     try {
       const response = await api.post(`/ticket-conversations/${selectedId}/messages/?scope=${scope}`, { body });
+      const cleared=clearSentThreadDraft(drafts.current,targetId,sentDraft);
       if(!current())return;
-      setDraft("");
+      if(cleared)setDraft("");
       const created = response?.data?.message;
       if (created) setMessages((current) => [...current, created]);
       await loadThreads({ preserveSelection: true });
@@ -204,7 +207,7 @@ function InboxScope() {
               {selected ? <>
                 <header className="border-b border-white/10 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{selected.ticket_code || "Conversation"}</div><h2 className="mt-1 text-lg font-black text-white">{selected.subject || "Service conversation"}</h2></div>{selected.needs_attention ? <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-3 py-1 text-[10px] font-black uppercase text-amber-200">Needs attention</span> : null}</div></header>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">{loadingMessages ? <div className="text-sm text-slate-500">Loading conversation…</div> : messages.map((message) => <div key={message.id} className={cx("max-w-[82%] rounded-2xl border px-4 py-3", message?.is_mine || message?.sender_scope === scope ? "ml-auto border-cyan-400/20 bg-cyan-500/[.08]" : "border-white/10 bg-white/[.03]")}><div className="text-sm leading-6 text-slate-200">{message.body}</div><div className="mt-1 text-[10px] text-slate-600">{formatTime(message.created_at)}</div></div>)}</div>
-                <form onSubmit={sendMessage} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /><button type="submit" disabled={!draft.trim() || sending || loadingMessages} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white disabled:opacity-50"><Send className="h-4 w-4" />Send</button></div></form>
+                <form onSubmit={sendMessage} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={draft} onChange={(event) => updateDraft(event.target.value)} placeholder="Write a message…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /><button type="submit" disabled={!draft.trim() || sending || loadingMessages} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white disabled:opacity-50"><Send className="h-4 w-4" />Send</button></div></form>
               </> : <div className="grid flex-1 place-items-center p-8 text-center"><div><Mail className="mx-auto h-8 w-8 text-slate-700" /><div className="mt-3 text-lg font-black text-white">Choose a conversation</div><div className="mt-1 text-sm text-slate-500">Messages and next actions will appear here.</div></div></div>}
             </section>
           </div>

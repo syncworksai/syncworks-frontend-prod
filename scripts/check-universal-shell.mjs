@@ -231,7 +231,7 @@ test("PM ledger, property details, and tenant profile use shared phone drawer wi
  assert.match(responsive,/variant="sheet",drawerProps=\{\}/);
 });
 
-import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt} from "../src/pages/inboxViewport.mjs";
+import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt,threadDraft,setThreadDraft,clearSentThreadDraft} from "../src/pages/inboxViewport.mjs";
 test("Inbox phone composer follows measured chrome and refuses stale conversation receipt after changing scope",()=>{
  const rect=(top,bottom)=>({top,bottom,height:bottom-top,width:390});
  assert.deepEqual(inboxViewportBounds(844,rect(0,115),[rect(754,844)],null),{top:115,bottom:90});
@@ -243,7 +243,7 @@ test("Inbox phone composer follows measured chrome and refuses stale conversatio
  assert.equal(currentInboxReceipt(false,4,4,22,22),false);
  const page=readFileSync(new URL("../src/pages/InboxPage.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../src/pages/InboxMobileShell.css",import.meta.url),"utf8");
  assert.match(page,/key=\{inboxInstanceKey\(user\?\.id,scope,activeBusinessId\)\}/);
- assert.match(page,/setMessages\(\[\]\);setDraft\(""\);setSelectedId\(id\)/);
+ assert.match(page,/setMessages\(\[\]\);setDraft\(threadDraft\(drafts.current,id\)\);setSelectedId\(id\)/);
  assert.match(page,/currentInboxReceipt\(activeRef.current,version,messageVersion.current,threadId,selectionRef.current\)/);
  assert.match(page,/api.post\(\x60\/ticket-conversations\/\$\{selectedId\}\/messages\/\?scope=\$\{scope\}\x60/);
  assert.match(css,/inset:var\(--sw-inbox-top,108px\) 0 var\(--sw-inbox-bottom,84px\) 0!important/);
@@ -260,4 +260,17 @@ test("Calendar connections and notification settings retain-existing-consent-act
  assert.match(notices,/patchNotificationSettings\(patch\)/);
  assert.match(notices,/markAllNotificationsRead\(\)/);
  assert.match(css,/data-notification-settings-open=true\].*sw-notification-list-scroll\{display:none!important\}/);
+});
+
+test("Inbox unsent drafts are ephemeral per thread and cannot carry to another account",()=>{
+ const first=new Map(),second=new Map();
+ setThreadDraft(first,11,"Draft for first");setThreadDraft(first,22,"Draft for second");
+ assert.equal(threadDraft(first,11),"Draft for first");assert.equal(threadDraft(first,22),"Draft for second");
+ assert.equal(threadDraft(second,11),"");
+ assert.equal(clearSentThreadDraft(first,11,"Old text"),false);assert.equal(threadDraft(first,11),"Draft for first");
+ assert.equal(clearSentThreadDraft(first,11,"Draft for first"),true);assert.equal(threadDraft(first,11),"");assert.equal(threadDraft(first,22),"Draft for second");
+ const page=readFileSync(new URL("../src/pages/InboxPage.jsx",import.meta.url),"utf8");
+ assert.match(page,/drafts=useRef\(new Map\(\)\)/);
+ assert.match(page,/setThreadDraft\(drafts.current,selectionRef.current,value\)/);
+ assert.match(page,/clearSentThreadDraft\(drafts.current,targetId,sentDraft\)/);
 });
