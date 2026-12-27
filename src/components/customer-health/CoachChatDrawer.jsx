@@ -326,6 +326,7 @@ export default function CoachChatDrawer({
   initialBriefing = "",
   onOpenQuestionnaire,
   onStartWorkout,
+  onOpenWorkout,
   onBuildWorkout,
   onOpenNutrition,
   onOpenLog,
@@ -754,7 +755,7 @@ export default function CoachChatDrawer({
               <button type="button" onClick={onClose} aria-label="Close coach"><X size={20}/></button>
             </div>
           </div>
-          {sarahAllowed&&callNote&&<div role="status" className="mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<button type="button" onClick={()=>setCallNote("")} className="ml-2 underline">Dismiss</button></div>}
+          {sarahAllowed&&callNote&&<div role="status" className="mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<div className="mt-2 flex items-center gap-3">{onOpenWorkout&&<button type="button" onClick={onOpenWorkout} className="underline font-bold">Open Workout for local guidance</button>}<button type="button" onClick={()=>setCallNote("")} className="underline">Dismiss</button></div></div>}
           {!menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Sarah plan shortcuts"><button type="button" onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
           {menuOpen && <div className="syncfit-coach-options">
             {sarahAllowed&&<><button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button><button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button></>}
