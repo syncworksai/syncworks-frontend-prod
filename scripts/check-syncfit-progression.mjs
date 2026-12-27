@@ -145,6 +145,7 @@ test("mobile workout keeps status and pause/save accessible and routes exercise 
  assert.match(css,/syncfit-compact-actions \{[\s\S]*?position: fixed/);
  assert.match(active,/onComeBackLater=\{\(\)=>setQueueOpen\(true\)\}/);
  assert.match(active,/manualMode=\{!adaptiveCoachAllowed\}/);
+ assert.match(active,/const coachAudioMode = !adaptiveCoachAllowed \|\| getToken\(\)!==authToken \|\| guidedEnabled \? "off"/);
  assert.match(compact,/const image = sarahAllowed \?/);
  assert.match(compact,/onComeBackLater=\{\(\)=>\{setDrawerMode\(""\);onComeBackLater\?\.\(\);\}\}/);
  assert.match(starter,/z-\[2147482000\]/);
