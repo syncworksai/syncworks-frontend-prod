@@ -3135,11 +3135,13 @@ export default function ActiveWorkoutSessionDrawer({
     [session]
   );
 
-  const coachAudioMode = guidedEnabled ? "off" : (
+  const coachAudioMode = !adaptiveCoachAllowed || getToken()!==authToken || guidedEnabled ? "off" : (
     snapshot?.coach_audio_mode ||
     (snapshot?.audible_trainer_enabled
       ? "essential"
       : "off"));
+
+  useEffect(()=>{if(!adaptiveCoachAllowed || getToken()!==authToken)stopWorkoutCoachAudio();},[adaptiveCoachAllowed,authToken]);
 
   const coachVoicePreference =
     snapshot?.coach_voice_preference || "female";
@@ -3380,7 +3382,7 @@ export default function ActiveWorkoutSessionDrawer({
     !followMyLead && snapshot?.auto_start_active_set !== false;
 
   function toggleCoachAudio() {
-    if(guidedEnabled)return;
+    if(!adaptiveCoachAllowed || getToken()!==authToken || guidedEnabled)return;
     if (coachAudioMode === "off") {
       patchCoachSettings({ audioMode: "essential" });
       return;
