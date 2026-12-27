@@ -274,3 +274,23 @@ test("Inbox unsent drafts are ephemeral per thread and cannot carry to another a
  assert.match(page,/setThreadDraft\(drafts.current,selectionRef.current,value\)/);
  assert.match(page,/clearSentThreadDraft\(drafts.current,targetId,sentDraft\)/);
 });
+
+test("Marketplace directory and assistant diagnostics share native phone drawers without changing request authority",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const directory=file("src/components/requests/MarketplaceDirectoryDrawer.jsx"),dirCss=file("src/components/requests/MarketplaceDirectoryDrawer.css"),diagnostics=file("src/components/sync/SyncConnectionDiagnostics.jsx"),diagCss=file("src/components/sync/SyncConnectionPhone.css");
+ assert.match(file("src/App.jsx"),/path="\/customer\/marketplace" element=\{<ProtectedRoute><CustomerMarketplaceAvailability/);
+ assert.match(file("src/App.jsx"),/path="\/sync" element=\{<ProtectedRoute><SyncAssistant/);
+ assert.match(file("src/pages/CustomerMarketplaceAvailability.jsx"),/<MarketplaceDirectoryDrawer onClose=/);
+ assert.match(file("src/pages/SyncAssistant.jsx"),/<SyncConnectionDiagnostics \/>/);
+ assert.match(directory,/ResponsiveWorkspaceDrawer label="Browse external businesses"/);
+ assert.match(directory,/\[consent,setConsent\]=useState\(false\)/);
+ assert.match(directory,/if\(consent&&p===1\)/);
+ assert.match(directory,/if\(seq.current!==id\)return;/);
+ assert.match(directory,/api.get\("\/marketplace\/directory\//);
+ assert.match(directory,/api.post\("\/marketplace\/demand\//);
+ assert.match(dirCss,/data-directory-flow\] \.sw-directory-content\{display:block;overflow-y:auto/);
+ assert.match(diagnostics,/ResponsiveWorkspaceDrawer label="SYNC AI connection diagnostics"/);
+ assert.match(diagnostics,/api.get\(SYNC_OHIO \+ test.path/);
+ assert.ok(!diagnostics.includes("api.post("));
+ assert.match(diagCss,/data-sync-diagnostics-flow\] :is\(header,footer\)\{flex-shrink:0/);
+});

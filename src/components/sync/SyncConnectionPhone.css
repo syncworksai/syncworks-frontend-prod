@@ -1,0 +1,10 @@
+@media(max-width:767px){
+ dialog.sw-flow-drawer[data-sync-diagnostics-flow]>[data-flow-content]{height:100%;width:100%;max-width:none;min-height:0;box-sizing:border-box;border-radius:15px;overflow:hidden}
+ dialog.sw-flow-drawer[data-sync-diagnostics-flow] :is(header,footer){flex-shrink:0;padding:12px}
+ dialog.sw-flow-drawer[data-sync-diagnostics-flow]>[data-flow-content]>div{padding:10px 12px;overscroll-behavior:contain}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sync-diagnostics-flow]>[data-flow-content]{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:not(:has([data-menu-theme=light])) :is(.sw-sync-diagnostics-trigger,dialog.sw-flow-drawer[data-sync-diagnostics-flow] [class*="text-cyan-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not(:has([data-menu-theme=light])) .sw-sync-diagnostics-trigger,body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sync-diagnostics-flow] :is([class*="bg-slate-"],button){background:var(--sw-classic-glass),#141414!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sync-diagnostics-flow] footer>button:first-child{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sync-diagnostics-flow] :focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px}
+}
