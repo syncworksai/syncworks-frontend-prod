@@ -462,3 +462,12 @@ test("assistant setup shows only free and approved Sydney Premium with no legacy
  const s=readFileSync("src/pages/SyncAssistantSetup.jsx","utf8");assert.match(s,/modulePrice\("SYDNEY"\)/);assert.match(s,/Full testing access is active/);assert.match(s,/disabled className=.*Checkout pending verification/);assert.doesNotMatch(s,/startJarvisCheckout|startSyncAssistantLiveCheckout|choosePlan\(|\$1\/month|data\?\.plans/);
  const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8");assert.match(plans,/nav\("\/upgrade"\)/);const brief=readFileSync("src/components/sync/SyncAssistantMorningBrief.jsx","utf8");assert.doesNotMatch(brief,/\$1\/month/);
 });
+
+test("personal Settings exposes one canonical Plans destination and retains current subscription details",()=>{
+ const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
+ assert.match(s,/\["Billing & subscriptions",CreditCard,\["plans","subscriptions","payments","businesspayments"\]\]/);
+ assert.match(s,/plans:\["Plans & subscriptions","\/customer\/plans"\]/);
+ assert.match(s,/destinations\[id\]\?nav\(destinations\[id\]\[1\]\):setPanel\(id\)/);
+ assert.match(s,/Current subscription/);assert.match(s,/billing\/subscription\/status/);
+ assert.doesNotMatch(s,/View plans and subscription options/);
+});
