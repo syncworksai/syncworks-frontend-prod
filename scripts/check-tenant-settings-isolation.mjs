@@ -55,3 +55,54 @@ test("authenticated editor remounts by account, strips invite on success and can
   assert.ok(source.includes('tenant_code: ""'));
   assert.ok(source.includes("activeRef.current = false;"));
 });
+
+import { readInvestorSettings, writeInvestorSettings, investorSettingsKey, investorSettingsAccountId, investorSettingsReturnPath } from "../src/pages/investorSettingsStorage.mjs";
+test("Property Owner preferences survive own-account refresh and never read legacy, tenant or other-owner records", () => {
+  const legacy='{"full_name":"Unknown legacy owner","investor_code":"LEGACY"}';
+  const data=new Map([["sw_investor_settings",legacy],[tenantSettingsKey(101),'{"full_name":"Tenant contact"}']]);
+  const reads=[];
+  const storage={getItem:key=>{reads.push(key);return data.get(key);},setItem:(key,value)=>data.set(key,value)};
+  assert.equal(readInvestorSettings(storage, 101).full_name, "");
+  writeInvestorSettings(storage, 101, {full_name:"Owner A",email:"a@example.invalid",notify_sms:true,investor_code:"SYNTHETIC",unverified_owner_id:202});
+  assert.equal(readInvestorSettings(storage, "101").full_name, "Owner A");
+  assert.equal(readInvestorSettings(storage, "101").notify_sms, true);
+  assert.equal(readInvestorSettings(storage,202).full_name,"");
+  writeInvestorSettings(storage,202,{full_name:"Owner B"});
+  assert.equal(readInvestorSettings(storage,101).full_name,"Owner A");
+  assert.equal(readInvestorSettings(storage,202).full_name,"Owner B");
+  assert.equal(data.get("sw_investor_settings"),legacy);
+  assert.ok(reads.every(key=>key===investorSettingsKey(101)||key===investorSettingsKey(202)));
+  assert.equal(JSON.parse(data.get(investorSettingsKey(101))).investor_code,undefined);
+  assert.equal(JSON.parse(data.get(investorSettingsKey(101))).unverified_owner_id,undefined);
+});
+test("Property Owner storage rejects unverified identity, malformed data and persisted invitation secrets",()=>{
+  const storage={getItem(){throw new Error("unexpected read");},setItem(){throw new Error("unexpected write");}};
+  for(const id of [undefined,null,""," ",0,-1,{}, "101:202"]) {
+    assert.equal(investorSettingsAccountId(id),null);
+    assert.throws(()=>readInvestorSettings(storage,id),/Sign in/);
+    assert.throws(()=>writeInvestorSettings(storage,id,{}),/Sign in/);
+  }
+  const corrupt=store([[investorSettingsKey(101),"malformed"]]);
+  assert.equal(readInvestorSettings(corrupt,101).full_name,"");
+  corrupt.data.set(investorSettingsKey(101),JSON.stringify({full_name:123,notify_sms:"yes",investor_code:"old code"}));
+  assert.equal(readInvestorSettings(corrupt,101).full_name,"");
+  assert.equal(readInvestorSettings(corrupt,101).notify_sms,false);
+  assert.equal(readInvestorSettings(corrupt,101).investor_code,"");
+  assert.equal(readInvestorSettings(null,101).full_name,"");
+  assert.throws(()=>writeInvestorSettings(null,101,{}),/Device storage is unavailable/);
+});
+test("Property Owner return path is internal and editor remount/cross-tab session changes cancel stale state",()=>{
+  assert.equal(investorSettingsReturnPath("/investor/properties?view=statements#owned"),"/investor/properties?view=statements#owned");
+  for(const path of [null,"","//example.invalid","/\\example.invalid","https://example.invalid","/\n/example.invalid","/foo/..//example.invalid"])assert.equal(investorSettingsReturnPath(path),"/investor");
+  const source=readFileSync(new URL("../src/pages/InvestorSettings.jsx",import.meta.url),"utf8");
+  assert.ok(source.includes("!sessionChanged && isAuthed ? investorSettingsAccountId(user?.id) : null"));
+  assert.ok(source.includes('event.key === "sw_token" || event.key === null'));
+  assert.ok(source.includes('window.addEventListener("storage", invalidate)'));
+  assert.ok(source.includes("<InvestorSettingsEditor key={accountId} accountId={accountId}"));
+  assert.ok(source.includes("if (!activeRef.current) return;"));
+  assert.ok(source.includes("activeRef.current = false; clearRedirectTimer();"));
+  assert.ok(source.includes('investor_code: ""'));
+  assert.ok(source.includes('writeInvestorSettings(deviceStorage(), accountId, form)'));
+  assert.ok(source.includes('await api.post("/pm-hub/access/investors/accept/", { code })'));
+  assert.ok(!source.includes('localStorage.getItem("sw_investor_settings")'));
+});
