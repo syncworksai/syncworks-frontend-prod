@@ -1,3 +1,4 @@
+import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -34,23 +35,22 @@ function Field({ label, children }) {
 
 function Drawer({ title, onClose, children, width = "max-w-xl" }) {
   return createPortal(
-    <div data-pm-ledger-drawer="true" className="fixed inset-x-0 bottom-0 top-[115px] z-[410] bg-black/80 backdrop-blur-[2px] sm:top-[57px]"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside role="dialog" aria-modal="true" aria-label={title}
+    <ResponsiveWorkspaceDrawer variant="side" label={title} onDismiss={onClose} drawerProps={{"data-pm-ledger-drawer":"true"}} desktopProps={{"data-pm-ledger-drawer":"true",className:"fixed inset-x-0 bottom-0 top-[115px] z-[410] bg-black/80 backdrop-blur-[2px] sm:top-[57px]",onMouseDown:e=>{if(e.target===e.currentTarget)onClose();}}}>
+      {phoneDrawer=><aside data-flow-content={phoneDrawer?"true":undefined} role={phoneDrawer?undefined:"dialog"} aria-modal={phoneDrawer?undefined:"true"} aria-label={phoneDrawer?undefined:title}
         className={`ml-auto flex h-full w-full ${width} flex-col overflow-hidden border-l border-cyan-400/30 bg-[#050c16] shadow-2xl shadow-cyan-950/40`}>
         <div className="z-20 flex shrink-0 items-center justify-between gap-3 border-b border-cyan-500/20 bg-[#050c16] px-3 py-2.5 sm:px-5">
           <div className="min-w-0">
             <div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-300">Property Management</div>
             <h2 className="mt-0.5 truncate text-base font-black text-white sm:text-xl">{title}</h2>
           </div>
-          <button type="button" onClick={onClose}
+          <button type="button" autoFocus={phoneDrawer} onClick={onClose}
             className="min-h-10 shrink-0 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 text-xs font-black text-cyan-100">Close ×</button>
         </div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:py-5">
           {children}
         </div>
-      </aside>
-    </div>,
+      </aside>}
+    </ResponsiveWorkspaceDrawer>,
     document.body
   );
 }
