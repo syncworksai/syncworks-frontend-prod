@@ -78,3 +78,18 @@
 @media(prefers-reduced-motion:reduce){
  .sw-workspace-overlay-themed,.sw-workspace-overlay-themed .sw-office-theme-drawer{animation:none!important}
 }
+
+/* Phone-only palette follows the approved shell rather than desktop office art.
+   Keep the selected light theme and all desktop office imagery intact. */
+@media(max-width:899px){
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) .sw-workspace-overlay-themed:not([data-office-drawer-theme=light]){
+  --office-drawer-bg:#090909;--office-drawer-text:#f7f7f7;--office-drawer-muted:#c1bdb6;
+  --office-drawer-accent:var(--sw-classic-gold);--office-drawer-border:var(--sw-classic-edge);
+  --office-drawer-tile:var(--sw-classic-glass);--office-drawer-tile-hover:var(--sw-classic-selected);--office-drawer-photo:none;
+ }
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) .sw-workspace-overlay-themed:not([data-office-drawer-theme=light]) .sw-office-theme-drawer{
+  background:var(--sw-classic-glass),#090909!important;
+  color:var(--office-drawer-text)!important;
+  border-color:var(--office-drawer-border)!important;
+ }
+}
