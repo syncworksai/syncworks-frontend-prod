@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
+import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
+import { useAnchoredPhoneDrawer } from "../components/shell/useAnchoredPhoneDrawer";
+import "./TenantSettingsPhone.css";
 import { acceptTenantInvitation } from "../api/pmTenantPortal";
 import { useAuth } from "../auth/AuthContext";
 import { readTenantSettings, writeTenantSettings, tenantSettingsAccountId, tenantSettingsReturnPath } from "./tenantSettingsStorage.mjs";
@@ -14,6 +17,14 @@ function Field({ label, hint, children }) {
       {hint ? <span className="block text-[11px] text-slate-500">{hint}</span> : null}
     </label>
   );
+}
+
+function TenantSettingsSection({phone,section,title,summary,activePanel,setPanel,busy,error,notice,children}) {
+  if (!phone) return <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">{children}</div>;
+  const dismiss=()=>{if(!busy)setPanel("");};
+  return <><button type="button" className="sw-tenant-settings-tile" aria-expanded={activePanel===section} disabled={busy} onClick={()=>setPanel(section)}><span><strong>{title}</strong><small>{summary}</small></span><span aria-hidden="true">›</span></button>
+    {activePanel===section?<WorkspaceDrawer label={title} variant="side" data-tenant-settings-panel={section} onDismiss={dismiss}><div data-flow-content className="sw-tenant-settings-panel"><header><strong>{title}</strong><button type="button" onClick={dismiss} disabled={busy} aria-label={"Close "+title}>×</button></header><div className="sw-tenant-settings-panel-body">{error?<p role="alert" className="text-red-300">{error}</p>:null}{notice?<p role="status" className="text-emerald-200">{notice}</p>:null}{children}</div><footer><button type="button" onClick={dismiss} disabled={busy}>Done</button></footer></div></WorkspaceDrawer>:null}
+  </>;
 }
 
 function deviceStorage() {
@@ -48,6 +59,11 @@ function TenantSettingsEditor({ accountId }) {
   const loc = useLocation();
   const redirectTimerRef = useRef(null);
   const activeRef = useRef(false);
+  const layoutRef = useRef(null);
+  const [phone,setPhone] = useState(()=>window.matchMedia("(max-width:767px)").matches);
+  const [activePanel,setPanel] = useState("");
+  useEffect(()=>{const media=window.matchMedia("(max-width:767px)");const update=()=>{setPhone(media.matches);setPanel("");};media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[]);
+  useAnchoredPhoneDrawer(layoutRef,phone);
 
   const qs = useMemo(() => new URLSearchParams(loc.search), [loc.search]);
   const returnTo = useMemo(() => tenantSettingsReturnPath(qs.get("return") || qs.get("return_to")), [qs]);
@@ -151,8 +167,8 @@ function TenantSettingsEditor({ accountId }) {
         }
       />
 
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-4">
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-6 shadow-[0_0_60px_rgba(0,0,0,0.24)]">
+      <main ref={layoutRef} className="sw-tenant-settings-body max-w-3xl mx-auto px-4 py-6 space-y-4">
+        <div className="sw-tenant-settings-card rounded-3xl border border-slate-800 bg-slate-950/40 p-6 shadow-[0_0_60px_rgba(0,0,0,0.24)]">
           {loading ? <div className="text-sm text-slate-400">Loading…</div> : null}
 
           {err ? (
@@ -167,7 +183,8 @@ function TenantSettingsEditor({ accountId }) {
             </div>
           ) : null}
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
+          {phone?<p className="sw-tenant-settings-intro">Tenant settings <small>Review your device preferences. Save when finished.</small></p>:null}
+          <TenantSettingsSection phone={phone} section="profile" title="Tenant Profile" summary="Contact and emergency details" activePanel={activePanel} setPanel={setPanel} busy={loading||saving||busyCode}>
             <div className="font-semibold">Tenant Profile</div>
             <div className="text-xs text-slate-400 mt-1">
               These preferences are saved on this device for your signed-in account. They do not change your lease or management records.
@@ -243,9 +260,9 @@ function TenantSettingsEditor({ accountId }) {
                 />
               </Field>
             </div>
-          </div>
+          </TenantSettingsSection>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
+          <TenantSettingsSection phone={phone} section="invite" title="Tenant Invite Link" summary="Link your existing tenant portal" activePanel={activePanel} setPanel={setPanel} busy={loading||saving||busyCode} error={err} notice={ok}>
             <div className="font-semibold">Tenant Invite Link</div>
             <div className="text-xs text-slate-400 mt-1">
               Use your tenant code if your portal is not linked yet.
@@ -265,9 +282,9 @@ function TenantSettingsEditor({ accountId }) {
                 {busyCode ? "Linking…" : "Claim Code"}
               </Button>
             </div>
-          </div>
+          </TenantSettingsSection>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 mb-6">
+          <TenantSettingsSection phone={phone} section="notifications" title="Notifications" summary="Email, SMS and in-app preferences" activePanel={activePanel} setPanel={setPanel} busy={loading||saving||busyCode}>
             <div className="font-semibold">Notifications</div>
 
             <div className="mt-3 space-y-2 text-sm">
@@ -298,9 +315,9 @@ function TenantSettingsEditor({ accountId }) {
                 <span>In-app alerts</span>
               </label>
             </div>
-          </div>
+          </TenantSettingsSection>
 
-          <div className="mt-6 flex gap-2 flex-wrap">
+          <div className="sw-tenant-settings-actions mt-6 flex gap-2 flex-wrap">
             <Button tone="cyan" onClick={save} disabled={loading || saving || busyCode}>
               {saving ? "Saving…" : "Save Tenant Settings"}
             </Button>

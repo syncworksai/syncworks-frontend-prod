@@ -49,3 +49,17 @@ test("tenant and investor portal forms retain scoped handlers and native phone d
  assert.match(flow,/WorkspaceDrawer label=\{title\}/);
  assert.match(css,/--sw-drawer-view-bottom/);assert.match(css,/overscroll-behavior:contain/);
 });
+
+test("Tenant settings compact phone panels keep verified-account preferences and explicit invitation actions",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("src/pages/TenantSettings.jsx"),css=read("src/pages/TenantSettingsPhone.css");
+ assert.match(page,/useAnchoredPhoneDrawer\(layoutRef,phone\)/);
+ assert.match(page,/WorkspaceDrawer label=\{title\} variant="side" data-tenant-settings-panel=\{section\}/);
+ for(const panel of ["profile","invite","notifications"])assert.ok(page.includes('section="'+panel+'"'));
+ assert.match(page,/writeTenantSettings\(deviceStorage\(\), accountId, form\)/);
+ assert.match(page,/await acceptTenantInvitation\(code\)/);
+ assert.match(page,/onClick=\{save\} disabled=\{loading \|\| saving \|\| busyCode\}/);
+ assert.match(page,/TenantSettingsEditor key=\{accountId\} accountId=\{accountId\}/);
+ assert.match(css,/inset:var\(--sw-phone-drawer-top,108px\) 0 var\(--sw-phone-drawer-bottom,84px\) 0/);
+ assert.match(css,/sw-tenant-settings-panel-body\{flex:1;min-height:0;overflow-y:auto/);
+});
