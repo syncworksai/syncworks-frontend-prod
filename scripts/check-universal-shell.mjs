@@ -294,3 +294,38 @@ test("Marketplace directory and assistant diagnostics share native phone drawers
  assert.ok(!diagnostics.includes("api.post("));
  assert.match(diagCss,/data-sync-diagnostics-flow\] :is\(header,footer\)\{flex-shrink:0/);
 });
+
+import {financeAccess,financeAccountId,financeSessionKey,bankLinkVerified,verifiedLiability} from "../src/pages/financeEntrySafety.mjs";
+test("Finance entry fails closed without verified identity and module access, preserves entitled users and founder",()=>{
+ const user={id:101};
+ assert.equal(financeAccess({isAuthed:false,user,moduleAccess:{finance:true}}),false);
+ assert.equal(financeAccess({isAuthed:true,user:{},isPlatformAdmin:true}),false);
+ assert.equal(financeAccess({isAuthed:true,user,moduleAccess:{finance:false}}),false);
+ assert.equal(financeAccess({isAuthed:true,user,moduleAccess:{finance:"false"}}),false);
+ for(const key of ["finance","money","customer_finance","customerFinance"])assert.equal(financeAccess({isAuthed:true,user,moduleAccess:{[key]:true}}),true);
+ assert.equal(financeAccess({isAuthed:true,user,isPlatformAdmin:true}),true);
+ assert.equal(financeAccountId(""),null);
+ assert.notEqual(financeSessionKey(101,true),financeSessionKey(202,true));
+ assert.notEqual(financeSessionKey(101,true),financeSessionKey(101,false));
+ assert.equal(verifiedLiability(false,[{id:1}],{id:1}),null);
+ assert.equal(verifiedLiability(true,[{id:2}],{id:1}),null);
+ assert.deepEqual(verifiedLiability(true,[{id:1,name:"Current"}],{id:1,name:"Stale"}),{id:1,name:"Current"});
+ for(const status of [null,undefined,{}, {configured:false},{configured:"true"}])assert.equal(bankLinkVerified(status),false);
+ assert.equal(bankLinkVerified({configured:true}),true);
+});
+test("Actual Finance path uses canonical Plans and no unconditional outer debt or bank actions",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const base=read("src/pages/CustomerFinanceBase.jsx"),entry=read("src/pages/CustomerFinanceRealtime.jsx"),app=read("src/App.jsx");
+ assert.match(app,/path="\/customer\/finance"/);
+ assert.match(read("src/pages/CustomerFinance.jsx"),/CustomerFinanceRealtime/);
+ assert.match(base,/modulePrice\("FINANCE"\)/);
+ assert.match(base,/onPlans=\{\(\)=>nav\("\/customer\/plans"\)\}/);
+ assert.doesNotMatch(base,/buy\.stripe\.com|\$2\.99/);
+ assert.match(entry,/FinanceSession key=\{financeSessionKey\(accountId,access\)\}/);
+ assert.match(entry,/if\(!access\|\|!activeRef.current\)return/);
+ assert.match(entry,/if\(!access\)return <CustomerFinanceBase\/>/);
+ assert.match(entry,/verifiedLiability\(access,liabilities,paymentLiability\)/);
+ assert.match(base,/if \(!bankLinkVerified\(plaidStatus\)\)/);
+ assert.match(base,/plaidHandler.current\?\.destroy\?\.\(\)/);
+ assert.match(base,/if \(!activeRef.current\) return;/);
+});

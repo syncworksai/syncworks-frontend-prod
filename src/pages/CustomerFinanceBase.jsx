@@ -1,5 +1,5 @@
 // src/pages/CustomerFinance.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -34,8 +34,9 @@ import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace
 import "./FinanceOneScreenV36.css";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
+import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
+import {financeAccess,bankLinkVerified} from "./financeEntrySafety.mjs";
 
-const STRIPE_FINANCE_CHECKOUT_URL = "https://buy.stripe.com/6oU00jgX07eT3qFgJl2Nq0c";
 const FINANCE_LOGO_URL = "/brands/finance.jpg";
 const FINANCE_API = "/personal-finance";
 
@@ -149,7 +150,7 @@ function EmptyState({ children }) {
   return <div className="rounded-xl border border-dashed border-white/10 p-3 text-xs leading-5 text-slate-500">{children}</div>;
 }
 
-function FinanceSignupScreen({ onBack }) {
+function FinanceSignupScreen({ onBack, onPlans }) {
   return (
     <section className="rounded-2xl border border-cyan-400/20 bg-slate-950/70 p-5">
       <div className="flex items-center gap-3">
@@ -157,8 +158,9 @@ function FinanceSignupScreen({ onBack }) {
         <div><div className="text-[9px] font-black uppercase tracking-[.18em] text-cyan-200">SyncWorks Finance</div><h1 className="mt-1 text-2xl font-black">Your financial command center.</h1></div>
       </div>
       <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">Track income, bills, debt, savings and household finances in one place. Add records manually now and connect institutions when automatic bank sync is available.</p>
+      <p className="mt-3 text-xs text-slate-300">Read-only financial planning and manual bookkeeping. SyncWorks does not initiate payments, transfers or withdrawals. Paid checkout and trial eligibility are pending verification.</p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <a href={STRIPE_FINANCE_CHECKOUT_URL} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black">Start 30-day free trial · $2.99/mo</a>
+        <button type="button" onClick={onPlans} className="flex min-h-11 items-center rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black">View Finance plan · {modulePrice("FINANCE")}</button>
         <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-white/10 px-4 text-xs font-black">Back</button>
       </div>
     </section>
@@ -192,8 +194,11 @@ function Field({ label, wide = false, children }) {
 export default function CustomerFinance({mobilePaymentAction}) {
   const nav = useNavigate();
   const [appearance] = useWorkspaceAppearance();
-  const { moduleAccess, isGod } = useAuth();
-  const hasFinanceAccess = Boolean(isGod || moduleAccess?.finance || moduleAccess?.money || moduleAccess?.customer_finance || moduleAccess?.customerFinance);
+  const auth = useAuth();
+  const hasFinanceAccess = financeAccess(auth);
+  const activeRef = useRef(false);
+  const plaidHandler = useRef(null);
+  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;plaidHandler.current?.destroy?.();plaidHandler.current=null;};},[]);
 
   const [tab, setTab] = useState("overview");
   const [overviewDrawerOpen, setOverviewDrawerOpen] = useState(false);
@@ -281,19 +286,22 @@ export default function CustomerFinance({mobilePaymentAction}) {
 
   const connectBank = async () => {
     setError("");
-    if (plaidStatus?.configured === false) {
+    if (!bankLinkVerified(plaidStatus)) {
       setError("Automatic bank sync is not available yet. Your manual Finance records, household sharing, cash-flow plan and debt plan still work normally.");
       return;
     }
     setSyncing(true);
     try {
       await loadPlaidScript();
+      if (!activeRef.current) return;
       const tokenResponse = await api.post(`${FINANCE_API}/connections/plaid/link-token/`, {});
+      if (!activeRef.current) return;
       const token = tokenResponse?.data?.link_token;
       if (!token || !window.Plaid) throw new Error("Automatic bank sync is unavailable right now.");
       const handler = window.Plaid.create({
         token,
         onSuccess: async (publicToken, metadata) => {
+          if (!activeRef.current) return;
           try {
             await api.post(`${FINANCE_API}/connections/plaid/exchange/`, { public_token: publicToken, institution: metadata?.institution || {} });
             await loadFinance();
@@ -303,6 +311,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
         },
         onExit: () => setSyncing(false),
       });
+      plaidHandler.current = handler;
       handler.open();
     } catch (err) {
       setError(err?.response?.data?.detail || err?.message || "Automatic bank sync is unavailable right now.");
@@ -545,7 +554,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
     } finally { setSavingManual(false); }
   };
 
-  if (!hasFinanceAccess) return <div data-finance-signup="true" className="min-h-screen bg-[#030712] text-white"><ModeBar /><main className="mx-auto max-w-5xl px-3 pb-24 pt-4"><FinanceSignupScreen onBack={() => nav("/customer/dashboard")} /></main></div>;
+  if (!hasFinanceAccess) return <div data-finance-signup="true" className="min-h-screen bg-[#030712] text-white"><ModeBar /><main className="mx-auto max-w-5xl px-3 pb-24 pt-4"><FinanceSignupScreen onBack={() => nav("/customer/dashboard")} onPlans={()=>nav("/customer/plans")} /></main></div>;
 
   const tabs = [["overview", "Overview"], ["plan", "Plan"], ["accounts", "Accounts"], ["household", "Household"]];
   const currentTarget = personalPlan?.first_target;
@@ -648,7 +657,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
           </Section>
 
           <Section title="Connections" subtitle="Manual records stay useful now and can be matched to a bank connection later." right={<Building2 className="h-4 w-4 text-cyan-300" />}>
-            <div className="flex flex-wrap gap-2"><button type="button" onClick={connectBank} disabled={syncing} className="min-h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 text-xs font-black"><Building2 className="mr-1.5 inline h-3.5 w-3.5"/>Connect bank</button><button type="button" onClick={openAccountLinker} className="min-h-10 rounded-xl border border-white/10 px-3 text-xs font-black text-slate-300"><Link2 className="mr-1.5 inline h-3.5 w-3.5"/>Match existing</button><button type="button" onClick={() => setBulkOpen(true)} className="min-h-10 rounded-xl border border-violet-400/20 px-3 text-xs font-black text-violet-200">Import debts</button></div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={connectBank} disabled={syncing||!bankLinkVerified(plaidStatus)} className="min-h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 text-xs font-black"><Building2 className="mr-1.5 inline h-3.5 w-3.5"/>{bankLinkVerified(plaidStatus)?"Connect bank":"Bank connection unavailable"}</button><button type="button" onClick={openAccountLinker} className="min-h-10 rounded-xl border border-white/10 px-3 text-xs font-black text-slate-300"><Link2 className="mr-1.5 inline h-3.5 w-3.5"/>Match existing</button><button type="button" onClick={() => setBulkOpen(true)} className="min-h-10 rounded-xl border border-violet-400/20 px-3 text-xs font-black text-violet-200">Import debts</button></div>
             <div className="mt-2 text-[10px] text-slate-500">{dashboard?.connections?.length || 0} institution connection(s). Automatic bank sync may be unavailable during setup; that does not affect manual Finance records or plans.</div>
           </Section>
         </> : null}
