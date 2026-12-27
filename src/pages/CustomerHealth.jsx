@@ -4180,6 +4180,7 @@ function OwnedCustomerHealth({owner}) {
 
           <CoachChatDrawer
             sarahAllowed={sarahAllowed}
+            onOpenWorkout={openOwnWorkout}
             planningOwner={resumeOwner}
             intakePlanRequest={intakePlanRequest}
             onConsumeIntakeRequest={()=>setIntakePlanRequest(null)}
