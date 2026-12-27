@@ -23,5 +23,5 @@ export function createLocalWorkoutListener({
    try{r.start();onStatus(true,"Local mic listening. Say Sarah and a workout command. Tap Stop mic anytime.");return true;}
    catch{stop("Local microphone unavailable. Use the visual controls.");return false;}
  }
- return {start(){if(active||!authorized())return false;active=true;deadline=now()+maxMs;restarts=0;expiry=schedule(()=>stop("Local microphone reached its 20-minute limit. Tap to restart."),maxMs);return launch();},stop,isActive:()=>active};
+ return {start(){if(active||!authorized())return false;active=true;deadline=now()+maxMs;restarts=0;expiry=schedule(()=>stop("Local microphone reached its 20-minute limit. Tap to restart."),maxMs);return launch();},stop,rebind(){if(!valid())return false;detach();if(retry!==null)cancel(retry);retry=schedule(()=>{retry=null;launch();},350);return true;},isActive:()=>active};
 }
