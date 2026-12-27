@@ -103,7 +103,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
   }, []);
   useEffect(()=>setAppsPage(0),[panel,narrowApps]);
   useEffect(()=>{if(!phoneMode)return;window.dispatchEvent(new CustomEvent("sw:simple-apps-state",{detail:{open:panel==="apps"}}));return()=>window.dispatchEvent(new CustomEvent("sw:simple-apps-state",{detail:{open:false}}));},[panel,phoneMode]);
-  useEffect(() => { const open = (event) => { const area=typeof event?.detail==="string"?event.detail:event?.detail?.area;if (["office", "apps", "appearance", "daily", "personal", "business"].includes(area)) { setClosing(false);setMobileAppQuery(area==="apps"?String(event?.detail?.query||"").slice(0,100):"");setMobileAppGroup("All");setPanel(area); } }; window.addEventListener("sw:workspace-open", open); return () => window.removeEventListener("sw:workspace-open", open); }, []);
+  useEffect(() => { const open = (event) => { const area=typeof event?.detail==="string"?event.detail:event?.detail?.area;if (["office", "apps", "appearance", "daily", "personal", "business"].includes(area)) { setClosing(false);setMobileAppQuery(area==="apps"?String(event?.detail?.query||"").slice(0,100):"");setMobileAppGroup(area==="apps"&&MOBILE_APP_GROUPS.includes(event?.detail?.group)?event.detail.group:"All");setPanel(area); } }; window.addEventListener("sw:workspace-open", open); return () => window.removeEventListener("sw:workspace-open", open); }, []);
   useEffect(() => {
     if (!panel) return;
     const onKey = e => { if (e.key === "Escape") setPanel(null); };

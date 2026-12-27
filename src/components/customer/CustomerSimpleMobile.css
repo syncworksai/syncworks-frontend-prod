@@ -137,3 +137,24 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 .sw-simple-sydney-portrait{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center 24%;border-radius:inherit;border:0;flex:none}
 .sw-simple-brief-explainer{font-size:12px;line-height:1.4;color:#c5c5c5}
 @media(max-width:360px){.sw-simple-mobile-home .sw-simple-app-icon{width:30px;height:30px;border-radius:9px}.sw-simple-mobile-home .sw-simple-app-icon>svg{width:20px;height:20px}}
+
+/* Home phone: compact one-screen dashboard, with deliberate overflow for short/zoomed displays. */
+.sw-simple-mobile-home>.sw-simple-home-content{padding:6px 10px 8px;gap:6px}
+.sw-simple-home-heading h1{font-size:22px}
+.sw-simple-home-tools{display:flex;align-items:center;gap:6px;min-height:44px}
+.sw-simple-home-tools>span{flex:1;font-size:.75rem;color:var(--simple-muted);font-weight:700}
+.sw-simple-home-tools button{min-height:44px;min-width:44px;color:var(--simple-accent);background:var(--simple-glass)}
+.sw-simple-mobile-home .sw-simple-update-grid{grid-auto-rows:minmax(62px,auto);gap:6px}
+.sw-simple-mobile-home .sw-simple-update-grid>button{min-height:62px;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:8px;row-gap:2px;align-content:center;justify-content:stretch;padding:7px 8px;border-radius:13px}
+.sw-simple-mobile-home .sw-simple-update-grid .sw-simple-app-icon{grid-row:1/3;width:30px;height:30px;align-self:center}
+.sw-simple-mobile-home .sw-simple-update-grid strong{font-size:.89rem}
+.sw-simple-mobile-home .sw-simple-update-grid small{font-size:.69rem;line-height:1.2}
+.sw-simple-mobile-home .sw-simple-calendar-snapshot{padding:5px 9px;border-radius:13px}
+.sw-simple-mobile-home .sw-simple-calendar-snapshot li{padding:5px 0;font-size:.77rem}
+.sw-simple-mobile-home .sw-simple-calendar-snapshot h2{font-size:.87rem}
+.sw-simple-mobile-home .sw-simple-calendar-snapshot p{margin:2px 0}
+.sw-simple-sydney-footer{padding:0 10px 5px}
+.sw-simple-sydney-footer>button{width:48px;height:48px}
+.sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=social]{--simple-icon-tint:rgba(158,134,205,.14);--simple-icon-ink:#c6b6ea}
+.sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=fitness]{--simple-icon-tint:rgba(99,188,157,.13);--simple-icon-ink:#9ddac6}
+.sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=finance]{--simple-icon-tint:rgba(220,174,111,.13);--simple-icon-ink:#e7c38e}

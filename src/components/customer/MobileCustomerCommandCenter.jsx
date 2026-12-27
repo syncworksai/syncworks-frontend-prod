@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser } from "../sync/JarvisAvatar";
 import "./MobileCustomerCommandCenter.css";
@@ -23,21 +23,15 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   useEffect(()=>setSydneyPhotoFailed(false),[sydneyPhoto,user?.id]);
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
-  const [inboxCount,setInboxCount]=useState(null);
   const homeRef=useRef(null);
   const attentionTrigger=useRef(null),attentionClose=useRef(null);
   useEffect(()=>{if(!activePanel)return;attentionClose.current?.focus();const key=e=>{if(e.key==="Escape")setActivePanel(null)};window.addEventListener("keydown",key);return()=>{window.removeEventListener("keydown",key);requestAnimationFrame(()=>attentionTrigger.current?.focus())}},[Boolean(activePanel)]);
-  useEffect(()=>{
-    const onCount=event=>{if(String(event.detail?.owner)!==String(attentionUserKey)||event.detail?.scope!=="PERSONAL")return;setInboxCount(event.detail.available&&Number.isFinite(event.detail.count)?event.detail.count:null)};
-    setInboxCount(null);window.addEventListener("syncworks:mobile-inbox-count",onCount);window.dispatchEvent(new Event("syncworks:request-mobile-inbox-count"));
-    return()=>window.removeEventListener("syncworks:mobile-inbox-count",onCount);
-  },[attentionUserKey]);
   useEffect(()=>{
     const viewport=homeRef.current?.closest("[data-customer-mobile-home]");if(!viewport)return;
     let frame=0;
     const rect=selector=>{const el=document.querySelector(selector);if(!el)return null;const value=el.getBoundingClientRect();return value.width>0&&value.height>0&&window.getComputedStyle(el).display!=="none"?value:null;};
     const px=(key,value)=>{const next=Math.max(0,Math.round(value))+"px";if(viewport.style.getPropertyValue(key)!==next)viewport.style.setProperty(key,next);};
-    const measure=()=>{frame=0;const top=rect("[data-syncworks-global-header]");const nav=rect("nav[data-simple-customer-nav]");if(top)px("--sw-simple-top",top.bottom);if(nav)px("--sw-simple-bottom",Math.max(0,innerHeight-nav.top)+6);else viewport.style.removeProperty("--sw-simple-bottom");};
+    const measure=()=>{frame=0;const top=rect("[data-syncworks-global-header]");const nav=rect("nav[data-simple-customer-nav],nav.sw-role-mobile-nav");if(top)px("--sw-simple-top",Math.max(top.bottom,window.visualViewport?.offsetTop||0));if(nav)px("--sw-simple-bottom",Math.max(0,innerHeight-nav.top)+6);else viewport.style.removeProperty("--sw-simple-bottom");};
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure)};
     measure();window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);
     const mutations=new MutationObserver(schedule);mutations.observe(document.body,{childList:true,subtree:true});
@@ -84,11 +78,11 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const tasksDetail=taskGlance.overdue>0?`${taskGlance.overdue} overdue · ${taskRows.length} open`:taskGlance.urgent>0?`${taskGlance.urgent} urgent · ${taskRows.length} open`:quickUpdateLabel(snapshotStatus.calendar,taskRows.length,"open task","open tasks");
   const quickUpdates=[
     {label:"Tasks",detail:tasksDetail,icon:ListChecks,tone:"tasks",route:"/customer/tasks"},
-    {label:"Calendar",detail:quickUpdateLabel(snapshotStatus.calendar,todayEvents,"event today","events today"),icon:CalendarDays,tone:"calendar",route:"/calendar"},
-    {label:"Inbox",detail:inboxCount===null?"Open messages":`${inboxCount} unread`,icon:Mail,tone:"inbox",route:"/customer/inbox"},
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardCheck,tone:"requests",route:"/customer/tickets"},
-    {label:"Settings",detail:"Manage your app",icon:SlidersHorizontal,tone:"settings",route:"/customer/settings"},
-    {label:"Daily Brief",detail:"Free daily overview",icon:NotebookText,tone:"brief",action:()=>setActivePanel("brief")},
+    {label:"Social",detail:"Groups & community",icon:Users,tone:"social",route:"/connect"},
+    {label:"Business",detail:"Jobs, invoices & more",icon:BriefcaseBusiness,tone:"business",action:()=>onOpenWorkspace({area:"apps",group:"Business"})},
+    {label:"SYNCFIT",detail:"Workouts & health",icon:Dumbbell,tone:"fitness",route:"/customer/health"},
+    {label:"Finance",detail:"Money & budgets",icon:Wallet,tone:"finance",route:"/customer/finance"},
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
@@ -96,8 +90,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
         <button type="button" className="sw-simple-weather" onClick={()=>open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={freeForecast?`Open weather; ${freeForecast.period} NWS Home forecast ${freeForecast.temperature}, ${freeForecast.condition}${freeForecast.rain?", "+freeForecast.rain:""}; fetched ${freeForecast.freshness}`:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="location_required"?"Set a saved Home location in Profile for forecast":weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast"}><CloudSun size={19} aria-hidden="true"/><span>{freeForecast?freeForecast.temperature:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{freeForecast?`${freeForecast.period} · ${freeForecast.condition}`:weatherState==="ready"?(weather?.current?.description||"Recent conditions"):weatherState==="disabled"?"Display off":weatherState==="location_required"?"Set Home in Profile":weatherState==="us_only"?"US forecast only":weatherState==="loading"?"Loading forecast…":"Forecast unavailable"}</small>{freeForecast?<><small className="sw-simple-weather-rain">{freeForecast.rain||"Precip. unavailable"}</small><small className="sw-simple-weather-source">Home · NWS · {freeForecast.freshness}</small></>:rainSummary?<small className="sw-simple-weather-rain">{rainSummary}</small>:null}</span></button>
-        <button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
-      </header>
+        </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>open("/customer/settings")} aria-label="Settings"><Settings size={18}/></button><button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button><button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><span className="sw-simple-app-icon"><Icon aria-hidden="true" size={22} strokeWidth={1.9}/></span><strong>{label}</strong><small>{detail}</small></button>)}</div>
       </section>

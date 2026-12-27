@@ -1,5 +1,9 @@
 // src/components/CustomerTickets.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Search, SlidersHorizontal, RefreshCw, ChevronRight } from "lucide-react";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
+import "./CustomerRequestsMobile.css";
 import { useNavigate } from "react-router-dom";
 import api,{getToken} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
@@ -274,6 +278,9 @@ const FILTERS = [
 
 export default function CustomerTickets({ title = "My Orders", embedded = false }) {
   const nav = useNavigate();
+  const phone=useCustomerPhoneMode();
+  const [bounds,setBounds]=useState({top:115,bottom:84});
+  useEffect(()=>{if(!phone||embedded)return;let frame=0;const update=()=>{const header=document.querySelector("[data-syncworks-global-header]")?.getBoundingClientRect(),dock=document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")?.getBoundingClientRect(),viewport=window.visualViewport;const next=mobileAppsBounds(window.innerHeight,header?.height?header.bottom:null,dock?.height?dock.top:null,viewport?.offsetTop||0,viewport?.height);setBounds(old=>old.top===next.top&&old.bottom===next.bottom?old:next);};const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update)};const observer=new MutationObserver(queue);observer.observe(document.body,{childList:true,subtree:true});queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);window.visualViewport?.addEventListener("scroll",queue);return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue);};},[phone,embedded]);
   const {user,isAuthed}=useAuth();
   const owner=String(user?.id||"");
   const generation=useRef(0);
@@ -340,6 +347,16 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
     return base;
   }, [visibleTickets]);
 
+  if(phone&&!embedded)return <section data-mobile-requests="true" className="sw-mobile-requests" style={{"--requests-top":bounds.top+"px","--requests-bottom":bounds.bottom+"px"}}>
+    <header><div><h1>{title}</h1><p role="status">{ticketVerified?`${filtered.length} request${filtered.length===1?"":"s"}${partial?" on this page":""}`:loading?"Loading requests…":"Requests not verified"}</p></div><button type="button" aria-label="Refresh requests" onClick={load} disabled={loading}><RefreshCw size={19}/></button></header>
+    <div className="sw-mobile-request-controls"><label><Search size={18}/><input aria-label="Search requests, address, ZIP or ticket number" placeholder="Search requests" value={q} onChange={e=>setQ(e.target.value)}/></label><label className="sw-mobile-request-filter"><SlidersHorizontal size={18}/><select aria-label="Filter requests" value={status} onChange={e=>setStatus(e.target.value)}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}{ticketVerified?` (${counts[f.key]||0})`:""}</option>)}</select></label></div>
+    <div className="sw-mobile-request-list" aria-label="Requests list">
+      {err&&<p role="alert" className="sw-mobile-request-error">{err} <button type="button" onClick={load}>Retry</button></p>}
+      {loading&&<p role="status">Loading…</p>}
+      {ticketVerified&&!loading&&!err&&!filtered.length&&<p>No matching requests. Try another filter or clear your search.</p>}
+      {filtered.map(t=><button className="sw-mobile-request-row" type="button" key={t.id} onClick={()=>nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}><div className="sw-mobile-request-main"><strong>{resolveCustomerFriendlyTitle(t)}</strong><small>Ticket #{t.id} · {t.created_at?new Date(t.created_at).toLocaleDateString():"Date unavailable"}</small><small>{t.service_address||(t.service_zip?`ZIP ${t.service_zip}`:"Location pending")}</small><div className="sw-mobile-request-pills"><span data-status={String(t.status||"NEW").toUpperCase()}>{statusLabel(t.status)}</span><span>{requestSource(t).label}</span></div></div><ChevronRight size={18} aria-hidden="true"/></button>)}
+    </div>
+  </section>;
   const wrapperClass = embedded ? "" : "min-h-screen bg-[#020617] text-slate-100";
 
   return (
