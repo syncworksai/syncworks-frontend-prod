@@ -808,7 +808,7 @@ function OwnedCustomerHealth({owner}) {
     const open=event=>{
       if(String(event.detail?.owner??"")!==resumeOwner || getToken()!==authToken || drawer || quickLogType || releaseUpdateOpen)return;
       if(!hasHealthAccess){const plan=document.querySelector("[data-syncfit-enrollment-plan]");plan?.focus({preventScroll:true});plan?.scrollIntoView({block:"nearest",behavior:"auto"});return;}
-      setDrawer(sarahAllowed?"coach-chat":"plan-today");
+      setDrawer("coach-chat");
     };
     window.addEventListener(SYNCFIT_DOCK_OPEN,open);
     return()=>window.removeEventListener(SYNCFIT_DOCK_OPEN,open);
