@@ -480,3 +480,42 @@ test("Plans phone uses anchored compact eight-card catalog, exact personal dock 
  assert.match(s,/APPROVED_MODULES.map\(item=>/);assert.match(s,/dialog.showModal\(\)/);assert.match(s,/disabled type="button">Checkout pending verification/);
  assert.match(css,/inset:var\(--plans-top/);assert.match(css,/repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/overflow-y:auto/);assert.match(css,/prefers-reduced-motion/);assert.doesNotMatch(css,/cyan|#22d3ee|#0ea5e9/i);
 });
+
+import {invoiceDetailResult,canOpenInvoiceCheckout} from "../src/pages/customerInvoiceDetailState.mjs";
+test("customer invoice details fail closed for stale and mismatched responses and keep checkout authority server-owned",()=>{
+ const invoice={id:22,can_pay:true,balance_due:"75.00"};
+ assert.equal(invoiceDetailResult(22,invoice,4,4),"MATCH");
+ assert.equal(invoiceDetailResult(22,invoice,3,4),"STALE");
+ assert.equal(invoiceDetailResult(23,invoice,4,4),"MISMATCH");
+ assert.equal(invoiceDetailResult(22,null,4,4),"MISMATCH");
+ assert.equal(canOpenInvoiceCheckout(invoice,false,false),true);
+ for(const item of [{...invoice,can_pay:false},{...invoice,can_pay:undefined},{...invoice,can_pay:"true"},null])assert.equal(canOpenInvoiceCheckout(item,false,false),false);
+ assert.equal(canOpenInvoiceCheckout(invoice,true,false),false);
+ assert.equal(canOpenInvoiceCheckout(invoice,false,true),false);
+ const screen=readFileSync("src/pages/CustomerInvoices.jsx","utf8");
+ assert.match(screen,/invoiceDetailResult\(id,result,sequence,detailSequence.current\)/);
+ assert.match(screen,/\+\+detailSequence.current;setDetailId\(null\)/);
+ assert.match(screen,/canOpenInvoiceCheckout\(selected,busy,detailLoading\)/);
+ assert.match(screen,/startInvoiceCheckout\(selected.id\)/);
+ assert.match(screen,/data-customer-invoice-flow/);
+ assert.match(screen,/desktopProps=\{\{className:"sw-customer-invoice-inline"\}\}/);
+ assert.match(screen,/getCustomerInvoiceDetail\(id\)/);
+});
+test("finance and payment entry points share native phone flow, retain all account operations and cash-fee desktop read-only table",()=>{
+ const base=readFileSync("src/pages/CustomerFinanceBase.jsx","utf8"),picker=readFileSync("src/pages/CustomerFinanceRealtime.jsx","utf8"),payment=readFileSync("src/components/finance/DebtPaymentDrawer.jsx","utf8"),drawer=readFileSync("src/components/finance/FinanceFormDrawer.jsx","utf8"),css=readFileSync("src/components/finance/FinanceFormDrawer.css","utf8"),cash=readFileSync("src/pages/CashFeeInvoices.jsx","utf8");
+ for(const label of ["Add finance record","Edit debt","Edit financial record","Match accounts","Import debt list"])assert.ok(base.includes('<FinanceFormDrawer label="'+label+'"'));
+ assert.match(base,/ResponsiveWorkspaceDrawer label="Financial details"/);
+ for(const handler of ["saveManual","saveDebtEdit","saveGenericEdit","linkExistingAccount","importDebtList"])assert.ok(base.includes("onClick={"+handler+"}"));
+ assert.match(picker,/FinanceFormDrawer label="Choose a debt payment account"/);
+ assert.match(payment,/FinanceFormDrawer label="Record debt payment"/);
+ assert.match(payment,/api.post\(\x60\$\{FINANCE_API\}\/debt-payments\/\x60/);
+ assert.match(payment,/This records a payment in SyncWorks; it does not send money to the lender/);
+ assert.match(drawer,/ResponsiveWorkspaceDrawer label=\{label\}/);
+ assert.match(drawer,/desktopProps=\{\{className:desktopOuter\}\}/);
+ assert.match(css,/overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);
+ assert.match(css,/font-size:16px/);
+ assert.match(cash,/data-cash-fee-mobile-cards/);
+ assert.match(cash,/hidden md:block mt-4 overflow-auto/);
+ assert.match(cash,/\/cash-fee-invoices\/\$\{q\}/);
+ assert.match(cash,/Read-only access \(works even while locked\)/);
+});

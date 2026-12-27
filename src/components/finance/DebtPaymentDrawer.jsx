@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CalendarClock, CheckCircle2, DollarSign, LoaderCircle, X } from "lucide-react";
 
 import api from "../../api/client";
+import FinanceFormDrawer from "./FinanceFormDrawer";
 
 const FINANCE_API = "/personal-finance";
 
@@ -100,15 +101,16 @@ export default function DebtPaymentDrawer({ liability, cashAccounts = [], onClos
   };
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 sm:items-center sm:p-4">
-      <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-[1.5rem] border border-cyan-400/20 bg-[#07111f] p-4 sm:rounded-[1.5rem]">
+    <FinanceFormDrawer label="Record debt payment" onDismiss={()=>{if(!saving)onClose()}} kind="payment"
+      desktopOuter="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+      desktopInner="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-[1.5rem] border border-cyan-400/20 bg-[#07111f] p-4 sm:rounded-[1.5rem]">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-200">Debt payment</div>
             <h2 className="mt-1 text-lg font-black">{liability.name}</h2>
             <div className="mt-1 text-[11px] text-slate-500">Record a payment and SyncWorks will immediately recalculate the balance and Debt Plan 1.</div>
           </div>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close debt payment" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -139,7 +141,6 @@ export default function DebtPaymentDrawer({ liability, cashAccounts = [], onClos
           <div className="flex items-center justify-between"><div><div className="text-xs font-black">Payment history</div><div className="text-[10px] text-slate-500">Manual entries and connected-account payment snapshots.</div></div>{loadingHistory ? <LoaderCircle className="h-4 w-4 animate-spin text-slate-500"/> : null}</div>
           {payments.length ? <div className="mt-2 space-y-1.5">{payments.slice(0, 8).map((payment) => <div key={payment.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><div><div className="text-xs font-black">{dateLabel(payment.payment_date)}</div><div className="text-[9px] uppercase text-slate-500">{String(payment.source || "MANUAL").replaceAll("_", " ")}{payment.metadata?.provider_verified ? " · verified" : ""}</div></div><div className="text-right"><div className="text-xs font-black text-emerald-100">{money(payment.amount)}</div>{payment.balance_after != null ? <div className="text-[9px] text-slate-500">balance {money(payment.balance_after)}</div> : null}</div></div>)}</div> : <div className="mt-2 rounded-lg border border-dashed border-white/10 p-3 text-[11px] text-slate-500">No payment history stored yet.</div>}
         </div>
-      </div>
-    </div>
+    </FinanceFormDrawer>
   );
 }
