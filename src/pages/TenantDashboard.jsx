@@ -1,3 +1,5 @@
+import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
+import "../components/pm/PortalPhoneFlow.css";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -241,7 +243,7 @@ export default function TenantDashboard() {
 
               <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{portal.conversations?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => setMessageOpen(true)}>New Message</Button>
+                  <Button tone="cyan" onClick={() => {setNotice("");setMessageOpen(true)}}>New Message</Button>
                   {portal.conversations?.slice(0, 3).map((thread) => (
                     <article key={thread.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{thread.subject}</div>
@@ -254,7 +256,7 @@ export default function TenantDashboard() {
 
               <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{portal.maintenance?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => setMaintenanceOpen(true)} disabled={!portal.occupancy}>New Request</Button>
+                  <Button tone="cyan" onClick={() => {setNotice("");setMaintenanceOpen(true)}} disabled={!portal.occupancy}>New Request</Button>
                   {portal.maintenance?.slice(0, 3).map((item) => (
                     <article key={item.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{item.title}</div>
@@ -315,19 +317,16 @@ export default function TenantDashboard() {
       </main>
 
       {messageOpen ? (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center overflow-x-hidden bg-black/75 p-3 pb-[calc(.75rem+var(--sw-ios-safe-bottom))] sm:items-center">
-          <form onSubmit={sendMessage} className="max-h-[calc(100dvh-var(--sw-ios-safe-top)-var(--sw-ios-safe-bottom)-1.5rem)] w-full max-w-lg overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5">
+        <ResponsiveWorkspaceDrawer label="Message Property Management" onDismiss={()=>setMessageOpen(false)} variant="side" desktopProps={{className:"fixed inset-0 z-[100] flex items-end justify-center overflow-x-hidden bg-black/75 p-3 pb-[calc(.75rem+var(--sw-ios-safe-bottom))] sm:items-center"}} drawerProps={{"data-pm-portal-flow":"tenant"}}>{phone=><form data-flow-content={phone?true:undefined} onSubmit={sendMessage} className="max-h-[calc(100dvh-var(--sw-ios-safe-top)-var(--sw-ios-safe-bottom)-1.5rem)] w-full max-w-lg overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5">
             <div className="flex items-center justify-between gap-4"><h3 className="text-xl font-black text-white">Message Property Management</h3><button type="button" onClick={() => setMessageOpen(false)} className="min-h-11 px-2 text-slate-400">Close</button></div>
             <input required value={messageForm.subject} onChange={(event) => setMessageForm({ ...messageForm, subject: event.target.value })} placeholder="Subject" className="mt-4 min-h-11 w-full rounded-2xl border border-slate-700 bg-black/30 px-4 text-white" />
             <textarea required value={messageForm.body} onChange={(event) => setMessageForm({ ...messageForm, body: event.target.value })} placeholder="How can the PM company help?" className="mt-3 min-h-36 w-full rounded-2xl border border-slate-700 bg-black/30 p-4 text-white" />
             <button className="mt-4 min-h-11 w-full rounded-2xl bg-cyan-400 font-black text-slate-950">Send Message</button>
-          </form>
-        </div>
+          {phone&&notice?<p role="alert" className="mt-3 text-amber-100">{notice}</p>:null}</form>}</ResponsiveWorkspaceDrawer>
       ) : null}
 
       {maintenanceOpen ? (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center overflow-x-hidden bg-black/75 p-3 pb-[calc(.75rem+var(--sw-ios-safe-bottom))] sm:items-center">
-          <form onSubmit={sendMaintenance} className="max-h-[calc(100dvh-var(--sw-ios-safe-top)-var(--sw-ios-safe-bottom)-1.5rem)] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5">
+        <ResponsiveWorkspaceDrawer label="New Maintenance Request" onDismiss={()=>setMaintenanceOpen(false)} variant="side" desktopProps={{className:"fixed inset-0 z-[100] flex items-end justify-center overflow-x-hidden bg-black/75 p-3 pb-[calc(.75rem+var(--sw-ios-safe-bottom))] sm:items-center"}} drawerProps={{"data-pm-portal-flow":"tenant"}}>{phone=><form data-flow-content={phone?true:undefined} onSubmit={sendMaintenance} className="max-h-[calc(100dvh-var(--sw-ios-safe-top)-var(--sw-ios-safe-bottom)-1.5rem)] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5">
             <div className="flex items-center justify-between gap-4"><h3 className="text-xl font-black text-white">New Maintenance Request</h3><button type="button" onClick={() => setMaintenanceOpen(false)} className="min-h-11 px-2 text-slate-400">Close</button></div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <input required value={maintenanceForm.subject} onChange={(event) => setMaintenanceForm({ ...maintenanceForm, subject: event.target.value })} placeholder="Short title" className="min-h-11 rounded-2xl border border-slate-700 bg-black/30 px-4 text-white" />
@@ -338,8 +337,7 @@ export default function TenantDashboard() {
             <textarea required value={maintenanceForm.description} onChange={(event) => setMaintenanceForm({ ...maintenanceForm, description: event.target.value })} placeholder="Describe the issue in detail" className="mt-3 min-h-36 w-full rounded-2xl border border-slate-700 bg-black/30 p-4 text-white" />
             <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-slate-300"><input type="checkbox" checked={maintenanceForm.permission_to_enter} onChange={(event) => setMaintenanceForm({ ...maintenanceForm, permission_to_enter: event.target.checked })} /> Permission to enter when I am away</label>
             <button className="mt-4 min-h-11 w-full rounded-2xl bg-cyan-400 font-black text-slate-950">Submit Request</button>
-          </form>
-        </div>
+          {phone&&notice?<p role="alert" className="mt-3 text-amber-100">{notice}</p>:null}</form>}</ResponsiveWorkspaceDrawer>
       ) : null}
     </div>
   );
