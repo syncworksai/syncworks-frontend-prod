@@ -41,6 +41,7 @@ export function contextualRouteMode(pathname,search="",fallback="CUSTOMER",acces
 }
 export function parentRouteFor(pathname,search="",fallback="CUSTOMER",access={CUSTOMER:true}) {
   const path=clean(pathname);
+  if(path==="/customer/plans"&&validatedReturn(search,access)==="/customer/settings")return "/customer/settings";
   if(SHARED_RETURN.test(path)){
     const target=validatedReturn(search,access);
     if(target&&clean(target.split("?")[0])!==path)return target;

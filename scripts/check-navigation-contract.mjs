@@ -88,3 +88,6 @@ assert.equal(validatedReturn(returning("/customer?workspace=apps"),access),"/cus
 assert.ok(globalModeBar.includes('routeOwner==="CUSTOMER"&&mode!=="CUSTOMER"'),"Explicit personal entry reconciles stale workspace mode");
 for(const file of ["src/pages/CustomerNewRequest.jsx","src/pages/CustomerTickets.jsx"])assert.ok(read(file).includes('encodeURIComponent("/customer/tickets")'),"Customer ticket origin must be explicit");
 assert.ok(read("src/pages/TicketDetail.jsx").includes("mode:storedMode"),"Ticket presentation derives from validated customer origin without elevating role");
+
+assert.equal(parentRouteFor("/customer/plans","?return=%2Fcustomer%2Fsettings","CUSTOMER",access),"/customer/settings");
+assert.equal(parentRouteFor("/customer/plans","?return=%2Fpm","CUSTOMER",access),"/customer");

@@ -466,8 +466,17 @@ test("assistant setup shows only free and approved Sydney Premium with no legacy
 test("personal Settings exposes one canonical Plans destination and retains current subscription details",()=>{
  const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
  assert.match(s,/\["Billing & subscriptions",CreditCard,\["plans","subscriptions","payments","businesspayments"\]\]/);
- assert.match(s,/plans:\["Plans & subscriptions","\/customer\/plans"\]/);
+ assert.match(s,/plans:\["Plans & subscriptions","\/customer\/plans\?return=%2Fcustomer%2Fsettings"\]/);
  assert.match(s,/destinations\[id\]\?nav\(destinations\[id\]\[1\]\):setPanel\(id\)/);
  assert.match(s,/Current subscription/);assert.match(s,/billing\/subscription\/status/);
  assert.doesNotMatch(s,/View plans and subscription options/);
+});
+
+test("Plans phone uses anchored compact eight-card catalog, exact personal dock and native drawer without checkout",()=>{
+ const s=readFileSync("src/pages/CustomerPlans.jsx","utf8"),css=readFileSync("src/pages/CustomerPlansMobile.css","utf8");
+ assert.equal(simpleCustomerModule("/customer/plans","CUSTOMER"),"plans");
+ assert.equal(simpleCustomerModule("/customer/plans","PM"),"");
+ assert.match(s,/if\(phone\)return <MobilePlans/);assert.match(s,/mobileAppsBounds\(window.innerHeight/);assert.match(s,/data-mobile-plans="true"/);
+ assert.match(s,/APPROVED_MODULES.map\(item=>/);assert.match(s,/dialog.showModal\(\)/);assert.match(s,/disabled type="button">Checkout pending verification/);
+ assert.match(css,/inset:var\(--plans-top/);assert.match(css,/repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/overflow-y:auto/);assert.match(css,/prefers-reduced-motion/);assert.doesNotMatch(css,/cyan|#22d3ee|#0ea5e9/i);
 });
