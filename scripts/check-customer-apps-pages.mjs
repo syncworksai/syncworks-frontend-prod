@@ -54,7 +54,8 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(responsive,/data-customer-mobile-home="true"/);
  assert.match(responsive,/victoriaPrompt:text/);
  assert.doesNotMatch(mobile,/sw-simple-need|sw-simple-ask|sw-simple-app-search|sw-simple-more/);
- for(const route of ["/customer/tasks","/calendar","/customer/settings","/customer/tickets","/connect","/customer/health","/customer/finance"])assert.ok(mobile.includes(route));
+ for(const route of ["/customer/tasks","/calendar","/customer/settings","/customer/tickets","/connect"])assert.ok(mobile.includes(route));
+ assert.ok(HOME_CARD_CHOICES.some(row=>row.route==="/customer/health"));assert.ok(HOME_CARD_CHOICES.some(row=>row.route==="/customer/finance"));
  assert.doesNotMatch(mobile,/label:"Sydney",detail:"Talk to Sydney"/);
  assert.match(mobile,/aria-label="Settings"/);
  assert.match(mobile,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);
