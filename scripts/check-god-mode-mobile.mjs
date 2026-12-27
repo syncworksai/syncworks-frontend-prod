@@ -172,3 +172,15 @@ test("actual GodMode user/business directories enter the explicit reviewed inter
  assert.doesNotMatch(composer,/useEffect\(/);
  assert.match(route,/if \(!isGodMode\) return <Navigate/);
 });
+
+test("Business settings read actual review status and require explicit owner review request",()=>{
+ const settings=read("src/pages/SboSettings.jsx"), status=read("src/components/business/BusinessVerificationStatus.jsx"), manager=read("src/components/platform/BusinessesManager.jsx"), directory=read("src/components/platform/FounderAudienceDirectory.jsx");
+ assert.match(settings,/<BusinessVerificationStatus key=\{resolvedBusinessId\} businessId=\{resolvedBusinessId\}/);
+ assert.match(status,/api\.get\(\x60\/identity\/businesses\/\$\{businessId\}\/trust\//);
+ assert.match(status,/reply\?\.can_submit_review/);
+ assert.match(status,/api\.patch\(\x60\/identity\/businesses\/\$\{businessId\}\/trust\/\x60,\{action:"SUBMIT"\}/);
+ assert.match(status,/onClick=\{submit\}/);
+ assert.match(status,/Manual review complete/);
+ assert.match(manager,/!row\.manual_review_ready/);
+ assert.match(directory,/business_email_review_method==="MANUAL_REVIEW"\?"Manually reviewed"/);
+});
