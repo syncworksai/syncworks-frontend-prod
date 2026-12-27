@@ -460,5 +460,5 @@ test("commercial module display uses approved monthly prices and unreleased chec
 
 test("assistant setup shows only free and approved Sydney Premium with no legacy checkout action",()=>{
  const s=readFileSync("src/pages/SyncAssistantSetup.jsx","utf8");assert.match(s,/modulePrice\("SYDNEY"\)/);assert.match(s,/Full testing access is active/);assert.match(s,/disabled className=.*Checkout pending verification/);assert.doesNotMatch(s,/startJarvisCheckout|startSyncAssistantLiveCheckout|choosePlan\(|\$1\/month|data\?\.plans/);
- const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8");assert.match(plans,/nav\("\/upgrade"\)/);
+ const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8");assert.match(plans,/nav\("\/upgrade"\)/);const brief=readFileSync("src/components/sync/SyncAssistantMorningBrief.jsx","utf8");assert.doesNotMatch(brief,/\$1\/month/);
 });
