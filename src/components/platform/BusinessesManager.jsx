@@ -6,7 +6,7 @@ import useFounderAudience from "./useFounderAudience";
 import {AudienceRow,DirectoryControls,DirectoryPages} from "./FounderAudienceDirectory";
 
 const CHECK_LABELS = {
-  email: "Email",
+  email: "Business email (manual review)",
   phone: "Phone",
   identity: "Owner identity",
   business_details: "Business details",
@@ -70,7 +70,7 @@ function VerificationQueue() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2 text-cyan-100"><ShieldCheck className="h-5 w-5" /><span className="font-black">Business Verification Queue</span></div>
-          <div className="mt-1 text-xs leading-5 text-slate-400">Review exactly what SyncWorks has verified. A badge is never granted by business self-report.</div>
+          <div className="mt-1 text-xs leading-5 text-slate-400">Review each check and log the evidence. Owner account email is verified separately by its account challenge. Business email checks here are manual review, not a confirmation code. A badge is never granted by self-report.</div>
         </div>
         <div className="flex flex-wrap gap-2">
           {["IN_REVIEW", "VERIFIED", "REJECTED", "ALL"].map((value) => (
@@ -91,10 +91,10 @@ function VerificationQueue() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="text-base font-black text-white">{row.business.name}</div>
-                  <span className="rounded-full border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] font-black text-slate-300">{row.status}</span>
+                  <span className="rounded-full border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] font-black text-slate-300">{row.status?.replaceAll("_"," ")}</span>
                   <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-2 py-1 text-[10px] font-black text-cyan-100">{row.verified_count}/{row.total_checks} checks</span>
                 </div>
-                <div className="mt-1 text-xs text-slate-500">{row.business.business_email || "No business email"} • {row.business.phone || "No phone"} • {[row.business.city, row.business.state].filter(Boolean).join(", ") || "No public location"}</div>
+                <div className="mt-1 text-xs text-slate-500">Owner account email: {row.owner_account_email_verified?"Verified by account":"Not verified"} • {row.business.business_email || "No business email"} • {row.business.phone || "No phone"} • {[row.business.city, row.business.state].filter(Boolean).join(", ") || "No public location"}</div>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {Object.entries(row.checks || {}).map(([key, value]) => (
                     <button key={key} type="button" disabled={saving === String(row.business.id)} onClick={() => saveRow(row, { [FIELD_BY_CHECK[key]]: !value })} className={`flex min-h-10 items-center gap-2 rounded-xl border px-3 text-left text-xs font-bold ${value ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-100" : "border-slate-800 bg-slate-900 text-slate-400"}`}>
@@ -102,11 +102,11 @@ function VerificationQueue() {
                     </button>
                   ))}
                 </div>
-                <textarea defaultValue={row.review_notes || ""} onBlur={(event) => { if (event.target.value !== (row.review_notes || "")) saveRow(row, { review_notes: event.target.value }); }} placeholder="Internal verification notes..." rows={2} className="mt-3 w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100" />
-                <div className="mt-2 text-[11px] leading-4 text-slate-600">{row.disclaimer}</div>
+                <textarea defaultValue={row.review_notes || ""} onBlur={(event) => { if (event.target.value !== (row.review_notes || "")) saveRow(row, { review_notes: event.target.value }); }} placeholder="Record evidence: how contact, owner identity and business details were reviewed (15+ characters)..." rows={2} className="mt-3 w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100" />
+                <div className="mt-2 text-[11px] leading-4 text-slate-400">{row.disclaimer} Notes save when you leave the field.</div>{!row.manual_review_ready&&<p className="mt-2 text-xs text-amber-200">A verified owner email, reviewed business email, owner identity, business details and review evidence are required before marking complete.</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                <button type="button" disabled={saving === String(row.business.id)} onClick={() => saveRow(row, { status: "VERIFIED" })} className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-black text-emerald-100"><CheckCircle2 className="mr-1 inline h-4 w-4" />Verify</button>
+                <button type="button" disabled={saving === String(row.business.id)||!row.manual_review_ready} onClick={() => saveRow(row, { status: "VERIFIED" })} className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-black text-emerald-100"><CheckCircle2 className="mr-1 inline h-4 w-4" />Mark review complete</button>
                 <button type="button" disabled={saving === String(row.business.id)} onClick={() => saveRow(row, { status: "REJECTED" })} className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs font-black text-rose-100"><XCircle className="mr-1 inline h-4 w-4" />Reject</button>
               </div>
             </div>
