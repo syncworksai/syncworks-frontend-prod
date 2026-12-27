@@ -54,15 +54,15 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(responsive,/data-customer-mobile-home="true"/);
  assert.match(responsive,/victoriaPrompt:text/);
  assert.doesNotMatch(mobile,/sw-simple-need|sw-simple-ask|sw-simple-app-search|sw-simple-more/);
- for(const route of ["/customer/tasks","/calendar","/customer/inbox","/customer/tickets"])assert.ok(mobile.includes(route));
+ for(const route of ["/customer/tasks","/calendar","/customer/settings","/customer/tickets","/connect","/customer/health","/customer/finance"])assert.ok(mobile.includes(route));
  assert.doesNotMatch(mobile,/label:"Sydney",detail:"Talk to Sydney"/);
- assert.match(mobile,/label:"Settings"/);
+ assert.match(mobile,/aria-label="Settings"/);
  assert.match(mobile,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);
  assert.match(mobile,/if\(await verifySydneyAccess\(\)\)onAskSydney/);
  assert.match(style,/\.sw-simple-mobile-home>\.sw-simple-home-content\{flex:1 1 auto;min-height:0/);
  assert.match(style,/\.sw-simple-sydney-footer\{display:flex;flex:none/);
  assert.match(ui,/\["Sydney plans","\/upgrade\?product=assistant"/);
- assert.match(mobile,/label:"Daily Brief"/);
+ assert.match(mobile,/aria-label="Daily Brief"/);
  assert.match(mobile,/aria-label="Quick Updates"/);
  assert.match(nav,/navigate\("\/customer\?concierge=1"\)/);
  assert.match(nav,/sw-simple-concierge-mark" src="\/brands\/syncworks new logo\.jpg"/);
@@ -364,7 +364,7 @@ test("Classic mobile uses shared translucent gold tokens inside scoped dark rout
 
 test("Home uses existing account-scoped Sydney portrait behind unchanged access gate and native tile badges",()=>{const m=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(m,/getAvatarPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/getAvatarFallbackPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);assert.match(m,/if\(await verifySydneyAccess\(\)\)onAskSydney/);assert.match(m,/className="sw-simple-sydney-portrait"/);assert.match(m,/className="sw-simple-app-icon"/);assert.doesNotMatch(m,/<Sparkles size=\{25\} aria-hidden="true"\/><span>Sydney/);});
 
-test("Sydney portrait is a single full-bleed circle and free Daily Brief stays locally derived",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");const parent=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(home,/title="Sydney" onClick=\{async\(\)=>\{if\(await verifySydneyAccess\(\)\)onAskSydney/);assert.doesNotMatch(home,/<span>Sydney<\/span>/);assert.match(css,/\.sw-simple-sydney-portrait\{display:block;width:100%;height:100%/);assert.match(home,/label:"Daily Brief",detail:"Free daily overview"[^}]*action:\(\)=>setActivePanel\("brief"\)/);assert.match(parent,/Brief is rules-based: do not call AI/);});
+test("Sydney portrait is a single full-bleed circle and free Daily Brief stays locally derived",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");const parent=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(home,/title="Sydney" onClick=\{async\(\)=>\{if\(await verifySydneyAccess\(\)\)onAskSydney/);assert.doesNotMatch(home,/<span>Sydney<\/span>/);assert.match(css,/\.sw-simple-sydney-portrait\{display:block;width:100%;height:100%/);assert.match(home,/onClick=\{\(\)=>setActivePanel\("brief"\)\} aria-label="Daily Brief"/);assert.match(parent,/Brief is rules-based: do not call AI/);});
 
 test("Mobile Identity profile has measured safe chrome and neutral readiness without changing verified-email status",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");const css=readFileSync("src/pages/IdentitySettingsMobile.css","utf8");assert.match(page,/identityHost/);assert.match(page,/sw-identity-readiness-fill/);assert.match(page,/email_verified/);assert.match(page,/\{!phone&&<ModeBar/);assert.match(css,/--identity-safe-top/);assert.match(css,/sw-identity-readiness-fill\{background:linear-gradient/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/customer\\\/settings\|profile/);});
 
@@ -547,3 +547,5 @@ test("Profile visibility bounds use real visible phone chrome and keyboard witho
  assert.match(css,/min-height:0;overflow-y:auto;overscroll-behavior:contain/);
  for(const key of ["show_photo_services","show_photo_social","show_photo_groups","show_city_public"])assert.ok(s.includes("saveProfile({ "+key+": value })"));
 });
+
+test("compact mobile Home shortcuts and Requests preserve existing scoped entry points",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),workspace=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8"),requests=readFileSync("src/pages/CustomerTickets.jsx","utf8"),css=readFileSync("src/pages/CustomerRequestsMobile.css","utf8");const tiles=home.slice(home.indexOf("const quickUpdates="),home.indexOf("  return (",home.indexOf("const quickUpdates=")));assert.deepEqual([...tiles.matchAll(/label:"([^"]+)"/g)].map(row=>row[1]),["Tasks","Requests","Social","Business","SYNCFIT","Finance"]);assert.match(home,/onOpenWorkspace\(\{area:"apps",group:"Business"\}\)/);assert.match(workspace,/MOBILE_APP_GROUPS.includes\(event\?\.detail\?\.group\)/);assert.match(requests,/if\(phone&&!embedded\)return/);assert.match(requests,/aria-label="Filter requests"/);assert.match(requests,/aria-label="Refresh requests"/);assert.match(requests,/ticketVerified/);assert.match(requests,/encodeURIComponent\("\/customer\/tickets"\)/);assert.match(css,/position:fixed;inset:var\(--requests-top/);assert.match(css,/overflow:auto/);});
