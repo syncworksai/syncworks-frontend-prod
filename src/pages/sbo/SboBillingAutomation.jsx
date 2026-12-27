@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import {BusinessFinancePanel} from "./BusinessFinanceFlow";
 import { AlertTriangle, ArrowLeft, BellRing, Bot, CheckCircle2, Clock3, DollarSign, Save, Send, ShieldCheck, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -88,7 +89,7 @@ export default function SboBillingAutomation() {
         {error ? <div className="rounded-2xl border border-rose-400/25 bg-rose-500/10 p-4 text-sm text-rose-100">{error}</div> : null}
         {notice ? <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4 text-sm font-bold text-emerald-100">{notice}</div> : null}
 
-        {loading || !settings ? <div className="rounded-3xl border border-white/10 bg-slate-950/60 p-6 text-sm text-slate-400">Loading billing controls…</div> : <>
+        {loading || !settings ? <div className="rounded-3xl border border-white/10 bg-slate-950/60 p-6 text-sm text-slate-400">Loading billing controls…</div> : <BusinessFinancePanel title="Review billing rules" busy={saving} error={error} message={notice}>
           <section className="grid gap-4 lg:grid-cols-[1.05fr_.95fr]">
             <div className="rounded-[1.8rem] border border-white/10 bg-slate-950/65 p-5">
               <div className="flex items-center gap-2"><Send className="h-5 w-5 text-cyan-200" /><h2 className="text-lg font-black text-white">Invoice delivery</h2></div>
@@ -118,20 +119,20 @@ export default function SboBillingAutomation() {
           </section>
 
           <button type="button" disabled={saving} onClick={save} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 text-sm font-black text-white disabled:opacity-50"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save billing rules"}</button>
-        </>}
+        </BusinessFinancePanel>}
 
-        <section className="rounded-[1.8rem] border border-cyan-400/15 bg-slate-950/65 p-5">
+        <BusinessFinancePanel title="Collection forecast"><section className="rounded-[1.8rem] border border-cyan-400/15 bg-slate-950/65 p-5">
           <div className="flex items-center gap-2"><TrendingUp className="h-5 w-5 text-cyan-200" /><h2 className="text-lg font-black text-white">CEO cash forecast</h2></div>
           <p className="mt-1 text-xs text-slate-500">Operational forecast only: weighted by receivable age, not a guarantee of collection.</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"><Stat label="Outstanding" value={ar.outstanding_total} /><Stat label="Due next 7 days" value={forecast.due_next_7_days} tone="text-cyan-100" /><Stat label="Due next 30 days" value={forecast.due_next_30_days} tone="text-violet-100" /><Stat label="Weighted 30-day" value={forecast.weighted_expected_30_days} tone="text-emerald-100" /></div>
           <div className="mt-4 space-y-2">{(ar.insights || []).length ? ar.insights.map((item, index) => <div key={`${item.type}-${index}`} className={`rounded-2xl border p-3 text-xs leading-5 ${item.severity === "high" ? "border-rose-500/20 bg-rose-500/[.06] text-rose-100" : "border-amber-500/20 bg-amber-500/[.05] text-amber-100"}`}><span className="font-black">SYNC:</span> {item.message}</div>) : <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.04] p-4 text-sm text-emerald-100">No material collection exceptions detected.</div>}</div>
-        </section>
+        </section></BusinessFinancePanel>
 
-        <section className="rounded-[1.8rem] border border-white/10 bg-slate-950/65 p-5">
+        <BusinessFinancePanel title="Accounts receivable"><section className="rounded-[1.8rem] border border-white/10 bg-slate-950/65 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><DollarSign className="h-5 w-5 text-emerald-200" /><h2 className="text-lg font-black text-white">Accounts receivable</h2></div><p className="mt-1 text-xs text-slate-500">Who owes what, and how long it has been outstanding.</p></div><div className="text-right"><div className="text-[10px] uppercase tracking-wider text-slate-500">Overdue</div><div className="text-2xl font-black text-rose-200">{money(ar.overdue_total)}</div><div className="text-xs text-slate-500">{ar.overdue_customer_count || 0} customer(s)</div></div></div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5"><Stat label="Current" value={ar.aging?.current} /><Stat label="1–30 days" value={ar.aging?.["1_30"]} tone="text-amber-100" /><Stat label="31–60" value={ar.aging?.["31_60"]} tone="text-orange-100" /><Stat label="61–90" value={ar.aging?.["61_90"]} tone="text-rose-100" /><Stat label="90+" value={ar.aging?.["90_plus"]} tone="text-rose-200" /></div>
           <div className="mt-5 space-y-2">{(ar.customers || []).length ? ar.customers.map((customer) => <div key={customer.customer_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[.025] p-4"><div><div className="font-black text-white">{customer.customer_name}</div><div className="mt-1 text-xs text-slate-500">{customer.invoice_count} overdue invoice(s) · oldest {customer.oldest_days} days</div></div><div className="text-right"><div className="font-black text-rose-100">{money(customer.overdue_balance)}</div>{customer.pause_recommended ? <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-black text-amber-200"><AlertTriangle className="h-3 w-3" />Review before new work</div> : <div className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-600"><CheckCircle2 className="h-3 w-3" />No hold flag</div>}</div></div>) : <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.04] p-4 text-sm text-emerald-100">No overdue customer balances right now.</div>}</div>
-        </section>
+        </section></BusinessFinancePanel>
 
         {(ar.chronic_late_customers || []).length ? <section className="rounded-[1.8rem] border border-amber-400/15 bg-amber-500/[.035] p-5"><div className="font-black text-white">Repeated late-payment patterns</div><div className="mt-3 grid gap-2 md:grid-cols-2">{ar.chronic_late_customers.map((row) => <div key={row.customer_id} className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="font-black text-white">{row.customer_name}</div><div className="mt-1 text-xs text-slate-400">{row.late_invoice_count} of {row.paid_invoice_count} paid invoices were late · average {row.average_days_late} days late</div></div>)}</div></section> : null}
 

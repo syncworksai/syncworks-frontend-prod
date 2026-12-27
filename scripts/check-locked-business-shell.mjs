@@ -85,3 +85,19 @@ test("Business phone at a glance uses scoped verified existing performance reads
  const dashboard=readFileSync("src/pages/SboDashboard.jsx","utf8"),office=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8"),styles=readFileSync("src/components/sbo/SboCompactOffice.css","utf8");
  assert.match(dashboard,/scopeHeader/);assert.match(dashboard,/String\(scopeHeader\|\|""\)===String\(activeBusinessId\)/);assert.match(office,/kpiProof.business===String\(activeBusinessId\)/);assert.match(office,/String\(ops\?\.business_id\|\|""\)===String\(activeBusinessId\)/);assert.match(office,/Scheduled today/);assert.match(office,/Collected · 30d/);assert.match(office,/Active clocks:/);assert.match(styles,/sw-sbo-glance\{display:none\}/);assert.match(styles,/repeat\(4,minmax\(0,1fr\)\)/);
 });
+
+test("Business finance setup, details and actual billing/profit forms share phone native flow without changing actions",()=>{
+ const read=p=>readFileSync(p,"utf8");
+ const setup=read("src/pages/sbo/SboFinance.jsx"),rules=read("src/pages/sbo/SboBillingAutomation.jsx"),profit=read("src/pages/sbo/BusinessFinanceIntelligence.jsx"),flow=read("src/pages/sbo/BusinessFinanceFlow.jsx"),css=read("src/pages/sbo/BusinessFinanceFlow.css");
+ assert.match(setup,/ResponsiveWorkspaceDrawer label="Finance setup"/);
+ for(const label of ["Payment readiness","Plans & payouts","Fee reconciliation"])assert.ok(setup.includes('label="'+label+'"'));
+ for(const handler of ["startSubscription","cancelSubscription","startConnect"])assert.ok(setup.includes("onClick={"+handler+"}"));
+ assert.match(rules,/BusinessFinancePanel title="Review billing rules"/);assert.match(rules,/onClick=\{save\}/);
+ assert.match(rules,/BusinessFinancePanel title="Collection forecast"/);assert.match(rules,/BusinessFinancePanel title="Accounts receivable"/);
+ for(const handler of ["submitExpense","submitOpening","submitForecast"])assert.ok(profit.includes("onSubmit={"+handler+"}"));
+ assert.match(profit,/setTab\("expenses"\);setExpensePanel\(true\)/);
+ assert.match(flow,/if\(!phone\)return <>{children}<\/>/);
+ assert.match(flow,/WorkspaceDrawer label=\{title\}/);
+ assert.match(css,/overflow-y:auto!important;overscroll-behavior:contain/);
+ assert.match(css,/font-size:16px/);
+});

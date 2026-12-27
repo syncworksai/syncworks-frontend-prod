@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {BusinessFinancePanel} from "./BusinessFinanceFlow";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, CircleDollarSign,
@@ -72,6 +73,7 @@ export default function BusinessFinanceIntelligence() {
   const navigate = useNavigate();
   const { activeBusinessId } = useAuth();
   const [tab, setTab] = useState("overview");
+  const [expensePanel,setExpensePanel]=useState(false);
   const [month, setMonth] = useState(thisMonth());
   const [days, setDays] = useState(90);
   const [loading, setLoading] = useState(true);
@@ -183,7 +185,7 @@ export default function BusinessFinanceIntelligence() {
       incurred_on: item.incurred_on, due_on: item.due_on || "", paid_on: item.paid_on || "",
       vendor: item.vendor || "", notes: item.notes || "",
     });
-    setTab("expenses");
+    setTab("expenses");setExpensePanel(true);
   }
 
   async function submitForecast(event) {
@@ -210,7 +212,7 @@ export default function BusinessFinanceIntelligence() {
 
   function openJobCost(job) {
     setExpenseDraft({ ...expenseInitial(), ticket: String(job.ticket), category: "LABOR" });
-    setTab("expenses");
+    setTab("expenses");setExpensePanel(true);
   }
 
   const reconciledThrough = () => {
@@ -249,11 +251,11 @@ export default function BusinessFinanceIntelligence() {
         </button>
       }
     >
-      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div data-sbo-finance-intelligence className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
         <SidebarNav title="Business OS" subtitle="Profit & Cash" items={navItems} />
 
         <div className="min-w-0 space-y-4 pb-8">
-          <div className="rounded-3xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-fuchsia-500/10 p-4">
+          <div className="sw-business-finance-hero rounded-3xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-fuchsia-500/10 p-4">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
               <Wallet className="h-4 w-4" /> BUSINESS FINANCE
             </div>
@@ -287,7 +289,7 @@ export default function BusinessFinanceIntelligence() {
               ["forecast", "Forecast"],
             ].map(([key, label]) => (
               <button
-                key={key} type="button" onClick={() => setTab(key)}
+                key={key} type="button" onClick={() => {setTab(key);if(key!=="expenses")setExpensePanel(false)}}
                 className={"min-h-11 rounded-xl px-1.5 text-[11px] font-black sm:text-sm " +
                   (tab === key ? "bg-cyan-500/15 text-cyan-100 ring-1 ring-cyan-400/30" : "text-slate-400 hover:bg-slate-800")}
               >{label}</button>
@@ -368,7 +370,7 @@ export default function BusinessFinanceIntelligence() {
 
           {tab === "expenses" ? (
             <>
-              <GlassCard title={expenseDraft.id ? "Edit Ledger Entry" : "Record an Expense or Job Cost"} subtitle="Labor: hours × hourly cost. Materials: quantity × unit cost. These are cost records, not customer invoices." tone="emerald">
+              <BusinessFinancePanel title={expenseDraft.id?"Edit ledger entry":"Record expense or job cost"} open={expensePanel} onOpen={()=>setExpensePanel(true)} onClose={()=>setExpensePanel(false)} busy={working} error={error} message={message}><GlassCard title={expenseDraft.id ? "Edit Ledger Entry" : "Record an Expense or Job Cost"} subtitle="Labor: hours × hourly cost. Materials: quantity × unit cost. These are cost records, not customer invoices." tone="emerald">
                 <form onSubmit={submitExpense} className="grid gap-3 sm:grid-cols-2">
                   <Field label="Cost description *">
                     <input className={inputClass} required maxLength={220} placeholder="e.g., 3 hours troubleshooting" value={expenseDraft.description}
@@ -439,7 +441,7 @@ export default function BusinessFinanceIntelligence() {
                     </div>
                   </div>
                 </form>
-              </GlassCard>
+              </GlassCard></BusinessFinancePanel>
 
               <GlassCard title="Expense Ledger" subtitle="Business expenses are persistent and editable. Voiding preserves the audit trail." tone="indigo">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -542,7 +544,7 @@ export default function BusinessFinanceIntelligence() {
                   ))}
                 </div>
               ) : null}
-              <GlassCard title="Starting Cash Position" subtitle="Enter an actual reconciled bank/cash snapshot. Forecasting cannot produce a balance without it." tone="emerald">
+              <BusinessFinancePanel title="Starting cash position" busy={working} error={error} message={message}><GlassCard title="Starting Cash Position" subtitle="Enter an actual reconciled bank/cash snapshot. Forecasting cannot produce a balance without it." tone="emerald">
                 <form onSubmit={submitOpening} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                   <Field label="Reconciled opening cash ($)">
                     <input type="number" step="0.01" className={inputClass} value={cashDraft.opening_cash_balance} placeholder="e.g., 10000.00"
@@ -555,9 +557,9 @@ export default function BusinessFinanceIntelligence() {
                   <button type="submit" className={btnClass} disabled={working}>Save Cash Snapshot</button>
                 </form>
                 <p className="mt-3 text-[11px] leading-4 text-slate-500">Opening balance is a manual snapshot. Recorded receipts are gross, not necessarily bank-settled payouts after processor fees. For the clearest forecast, enter an up-to-date cash balance today. Future unentered sales, payroll, rent, credit payments and bank fees are not assumed.</p>
-              </GlassCard>
+              </GlassCard></BusinessFinancePanel>
 
-              <GlassCard title="Add Future Cash Event" subtitle="Expected receipts or bills not otherwise captured by an expense due date. Avoid duplicate planned outflows." tone="cyan">
+              <BusinessFinancePanel title="Add future cash event" busy={working} error={error} message={message}><GlassCard title="Add Future Cash Event" subtitle="Expected receipts or bills not otherwise captured by an expense due date. Avoid duplicate planned outflows." tone="cyan">
                 <form onSubmit={submitForecast} className="grid gap-3 sm:grid-cols-2">
                   <Field label="Description">
                     <input className={inputClass} required maxLength={220} value={forecastDraft.description} placeholder="e.g., expected customer payment"
@@ -581,7 +583,7 @@ export default function BusinessFinanceIntelligence() {
                     <button type="submit" className={btnClass} disabled={working}><Plus className="h-4 w-4" /> Add Forecast Entry</button>
                   </div>
                 </form>
-              </GlassCard>
+              </GlassCard></BusinessFinancePanel>
 
               <GlassCard title="Known Future Events" subtitle="Planned items and bills due contribute to the forecast until settled or marked paid." tone="indigo">
                 <div className="space-y-2">

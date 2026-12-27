@@ -27,6 +27,8 @@ import GlassCard from "../../components/dashboard/GlassCard";
 import SidebarNav from "../../components/dashboard/SidebarNav";
 import { BarChart3, ClipboardList, LayoutDashboard, FileText, TrendingUp } from "lucide-react";
 import "./SboFinanceSterling.css";
+import {BusinessFinanceDetail} from "./BusinessFinanceFlow";
+import ResponsiveWorkspaceDrawer from "../../components/shell/ResponsiveWorkspaceDrawer";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -364,7 +366,7 @@ export default function SboFinance() {
         </aside>
         <div className="sw-sbo-finance-center min-w-0 space-y-4">
 
-          {financeTab==="overview" && <section className="sw-sbo-finance-overview" aria-label="Finance overview">
+          {<section data-finance-detail-active={financeTab!=="overview"} className="sw-sbo-finance-overview" aria-label="Finance overview">
             <header className="sw-sbo-finance-hero"><div><span className="sw-sbo-finance-kicker">YOUR OFFICE · FINANCE</span><h1>Finance command center</h1><p>Payment readiness, receivables and accounting access in one place.</p></div><button type="button" onClick={loadAll} disabled={loading} aria-label="Refresh finance status"><RefreshCw size={17} className={loading?"animate-spin":""}/></button></header>
             <div className="sw-sbo-finance-pulse"><div><span>PAYMENT OPERATIONS</span><p>{loading?"Loading live payment status…":readinessScore===3?"Subscriptions, billing and payouts are ready":`${3-readinessScore} of 3 payment setup requirements need attention`}</p></div><button onClick={()=>openFinanceTab("readiness")}>Review <ArrowLeft size={14} className="rotate-180"/></button></div>
             <div className="sw-sbo-finance-shortcuts"><button type="button" onClick={()=>navigate("/sbo/invoices?state=OVERDUE")}>Past due <span>{invoiceSummary.overdue_count??"—"}</span></button><button type="button" onClick={()=>navigate("/sbo/invoices")}>Ready to invoice <span>{invoiceSummary.ready_to_bill_count??"—"}</span></button><button type="button" onClick={()=>navigate("/sbo/invoices?state=PAID")}>Paid</button><button type="button" onClick={()=>navigate("/sbo/invoices?state=VOID")}>Void / archived</button></div>
@@ -395,7 +397,7 @@ export default function SboFinance() {
             </div>
             <div className="sw-sbo-finance-quick"><button type="button" onClick={()=>navigate("/sbo/invoices")}><FileText size={15}/> Invoices</button><button type="button" onClick={()=>navigate("/sbo/reports")}><TrendingUp size={15}/> Reports & exports</button><button type="button" onClick={()=>navigate("/sbo")}><LayoutDashboard size={15}/> Business office</button></div>
           </section>}
-          {showSetup&&<div className="sw-sbo-finance-setup-backdrop" onMouseDown={()=>setShowSetup(false)}><aside role="dialog" aria-modal="true" aria-label="Finance setup" className="sw-sbo-finance-setup-drawer" onMouseDown={e=>e.stopPropagation()}><header><h2>Finance setup</h2><button type="button" onClick={()=>setShowSetup(false)} aria-label="Close setup"><XCircle size={21}/></button></header><p>Payment readiness, billing automation, and catalog controls.</p><div className="sw-sbo-finance-setup-items">
+          {showSetup&&<ResponsiveWorkspaceDrawer label="Finance setup" variant="side" onDismiss={()=>setShowSetup(false)} desktopProps={{className:"sw-sbo-finance-setup-backdrop",onMouseDown:()=>setShowSetup(false)}} drawerProps={{"data-sbo-finance-native":"setup"}}>{phone=><aside data-flow-content={phone?true:undefined} role={phone?undefined:"dialog"} aria-modal={phone?undefined:"true"} aria-label="Finance setup" className="sw-sbo-finance-setup-drawer" onMouseDown={e=>e.stopPropagation()}><header><h2>Finance setup</h2><button type="button" onClick={()=>setShowSetup(false)} aria-label="Close setup"><XCircle size={21}/></button></header><p>Payment readiness, billing automation, and catalog controls.</p><div className="sw-sbo-finance-setup-items">
             <button onClick={()=>{setFinanceTab("readiness");setShowSetup(false)}}><span className={setupReady?"sw-sbo-setup-green":"sw-sbo-setup-amber"}/> Stripe & billing readiness <strong>{loading?"Loading":setupReady?"Ready":"Action needed"}</strong></button>
             <button onClick={()=>navigate("/sbo/settings/billing-automation")}><span className={autoReady?"sw-sbo-setup-green":"sw-sbo-setup-amber"}/> Automated invoicing & reminders <strong>{automation?autoReady?"Enabled":"Review":"Not verified"}</strong></button>
             <button onClick={()=>navigate("/sbo/catalog")}><span className="sw-sbo-setup-amber"/> Service & parts catalog <strong>Manage</strong></button>
@@ -403,11 +405,11 @@ export default function SboFinance() {
             <button onClick={()=>{setFinanceTab("payments");setShowSetup(false)}}><span className={connectReady?"sw-sbo-setup-green":"sw-sbo-setup-amber"}/> Plans & payouts <strong>Review</strong></button>
             <button onClick={()=>{setFinanceTab("reconciliation");setShowSetup(false)}}><span className="sw-sbo-setup-amber"/> Fee reconciliation <strong>Review</strong></button>
             <button onClick={()=>navigate("/sbo/reports")}><span className="sw-sbo-setup-amber"/> Reports & archival records <strong>Open</strong></button>
-           </div><p className="sw-sbo-finance-setup-help">Green reflects verified payment readiness or saved automation settings. Catalog and other integrations are never marked complete without verification.</p></aside></div>}
+           </div><p className="sw-sbo-finance-setup-help">Green reflects verified payment readiness or saved automation settings. Catalog and other integrations are never marked complete without verification.</p></aside>}</ResponsiveWorkspaceDrawer>}
           {error ? <div role="alert" className="rounded-lg border border-rose-400/25 bg-rose-900/40 p-3 text-sm text-rose-100">{error}</div> : null}
           {message ? <div role="status" className="rounded-lg border border-emerald-400/25 bg-emerald-900/40 p-3 text-sm text-emerald-100">{message}</div> : null}
           {financeTab!=="overview" && <button type="button" className="sw-sbo-finance-detail-scrim" aria-label="Close finance detail" onClick={()=>setFinanceTab("overview")}/>}
-          <div className={financeTab==="readiness"?"sw-sbo-finance-detail sw-sbo-finance-drawer space-y-3":"hidden"}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Payment readiness</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Payment readiness"><XCircle size={21}/></button></div>
+          <BusinessFinanceDetail active={financeTab==="readiness"} label="Payment readiness" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Payment readiness</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Payment readiness"><XCircle size={21}/></button></div>
           <div className="mb-4 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4">
                       <div className="text-sm font-black text-emerald-100">New: Profit & Cash Workspace</div>
                       <div className="mt-1 text-xs leading-5 text-slate-300">Track labor, materials, expenses, job contribution, recorded margins, and planned cash events.</div>
@@ -517,8 +519,8 @@ export default function SboFinance() {
             </div>
           </GlassCard>
 
-          </div>
-          <div className={financeTab==="payments"?"sw-sbo-finance-detail sw-sbo-finance-drawer space-y-3":"hidden"}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Plans & payouts</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Plans & payouts"><XCircle size={21}/></button></div>
+          </BusinessFinanceDetail>
+          <BusinessFinanceDetail active={financeTab==="payments"} label="Plans & payouts" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Plans & payouts</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Plans & payouts"><XCircle size={21}/></button></div>
           <div className="grid gap-5 xl:grid-cols-2">
             <GlassCard
               title="Business plan"
@@ -625,8 +627,8 @@ export default function SboFinance() {
             </GlassCard>
           </div>
 
-          </div>
-          <div className={financeTab==="reconciliation"?"sw-sbo-finance-detail sw-sbo-finance-drawer space-y-3":"hidden"}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
+          </BusinessFinanceDetail>
+          <BusinessFinanceDetail active={financeTab==="reconciliation"} label="Fee reconciliation" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
           <GlassCard
             title="Platform fee reconciliation"
             subtitle="SyncWorks tracks the 1% platform fee regardless of payment method."
@@ -669,7 +671,7 @@ export default function SboFinance() {
               Open cash fee invoices
             </button>
           </GlassCard>
-          </div>
+          </BusinessFinanceDetail>
         </div>
       </div>
     </DashboardShell>
