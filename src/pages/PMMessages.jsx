@@ -1,3 +1,4 @@
+import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./PMMessagesMobile.css";
@@ -9,9 +10,9 @@ const list = (data) => Array.isArray(data?.results) ? data.results : Array.isArr
 const inputClass = "min-h-11 w-full rounded-2xl border border-slate-700 bg-black/30 px-4 text-sm text-white";
 
 function Modal({ title, onClose, children }) {
-  return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-3 sm:items-center"><div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5"><div className="mb-5 flex items-center justify-between"><h3 className="text-xl font-black text-white">{title}</h3><button type="button" onClick={onClose} className="text-slate-400">Close</button></div>{children}</div></div>;
+  return <WorkspaceDrawer variant="sheet" label={title} onDismiss={onClose} data-flow-size="wide"><div data-flow-content className="w-full max-w-2xl overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-5"><div className="mb-5 flex items-center justify-between"><h3 className="text-xl font-black text-white">{title}</h3><button type="button" autoFocus onClick={onClose} className="text-slate-400">Close</button></div>{children}</div></WorkspaceDrawer>;
 }
-function Submit({ children }) { return <button className="mt-4 min-h-11 w-full rounded-2xl bg-cyan-400 font-black text-slate-950">{children}</button>; }
+function Submit({ children }) { return <button data-flow-primary type="submit" className="mt-4 min-h-11 w-full rounded-2xl bg-cyan-400 font-black text-slate-950">{children}</button>; }
 
 export default function PMMessages() {
   const location = useLocation();
@@ -140,14 +141,14 @@ export default function PMMessages() {
     {loadError ? <div role="alert" className="sw-pm-messages-error">{loadError}<button type="button" onClick={load}>Retry</button></div> : null}
     <MessageSourceTabs active="property" onProperty={() => {setView("messages");setMobileThreadOpen(false);}} />
     <div className="sw-pm-views" role="group" aria-label="Property message views"><button type="button" aria-pressed={view==="messages"} onClick={()=>{setView("messages");setMobileThreadOpen(false);}}>Conversations</button><button type="button" aria-pressed={view==="records"} onClick={()=>{setView("records");setMobileThreadOpen(false);}}>Occupancy & Cases</button></div>
-    {actionsOpen ? <div className="sw-pm-action-backdrop" onClick={()=>setActionsOpen(false)}><section className="sw-pm-action-drawer" role="dialog" aria-modal="true" aria-label="Property message actions" onClick={e=>e.stopPropagation()}>
-      <div className="sw-pm-action-drawer-heading"><strong>Communications</strong><button type="button" onClick={()=>setActionsOpen(false)}>Close</button></div>
+    {actionsOpen ? <WorkspaceDrawer variant="sheet" label="Property message actions" onDismiss={()=>setActionsOpen(false)}><section data-flow-content className="sw-pm-action-drawer">
+      <div className="sw-pm-action-drawer-heading"><strong>Communications</strong><button type="button" autoFocus onClick={()=>setActionsOpen(false)}>Close</button></div>
       <button type="button" onClick={()=>{setCompose(true);setActionsOpen(false);}}>New Message</button>
       <button type="button" onClick={()=>{setOccupancyOpen(true);setActionsOpen(false);}}>Connect Occupancy</button>
       <button type="button" onClick={()=>{setCaseOpen(true);setActionsOpen(false);}}>Open Case</button>
       <button type="button" onClick={()=>{navigate("/settings?tab=CONNECTIONS");setActionsOpen(false);}}>Connect Gmail / Outlook</button>
       <button type="button" onClick={()=>{navigate("/sbo/inbox");setActionsOpen(false);}}>Business Messages</button>
-    </section></div> : null}
+    </section></WorkspaceDrawer> : null}
     {notice ? <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-sm text-cyan-100">{notice}</div> : null}
     <section className="sw-pm-message-legacy-intro rounded-[28px] border border-cyan-500/15 bg-[#07111f]/92 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black text-white">PM Communications & Tenant Records</h2><p className="mt-1 text-xs text-slate-500">App messages, external email, occupancy history, move-outs, eviction, and collections without overwriting history.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => setCompose(true)} className="min-h-11 rounded-2xl bg-cyan-400 px-5 text-sm font-black text-slate-950">+ New Message</button><button type="button" onClick={() => setOccupancyOpen(true)} className="min-h-11 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/15 px-5 text-sm font-black text-fuchsia-100">Connect Occupancy</button><button type="button" onClick={() => setCaseOpen(true)} className="min-h-11 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-5 text-sm font-black text-amber-100">Open Case</button></div></div><div className="mt-4 flex gap-2"><button type="button" onClick={() => setView("messages")} className={`rounded-xl px-4 py-2 text-xs font-black ${view === "messages" ? "bg-cyan-400 text-slate-950" : "border border-slate-700 text-slate-400"}`}>Messages</button><button type="button" onClick={() => setView("records")} className={`rounded-xl px-4 py-2 text-xs font-black ${view === "records" ? "bg-cyan-400 text-slate-950" : "border border-slate-700 text-slate-400"}`}>Occupancy & Cases</button></div></section>
 
