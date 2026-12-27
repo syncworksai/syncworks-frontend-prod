@@ -1,0 +1,20 @@
+@media(max-width:767px){
+ dialog.sw-flow-drawer[data-sports-flow]>[data-flow-content]{box-sizing:border-box;position:static!important;inset:auto!important;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border-radius:15px!important}
+ dialog.sw-flow-drawer[data-sports-flow=team]>[data-flow-content]{display:flex;flex-direction:column;overflow:hidden!important}
+ dialog.sw-flow-drawer[data-sports-flow=team]>[data-flow-content]>.flex-1{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ dialog.sw-flow-drawer[data-sports-flow] :is(input,textarea,select){font-size:16px;max-width:100%}
+ dialog.sw-flow-drawer[data-sports-flow] button{min-height:44px}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sports-flow] :is([class*="text-cyan-"],[class*="text-violet-"],[class*="text-blue-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sports-flow] :is([class~="bg-[#06101d]"],[class~="bg-[#07111f]/95"],[class~="bg-[#071522]"],[class~="bg-[#02060c]/95"]){background:var(--sw-classic-glass),#090909!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sports-flow] :is(button,div)[class*="border-cyan-"]{border-color:var(--sw-classic-edge)!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sports-flow] button[class~="bg-cyan-300"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#15110b!important}
+ .sw-sports-live-actions{bottom:var(--sw-sports-dock-height,calc(4.25rem + env(safe-area-inset-bottom)))!important;background:#080808!important;border-color:var(--sw-classic-edge,#605443)!important}
+ .sw-sports-live-actions button[class~="bg-cyan-300"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#15110b!important}
+ .sw-sports-team-nav{background:#080808!important;border-color:var(--sw-classic-edge,#605443)!important;padding-bottom:calc(.4rem + env(safe-area-inset-bottom))!important}
+ .sw-sports-team-nav button[aria-current=page]{background:var(--sw-classic-glass),#111!important;border-color:var(--sw-classic-edge,#605443)!important;color:var(--sw-classic-gold,#dfc18d)!important;box-shadow:none!important}
+ .sw-sports-team-nav [data-sports-book-center=true]{background:var(--sw-classic-gold,#dfc18d)!important;color:#15110b!important;box-shadow:none!important;border-color:var(--sw-classic-edge,#605443)!important}
+}
+
+@media(max-width:767px){dialog.sw-flow-drawer[data-sports-flow=detail]>[data-flow-content]>:first-child{position:sticky;top:-1rem;z-index:10;padding:8px 0;background:var(--sw-classic-glass),#090909;backdrop-filter:blur(14px)}}
+
+@media(max-width:767px){body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sports-flow]>[data-flow-content]{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important;color:#f6f4ef!important}}

@@ -1,4 +1,5 @@
-import React from "react";
+import React,{useEffect,useRef} from "react";
+import "./SportsPhoneDrawer.css";
 import { ArrowLeft, BarChart3, BookOpen, CalendarDays, Users } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -11,6 +12,8 @@ export default function SportsTeamMobileNav({
   activeTab = "",
 }) {
   const navigate = useNavigate();
+  const dockRef=useRef(null);
+  useEffect(()=>{const node=dockRef.current;if(!node)return;const root=document.documentElement;const measure=()=>{const rect=node.getBoundingClientRect();if(rect.height>0)root.style.setProperty("--sw-sports-dock-height",Math.ceil(window.innerHeight-rect.top)+"px")};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);ro?.observe(node);window.addEventListener("resize",measure);measure();return()=>{ro?.disconnect();window.removeEventListener("resize",measure);root.style.removeProperty("--sw-sports-dock-height")}},[]);
   const location = useLocation();
   const base = `/connect/groups/${groupId}/sports`;
   const bookId = gameId || nextGameId;
@@ -60,8 +63,8 @@ export default function SportsTeamMobileNav({
 
   return (
     <nav
-      aria-label="Team quick navigation"
-      className="fixed inset-x-0 bottom-0 z-[110] border-t border-cyan-300/15 bg-[#030914]/96 px-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-12px_36px_rgba(0,0,0,.38)] backdrop-blur-xl lg:hidden"
+      ref={dockRef} aria-label="Team quick navigation"
+      className="sw-sports-team-nav fixed inset-x-0 bottom-0 z-[110] border-t border-cyan-300/15 bg-[#030914]/96 px-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-12px_36px_rgba(0,0,0,.38)] backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto grid max-w-xl grid-cols-5 items-end gap-1">
         {items.map(({ id, label, Icon, onClick, active, center }) => (
@@ -70,6 +73,7 @@ export default function SportsTeamMobileNav({
             type="button"
             onClick={onClick}
             aria-current={active ? "page" : undefined}
+            data-sports-book-center={center?true:undefined}
             className={cx(
               "relative flex min-h-[3.45rem] min-w-0 flex-col items-center justify-center rounded-xl px-1 text-[8px] font-black transition active:scale-[.97]",
               center

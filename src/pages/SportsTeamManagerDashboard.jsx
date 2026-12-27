@@ -38,6 +38,7 @@ import EditableStatsGrid from "../components/sports/EditableStatsGrid";
 import SoftballDefenseField from "../components/sports/SoftballDefenseField";
 import TeamRewardSettings from "../components/sports/TeamRewardSettings";
 import SportsTeamMobileNav from "../components/sports/SportsTeamMobileNav";
+import SportsPhoneDrawer from "../components/sports/SportsPhoneDrawer";
 import PlayerCollectibleCard, { SportsPlayerPhoto } from "../components/sports/PlayerCollectibleCard";
 import PlayerStatSplits from "../components/sports/PlayerStatSplits";
 import PlayerBookAuditCard from "../components/sports/PlayerBookAuditCard";
@@ -179,6 +180,7 @@ function Stat({ label, value, sub }) {
 
 function Drawer({ title, onClose, children, wide = false }) {
   useEffect(() => {
+    if(window.matchMedia("(max-width:767px)").matches)return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onEscape = (event) => { if (event.key === "Escape") onClose(); };
@@ -190,16 +192,14 @@ function Drawer({ title, onClose, children, wide = false }) {
   }, [onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/85 px-1 pt-[calc(env(safe-area-inset-top)+.5rem)] backdrop-blur-sm sm:items-center sm:px-3" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className={cx("flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-.5rem)] w-full flex-col overflow-hidden rounded-t-[1.5rem] border border-cyan-300/20 bg-[#06101d] shadow-2xl sm:rounded-[1.7rem]", wide ? "max-w-[96rem]" : "max-w-xl")}>
+    <SportsPhoneDrawer label={title} onClose={onClose} kind="team" as="section" desktopProps={{className:"fixed inset-0 z-[500] flex items-end justify-center bg-black/85 px-1 pt-[calc(env(safe-area-inset-top)+.5rem)] backdrop-blur-sm sm:items-center sm:px-3",onMouseDown:event=>{if(event.target===event.currentTarget)onClose()}}} innerClass={cx("flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-.5rem)] w-full flex-col overflow-hidden rounded-t-[1.5rem] border border-cyan-300/20 bg-[#06101d] shadow-2xl sm:rounded-[1.7rem]", wide ? "max-w-[96rem]" : "max-w-xl")}>
         <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#06101d] px-4 py-3">
           <div className="min-w-0"><div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-300">Team workspace</div><h2 className="mt-1 truncate text-base font-black text-white">{title}</h2></div>
           <button type="button" aria-label={"Close " + title} onClick={onClose} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-3 text-xs font-black text-cyan-100"><X className="h-4 w-4" />Close</button>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 pb-5">{children}</div>
         <button type="button" onClick={onClose} className="min-h-12 shrink-0 border-t border-cyan-300/15 bg-[#071522] pb-[env(safe-area-inset-bottom)] text-xs font-black text-cyan-100 sm:hidden">← Back to team</button>
-      </section>
-    </div>,
+      </SportsPhoneDrawer>,
     document.body,
   );
 }
