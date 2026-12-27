@@ -346,3 +346,17 @@
 @media(min-width:768px){
   .sw-pm-views{display:none!important}
 }
+
+/* The native top-layer dialog handles safe areas, keyboard and modal focus.
+   This keeps the existing communications actions compact in that shell. */
+@media(max-width:899px){
+ [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer{max-height:none;padding:14px;animation:none}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) [data-pm-command-shell] .sw-pm-action-drawer :is(button,.sw-pm-action-drawer-heading button){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:#f7f7f7!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) [data-pm-command-shell] :is(.sw-pm-views button,.sw-pm-message-filters input){background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;color:#f7f7f7!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) [data-pm-command-shell] .sw-pm-views button[aria-pressed=true]{background:var(--sw-classic-selected)!important;color:var(--sw-classic-gold)!important}
+}
+@media(min-width:768px){
+ [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer{display:grid;gap:8px;background:#07111f;color:white;padding:18px;border-radius:22px}
+ [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer-heading{display:flex;justify-content:space-between;align-items:center}
+ [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer button{min-height:44px;border:1px solid #64748b66;border-radius:12px;padding:8px}
+}

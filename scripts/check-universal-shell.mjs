@@ -180,3 +180,20 @@ test("actual Projects, appointment and Appearance entries use bounded modal flow
  assert.match(css,/not\(\[data-menu-theme=light\]\)/);
  assert.match(office,/not\(\[data-office-drawer-theme=light\]\)/);
 });
+
+test("PM Communications and Business Home open the same native phone drawer while retaining existing actions",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const pm=file("src/pages/PMMessages.jsx"), business=file("src/components/sbo/SboCompactOffice.jsx"), responsive=file("src/components/shell/ResponsiveWorkspaceDrawer.jsx");
+ assert.match(pm,/<WorkspaceDrawer variant="sheet" label="Property message actions"/);
+ assert.match(pm,/<WorkspaceDrawer variant="sheet" label=\{title\} onDismiss=\{onClose\}/);
+ for(const operation of ["createOccupancy","createCase","sendEmail"])assert.ok(pm.includes("onSubmit={"+operation+"}"));
+ assert.match(pm,/navigate\("\/sbo\/inbox"\)/);
+ assert.match(pm,/navigate\("\/settings\?tab=CONNECTIONS"\)/);
+ assert.match(business,/<ResponsiveWorkspaceDrawer motionEnabled=\{motionEnabled\} label=\{panel/);
+ assert.match(business,/desktopProps=\{\{className:"sw-sbo-panel-shade/);
+ assert.match(business,/!phoneDrawer&&popoverPosition\?/);
+ assert.match(business,/<SubcontractorQuickInvite activeBusinessId=\{activeBusinessId\}/);
+ assert.match(responsive,/window\.matchMedia\("\(max-width:767px\)"\)/);
+ assert.match(responsive,/phone\?<WorkspaceDrawer variant="sheet"/);
+ assert.match(responsive,/<div \{\.\.\.desktopProps\}>\{children\(false\)\}/);
+});
