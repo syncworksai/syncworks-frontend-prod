@@ -5,6 +5,7 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import PMShell from "../components/pm/PMShell";
 import PaymentMigrationChecklist from "../components/payments/PaymentMigrationChecklist";
+import "./PMCollectionPhone.css";
 
 const OPTIONS = [
   { value: "STRIPE_CONNECT", label: "Connect my bank for SyncWorks payments", sub: "Stripe handles secure verification and direct deposits; no bank details are stored by SyncWorks.", icon: Landmark },

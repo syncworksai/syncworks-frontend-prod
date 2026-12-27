@@ -1,0 +1,17 @@
+/* Mobile presentation only: the collection steps, disclosures, consent and
+   payment handlers remain exactly as supplied by PMCollectionSetup. */
+@media(max-width:767px){
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-setup-tabs{position:sticky;top:0;z-index:20;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px!important;border-radius:12px;background:var(--sw-unified-panel,var(--pm-ui-surface))}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-setup-tabs>button{min-height:44px!important;min-width:0!important;width:100%!important;white-space:normal;padding:5px 4px!important;font-size:11px!important;line-height:1.25}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] :is(.pm-compact-action,.pm-fee-panel>button){min-height:44px!important;max-width:100%!important;white-space:normal;overflow-wrap:anywhere}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-setup-summary{display:grid!important;gap:8px}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-setup-summary>button{justify-self:start}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] :is(input[type=radio],input[type=checkbox]){width:20px;height:20px;flex:none}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-action-footer>button{width:100%!important}
+ [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] [aria-label="Payment migration onboarding"] :is(button,a){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ body:not([data-sw-office-theme=light]):not(:has([data-menu-theme=light])) [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] :is(.pm-setup-tabs,.pm-setup-summary,.pm-method-panel,.pm-bank-panel,.pm-review-panel,.pm-fee-panel,.pm-fee-choice,.pm-method-options label,[aria-label="Payment migration onboarding"],[aria-label="Payment migration onboarding"]>div[class*="border-slate"]){background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:not([data-sw-office-theme=light]):not(:has([data-menu-theme=light])) [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] .pm-setup-tabs>button[aria-pressed=true]{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important;border-color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not([data-sw-office-theme=light]):not(:has([data-menu-theme=light])) [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] :is(button,a,[class*="text-cyan-"]):not([class*="text-amber-"]):not([class*="text-rose-"]):not([class*="text-emerald-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not([data-sw-office-theme=light]):not(:has([data-menu-theme=light])) [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] [role=progressbar]>div{background:var(--sw-classic-gold,#dfc18d)!important}
+ body:not([data-sw-office-theme=light]):not(:has([data-menu-theme=light])) [data-pm-command-shell][data-pm-route="/pm/payment-setup"] [data-pm-owner-specialty=payment] :focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px}
+}
