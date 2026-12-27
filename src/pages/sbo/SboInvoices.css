@@ -151,3 +151,9 @@
 [data-sbo-simple=true]:not([data-sw-business-theme=light]) [data-invoice-phone=true] .sw-invoice-tabs>button{background:transparent!important;border-color:var(--sw-classic-edge)!important;color:#d8d8d8!important}
 [data-sbo-simple=true]:not([data-sw-business-theme=light]) [data-invoice-phone=true] .sw-invoice-tabs>button[aria-current=page]{background:var(--sw-classic-selected)!important;border-color:var(--sw-classic-active)!important;color:var(--sw-classic-gold)!important}
 }
+
+@media(max-width:767px){
+ dialog.sw-flow-drawer .sw-invoice-detail-drawer{height:100%;max-width:none;padding:12px;overflow-y:auto;overscroll-behavior:contain;animation:none}
+ dialog.sw-flow-drawer .sw-invoice-detail-drawer>section:first-child{padding:13px}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) dialog.sw-flow-drawer .sw-invoice-detail-drawer>section:first-child{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important}
+}
