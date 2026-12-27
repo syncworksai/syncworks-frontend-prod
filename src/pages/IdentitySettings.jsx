@@ -25,6 +25,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import { useBusinessWorkspaceTheme } from "../hooks/useBusinessWorkspaceTheme";
 import "./IdentitySettingsMobile.css";
+import {identityViewportBounds} from "./settingsNavigationFlow.mjs";
 import ModeBar from "../components/ModeBar";
 import PlaceSearchField from "../components/PlaceSearchField";
 import { useAuth } from "../auth/AuthContext";
@@ -48,6 +49,7 @@ function Toggle({ checked, onChange, label, detail, disabled = false }) {
   return (
     <button
       type="button"
+      role="switch" aria-checked={!!checked} aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[.025] p-3 text-left disabled:opacity-50"
@@ -248,7 +250,7 @@ export default function IdentitySettings() {
   const route=useLocation();
   const phone=useCustomerPhoneMode();
   const identityHost=useRef(null);
-  useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const dock=document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav");const top=header?.getBoundingClientRect().bottom||115;const bottom=Math.min(dock?.getBoundingClientRect().top||window.innerHeight-84,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);identityHost.current?.style.setProperty("--identity-safe-top",`${Math.ceil(top)}px`);identityHost.current?.style.setProperty("--identity-safe-bottom",`${Math.max(0,window.innerHeight-bottom+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header]"),document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")])if(node)ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
+  useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const docks=[...document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")];const viewport=window.visualViewport;const bounds=identityViewportBounds(window.innerHeight,header?.getBoundingClientRect(),docks.map(node=>node.getBoundingClientRect()),viewport?viewport.offsetTop+viewport.height:window.innerHeight);identityHost.current?.style.setProperty("--identity-safe-top",bounds.top+"px");identityHost.current?.style.setProperty("--identity-safe-bottom",bounds.bottom+"px")};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of document.querySelectorAll("[data-syncworks-global-header],nav[data-simple-customer-nav],nav.sw-role-mobile-nav"))ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
   const {theme}=useBusinessWorkspaceTheme();
   const [panel,setPanel]=useState(()=>new URLSearchParams(route.search).get("panel")==="location"?"Your location book":new URLSearchParams(route.search).get("panel")==="privacy"?"Profile visibility":"");
   const [photoFailed,setPhotoFailed]=useState(false);
@@ -298,9 +300,9 @@ export default function IdentitySettings() {
   useEffect(() => { load(); }, []);
 
   useEffect(()=>{setPhotoFailed(false)},[profile?.identity?.profile_photo_url]);
-  useEffect(()=>{if(phone&&panel){detailRef.current?.focus();detailRef.current?.scrollIntoView({block:"nearest"});}},[phone,panel]);
+  useEffect(()=>{if(phone&&panel){identityHost.current?.querySelector("main")?.scrollTo({top:0});detailRef.current?.focus({preventScroll:true});}},[phone,panel]);
   useEffect(()=>{if(new URLSearchParams(route.search).get("panel")==="location")setPanel("Your location book");else if(new URLSearchParams(route.search).get("panel")==="privacy")setPanel("Profile visibility")},[route.search]);
-  const closePanel=()=>{setPanel("");requestAnimationFrame(()=>opener.current?.focus())};
+  const closePanel=()=>{setPanel("");requestAnimationFrame(()=>opener.current?.focus({preventScroll:true}))};
   const locations = profile?.locations || [];
   const home = profile?.home_location || null;
   const completion = useMemo(() => {

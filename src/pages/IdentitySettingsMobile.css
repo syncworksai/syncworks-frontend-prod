@@ -61,3 +61,18 @@
 [data-identity-mobile=true]:not([data-identity-theme=light]) :is(.sw-identity-info-dialog,.sw-identity-location-dialog){background:var(--sw-classic-glass),#000!important;border-color:var(--sw-classic-edge)!important}
 [data-identity-mobile=true]:not([data-identity-theme=light]) :is(.sw-identity-info-dialog,.sw-identity-location-dialog) :is(.text-cyan-200,.text-cyan-100){color:var(--sw-classic-gold)!important}
 [data-identity-mobile=true]:not([data-identity-theme=light]) .sw-identity-location-dialog button[class*="from-cyan-"]{background:var(--sw-classic-selected)!important;border:1px solid var(--sw-classic-edge);color:var(--sw-classic-gold)!important}
+
+@media(max-width:767px){
+ [data-identity-mobile=true]{display:flex;flex-direction:column;overflow:hidden!important;box-sizing:border-box;min-height:0!important;max-height:none!important}
+ [data-identity-mobile=true]>main{width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 12px!important}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] .sw-identity-sections{display:block;margin-top:8px!important}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] .sw-identity-sections>div{margin:0!important}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"]{margin:0!important;padding:10px!important}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"]>.mt-4{margin-top:8px!important}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [role=switch]{min-height:48px;padding:8px;gap:8px}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [role=switch] span.block{line-height:1.25}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"]>.flex{gap:6px}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"] p{line-height:1.35}
+ [data-identity-mobile=true][data-identity-panel="Profile visibility"] [data-identity-section="Profile visibility"] .mt-3.rounded-2xl{margin-top:8px;padding:8px;line-height:1.35}
+ [data-identity-mobile=true]:not([data-identity-theme=light]) :is(button,a,input):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px;box-shadow:none!important}
+}
