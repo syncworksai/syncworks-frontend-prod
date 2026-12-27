@@ -149,3 +149,34 @@ test("pilot Wallet never accepts identity document uploads client-side", () => {
   assert.match(wallet, /STORAGE DISABLED/);
   assert.doesNotMatch(wallet, /type="file"|FormData\(|api.post\(/);
 });
+
+test("workspace drawer tracks visual viewport without double-counting keyboard",async()=>{
+ const {drawerViewport}=await import("../src/components/shell/mobileDrawerViewport.mjs");
+ assert.deepEqual(drawerViewport(844,{offsetTop:0,height:844}),{top:0,bottom:0});
+ assert.deepEqual(drawerViewport(844,{offsetTop:0,height:500}),{top:0,bottom:344});
+ assert.deepEqual(drawerViewport(844,{offsetTop:72,height:420}),{top:72,bottom:352});
+ assert.deepEqual(drawerViewport(667,{offsetTop:0,height:667}),{top:0,bottom:0});
+ assert.deepEqual(drawerViewport(667,{offsetTop:-30,height:800}),{top:0,bottom:0});
+ assert.deepEqual(drawerViewport(667,undefined),{top:0,bottom:0});
+});
+test("actual Projects, appointment and Appearance entries use bounded modal flow",()=>{
+ const file=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const app=file("src/App.jsx"), projects=file("src/pages/CustomerProjects.jsx"), appointments=file("src/pages/CustomerAppointments.jsx"), appearance=file("src/components/customer/WorkspaceAppearanceDialog.jsx"), drawer=file("src/components/shell/WorkspaceDrawer.jsx"), css=file("src/components/shell/WorkspaceDrawer.css"), office=file("src/components/customer/OfficeDrawersV21.css"), hook=file("src/components/shell/useMobileDrawerViewport.js");
+ assert.match(app,/path="\/customer\/projects"/);
+ assert.match(app,/path="\/customer\/appointments"/);
+ assert.match(projects,/<WorkspaceDrawer label=\{creating/);
+ assert.match(projects,/onDismiss=\{\(\)=>\{setCreating\(false\);setSelected\(null\);\}\}/);
+ assert.match(projects,/onSubmit=\{create\}/);
+ assert.match(projects,/onSubmit=\{newTask\}/);
+ assert.match(appointments,/<WorkspaceDrawer data-customer-reschedule="true" variant="sheet"/);
+ assert.match(appointments,/respond\(reschedule, "RESCHEDULE", \{ reschedule_note: rescheduleNote \}\)/);
+ assert.match(appearance,/useMobileDrawerViewport\(dialogRef\)/);
+ assert.match(drawer,/modal\.showModal\(\)/);
+ assert.match(drawer,/onCancel=\{event=>\{event\.preventDefault\(\);onDismiss\(\)/);
+ for(const event of ["resize","scroll"])assert.ok(hook.includes('viewport?.addEventListener("'+event+'"'));
+ assert.match(css,/max-width:899px/);
+ assert.match(css,/var\(--sw-drawer-view-bottom,0px\)/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/not\(\[data-menu-theme=light\]\)/);
+ assert.match(office,/not\(\[data-office-drawer-theme=light\]\)/);
+});
