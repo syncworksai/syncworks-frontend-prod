@@ -194,7 +194,7 @@ test("PM Communications and Business Home open the same native phone drawer whil
  assert.match(business,/!phoneDrawer&&popoverPosition\?/);
  assert.match(business,/<SubcontractorQuickInvite activeBusinessId=\{activeBusinessId\}/);
  assert.match(responsive,/window\.matchMedia\("\(max-width:767px\)"\)/);
- assert.match(responsive,/phone\?<WorkspaceDrawer variant="sheet"/);
+ assert.match(responsive,/phone\?<WorkspaceDrawer \{\.\.\.drawerProps\} variant=\{variant\}/);
  assert.match(responsive,/<div \{\.\.\.desktopProps\}>\{children\(false\)\}/);
 });
 
@@ -214,4 +214,19 @@ test("global navigation and office launcher use measured phone chrome while pres
  assert.match(office,/not\(\[data-simple-apps=true\]\)/);
  assert.match(office,/sw-motion-native-panel-enter/);
  for(const route of ["/customer","/leads","/pm","/sbo"])assert.ok(menu.includes(route));
+});
+
+test("PM ledger, property details, and tenant profile use shared phone drawer without changing record operations",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const ledger=file("src/pages/PMPayments.jsx"), property=file("src/components/pm/PMPropertyDetailsDrawer.jsx"), tenant=file("src/components/pm/PMTenantEditOverlay.jsx"), responsive=file("src/components/shell/ResponsiveWorkspaceDrawer.jsx");
+ assert.match(ledger,/<ResponsiveWorkspaceDrawer variant="side" label=\{title\}/);
+ assert.match(ledger,/drawerProps=\{\{"data-pm-ledger-drawer":"true"\}\}/);
+ for(const label of ["Waive late fee","Record external payment evidence","Record Payment","Correct Ledger Entry (audited)","Lease & Billing Rules"])assert.ok(ledger.includes(label));
+ assert.match(property,/<ResponsiveWorkspaceDrawer variant="side" label="Property Details and Inventory"/);
+ assert.match(property,/onClick=\{\(\)=>|onClick=\{\(\) =>/);
+ assert.match(tenant,/<ResponsiveWorkspaceDrawer variant="side" label="Edit Tenant"/);
+ assert.match(tenant,/correct-profile/);assert.match(tenant,/send-invite/);
+ assert.match(tenant,/onClick=\{\(\) => save\(false\)\}/);
+ assert.match(tenant,/onClick=\{\(\) => save\(true\)\}/);
+ assert.match(responsive,/variant="sheet",drawerProps=\{\}/);
 });
