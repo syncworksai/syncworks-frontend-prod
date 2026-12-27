@@ -1021,7 +1021,7 @@ export default function WorkoutHistoryDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex justify-end bg-black/80 backdrop-blur-xl">
+    <div className="syncfit-history-layer fixed inset-0 z-[120] flex justify-end bg-black/80 backdrop-blur-xl">
       <button
         type="button"
         aria-label="Close workout history"
@@ -1029,7 +1029,7 @@ export default function WorkoutHistoryDrawer({
         className="absolute inset-0"
       />
 
-      <section className="relative z-[121] flex h-full w-full max-w-6xl flex-col overflow-hidden border-l border-cyan-300/10 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.08),transparent_24%),linear-gradient(180deg,#040812,#07111f)] shadow-[-30px_0_80px_rgba(0,0,0,0.65)]">
+      <section role="dialog" aria-modal="true" aria-label="Workout history" className="relative z-[121] flex h-full w-full max-w-6xl flex-col overflow-hidden border-l border-cyan-300/10 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.08),transparent_24%),linear-gradient(180deg,#040812,#07111f)] shadow-[-30px_0_80px_rgba(0,0,0,0.65)]">
         <header className="border-b border-white/10 bg-[#040812]/95 p-4 backdrop-blur-xl sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>

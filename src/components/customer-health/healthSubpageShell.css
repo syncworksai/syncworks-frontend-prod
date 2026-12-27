@@ -118,3 +118,23 @@
     scroll-margin-top: calc(env(safe-area-inset-top) + 4.5rem);
   }
 }
+
+/* Shared mobile Health drawers use the same black glass as the customer app. */
+@media(max-width:1023px){
+ .sw-health-drawer-layer .sw-health-drawer-panel{background:linear-gradient(145deg,#ffffff06,transparent 70%),#030303!important;border-color:#5b514b!important}
+ .sw-health-drawer-layer .sw-health-drawer-header,.sw-health-drawer-layer .syncfit-fixed-footer{background:#080808!important;border-color:#5b514b!important}
+ .sw-health-drawer-layer .sw-health-drawer-brand,.sw-health-drawer-layer .sw-health-drawer-back{color:#e2b5a0!important}
+ .sw-health-drawer-layer .sw-health-drawer-back{background:#080808!important;border-color:#5b514b!important;min-height:44px;min-width:44px}
+ .sw-health-drawer-layer .sw-health-drawer-body{background:transparent!important;min-height:0;overscroll-behavior:contain}
+}
+
+@media(max-width:1023px){
+ body:has(:is(.syncfit-history-layer,.syncfit-manual-history-layer,.sw-health-drawer-layer)) nav[data-syncfit-route="true"]{visibility:hidden!important;pointer-events:none!important}
+ .syncfit-history-layer>section,.syncfit-manual-history-layer>section{background:#050505!important;border-color:#5b514b!important}
+ .syncfit-history-layer header{flex:none;background:#080808!important;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px!important}
+ .syncfit-history-layer header h2{font-size:clamp(18px,5vw,23px)!important}
+ .syncfit-history-layer header p{font-size:11px!important;margin-top:2px!important}
+ .syncfit-history-layer header .grid{grid-template-columns:minmax(0,1fr) minmax(90px,.65fr);margin-top:8px!important}
+ .syncfit-history-layer header input,.syncfit-history-layer header select{min-width:0;padding-inline:8px;font-size:12px}
+ .syncfit-history-layer header button{min-height:44px!important}
+}

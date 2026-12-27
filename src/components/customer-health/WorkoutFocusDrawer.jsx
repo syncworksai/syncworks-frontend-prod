@@ -67,6 +67,7 @@ export default function WorkoutFocusDrawer({
   onTimerPreferencesChange,
   onClose,
   onReplay,
+  onAskCoach,
   onSwap,
   onSkip,
   onComeBackLater,
@@ -190,14 +191,14 @@ export default function WorkoutFocusDrawer({
               <InfoRow label="Technique" value={exercise.form_cue || exercise.cue || exercise.instructions || "Use controlled reps and stop if form breaks down."} />
               <InfoRow label="Rest" value={exercise.rest_seconds ? `${exercise.rest_seconds} seconds` : session?.rest_seconds ? `${session.rest_seconds} seconds` : "Follow the active rest timer"} />
             </div>
-            <button type="button" onClick={onReplay} className="h-12 w-full rounded-2xl border border-cyan-300/25 bg-cyan-300/10 text-sm font-black text-cyan-100">Replay Australian Coach Cue</button>
+            {onReplay&&<button type="button" onClick={onReplay} className="h-12 w-full rounded-2xl border border-white/15 bg-white/5 text-sm font-black text-[#e2b5a0]">Replay coach cue</button>}
           </div>
         ) : null}
 
         {mode === "change" ? (
           <div className="mt-4 space-y-2">
             <SectionButton title="Swap exercise" detail="Choose a similar movement, machine, cable, dumbbell, or home-gym option." tone="lime" onClick={onSwap} />
-            <SectionButton title="Machine busy — come back later" detail="Keep this exercise unfinished and move to the next station." tone="amber" onClick={onComeBackLater} />
+            <SectionButton title="Machine busy — choose another exercise" detail="Open the lineup. This exercise remains unfinished." tone="amber" onClick={onComeBackLater} />
             <SectionButton title="Skip exercise" detail="Mark it skipped for this workout and continue." tone="rose" onClick={onSkip} />
           </div>
         ) : null}
@@ -235,7 +236,7 @@ export default function WorkoutFocusDrawer({
               <div className="rounded-xl border border-white/10 bg-black/25 p-3 text-center"><div className="text-[8px] uppercase text-slate-500">Sets</div><div className="mt-1 text-xl font-black text-white">{workoutTotals.sets}</div></div>
               <div className="rounded-xl border border-white/10 bg-black/25 p-3 text-center"><div className="text-[8px] uppercase text-slate-500">Volume</div><div className="mt-1 text-xl font-black text-white">{Math.round(workoutTotals.volume)}</div></div>
             </div>
-            <SectionButton title="Ask SYNC Coach" detail="Use the workout coach for form, intensity, or equipment questions." tone="cyan" onClick={onReplay} />
+            {onAskCoach&&<SectionButton title="Ask coach" detail="Ask about form, intensity, or equipment." tone="cyan" onClick={onAskCoach} />}
             <a href={WEWARD_URL} target="_blank" rel="noreferrer" className="flex min-h-16 w-full items-center justify-between rounded-2xl border border-cyan-300/25 bg-cyan-300/10 px-4 text-left"><span><span className="block text-sm font-black text-cyan-100">Track steps with WeWard</span><span className="mt-1 block text-[11px] text-slate-400">Open the connected steps partner.</span></span><span className="text-xl text-cyan-200">›</span></a>
             <a href={SEEQ_URL} target="_blank" rel="noreferrer" className="flex min-h-16 w-full items-center justify-between rounded-2xl border border-fuchsia-300/25 bg-fuchsia-300/10 px-4 text-left"><span><span className="block text-sm font-black text-fuchsia-100">SEEQ protein support</span><span className="mt-1 block text-[11px] text-slate-400">Open the connected protein partner.</span></span><span className="text-xl text-fuchsia-200">›</span></a>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-5 text-slate-400">Nutrition Coach remains separate from the active workout so food planning does not compete with set tracking.</div>

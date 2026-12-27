@@ -133,3 +133,20 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(css,/--syncfit-mobile-dock-reserve/);
  assert.match(css,/html:has\(\[data-syncfit-mobile-canvas="true"\]\)/);
 });
+
+
+test("mobile workout keeps status and pause/save accessible and routes exercise changes directly",()=>{
+ const active=readAthleteFile(new URL("../src/components/customer-health/ActiveWorkoutSessionDrawer.jsx",import.meta.url),"utf8");
+ const compact=readAthleteFile(new URL("../src/components/customer-health/WorkoutFocusCompactPanel.jsx",import.meta.url),"utf8");
+ const css=readAthleteFile(new URL("../src/components/customer-health/healthWorkoutMobileV2.css",import.meta.url),"utf8");
+ const starter=readAthleteFile(new URL("../src/components/customer-health/OpenWorkoutStartDrawer.jsx",import.meta.url),"utf8");
+ assert.match(active,/syncfit-workout-header-row/);
+ assert.doesNotMatch(css,/health-active-workout-header > \*:not/);
+ assert.match(css,/syncfit-compact-actions \{[\s\S]*?position: fixed/);
+ assert.match(active,/onComeBackLater=\{\(\)=>setQueueOpen\(true\)\}/);
+ assert.match(active,/manualMode=\{!adaptiveCoachAllowed\}/);
+ assert.match(active,/const coachAudioMode = !adaptiveCoachAllowed \|\| getToken\(\)!==authToken \|\| guidedEnabled \? "off"/);
+ assert.match(compact,/const image = sarahAllowed \?/);
+ assert.match(compact,/onComeBackLater=\{\(\)=>\{setDrawerMode\(""\);onComeBackLater\?\.\(\);\}\}/);
+ assert.match(starter,/z-\[2147482000\]/);
+});

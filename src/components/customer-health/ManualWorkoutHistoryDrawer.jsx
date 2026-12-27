@@ -17,7 +17,7 @@ export default function ManualWorkoutHistoryDrawer({onClose,onSave}) {
   finally{busyRef.current=false;setBusy(false);}
  }
  const count=review?.payload?.exercises?.reduce((n,e)=>n+e.sets.length,0)||0;
- return createPortal(<div className="fixed inset-0 z-[1070] flex items-end justify-center bg-black/85 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:items-center">
+ return createPortal(<div className="syncfit-manual-history-layer fixed inset-0 z-[2147482000] flex items-end justify-center bg-black/85 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] sm:items-center">
  <button type="button" aria-label="Close past workout log" onClick={()=>!busy&&onClose()} className="absolute inset-0"/>
  <section role="dialog" aria-modal="true" aria-label="Log past workout" className="relative flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#805b49]/60 bg-[#0b0908] text-white">
  <header className="shrink-0 border-b border-white/10 p-4"><div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">Log past workout</h2><button type="button" onClick={onClose} disabled={busy} className="min-h-11 px-3 text-sm">{saved?"History":"Close"}</button></div><p className="text-sm text-slate-300">Record only sets you actually performed. No live timer, no change to your active workout or schedule.</p></header>

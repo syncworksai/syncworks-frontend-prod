@@ -41,7 +41,7 @@
   }
 
   /* The mobile workout only needs the identity/target row plus finish/exit. */
-  .health-active-workout-header > *:not(.syncfit-view-switch) {
+  .health-active-workout-header > .syncfit-workout-header-stats {
     display: none !important;
   }
 
@@ -49,7 +49,7 @@
     display: grid !important;
   }
 
-  .health-active-workout-header > div:first-child {
+  .health-active-workout-header > .syncfit-workout-header-row {
     display: flex !important;
     min-height: 3rem !important;
     align-items: center !important;
@@ -57,13 +57,13 @@
     gap: .65rem !important;
   }
 
-  .health-active-workout-header > div:first-child > div:first-child {
+  .health-active-workout-header > .syncfit-workout-header-row > div:first-child {
     display: block !important;
     min-width: 0 !important;
     flex: 1 1 auto !important;
   }
 
-  .health-active-workout-header > div:first-child > div:first-child > div:first-child {
+  .health-active-workout-header > .syncfit-workout-header-row > div:first-child > div:first-child {
     font-size: .52rem !important;
     line-height: 1.1 !important;
     letter-spacing: .13em !important;
@@ -73,7 +73,7 @@
     text-overflow: ellipsis !important;
   }
 
-  .health-active-workout-header > div:first-child > div:first-child :is(h1,h2,h3) {
+  .health-active-workout-header > .syncfit-workout-header-row > div:first-child :is(h1,h2,h3) {
     margin-top: .2rem !important;
     max-width: 100% !important;
     font-size: 1rem !important;
@@ -83,14 +83,14 @@
     text-overflow: ellipsis !important;
   }
 
-  .health-active-workout-header > div:first-child > div:last-child {
+  .health-active-workout-header > .syncfit-workout-header-row > div:last-child {
     display: flex !important;
     flex: 0 0 auto !important;
     gap: .35rem !important;
     align-items: center !important;
   }
 
-  .health-active-workout-header > div:first-child > div:last-child button {
+  .health-active-workout-header > .syncfit-workout-header-row > div:last-child button {
     min-height: 2.4rem !important;
     height: 2.4rem !important;
     border-radius: .75rem !important;
@@ -108,7 +108,7 @@
     min-height: 0 !important;
     overflow-y: auto !important;
     scrollbar-width: none;
-    padding: .6rem .6rem calc(5.7rem + env(safe-area-inset-bottom)) !important;
+    padding: .6rem .6rem calc(7.2rem + env(safe-area-inset-bottom)) !important;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
@@ -134,10 +134,12 @@
 
   .health-active-workout-main #health-workout-command-center ~ .syncfit-compact-actions {
     display: block !important;
-    position: sticky !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
     bottom: 0 !important;
-    z-index: 30;
-    margin-top: 6px !important;
+    z-index: 2147483100;
+    margin: 0 !important;
     padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
     background: #171310 !important;
   }
@@ -216,4 +218,16 @@
   body[data-health-workout-mode="gym_log"] .health-active-workout-root [data-trainer-only="true"] {
     display: none !important;
   }
+}
+
+/* True-black phone cockpit, with fixed controls separate from scrollable detail. */
+@media(max-width:1023px){
+ .health-active-workout-root,.health-active-workout-shell{background:#030303!important}
+ .health-active-workout-header,.health-active-workout-root .health-workout-action-dock,.health-active-workout-main #health-workout-command-center ~ .syncfit-compact-actions{background:#080808!important;border-color:#5b514b!important}
+ .health-active-workout-root #health-workout-command-center{background:linear-gradient(145deg,#ffffff08,transparent 70%),#050505!important;border-color:#5b514b!important}
+ .health-active-workout-root .syncfit-current-exercise button,.health-active-workout-root .syncfit-compact-actions button{min-height:44px!important}
+ .health-active-workout-root .syncfit-compact-actions :is(button:focus-visible,a:focus-visible){outline:2px solid #e2b5a0;outline-offset:2px}
+ .health-active-workout-root .syncfit-workout-header-row > div:last-child button{min-height:44px!important}
+ .health-active-workout-root:has(div.fixed.inset-0) .syncfit-compact-actions{visibility:hidden!important;pointer-events:none!important}
+ .health-active-workout-root .syncfit-current-exercise h2{white-space:normal;overflow-wrap:anywhere}
 }

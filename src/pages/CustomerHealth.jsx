@@ -4252,6 +4252,7 @@ function OwnedCustomerHealth({owner}) {
           <ActiveWorkoutSessionDrawer
             key={resumeOwner + ":" + (activePlannerItem?.id || activePlannerItem?.workout_id || "")}
             adaptiveCoachAllowed={adaptiveAccess.owner === resumeOwner && adaptiveAccess.allowed === true}
+            sarahAllowed={sarahAllowed}
             preferenceOwner={resumeOwner}
             open={
               drawer ===
