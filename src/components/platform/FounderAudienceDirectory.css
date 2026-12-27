@@ -20,3 +20,5 @@
 .sw-founder-outreach .sw-founder-receipt{border-color:#7bb895}
 .sw-founder-outreach [role=alert],.sw-founder-audience [role=alert]{color:#ffc5c5}
 @media(max-width:767px){.sw-founder-audience-search input,.sw-founder-outreach input:not([type=checkbox]),.sw-founder-outreach textarea{font-size:16px}.sw-founder-audience-row{padding:9px}.sw-founder-outreach-block{padding:10px}}
+
+.sw-founder-classification{display:grid;gap:8px;border:1px solid var(--sw-classic-edge,#71624d);background:#090909;border-radius:12px;padding:10px}.sw-founder-classification label{display:grid;gap:5px}.sw-founder-classification :is(select,textarea){width:100%;border:1px solid var(--sw-classic-edge,#71624d);border-radius:10px;background:#101010;color:#f6f4f0;padding:9px;font-size:16px}.sw-founder-classification label.sw-founder-outreach-check{display:flex;align-items:center;gap:8px}

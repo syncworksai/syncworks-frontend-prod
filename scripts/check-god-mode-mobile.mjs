@@ -148,6 +148,7 @@ test("founder Communications defaults to no selected targets, deduplicates and t
  assert.deepEqual(toggleTarget([1],2),[1,2]);
  const data=composerPayload("BUSINESSES","SELECTED",[22,11,22]," Hello "," Message ");
  assert.deepEqual(data.ids,[11,22]);
+ assert.equal(data.purpose,"OPERATIONAL");
  assert.deepEqual(composerPayload("USERS","ALL",[11,22],"Hello","Message").ids,[]);
  const preview={sent:false,channel:"INTERNAL_INBOX",preview_token:"server-preview",recipient_count:1,target_count:3,excluded_count:1,duplicate_owner_count:1,recipient_sample:[{id:7,email:"owner@example.test"}],excluded_sample:[{id:4,reason:"Inactive"}]};
  assert.equal(previewReceipt(preview,audienceKey(data)).key,audienceKey(data));
@@ -183,4 +184,16 @@ test("Business settings read actual review status and require explicit owner rev
  assert.match(status,/Manual review complete/);
  assert.match(manager,/!row\.manual_review_ready/);
  assert.match(directory,/business_email_review_method==="MANUAL_REVIEW"\?"Manually reviewed"/);
+});
+
+test("founder directories explicitly review a single outreach classification before enabling operational messages",()=>{
+ const directory=read("src/components/platform/FounderAudienceDirectory.jsx"), businesses=read("src/components/platform/BusinessesManager.jsx"), composer=read("src/components/platform/BroadcastsManager.jsx");
+ assert.ok(directory.includes('/platform/broadcasts/classification/"+audience+"/"+row.id'));
+ assert.match(directory,/expected_classification:row.classification/);
+ assert.match(directory,/expected_revision:row.classification_revision/);
+ assert.match(directory,/confirm:true/);
+ assert.match(directory,/!confirmed\|\|note.trim\(\).length<15/);
+ assert.match(directory,/onSaved=\{directory.refresh\}/);
+ assert.match(businesses,/ClassificationReview row=\{row\} audience="BUSINESSES"/);
+ assert.match(composer,/Marketing is not enabled/);
 });
