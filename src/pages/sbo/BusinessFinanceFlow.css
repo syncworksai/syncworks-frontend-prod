@@ -1,0 +1,18 @@
+@media(max-width:767px){
+ .sw-business-finance-panel-trigger{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:48px;padding:11px 14px;border:1px solid var(--sw-classic-edge,#605443);border-radius:13px;background:var(--sw-classic-glass),#090909;color:var(--sw-classic-gold,#dfc18d);font-weight:750;text-align:left}
+ dialog.sw-flow-drawer[data-sbo-finance-native]>[data-flow-content]{box-sizing:border-box;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;position:static!important;inset:auto!important;overflow-y:auto!important;overscroll-behavior:contain;padding:12px!important;border-radius:15px!important}
+ dialog.sw-flow-drawer[data-sbo-finance-native] :is(header,.sw-sbo-finance-drawer-heading){position:sticky;top:-12px;z-index:5;margin:0 0 8px;padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--sw-classic-glass),#090909;backdrop-filter:blur(14px)}
+ dialog.sw-flow-drawer[data-sbo-finance-native] :is(header,.sw-sbo-finance-drawer-heading) button{min-height:44px;min-width:44px;border:1px solid var(--sw-classic-edge,#605443);border-radius:10px}
+ dialog.sw-flow-drawer[data-sbo-finance-native] :is(input,textarea,select){font-size:16px;max-width:100%}
+ dialog.sw-flow-drawer[data-sbo-finance-native] .sw-business-finance-panel>p[role=alert],dialog.sw-flow-drawer[data-sbo-finance-native] p[role=alert]{color:#ffc5c5}
+ dialog.sw-flow-drawer[data-sbo-finance-native] p[role=status]{color:#a4e7c3}
+ .sw-sbo-finance-detail-scrim{display:none!important}
+ .sw-sbo-finance-overview[data-finance-detail-active=true]{display:block}
+ [data-sbo-finance-intelligence]>.sw-business-finance-sidebar{display:none}
+ [data-sbo-finance-intelligence] .sw-business-finance-hero h1{font-size:19px;line-height:1.25}
+ [data-sbo-finance-intelligence] .sw-business-finance-hero{padding:12px}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) :is([data-sbo-finance-intelligence],dialog.sw-flow-drawer[data-sbo-finance-native]) :is([class*="text-cyan-"],[class*="text-violet-"],[class*="text-blue-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) :is([data-sbo-finance-intelligence],dialog.sw-flow-drawer[data-sbo-finance-native]) :is([class*="border-cyan-"],[class*="border-violet-"]){border-color:var(--sw-classic-edge)!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true]:not([data-menu-theme=light])) :is([data-sbo-finance-intelligence],dialog.sw-flow-drawer[data-sbo-finance-native]) :is([class*="bg-cyan-"],[class*="from-cyan-"],.sw-business-finance-hero){background:var(--sw-classic-glass),#090909!important}
+}
+@media(min-width:768px){.sw-sbo-finance-overview[data-finance-detail-active=true]{display:none!important}}
