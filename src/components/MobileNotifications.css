@@ -22,3 +22,11 @@ body:has([data-syncworks-global-header=true]:not([data-menu-theme=light])) [data
 @media(prefers-reduced-motion:reduce){[data-business-phone-notification-panel=true],[data-sync-alert-sheet=true]>aside,.sw-mobile-attention-top-sheet{animation:none!important}}
 
 body:has([data-syncworks-global-header=true][data-header-motion=off]) :is([data-business-phone-notification-panel=true],[data-sync-alert-sheet=true]>aside,.sw-mobile-attention-top-sheet,.sw-sbo-settings-panel){animation:none!important}
+
+@media(max-width:767px){
+ [data-notification-flow=true]{display:flex!important;flex-direction:column;overflow:hidden!important;min-height:0}
+ [data-notification-flow=true]>:first-child{flex:0 0 auto;padding:10px!important}
+ [data-notification-flow=true] :is(.sw-notification-list-scroll,.sw-notification-settings-scroll){flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto;overscroll-behavior:contain}
+ [data-notification-flow=true][data-notification-settings-open=true] .sw-notification-list-scroll{display:none!important}
+ [data-notification-flow=true] button{min-height:44px}
+}

@@ -52,6 +52,7 @@ function Toggle({ label, detail, checked, onChange, disabled = false }) {
   return (
     <button
       type="button"
+      role="switch" aria-checked={!!checked} aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[.025] p-3 text-left disabled:opacity-50"
@@ -130,19 +131,18 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
     const rect = node.getBoundingClientRect();
     const pad = 12;
     const viewportWidth = window.innerWidth || 390;
-    const width = clamp(440, 320, Math.min(520, viewportWidth - pad * 2));
-    setPosition({
-      top: Math.min((window.innerHeight || 800) - 80, rect.bottom + 10),
-      left: clamp(rect.right - width, pad, viewportWidth - width - pad),
-      width,
-    });
+    const width = Math.max(0,Math.min(440,viewportWidth-pad*2));
+    const viewport=window.visualViewport;
+    const bottom=viewport?viewport.offsetTop+viewport.height:(window.innerHeight||800);
+    const top=Math.max(viewport?.offsetTop||0,Math.min(bottom-80,rect.bottom+10));
+    setPosition({top,left:clamp(rect.right-width,pad,viewportWidth-width-pad),width,maxHeight:Math.max(72,bottom-top-pad)});
   }
 
   useEffect(() => {
     if (!open) return undefined;
     computePosition();
     loadAll();
-    if(mobileBusiness)requestAnimationFrame(()=>panelRef.current?.focus());
+    if(mobileBusiness)requestAnimationFrame(()=>panelRef.current?.focus({preventScroll:true}));
 
     const onResize = () => computePosition();
     const onOutside = (event) => {
@@ -154,15 +154,17 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
       if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize",onResize);window.visualViewport?.addEventListener("scroll",onResize);
     window.addEventListener("scroll", onResize, true);
     document.addEventListener("mousedown", onOutside);
     document.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize",onResize);window.visualViewport?.removeEventListener("scroll",onResize);
       window.removeEventListener("scroll", onResize, true);
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
-      if(mobileBusiness)requestAnimationFrame(()=>buttonRef.current?.focus());
+      if(mobileBusiness)requestAnimationFrame(()=>buttonRef.current?.focus({preventScroll:true}));
     };
   }, [open]);
 
@@ -233,6 +235,7 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
   const panel = open ? createPortal(
     <section
       ref={panelRef}
+      data-notification-flow="true" data-notification-settings-open={settingsOpen?"true":"false"}
       data-business-phone-notification-panel={mobileBusiness?"true":undefined}
       tabIndex={-1}
       className="fixed z-[99999] max-h-[78dvh] overflow-hidden rounded-[1.75rem] border border-cyan-400/20 bg-[#020617] shadow-[0_24px_90px_rgba(0,0,0,.72)]"
@@ -248,7 +251,7 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
             <div className="mt-1 text-[11px] text-slate-400">In-app now · email fallback · push-ready architecture.</div>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setSettingsOpen((value) => !value)} className={`grid h-9 w-9 place-items-center rounded-xl border ${settingsOpen ? "border-violet-300/30 bg-violet-500/15 text-violet-100" : "border-white/10 bg-white/[.04] text-slate-300"}`} aria-label="Notification settings"><Settings2 className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setSettingsOpen((value) => !value)} className={`grid h-9 w-9 place-items-center rounded-xl border ${settingsOpen ? "border-violet-300/30 bg-violet-500/15 text-violet-100" : "border-white/10 bg-white/[.04] text-slate-300"}`} aria-label={settingsOpen?"Back to notifications":"Notification settings"}><Settings2 className="h-4 w-4" /></button>
             <button type="button" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-slate-300" aria-label="Close notifications"><X className="h-4 w-4" /></button>
           </div>
         </div>
@@ -261,7 +264,7 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
       </div>
 
       {settingsOpen ? (
-        <div className="max-h-[50dvh] overflow-y-auto border-b border-white/10 p-4">
+        <div className="sw-notification-settings-scroll max-h-[50dvh] overflow-y-auto border-b border-white/10 p-4">
           <div className="grid gap-2 sm:grid-cols-2">
             <Toggle label="Email notifications" detail="Uses the same verified SyncWorks sender as login emails." checked={channels.email !== false} disabled={saving} onChange={(value) => saveSettings({ channels: { email: value } })} />
             <Toggle label="Push notifications" detail={push.registered_device_count ? `${push.registered_device_count} device(s) registered.` : "Ready for device registration when native/web push is connected."} checked={channels.push !== false} disabled={saving} onChange={(value) => saveSettings({ channels: { push: value } })} />
@@ -286,7 +289,7 @@ export default function NotificationsBell({ inline = false, mobileBusiness = fal
         </div>
       ) : null}
 
-      <div className="max-h-[46dvh] overflow-y-auto p-3">
+      <div className="sw-notification-list-scroll max-h-[46dvh] overflow-y-auto p-3">
         {error ? <div className="mb-3 rounded-2xl border border-amber-400/20 bg-amber-500/[.06] p-3 text-xs text-amber-100">{error}</div> : null}
         {!loading && !items.length ? (
           <div className="rounded-2xl border border-emerald-400/15 bg-emerald-500/[.05] p-4 text-sm text-emerald-100">No notifications right now.</div>

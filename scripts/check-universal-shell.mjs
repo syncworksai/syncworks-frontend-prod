@@ -230,3 +230,34 @@ test("PM ledger, property details, and tenant profile use shared phone drawer wi
  assert.match(tenant,/onClick=\{\(\) => save\(true\)\}/);
  assert.match(responsive,/variant="sheet",drawerProps=\{\}/);
 });
+
+import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt} from "../src/pages/inboxViewport.mjs";
+test("Inbox phone composer follows measured chrome and refuses stale conversation receipt after changing scope",()=>{
+ const rect=(top,bottom)=>({top,bottom,height:bottom-top,width:390});
+ assert.deepEqual(inboxViewportBounds(844,rect(0,115),[rect(754,844)],null),{top:115,bottom:90});
+ assert.deepEqual(inboxViewportBounds(667,rect(0,109),[rect(583,667)],{offsetTop:0,height:420}),{top:109,bottom:247});
+ assert.notEqual(inboxInstanceKey(1,"BUSINESS",2),inboxInstanceKey(1,"BUSINESS",3));assert.notEqual(inboxInstanceKey(1,"PERSONAL",2),inboxInstanceKey(2,"PERSONAL",2));
+ assert.equal(currentInboxReceipt(true,4,4,22,22),true);
+ assert.equal(currentInboxReceipt(true,3,4,22,22),false);
+ assert.equal(currentInboxReceipt(true,4,4,22,23),false);
+ assert.equal(currentInboxReceipt(false,4,4,22,22),false);
+ const page=readFileSync(new URL("../src/pages/InboxPage.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../src/pages/InboxMobileShell.css",import.meta.url),"utf8");
+ assert.match(page,/key=\{inboxInstanceKey\(user\?\.id,scope,activeBusinessId\)\}/);
+ assert.match(page,/setMessages\(\[\]\);setDraft\(""\);setSelectedId\(id\)/);
+ assert.match(page,/currentInboxReceipt\(activeRef.current,version,messageVersion.current,threadId,selectionRef.current\)/);
+ assert.match(page,/api.post\(\x60\/ticket-conversations\/\$\{selectedId\}\/messages\/\?scope=\$\{scope\}\x60/);
+ assert.match(css,/inset:var\(--sw-inbox-top,108px\) 0 var\(--sw-inbox-bottom,84px\) 0!important/);
+});
+test("Calendar connections and notification settings retain-existing-consent-actions in bounded mobile details",()=>{
+ const calendar=readFileSync(new URL("../src/components/CalendarConnectionsDrawer.jsx",import.meta.url),"utf8"),notices=readFileSync(new URL("../src/components/NotificationsBell.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../src/components/MobileNotifications.css",import.meta.url),"utf8");
+ assert.match(calendar,/ResponsiveWorkspaceDrawer label="Calendars and email"/);
+ assert.match(readFileSync(new URL("../src/pages/CalendarPageV3.jsx",import.meta.url),"utf8"),/<CalendarConnectionsDrawer open=\{drawerOpen\}/);
+ assert.match(calendar,/startCalendarOAuth\(provider, returnTo\)/);
+ assert.match(calendar,/window.confirm\(\x60Disconnect/);
+ assert.match(calendar,/onPatch=\{patch\} onSync=\{syncNow\} onDelete=\{remove\}/);
+ assert.match(notices,/data-notification-settings-open/);
+ assert.match(notices,/window.visualViewport\?\.addEventListener\("resize",onResize\)/);
+ assert.match(notices,/patchNotificationSettings\(patch\)/);
+ assert.match(notices,/markAllNotificationsRead\(\)/);
+ assert.match(css,/data-notification-settings-open=true\].*sw-notification-list-scroll\{display:none!important\}/);
+});
