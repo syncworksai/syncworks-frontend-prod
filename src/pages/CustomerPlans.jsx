@@ -1,5 +1,9 @@
 import {APPROVED_MODULES,modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
-import React from "react";
+import React, {useEffect,useRef,useState} from "react";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
+import {useWorkspaceAppearance} from "../components/customer/CustomerWorkspace";
+import "./CustomerPlansMobile.css";
 import { ArrowLeft, CalendarDays, CircleDollarSign, Dumbbell, Mail, MapPinned, MessageSquareText, Sparkles, Users, Wrench } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -20,8 +24,43 @@ const PLANS = [
  ...APPROVED_MODULES.map(row=>({name:row.name,price:modulePrice(row.key),detail:row.detail,accent:"emerald",bullets:["Commercial checkout pending verification"]}))
 ];
 
+const MODULE_ICONS={SYDNEY:Sparkles,SBO:Wrench,PM:MapPinned,SALESOS:Users,FINANCE:CircleDollarSign,FITNESS:Dumbbell,LEADS:MessageSquareText,GROWTH:Mail};
+const MODULE_FEATURES={SYDNEY:[1,2,3,4],SBO:[8],PM:[8],FINANCE:[6],FITNESS:[5]};
+function MobilePlans({nav}) {
+  const [theme]=useWorkspaceAppearance();
+  const [selected,setSelected]=useState(null);
+  const [bounds,setBounds]=useState({top:115,bottom:84,short:false});
+  const dialogRef=useRef(null),triggerRef=useRef(null);
+  useEffect(()=>{
+    let frame=0;const update=()=>{const header=document.querySelector("[data-syncworks-global-header]")?.getBoundingClientRect(),dock=document.querySelector("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")?.getBoundingClientRect(),viewport=window.visualViewport;const next=mobileAppsBounds(window.innerHeight,header?.height?header.bottom:null,dock?.height?dock.top:null,viewport?.offsetTop||0,viewport?.height);setBounds(previous=>previous.top===next.top&&previous.bottom===next.bottom&&previous.short===next.short?previous:next);};
+    const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(queue):null;for(const selector of ["[data-syncworks-global-header]","nav[data-simple-customer-nav]","nav.sw-role-mobile-nav"]){const el=document.querySelector(selector);if(el)observer?.observe(el);}
+    const mutations=typeof MutationObserver!=="undefined"?new MutationObserver(queue):null;mutations?.observe(document.body,{childList:true,subtree:true});queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);window.visualViewport?.addEventListener("scroll",queue);return()=>{cancelAnimationFrame(frame);observer?.disconnect();mutations?.disconnect();window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue);};
+  },[]);
+  useEffect(()=>{const dialog=dialogRef.current;if(!dialog)return;if(selected&&!dialog.open)dialog.showModal();else if(!selected&&dialog.open)dialog.close();},[selected]);
+  const open=(value,event)=>{triggerRef.current=event.currentTarget;setSelected(value);};const close=()=>{setSelected(null);requestAnimationFrame(()=>triggerRef.current?.focus());};
+  const row=APPROVED_MODULES.find(m=>m.key===selected),featureRows=selected==="features"?FEATURES:(MODULE_FEATURES[selected]||[]).map(index=>FEATURES[index]);
+  return <section data-mobile-plans="true" data-workspace-theme={theme.theme} className="sw-plans-mobile" style={{"--plans-top":bounds.top+"px","--plans-bottom":bounds.bottom+"px"}}>
+    <div className="sw-plans-overview" data-short={bounds.short?"true":undefined}>
+      <header className="sw-plans-title"><h1>Plans & subscriptions</h1><p>Compare the approved monthly plans.</p></header>
+      <button type="button" className="sw-plans-free" onClick={event=>open("free",event)}><span><strong>Free foundation</strong><small>Marketplace, requests & Daily Brief</small></span><b>$0</b><span aria-hidden="true">›</span></button>
+      <div className="sw-plans-notice" role="status">Paid checkout pending Stripe & trial verification.</div>
+      <div className="sw-plans-grid" aria-label="Approved monthly module plans">{APPROVED_MODULES.map(item=>{const Icon=MODULE_ICONS[item.key]||Sparkles;return <button type="button" key={item.key} className="sw-plans-tile" aria-label={item.name+", "+modulePrice(item.key)+", view details"} onClick={event=>open(item.key,event)}><Icon size={18}/><span>{item.name}</span><strong>${(item.cents/100).toFixed(2)}<small> / mo</small></strong></button>;})}</div>
+      <button type="button" className="sw-plans-more" onClick={event=>open("features",event)}>What’s included <span aria-hidden="true">›</span></button>
+    </div>
+    <dialog ref={dialogRef} className="sw-plans-detail" aria-labelledby="sw-plans-detail-title" onCancel={close} onClose={close} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+      {selected&&<div className="sw-plans-sheet"><header><h2 id="sw-plans-detail-title">{row?.name||(selected==="free"?"Free foundation":"What’s included")}</h2><button type="button" aria-label="Close plan details" autoFocus onClick={close}>×</button></header><div className="sw-plans-sheet-body">
+      {row?<><p className="sw-plans-detail-price">{modulePrice(row.key)}</p><p>{row.detail}</p></>:selected==="free"?<><p className="sw-plans-detail-price">$0</p><ul>{PLANS[0].bullets.map(item=><li key={item}>{item}</li>)}<li>Rules-based Daily Brief and basic saved-location forecast</li></ul></>:null}
+      {featureRows.map(([Icon,title,tier,body])=><article key={title}><Icon size={17}/><div><strong>{title}</strong><small>{tier}</small><p>{body}</p></div></article>)}
+      {row&&<p role="status">Commercial checkout is not available yet. Approved prices are display-only until Stripe and trial eligibility are verified.</p>}
+      </div>{row?<button className="sw-plans-sheet-action" disabled type="button">Checkout pending verification</button>:selected==="free"?<button type="button" className="sw-plans-sheet-action" onClick={()=>{close();nav("/customer/marketplace");}}>Use SyncWorks free</button>:null}</div>}
+    </dialog>
+  </section>;
+}
+
 export default function CustomerPlans() {
   const nav = useNavigate();
+  const phone=useCustomerPhoneMode();
+  if(phone)return <MobilePlans nav={nav}/>;
   return (
     <div data-classic-utility="plans" className="min-h-dvh bg-[#020617] text-slate-100">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,.10),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,.10),transparent_34%)]" />
