@@ -1,3 +1,4 @@
+import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -19,8 +20,6 @@ import {
 import {
   getJarvisProduct,
   openJarvisBillingPortal,
-  startJarvisCheckout,
-  startSyncAssistantLiveCheckout,
   updateJarvisProduct,
 } from "../api/jarvisProduct";
 
@@ -113,25 +112,6 @@ export default function SyncAssistantSetup() {
     );
   }
 
-  async function choosePlan(plan) {
-    if (plan === "BASIC" || data?.billing?.test_access) { await save({ plan }); return; }
-    setSaving(true);
-    try { const result = await startJarvisCheckout(plan); if (result?.url) window.location.assign(result.url); }
-    catch (error) { setNotice(error?.response?.data?.detail || "Checkout could not start."); }
-    finally { setSaving(false); }
-  }
-
-  async function activateLive() {
-    await save();
-    setSaving(true);
-    try {
-      const result = await startSyncAssistantLiveCheckout();
-      if (result?.url) window.location.assign(result.url);
-      else if (result?.activated) { setData(result.profile); setDraft(result.profile); setNotice("SYNC Assistant Live is active for this testing account."); }
-    } catch (error) { setNotice(error?.response?.data?.detail || "SYNC Assistant Live checkout could not start."); }
-    finally { setSaving(false); }
-  }
-
   function toggleTopic(topic) {
     const next = new Set(live.news_topics || []); next.has(topic) ? next.delete(topic) : next.add(topic); patchLive({ news_topics: [...next] });
   }
@@ -140,7 +120,7 @@ export default function SyncAssistantSetup() {
     patchLive({ sports: [...(live.sports || []), { team: name }] }); setTeamDraft("");
   }
 
-  if (!draft) return <div className="grid min-h-dvh place-items-center bg-[#020617] text-cyan-200"><LoaderCircle className="h-8 w-8 animate-spin" /></div>;
+  if (!draft) return <div className="grid min-h-dvh place-items-center bg-[#020617] text-cyan-200">{notice?<div role="alert"><p>{notice}</p><button type="button" onClick={()=>nav("/customer/plans")}>Back to plans</button></div>:<LoaderCircle className="h-8 w-8 animate-spin" />}</div>;
 
   return (
     <div data-classic-specialty="assistant-setup" className="min-h-dvh bg-[#020617] pb-20 text-slate-100">
@@ -168,7 +148,7 @@ export default function SyncAssistantSetup() {
         </section>
 
         <section className="rounded-[2rem] border border-violet-400/20 bg-slate-950/70 p-5 md:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-violet-200">SYNC Assistant Live</div><h2 className="mt-1 text-2xl font-black text-white">Weather, travel, news & sports</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">$1/month. Personalize what is important enough to interrupt or appear in your briefing.</p></div><div className="rounded-2xl border border-violet-400/25 bg-violet-500/10 px-4 py-2 text-sm font-black text-violet-100">{data?.billing?.test_access ? "Included for testing" : "$1 / month"}</div></div>
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-violet-200">SYNC Assistant Live</div><h2 className="mt-1 text-2xl font-black text-white">Weather, travel, news & sports</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Personalize preferences. Basic forecast is available through saved-location Home; advanced intelligence requires verified access.</p></div><div className="rounded-2xl border border-violet-400/25 bg-violet-500/10 px-4 py-2 text-sm font-black text-violet-100">{data?.billing?.test_access ? "Included for testing" : live.access ? "Existing access" : "Advanced access pending"}</div></div>
 
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             <Toggle checked={live.weather_enabled} onChange={(e) => patchLive({ weather_enabled: e.target.checked })} title="Daily weather" body="Use weather in the morning brief and around scheduled events." icon={CloudSun} />
@@ -184,10 +164,10 @@ export default function SyncAssistantSetup() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2"><label className="rounded-3xl border border-slate-800 bg-slate-950/60 p-4"><span className="text-xs font-black uppercase text-slate-500">Arrive early</span><div className="mt-2 flex items-center gap-2"><input type="number" min="0" max="240" value={live.arrival_buffer_minutes ?? 15} onChange={(e) => patchLive({ arrival_buffer_minutes: Number(e.target.value) })} className="w-24 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white" /><span className="text-sm text-slate-400">minutes</span></div></label><label className="rounded-3xl border border-slate-800 bg-slate-950/60 p-4"><span className="text-xs font-black uppercase text-slate-500">Remind before leave time</span><div className="mt-2 flex items-center gap-2"><input type="number" min="0" max="240" value={live.departure_reminder_minutes ?? 10} onChange={(e) => patchLive({ departure_reminder_minutes: Number(e.target.value) })} className="w-24 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white" /><span className="text-sm text-slate-400">minutes</span></div></label></div>
 
-          <div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => save()} disabled={saving} className="min-h-11 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 px-5 text-sm font-black text-white">{saving ? "Saving…" : "Save preferences"}</button>{!live.access ? <button type="button" onClick={activateLive} disabled={saving} className="min-h-11 rounded-2xl border border-violet-300/30 bg-violet-500/10 px-5 text-sm font-black text-violet-100">{data?.billing?.test_access ? "Activate Live free" : "Add Live for $1/month"}</button> : <span className="inline-flex min-h-11 items-center rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-4 text-sm font-black text-emerald-100"><Check className="mr-2 h-4 w-4" />Live active</span>}</div>
+          <div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={() => save()} disabled={saving} className="min-h-11 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 px-5 text-sm font-black text-white">{saving ? "Saving…" : "Save preferences"}</button>{!live.access ? <span className="text-xs text-slate-400">New premium checkout pending verification</span> : <span className="inline-flex min-h-11 items-center rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-4 text-sm font-black text-emerald-100"><Check className="mr-2 h-4 w-4" />Live active</span>}</div>
         </section>
 
-        <section className="rounded-[2rem] border border-slate-800 bg-slate-950/65 p-5 md:p-7"><div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Assistant plan</div><h2 className="mt-1 text-2xl font-black text-white">Choose the depth of assistance</h2>{data?.billing?.test_access ? <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100">Full testing access is active on this account. No checkout is required.</div> : null}<div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">{(data?.plans || []).map((plan) => <button key={plan.id} type="button" onClick={() => choosePlan(plan.id)} className={`rounded-3xl border p-4 text-left ${data?.plan === plan.id ? "border-cyan-300/40 bg-cyan-500/10" : "border-slate-800 bg-slate-950/60"}`}><div className="font-black text-white">{plan.name}</div><div className="mt-1 text-2xl font-black text-cyan-100">{plan.price ? `$${plan.price}/mo` : "Free"}</div><div className="mt-2 text-xs leading-5 text-slate-400">{plan.description}</div></button>)}</div>{data?.billing?.stripe_customer_ready ? <button type="button" onClick={async () => { const result = await openJarvisBillingPortal(); if (result?.url) window.location.assign(result.url); }} className="mt-4 text-xs font-black text-slate-400 underline">Manage billing</button> : null}</section>
+        <section className="rounded-[2rem] border border-slate-800 bg-slate-950/65 p-5 md:p-7"><div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Assistant plan</div><h2 className="mt-1 text-2xl font-black text-white">Free or Sydney Premium</h2>{data?.billing?.test_access ? <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100">Full testing access is active on this account. No checkout is required.</div> : null}<div className="mt-4 grid gap-3 md:grid-cols-2"><div className="rounded-3xl border border-slate-800 p-4"><div className="font-black text-white">Free</div><div className="mt-1 text-2xl font-black text-cyan-100">$0</div><p className="mt-2 text-xs text-slate-400">Marketplace, requests, tasks, schedule and rules-based Daily Brief.</p></div><div className="rounded-3xl border border-slate-800 p-4"><div className="font-black text-white">Sydney Premium</div><div className="mt-1 text-2xl font-black text-cyan-100">{modulePrice("SYDNEY")}</div><p className="mt-2 text-xs text-slate-400">Conversational assistance and approved automation. Checkout and trial eligibility pending verification.</p><button type="button" disabled className="mt-3 min-h-10 text-xs opacity-60">Checkout pending verification</button></div></div>{data?.billing?.stripe_customer_ready && ["active","trialing","past_due"].includes(data.billing.subscription_status) && !data.billing.test_access ? <button type="button" onClick={async () => { const result = await openJarvisBillingPortal(); if (result?.url) window.location.assign(result.url); }} className="mt-4 text-xs font-black text-slate-400 underline">Manage existing subscription</button> : null}<button type="button" onClick={()=>nav("/customer/plans")} className="mt-4 min-h-10 px-2 text-xs underline">View all approved module prices</button></section>
       </main>
     </div>
   );
