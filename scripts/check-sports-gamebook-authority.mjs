@@ -39,3 +39,17 @@ test("scorebook and team roster mobile drawers preserve actual authority and exi
  assert.match(nav,/ResizeObserver\(measure\)/);assert.match(nav,/--sw-sports-dock-height/);
  assert.match(css,/bottom:var\(--sw-sports-dock-height/);assert.match(css,/overscroll-behavior:contain/);
 });
+
+test("Commissioner long action forms use focused phone drawers while retaining existing organization and mutation checks",()=>{
+ const page=readFileSync("src/pages/SportsCommissionerDashboard.jsx","utf8"),css=readFileSync("src/pages/SportsCommissionerPhone.css","utf8"),app=readFileSync("src/App.jsx","utf8");
+ assert.match(app,/path="\/connect\/sports\/commissioner" element=\{<ProtectedRoute><SportsCommissionerDashboard/);
+ assert.match(page,/m.status === "ACTIVE" && \["COMMISSIONER","ADMIN"\].includes\(m.role\)/);
+ assert.match(page,/if \(!managedOrganizations.length\) return/);
+ assert.match(page,/if\(!phone\)return <Card title=\{title\}/);
+ assert.match(page,/WorkspaceDrawer label=\{title\} variant="side" data-commissioner-panel="true"/);
+ for(const title of ["Schedule builder","Add Social team/group","Create tournament","Add teams / build","Invite player by email"])assert.ok(page.includes('<ActionCard title="'+title+'"'));
+ for(const handler of ["generateSchedule","addTeam","createTournament","addTeamToTournament","buildSelectedTournament","advanceSelectedTournament","sendInvite"])assert.ok(page.includes("onClick={"+handler+"}"));
+ assert.match(page,/disabled=\{!invite.team\|\|!invite.email.trim\(\)\|\|busy\}/);
+ assert.match(css,/sw-commissioner-form-body\{flex:1;min-height:0;overflow-y:auto/);
+ assert.match(css,/sw-commissioner-tabs\{display:grid/);
+});
