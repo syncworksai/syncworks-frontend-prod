@@ -313,6 +313,7 @@ function MessageBubble({ message, sarahAllowed }) {
 
 export default function CoachChatDrawer({
   sarahAllowed = false,
+  coachAccessPending = false,
   history = [],
   planningOwner = "",
   intakePlanRequest,
@@ -518,7 +519,7 @@ export default function CoachChatDrawer({
     event.preventDefault();
 
     const clean = input.trim();
-    if (!clean || sending || !planningOwner || getToken()!==authToken) return;
+    if (!clean || sending || coachAccessPending || !planningOwner || getToken()!==authToken) return;
 
     // Only explicit scheduling approval is executable; bare yes is ambiguous.
     if (/^(?:yes[, ]+)?(?:go ahead and )?(?:approve(?: and schedule)?(?: the plan)?|schedule (?:it|the plan|my workouts)|add (?:it|the plan|these workouts) to (?:my |the )?(?:calendar|planner))[.!]?$/i.test(clean)) {
@@ -715,7 +716,7 @@ export default function CoachChatDrawer({
   }
 
   function draftPlanIntent(kind){
-    if(!sarahAccessRef.current || getToken()!==authToken)return;
+    if(coachAccessPending || !planningOwner || getToken()!==authToken)return;
     if(kind==="adjust"&&proposal?.status==="proposed"){setShowPlan(true);return;}
     setInput(kind==="adjust"?"Update my workout plan for this week":"Build my workout plan for this week");
     inputRef.current?.focus();
@@ -731,7 +732,7 @@ export default function CoachChatDrawer({
         className="sf-chat-backdrop"
       />
 
-      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label={sarahAllowed?"Sarah, SYNCFIT personal trainer":"SYNCFIT free coach chat"}>
+      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label={sarahAllowed?"Sarah, SYNCFIT personal trainer":coachAccessPending?"SYNCFIT coach, checking access":"SYNCFIT free coach chat"}>
         <div className="sf-chat-top">
           <div className="sf-chat-bar">
             <div className="sf-chat-person">
@@ -743,7 +744,7 @@ export default function CoachChatDrawer({
                 </div>
 
                 <div className="sf-chat-subtitle">
-                  {sarahAllowed?"SYNCFIT trainer & nutrition coach":"Free rules-based workout guidance"}
+                  {sarahAllowed?"SYNCFIT trainer & nutrition coach":coachAccessPending?"Checking coach access…":"Free rules-based workout guidance"}
                 </div>
               </div>
             </div>
@@ -756,7 +757,7 @@ export default function CoachChatDrawer({
             </div>
           </div>
           {sarahAllowed&&callNote&&<div role="status" className="mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<div className="mt-2 flex items-center gap-3">{onOpenWorkout&&<button type="button" onClick={onOpenWorkout} className="underline font-bold">Open Workout for local guidance</button>}<button type="button" onClick={()=>setCallNote("")} className="underline">Dismiss</button></div></div>}
-          {!menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Sarah plan shortcuts"><button type="button" onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
+          {!menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Coach plan shortcuts"><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
           {menuOpen && <div className="syncfit-coach-options">
             {sarahAllowed&&<><button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button><button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button></>}
             <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
@@ -813,13 +814,13 @@ export default function CoachChatDrawer({
                 setInput(event.target.value)
               }
               rows={1}
-              placeholder={sarahAllowed?"Ask Sarah…":"Ask about workouts or logging…"}
+              placeholder={sarahAllowed?"Ask Sarah…":coachAccessPending?"Checking access…":"Ask about workouts or logging…"}
               className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-base leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/40 sm:text-sm"
             />
 
             <button
               type="submit"
-              disabled={!input.trim() || sending}
+              disabled={!input.trim() || sending || coachAccessPending}
               aria-label="Send message" className="h-11 shrink-0 rounded-xl border border-cyan-300/30 bg-cyan-300/15 px-4 text-xs font-black text-cyan-100 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {sending ? <LoaderCircle className="animate-spin" size={18}/> : <Send size={18}/>}

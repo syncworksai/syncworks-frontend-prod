@@ -1,3 +1,4 @@
+import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
@@ -316,6 +317,7 @@ export default function Upgrade() {
         return;
       }
 
+      if(!CHECKOUT_RELEASED){setErr("Paid checkout is pending verification. No charge created.");return;}
       const res = await api.post("/billing/subscription/subscribe/", { modules });
 
       const url = String(res?.data?.url || "").trim();
@@ -480,7 +482,7 @@ export default function Upgrade() {
             tone="indigo"
             title="Start a Business (SBO)"
             badge={promoApplied ? "Access Active" : "Business Owner"}
-            price={promoApplied ? "$0 with access code" : "$19.99 / month"}
+            price={promoApplied ? "$0 with access code" : modulePrice("SBO")}
             subtitle="Run a service business with tickets, scheduling, payments, team management, and automation."
             bullets={[
               "Marketplace routing and customer requests",
@@ -488,9 +490,9 @@ export default function Upgrade() {
               "Business settings, branding, and service areas",
               "Built for streamlined daily operations",
             ]}
-            ctaLabel={promoApplied ? "Continue SBO Setup →" : "Upgrade SBO →"}
+            ctaLabel={promoApplied ? "Continue SBO Setup →" : "Checkout pending verification"}
             onClick={() => startModuleUpgrade(["SBO"], "SBO")}
-            disabled={!!busyKey && busyKey !== "SBO"}
+            disabled={!promoApplied&&!CHECKOUT_RELEASED || !!busyKey && busyKey !== "SBO"}
             busy={busyKey === "SBO"}
           />
 
@@ -498,7 +500,7 @@ export default function Upgrade() {
             tone="fuchsia"
             title="Property Management"
             badge="PM Workspace"
-            price="$49.99 / month"
+            price={modulePrice("PM")}
             subtitle="Manage properties, units, tenants, invites, workflows, and portfolio operations."
             bullets={[
               "Properties, units, tenants, and leases",
@@ -506,9 +508,9 @@ export default function Upgrade() {
               "Tenant and investor access flows",
               "Operations with cleaner portfolio visibility",
             ]}
-            ctaLabel="Upgrade PM →"
+            ctaLabel="Checkout pending verification"
             onClick={() => startModuleUpgrade(["PM"], "PM")}
-            disabled={!!busyKey && busyKey !== "PM"}
+            disabled={!CHECKOUT_RELEASED || !!busyKey && busyKey !== "PM"}
             busy={busyKey === "PM"}
           />
 
@@ -516,7 +518,7 @@ export default function Upgrade() {
             tone="emerald"
             title="Sales OS"
             badge="Agent System"
-            price="$9.99 / month"
+            price={modulePrice("SALESOS")}
             subtitle="Pipelines, prospect activity, performance visibility, and team sales workflows."
             bullets={[
               "Pipeline stages and prospect tracking",
@@ -524,9 +526,9 @@ export default function Upgrade() {
               "Team sales workflow support",
               "Built for scalable sales organizations",
             ]}
-            ctaLabel="Upgrade Sales OS →"
+            ctaLabel="Checkout pending verification"
             onClick={() => startModuleUpgrade(["SALESOS"], "SALESOS")}
-            disabled={!!busyKey && busyKey !== "SALESOS"}
+            disabled={!CHECKOUT_RELEASED || !!busyKey && busyKey !== "SALESOS"}
             busy={busyKey === "SALESOS"}
           />
 
@@ -549,29 +551,30 @@ export default function Upgrade() {
           />
         </div>
 
+        <div className="mt-6 rounded-3xl border border-slate-800 p-4"><div className="font-semibold">Additional approved plans</div>{APPROVED_MODULES.filter(row=>["SYDNEY","LEADS","GROWTH"].includes(row.key)).map(row=><div key={row.key} className="mt-2 flex justify-between gap-3"><span>{row.name} · {row.detail}</span><span>{modulePrice(row.key)} · pending</span></div>)}</div>
         <div className="mt-8 rounded-3xl border border-slate-800 bg-slate-950/45 p-5">
           <div className="text-sm font-semibold text-slate-100">Optional add-ons</div>
           <div className="mt-2 text-sm text-slate-300 leading-relaxed">
-            Finance and Fitness can be activated as add-ons and billed alongside your selected workspace modules.
+            Approved add-on prices are shown; checkout and trial eligibility are pending verification.
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => startModuleUpgrade(["FINANCE"], "FINANCE")}
-              disabled={!!busyKey && busyKey !== "FINANCE"}
+              disabled={!CHECKOUT_RELEASED || !!busyKey && busyKey !== "FINANCE"}
               className="rounded-2xl px-4 py-2 text-sm font-semibold border border-cyan-500/35 bg-cyan-500/12 hover:bg-cyan-500/18 text-cyan-200 disabled:opacity-60"
             >
-              {busyKey === "FINANCE" ? "Redirecting…" : "Add Finance ($0.99/mo) →"}
+              {busyKey === "FINANCE" ? "Redirecting…" : "Finance ($9.99/mo) · pending"}
             </button>
 
             <button
               type="button"
               onClick={() => startModuleUpgrade(["FITNESS"], "FITNESS")}
-              disabled={!!busyKey && busyKey !== "FITNESS"}
+              disabled={!CHECKOUT_RELEASED || !!busyKey && busyKey !== "FITNESS"}
               className="rounded-2xl px-4 py-2 text-sm font-semibold border border-emerald-500/35 bg-emerald-500/12 hover:bg-emerald-500/18 text-emerald-200 disabled:opacity-60"
             >
-              {busyKey === "FITNESS" ? "Redirecting…" : "Add Fitness ($2.99/mo) →"}
+              {busyKey === "FITNESS" ? "Redirecting…" : "SYNCFIT Premium ($9.99/mo) · pending"}
             </button>
           </div>
         </div>
@@ -630,7 +633,7 @@ export default function Upgrade() {
                 <div className="text-sm font-semibold text-slate-100">Finance Add-on</div>
                 <div className="text-xs text-slate-400 mt-1">Optional finance workspace access.</div>
               </div>
-              <Pill tone="cyan">$0.99 / mo</Pill>
+              <Pill tone="cyan">$9.99 / mo</Pill>
             </div>
           </div>
 
@@ -640,7 +643,7 @@ export default function Upgrade() {
                 <div className="text-sm font-semibold text-slate-100">Fitness Add-on</div>
                 <div className="text-xs text-slate-400 mt-1">Optional fitness workspace access.</div>
               </div>
-              <Pill tone="emerald">$2.99 / mo</Pill>
+              <Pill tone="emerald">$9.99 / mo</Pill>
             </div>
           </div>
 
