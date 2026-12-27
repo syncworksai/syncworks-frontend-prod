@@ -11,7 +11,7 @@ export function toggleTarget(ids,id){
  return ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
 }
 export function composerPayload(audience,selection,ids,title,body){
- return {audience,selection,ids:selection==="ALL"?[]:[...new Set(ids)].sort((a,b)=>a-b),title:title.trim(),body:body.trim()};
+ return {audience,selection,purpose:"OPERATIONAL",ids:selection==="ALL"?[]:[...new Set(ids)].sort((a,b)=>a-b),title:title.trim(),body:body.trim()};
 }
 export function audienceKey(payload){return JSON.stringify(payload)}
 export function directoryReceipt(data,audience,page){
