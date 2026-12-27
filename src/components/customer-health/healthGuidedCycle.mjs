@@ -3,8 +3,10 @@ const targets=n=>Number.isInteger(n)&&n>=1&&n<=40;
 const count=n=>Number.isInteger(n)&&n>=1&&n<=100;
 const int=raw=>parseReportedRepCount("count "+raw);
 export function parseGuidedCommand(raw) {
- const text=String(raw||"").trim().toLowerCase().replace(/[.!?]+$/,"");
- if(text==="all stop"||text==="stop guide")return{type:"stop"};
+ const text=String(raw||"").trim().toLowerCase().replace(/[.!?]+$/,"").replace(/^sarah[,:]?\s+/,"");
+ if(text==="all stop"||text==="stop guide"||text==="finish set")return{type:"stop"};
+ if(text==="pause guide")return{type:"pause"};
+ if(text==="resume guide")return{type:"resume"};
  if(text==="start guide")return{type:"start"};
  if(text==="save set")return{type:"save"};
  if(text==="switch sides")return{type:"switch_side"};
@@ -13,6 +15,8 @@ export function parseGuidedCommand(raw) {
  if(text==="warmup set"||text==="warm-up set")return{type:"set_kind",kind:"warmup"};
  if(text==="another set")return{type:"another_set"};
  if(text==="next exercise")return{type:"next_exercise"};
+ const movement=text.match(/^choose exercise ([a-z0-9][a-z0-9 -]{1,78})$/);if(movement)return{type:"choose_exercise",name:movement[1]};
+ const target=text.match(/^target (\d{1,2}|[a-z]+)$/);if(target&&targets(int(target[1])))return{type:"target",target:int(target[1])};
  const more=text.match(/^continue to (\d{1,2}|[a-z]+)$/);
  if(more&&targets(int(more[1])))return{type:"continue",target:int(more[1])};
  const actual=text.match(/^actual (\d{1,3}|[a-z]+)(?: reps)?$/);
@@ -39,6 +43,8 @@ export function tickGuidedCycle(guide,now) {
 }
 export function handleGuidedCommand(guide,command,now,key) {
  if(!guide||!command||guide.key!==key)return guide;
+ if(command.type==="pause"&&guide.state==="running")return {...guide,state:"interrupted",lastAt:null};
+ if(command.type==="resume"&&guide.state==="interrupted"&&Number.isFinite(now)&&guide.target>guide.guidedCycles)return {...guide,state:"running",lastAt:now};
  if(command.type==="stop"&&["running","checkpoint","interrupted"].includes(guide.state))return {...guide,state:"awaiting_actual",lastAt:null};
  if(command.type==="continue"&&["checkpoint","interrupted"].includes(guide.state)&&targets(command.target)&&command.target>=guide.target&&command.target>guide.guidedCycles&&Number.isFinite(now))return {...guide,target:command.target,state:"running",lastAt:now};
  if(command.type==="actual"&&guide.state==="awaiting_actual"&&count(command.reps))return {...guide,actual:command.reps};
