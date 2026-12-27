@@ -100,7 +100,7 @@ export default function GuidedRepPanel(props){
  useEffect(()=>{
    if(!enabled){cancelSpeech();stopListening();updateArmed(false);updateGuide(null);updateLoad(baseLoad);updateSide("");updateSetType("");state.current.switchPending=false;setDeviceVoice(false);return;}
    const p=latest.current,s=p.readSession(),g=state.current.guide;
-   if(movementRef.current!==exercise?.id){movementRef.current=exercise?.id;cancelSpeech();updateGuide(null);updateLoad(baseLoad);updateSide("");updateSetType("");state.current.switchPending=false;updateArmed(false);return;}
+   if(movementRef.current!==exercise?.id){movementRef.current=exercise?.id;recognitionRef.current?.rebind();cancelSpeech();updateGuide(null);updateLoad(baseLoad);updateSide("");updateSetType("");state.current.switchPending=false;updateArmed(false);return;}
    if(g&&g.key!==repDraftKey(s)&&g.state!=="saved"){interrupt("Set changed. Start a new guide explicitly.");updateGuide(null);}
  },[enabled,session?.id,exercise?.id,session?.pending_set_logging,session?.set_active]);
  const phase=guidePhase(guide);
