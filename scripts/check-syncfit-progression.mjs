@@ -82,7 +82,7 @@ test("Sarah appears only with authenticated owner or active SYNCFIT subscription
  const proof={owner:"A",healthAccess:true,sarahAllowed:true};
  assert.equal(syncfitCenterConfig(proof,"A").portrait,SYNCFIT_SARAH_AVATAR);
  assert.equal(syncfitCenterConfig(proof,"A").label,"Sarah");
- for(const invalid of [null,{...proof,owner:"B"},{...proof,sarahAllowed:false},{...proof,healthAccess:false}]){const c=syncfitCenterConfig(invalid,"A");assert.equal(c.label,"Plan");assert.equal(c.portrait,null);}
+ for(const invalid of [null,{...proof,owner:"B"},{...proof,sarahAllowed:false},{...proof,healthAccess:false}]){const c=syncfitCenterConfig(invalid,"A");assert.equal(c.label,invalid?.owner==="A"&&invalid?.healthAccess===true?"Coach":"Plan");assert.equal(c.portrait,null);}
  assert.equal(syncfitCenterConfig(proof,"").label,"Plan");
 });
 test("measured dock reserve covers compact 375 and 390 phone safe area without blank gap",()=>{
@@ -104,7 +104,7 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(nav,/!healthRoute&&personalPilot&&assistantCounts.workday/);
  assert.match(nav,/syncfitDockReserve\(window.innerHeight,dock.getBoundingClientRect\(\).top\)/);
  assert.match(page,/verifiedSarahAccess\(status,true\)/);
- assert.match(page,/sarahAllowed\?"coach-chat":"plan-today"/);
+ assert.match(page,/setDrawer\("coach-chat"\)/);
  assert.match(page,/getToken\(\)!==authToken \|\| drawer/);
  assert.match(page,/if\(!hasHealthAccess\)\{const plan=document.querySelector\("\[data-syncfit-enrollment-plan\]"\)/);
  assert.match(page,/themeColor.setAttribute\("content","#080808"\)/);
@@ -113,6 +113,11 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(chat,/return sarahAllowed \? <img src=\{SYNCFIT_SARAH_AVATAR\}/);
  assert.match(chat,/!sarahAccessRef.current \|\| getToken\(\)!==authToken\)\{setProviderNote\("Local planning only/);
  assert.match(chat,/draftPlanIntent\("build"\)/);
+ assert.match(chat,/aria-label="Check Sarah live phone call availability"/);
+ assert.match(chat,/getHealthLiveVoiceReadiness\(authToken,abort.signal\)/);
+ assert.match(chat,/No microphone or paid call started/);
+ assert.match(chat,/Open Workout for local guidance/);
+ assert.match(home,/onOpen\?\.\("coach-chat"\)/);
  assert.match(chat,/draftPlanIntent\("adjust"\)/);
  assert.match(chat,/prepareGroundedApproval/);
  assert.match(chat,/patchCustomerHealthProfile\(\{approve_workout_plan/);
