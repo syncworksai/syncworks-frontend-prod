@@ -519,3 +519,31 @@ test("finance and payment entry points share native phone flow, retain all accou
  assert.match(cash,/\/cash-fee-invoices\/\$\{q\}/);
  assert.match(cash,/Read-only access \(works even while locked\)/);
 });
+
+import {leaveSettingsDialog,identityViewportBounds} from "../src/pages/settingsNavigationFlow.mjs";
+test("Settings Businesses closes native top layer before all three navigations and workspace switch",()=>{
+ for(const action of ["manage","business","pm","switch"]){
+  const calls=[],dialog={open:true,close(){this.open=false;calls.push("close")}};
+  leaveSettingsDialog(dialog,()=>calls.push("clear"),()=>{assert.equal(dialog.open,false);calls.push(action)});
+  assert.deepEqual(calls,["close","clear",action]);
+ }
+ const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
+ assert.match(s,/target\?goFromDrawer\(target\[1\]\):setPanel\(id\)/);
+ assert.match(s,/onClick=\{switchWorkspace\}/);
+ assert.match(s,/workspaceList:\["Manage connected workspaces","\/settings\?tab=CONNECTIONS/);
+ assert.match(s,/businessAdd:\["Add a Business","\/onboarding\/business"/);
+ assert.match(s,/pmAdd:\["Add a PM Company","\/onboarding\/property-management"/);
+ assert.match(s,/const switchWorkspace=\(\)=>closeSettingsDrawer/);
+ assert.match(s,/leaveSettingsDialog\(dialogRef.current/);
+});
+test("Profile visibility bounds use real visible phone chrome and keyboard without scroll-jumping",()=>{
+ const rect=(top,bottom,width=390)=>({top,bottom,height:bottom-top,width});
+ assert.deepEqual(identityViewportBounds(667,rect(0,109),[rect(0,0,0),rect(588,667)]),{top:109,bottom:90});
+ assert.deepEqual(identityViewportBounds(844,rect(0,115),[rect(0,0,0),rect(754,844)]),{top:115,bottom:96});
+ assert.deepEqual(identityViewportBounds(844,rect(0,300),[rect(0,0,0),rect(754,844)],510),{top:115,bottom:340});
+ const s=readFileSync("src/pages/IdentitySettings.jsx","utf8"),css=readFileSync("src/pages/IdentitySettingsMobile.css","utf8");
+ assert.match(s,/focus\(\{preventScroll:true\}\)/);assert.doesNotMatch(s,/detailRef.current\?\.scrollIntoView/);
+ assert.match(s,/role="switch" aria-checked=\{!!checked\}/);
+ assert.match(css,/min-height:0;overflow-y:auto;overscroll-behavior:contain/);
+ for(const key of ["show_photo_services","show_photo_social","show_photo_groups","show_city_public"])assert.ok(s.includes("saveProfile({ "+key+": value })"));
+});

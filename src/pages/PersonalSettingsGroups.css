@@ -23,3 +23,6 @@ body:has(nav[data-simple-customer-surface=settings]) [data-phone-settings=true]{
 
 [data-phone-settings=true]:not([data-workspace-theme=light]) .sw-personal-settings-group[data-icon-tone]{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important;box-shadow:var(--sw-classic-sheen)!important}
 dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) .sw-personal-settings-options>button{background:var(--sw-classic-glass)!important;border-color:var(--sw-classic-edge)!important}
+
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px;box-shadow:none!important}
+dialog[data-personal-settings-phone=true] .sw-personal-settings-options>button{position:relative;pointer-events:auto;touch-action:manipulation;cursor:pointer}

@@ -9,6 +9,7 @@ import Button from "../components/ui/Button";
 import "./IdentitySettingsMobile.css";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import "./PersonalSettingsGroups.css";
+import {leaveSettingsDialog} from "./settingsNavigationFlow.mjs";
 import { AIUsagePanel } from "./SettingsHub.jsx";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
@@ -303,6 +304,9 @@ export default function CustomerSettings() {
   const groups=[["Account & profile",UserRound,["profile","defaults","identity"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd"]]];
   const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help & support","/support"],workspaceList:["Manage connected workspaces","/settings?tab=CONNECTIONS&return=%2Fcustomer%2Fsettings"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
   const chooseGroup=(entry)=>{setGroup(entry);setPanel("group")};
+  const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null)},next);
+  const goFromDrawer=(route)=>closeSettingsDrawer(()=>nav(route));
+  const switchWorkspace=()=>closeSettingsDrawer(()=>requestAnimationFrame(()=>window.dispatchEvent(new Event("sw:dashboards-open"))));
   const editable = ["profile","defaults","notifications","calendar"].includes(panel);
   const settingsPalette = ({
     legacy: {panel:"#0b1223",drawer:"#080f20",border:"#64748b55"},
@@ -325,13 +329,13 @@ export default function CustomerSettings() {
           <p className="mt-3 text-xs text-slate-300" role="status">{loading?"Loading account preferences…":err||ok||"Your preferences stay available in each category."}</p>
         </div>
       </main>
-      <dialog ref={dialogRef} data-personal-settings-phone={phone?"true":undefined} data-personal-settings-theme={workspaceAppearance.theme} onCancel={()=>{setPanel(null);setGroup(null)}} onClose={()=>{setPanel(null);setGroup(null)}} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl p-0 border-l border-white/20 bg-slate-950 text-slate-100 backdrop:bg-black/60" style={{background:settingsPalette.drawer,borderColor:settingsPalette.border}}>
+      <dialog ref={dialogRef} data-personal-settings-phone={phone?"true":undefined} data-personal-settings-theme={workspaceAppearance.theme} onCancel={event=>{event.preventDefault();closeSettingsDrawer()}} onClose={()=>{if(!dialogRef.current?.open){setPanel(null);setGroup(null)}}} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl p-0 border-l border-white/20 bg-slate-950 text-slate-100 backdrop:bg-black/60" style={{background:settingsPalette.drawer,borderColor:settingsPalette.border}}>
         {panel && <div className="flex h-full min-h-0 flex-col">
-          <header className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{phone&&group&&panel!=="group"&&<button type="button" onClick={()=>setPanel("group")} className="mr-2">←</button>}{panel==="group"?group?.[0]:categories.find(item=>item[0]===panel)?.[1]}</h2><button autoFocus type="button" aria-label="Close settings drawer" className="rounded-xl border border-white/20 px-4 py-2" onClick={()=>setPanel(null)}>✕</button></header>
+          <header className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{phone&&group&&panel!=="group"&&<button type="button" onClick={()=>setPanel("group")} className="mr-2">←</button>}{panel==="group"?group?.[0]:categories.find(item=>item[0]===panel)?.[1]}</h2><button type="button" aria-label="Close settings drawer" className="rounded-xl border border-white/20 px-4 py-2" onClick={()=>closeSettingsDrawer()}>✕</button></header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             {editable && err && <div role="alert" className="mb-3 space-y-2 text-red-300"><p>{err}</p><Button tone="slate" onClick={load} disabled={loading||saving}>Retry preferences</Button></div>}
             {ok && <p role="status" className="mb-3 text-emerald-200">{ok}</p>}
-            {panel==="group"&&group&&<div className="sw-personal-settings-options">{group[2].map(id=>{const item=categories.find(item=>item[0]===id);const target=destinations[id];return <button key={id} type="button" onClick={()=>target?nav(target[1]):setPanel(id)}><span><strong>{item?.[1]||target?.[0]}</strong>{item&&<small>{item[2]}</small>}</span><ChevronRight size={17}/></button>})}{group[0]==="Businesses"&&<button type="button" onClick={()=>{setPanel(null);setGroup(null);requestAnimationFrame(()=>window.dispatchEvent(new Event("sw:dashboards-open")))}}><strong>Switch workspace</strong><ChevronRight size={17}/></button>}</div>}
+            {panel==="group"&&group&&<div className="sw-personal-settings-options">{group[2].map(id=>{const item=categories.find(item=>item[0]===id);const target=destinations[id];return <button key={id} type="button" onClick={()=>target?goFromDrawer(target[1]):setPanel(id)}><span><strong>{item?.[1]||target?.[0]}</strong>{item&&<small>{item[2]}</small>}</span><ChevronRight size={17}/></button>})}{group[0]==="Businesses"&&<button type="button" onClick={switchWorkspace}><strong>Switch workspace</strong><ChevronRight size={17}/></button>}</div>}
             {panel==="appearance" && (<section className="rounded-2xl border border-cyan-400/25 bg-[#101722] p-5 text-white" aria-label="Workspace appearance">
           <h2 className="text-lg font-bold">{phone?"Appearance & motion":"Workspace Appearance"}</h2>
           <WorkspaceAppearancePanel settings={workspaceAppearance} update={updateWorkspaceAppearance} />
@@ -549,7 +553,7 @@ export default function CustomerSettings() {
               </ul>
             </div>
           </div>)}
-            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>nav("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
+            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>goFromDrawer("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
             {panel==="navigation" && <MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
             {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
