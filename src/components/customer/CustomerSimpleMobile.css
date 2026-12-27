@@ -158,3 +158,12 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 .sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=social]{--simple-icon-tint:rgba(158,134,205,.14);--simple-icon-ink:#c6b6ea}
 .sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=fitness]{--simple-icon-tint:rgba(99,188,157,.13);--simple-icon-ink:#9ddac6}
 .sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid button[data-tone=finance]{--simple-icon-tint:rgba(220,174,111,.13);--simple-icon-ink:#e7c38e}
+
+/* Home only: preserve iOS safe-top and a 44px tap target, reclaim header space. */
+body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true"][data-phone-menu=true]{height:48px!important;min-height:48px!important;padding-block:2px!important}
+body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true"] button[aria-label="Open SyncWorks app navigation"]{min-height:44px!important;min-width:44px!important}
+body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true"] a[aria-label="Open SyncWorks home"]{min-height:44px}
+body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true"] a[aria-label="Open SyncWorks home"] img{width:34px;height:34px}
+.sw-simple-mobile-home>.sw-simple-home-content{gap:5px;padding-top:4px}
+.sw-simple-home-tools>span{line-height:1.1}
+.sw-simple-home-heading p{margin-top:1px}

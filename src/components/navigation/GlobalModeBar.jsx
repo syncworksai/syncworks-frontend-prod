@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import NotificationsBell from "../NotificationsBell";
-import api from "../../api/client";
+import api,{getToken} from "../../api/client";
+import {verifiedMobileRoleLinks} from "./verifiedMobileRoleLinks.mjs";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import {contextualRouteMode,explicitRouteOwner,parentRouteFor} from "./routeOwnership.mjs";
@@ -65,7 +66,12 @@ export default function GlobalModeBar() {
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener("sw:workspace-appearance", sync); window.removeEventListener("storage", sync); };
   }, []);
-  const [pmWorkspace, setPmWorkspace] = useState(null);
+  const [pmProof, setPmProof] = useState(null);
+  const menuOwner=String(user?.id||"");
+  const pmWorkspace=pmProof?.owner===menuOwner&&pmProof?.token===getToken()&&isAuthed?pmProof.workspace:null;
+  const [roleProof,setRoleProof]=useState(null);
+  const visibleRoleLinks=open&&roleProof?.owner===menuOwner&&roleProof?.token===getToken()&&isAuthed?roleProof.links:{tenant:false,employees:[]};
+  useEffect(()=>{if(!phoneMode||!open||!isAuthed||!menuOwner)return;const token=getToken();if(!token)return;let active=true;setRoleProof(null);Promise.allSettled([api.get("/pm-hub/billing/my-account/",{timeout:5000,expectedAuthToken:token}),api.get("/business-members/me/",{timeout:5000,expectedAuthToken:token})]).then(([tenant,employee])=>{if(active&&getToken()===token)setRoleProof({owner:menuOwner,token,links:verifiedMobileRoleLinks(tenant.status==="fulfilled"?tenant.value?.data:null,employee.status==="fulfilled"?employee.value?.data:null)});});return()=>{active=false;setRoleProof(null);};},[phoneMode,open,isAuthed,menuOwner,activeBusinessId]);
   const rootRef = useRef(null);
   const menuRef = useRef(null);
   useAnchoredPhoneDrawer(menuRef,open&&phoneMode);
@@ -82,14 +88,15 @@ export default function GlobalModeBar() {
     }).filter(Boolean);
   }, [myBusinesses]);
   useEffect(() => {
-    if (!isAuthed) return;
-    let live = true;
-    api.get("/pm-hub/workspaces/current/").then(response => {
+    if (!isAuthed||!menuOwner) return;
+    const token=getToken();if(!token)return;
+    let live = true;setPmProof(null);
+    api.get("/pm-hub/workspaces/current/",{expectedAuthToken:token}).then(response => {
       const workspace = response?.data;
-      if (live && workspace?.id && workspace?.name) setPmWorkspace(workspace);
-    }).catch(() => { if (live) setPmWorkspace(null); });
+      if (live && getToken()===token&&workspace?.id && workspace?.name) setPmProof({owner:menuOwner,token,workspace:{id:workspace.id,name:workspace.name}});
+    }).catch(() => { if (live) setPmProof(null); });
     return () => { live = false; };
-  }, [isAuthed, location.pathname]);
+  }, [isAuthed, menuOwner, location.pathname]);
   const selectBusiness = (id) => {
     setActiveBusinessId?.(id);
     setMode("SBO");
@@ -181,14 +188,16 @@ export default function GlobalModeBar() {
               {businessExpanded && <div className="sw-global-menu-businesses">{businessWorkspaces.map(item => <button type="button" key={`business-${item.id}`} onClick={() => selectBusiness(item.id)} className={linkClass(displayedMode === "SBO" && String(activeBusinessId) === String(item.id))}><MenuGlyph phone={phoneMode} icon={BriefcaseBusiness} glyph="▣" tone="amber"/><span className="sw-global-menu-text"><strong>{item.name}</strong><small>Business workspace</small></span><span className="sw-global-menu-chevron">›</span></button>)}</div>}
             </div>}
             {pmWorkspace ? <Link to="/pm" onClick={() => chooseMode("PM")} className={linkClass(displayedMode === "PM")}><MenuGlyph phone={phoneMode} icon={House} glyph="⌂" tone="mint"/><span className="sw-global-menu-text"><strong>{pmWorkspace.name}</strong><small>Property Management</small></span><span className="sw-global-menu-chevron">›</span></Link> : null}
-            {modes.filter(([key]) => !["CUSTOMER","SBO","PM"].includes(key)&&(!phoneMode||key!=="SALES")).map(([key,item]) => <Link key={key} to={item.to} onClick={() => chooseMode(key)} className={linkClass(displayedMode === key)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[key]} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open dashboard</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
+            {phoneMode&&visibleRoleLinks.tenant&&<Link to="/tenant" onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/tenant")}><MenuGlyph phone={phoneMode} icon={UserRound} glyph="◇" tone="mint"/><span className="sw-global-menu-text"><strong>Tenant</strong><small>Your connected resident workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>}
+            {phoneMode&&visibleRoleLinks.employees.map(id=><button type="button" key={"employee-"+id} onClick={()=>{setActiveBusinessId?.(id);setMode("EMPLOYEE");setOpen(false);navigate("/employee")}} className={linkClass(location.pathname==="/employee"&&String(activeBusinessId)===id)}><MenuGlyph phone={phoneMode} icon={Users} glyph="◇" tone="amber"/><span className="sw-global-menu-text"><strong>Employee</strong><small>{businessWorkspaces.find(row=>String(row.id)===id)?.name||"Authorized work workspace"}</small></span><span className="sw-global-menu-chevron">›</span></button>)}
+            {modes.filter(([key]) => !["CUSTOMER","SBO","PM"].includes(key)&&(!phoneMode||!["SALES","EMPLOYEE"].includes(key))).map(([key,item]) => <Link key={key} to={item.to} onClick={() => chooseMode(key)} className={linkClass(displayedMode === key)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[key]} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open dashboard</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
           </> : <>
             {simpleModule&&<>
               <Link to="/customer" onClick={()=>setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Sparkles} glyph="✦" tone="violet"/><span className="sw-global-menu-text"><strong>Sydney</strong><small>Open Home to verify assistant access</small></span><span className="sw-global-menu-chevron">›</span></Link>
               <Link to="/sync/assist/employees" onClick={()=>setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Users} glyph="◇" tone="violet"/><span className="sw-global-menu-text"><strong>AI workforce</strong><small>View existing employee plans and access</small></span><span className="sw-global-menu-chevron">›</span></Link>
               {[["Office","/customer?workspace=office"],["Apps","/customer?workspace=apps"],["To-do list","/customer/tasks"],["Requests","/customer/tickets"],["New request","/customer?concierge=1"],["Health","/customer/health"],["Sports","/connect/sports"]].map(([label,to])=><Link key={to} to={to} onClick={()=>setOpen(false)} className={linkClass(location.pathname===to)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[label]} glyph="◇"/><span className="sw-global-menu-text"><strong>{label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>)}
             </>}
-            {EXTRA_ROUTES.map(item => {const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);return <Link key={item.label} to={phoneMode&&item.to==="/settings"?"/customer/settings":item.to} onClick={() => setOpen(false)} className={linkClass(active)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[item.label]} glyph="◇"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>;})}
+            {EXTRA_ROUTES.filter(item=>!phoneMode||item.to!=="/tenant").map(item => {const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);return <Link key={item.label} to={phoneMode&&item.to==="/settings"?"/customer/settings":item.to} onClick={() => setOpen(false)} className={linkClass(active)}><MenuGlyph phone={phoneMode} icon={MENU_ICONS[item.label]} glyph="◇"/><span className="sw-global-menu-text"><strong>{item.label}</strong><small>Open workspace</small></span><span className="sw-global-menu-chevron">›</span></Link>;})}
             <Link to="/onboarding/business" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a Business</strong><small>Connect another workspace</small></span></Link>
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
