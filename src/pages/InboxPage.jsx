@@ -1,5 +1,5 @@
 // src/pages/InboxPage.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, MessageSquareText, PlugZap, Search, Send, Settings2, Sparkles } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api/client";
@@ -9,6 +9,7 @@ import BusinessPicker from "../components/BusinessPicker";
 import SyncUnifiedInboxCard from "../components/sync/SyncUnifiedInboxCard";
 import MessageSourceTabs from "../components/messages/MessageSourceTabs";
 import "./InboxMobileShell.css";
+import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt,threadDraft,setThreadDraft,clearSentThreadDraft} from "./inboxViewport.mjs";
 
 function cx(...parts) { return parts.filter(Boolean).join(" "); }
 function safeList(data) {
@@ -47,7 +48,11 @@ function ThreadCard({ thread, active, onClick }) {
   );
 }
 
-export default function InboxPage() {
+export default function InboxPage(){
+ const location=useLocation();const {user,mode,activeBusinessId}=useAuth();const scope=scopeFromPath(location.pathname,mode);
+ return <InboxScope key={inboxInstanceKey(user?.id,scope,activeBusinessId)}/>;
+}
+function InboxScope() {
   const location = useLocation();
   const navigate = useNavigate();
   const { mode, activeBusinessId } = useAuth();
@@ -55,9 +60,13 @@ export default function InboxPage() {
   const routeParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const requestedTicketId = routeParams.get("ticket");
   const quickMode = routeParams.get("quick") || "";
+  const host=useRef(null);
+  useEffect(()=>{const node=host.current;if(!node)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const docks=[...document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")];const bounds=inboxViewportBounds(window.innerHeight,header?.getBoundingClientRect(),docks.map(d=>d.getBoundingClientRect()),window.visualViewport);node.style.setProperty("--sw-inbox-top",bounds.top+"px");node.style.setProperty("--sw-inbox-bottom",bounds.bottom+"px")};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const el of document.querySelectorAll("[data-syncworks-global-header],nav[data-simple-customer-nav],nav.sw-role-mobile-nav"))ro?.observe(el);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);window.visualViewport?.addEventListener("scroll",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("scroll",measure)}},[]);
   const [threads, setThreads] = useState([]);
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
+  const selectionRef=useRef(null),messageVersion=useRef(0),threadVersion=useRef(0),activeRef=useRef(true);
+  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;++messageVersion.current;++threadVersion.current}},[]);
   const [mobileConversationOpen, setMobileConversationOpen] = useState(Boolean(requestedTicketId));
   const [mobileSource, setMobileSource] = useState(quickMode === "email" ? "email" : "tickets");
   const [messages, setMessages] = useState([]);
@@ -65,6 +74,8 @@ export default function InboxPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [draft, setDraft] = useState("");
+  const drafts=useRef(new Map());
+  function updateDraft(value){setThreadDraft(drafts.current,selectionRef.current,value);setDraft(value)}
   const [loadingThreads, setLoadingThreads] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -72,9 +83,12 @@ export default function InboxPage() {
   const [lastLoadedAt, setLastLoadedAt] = useState(null);
   const selected = useMemo(() => threads.find((thread) => Number(thread.id) === Number(selectedId)) || null, [threads, selectedId]);
 
+  function chooseThread(id){if(String(selectionRef.current)===String(id))return;selectionRef.current=id;++messageVersion.current;setMessages([]);setDraft(threadDraft(drafts.current,id));setSelectedId(id)}
   async function loadThreads({ preserveSelection = true } = {}) {
+    const version=++threadVersion.current;
+    const current=()=>activeRef.current&&version===threadVersion.current;
     if (scope === "BUSINESS" && !activeBusinessId) {
-      setThreads([]); setSelectedId(null); setLoadingThreads(false); return;
+      setThreads([]); chooseThread(null); setLoadingThreads(false); return;
     }
     setLoadingThreads(true); setError("");
     try {
@@ -84,6 +98,7 @@ export default function InboxPage() {
       if (query.trim()) params.set("q", query.trim());
       if (statusFilter) params.set("status", statusFilter);
       const response = await api.get(`/ticket-conversations/?${params.toString()}`, { timeout: 15000 });
+      if(!current())return;
       const next = safeList(response?.data);
       setThreads(next);
       setUnreadTotal(Number(response?.data?.unread_total || 0));
@@ -91,28 +106,33 @@ export default function InboxPage() {
       const requested = requestedTicketId
         ? next.find((thread) => Number(thread.id) === Number(requestedTicketId))
         : null;
-      const stillExists = next.some((thread) => Number(thread.id) === Number(selectedId));
-      if (requested) setSelectedId(requested.id);
-      else if (!preserveSelection || !stillExists) setSelectedId(next[0]?.id || null);
+      const stillExists = next.some((thread) => Number(thread.id) === Number(selectionRef.current));
+      if (requested) chooseThread(requested.id);
+      else if (!preserveSelection || !stillExists) chooseThread(next[0]?.id || null);
     } catch (requestError) {
+      if(!current())return;
       setError(requestError?.code === "ECONNABORTED" ? "Ticket messages took too long to load. Tap Retry or check your connection." : requestError?.response?.data?.detail || requestError?.response?.data?.business?.[0] || "Inbox conversations could not be loaded.");
       setThreads([]);
       setUnreadTotal(0);
-    } finally { setLoadingThreads(false); }
+    } finally { if(current())setLoadingThreads(false); }
   }
 
   async function loadMessages(threadId) {
-    if (!threadId) { setMessages([]); return; }
+    const version=++messageVersion.current;
+    const current=()=>currentInboxReceipt(activeRef.current,version,messageVersion.current,threadId,selectionRef.current);
+    if (!threadId) { setMessages([]);setLoadingMessages(false);return; }
     setLoadingMessages(true); setError("");
     try {
       const response = await api.get(`/ticket-conversations/${threadId}/messages/?scope=${scope}`, { timeout: 15000 });
+      if(!current())return;
       setMessages(safeList(response?.data));
       setThreads((current) => current.map((thread) => Number(thread.id) === Number(threadId) ? { ...thread, ...(response?.data?.thread || {}), is_unread: false, unread_count: 0 } : thread));
       window.dispatchEvent(new CustomEvent("sw:inboxReadStateChanged", { detail: { scope, threadId } }));
     } catch (requestError) {
+      if(!current())return;
       setError(requestError?.response?.data?.detail || "This conversation could not be opened.");
       setMessages([]);
-    } finally { setLoadingMessages(false); }
+    } finally { if(current())setLoadingMessages(false); }
   }
 
   useEffect(() => {
@@ -126,22 +146,26 @@ export default function InboxPage() {
   async function sendMessage(event) {
     event.preventDefault();
     const body = draft.trim();
-    if (!selectedId || !body || sending) return;
+    if (!selectedId || !selected || !body || sending || loadingMessages || String(selectionRef.current)!==String(selectedId)) return;
+    const targetId=selectedId;const sentDraft=draft;
+    const current=()=>activeRef.current&&String(selectionRef.current)===String(targetId);
     setSending(true); setError("");
     try {
       const response = await api.post(`/ticket-conversations/${selectedId}/messages/?scope=${scope}`, { body });
-      setDraft("");
+      const cleared=clearSentThreadDraft(drafts.current,targetId,sentDraft);
+      if(!current())return;
+      if(cleared)setDraft("");
       const created = response?.data?.message;
       if (created) setMessages((current) => [...current, created]);
       await loadThreads({ preserveSelection: true });
     } catch (requestError) {
-      setError(requestError?.response?.data?.body?.[0] || requestError?.response?.data?.detail || "Message could not be sent.");
-    } finally { setSending(false); }
+      if(current())setError(requestError?.response?.data?.body?.[0] || requestError?.response?.data?.detail || "Message could not be sent.");
+    } finally { if(activeRef.current)setSending(false); }
   }
 
   const title = scope === "BUSINESS" ? "Business Inbox" : "Personal Inbox";
   return (
-    <div data-sw-inbox="true" data-sw-inbox-view={mobileConversationOpen ? "conversation" : "list"} data-sw-inbox-source={mobileSource} className="sw-inbox-shell min-h-dvh bg-[#020617] text-slate-100">
+    <div ref={host} data-sw-inbox="true" data-sw-inbox-view={mobileConversationOpen ? "conversation" : "list"} data-sw-inbox-source={mobileSource} className="sw-inbox-shell min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title={title} subtitle={scope === "BUSINESS" ? "Customer conversations routed by ticket and role" : "One place for conversations that need you"} rightActions={<div className="flex gap-2">{scope === "BUSINESS" ? <BusinessPicker /> : null}<button type="button" onClick={() => navigate(scope === "BUSINESS" ? "/sbo" : "/customer")} className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-black text-slate-200">Back</button></div>} />
 
       <main className="sw-inbox-main mx-auto max-w-[1500px] space-y-4 px-4 py-5 pb-28 lg:px-8">
@@ -176,14 +200,14 @@ export default function InboxPage() {
               {error ? <div role="alert" className="sw-inbox-inline-error">{error}<button type="button" onClick={() => loadThreads({ preserveSelection: true })}>Retry</button></div> : null}
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search service, ZIP, address, or message…" className="h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-10 pr-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /></div>
               <div className="mt-2 grid grid-cols-2 gap-2"><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs font-bold text-slate-300"><option value="">All active</option><option value="NEW">New</option><option value="ASSIGNED">Assigned</option><option value="SCHEDULED">Scheduled</option><option value="IN_PROGRESS">In progress</option><option value="COMPLETED">Completed</option><option value="INVOICED">Invoiced</option><option value="PAID">Paid</option></select><button type="button" onClick={() => setShowArchived((value) => !value)} className={cx("h-10 rounded-xl border text-xs font-black", showArchived ? "border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-100" : "border-white/10 bg-white/[.025] text-slate-400")}>{showArchived ? "Archived" : "Active"}</button></div>
-              <div className="mt-3 space-y-2">{loadingThreads ? <div role="status" className="rounded-2xl border border-white/10 p-4 text-sm text-slate-300">Loading ticket conversations…</div> : threads.length ? threads.map((thread) => <ThreadCard key={thread.id} thread={thread} active={Number(thread.id) === Number(selectedId)} onClick={() => {setSelectedId(thread.id);setMobileConversationOpen(true);}} />) : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center"><Sparkles className="mx-auto h-5 w-5 text-cyan-300" /><div className="mt-2 text-sm font-black text-white">Inbox is clear</div><div className="mt-1 text-xs text-slate-500">Only ticket conversations appear here. Use Email & SYNC for connected mail or Property for PM messages.</div></div>}</div>
+              <div className="mt-3 space-y-2">{loadingThreads ? <div role="status" className="rounded-2xl border border-white/10 p-4 text-sm text-slate-300">Loading ticket conversations…</div> : threads.length ? threads.map((thread) => <ThreadCard key={thread.id} thread={thread} active={Number(thread.id) === Number(selectedId)} onClick={() => {chooseThread(thread.id);setMobileConversationOpen(true);}} />) : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center"><Sparkles className="mx-auto h-5 w-5 text-cyan-300" /><div className="mt-2 text-sm font-black text-white">Inbox is clear</div><div className="mt-1 text-xs text-slate-500">Only ticket conversations appear here. Use Email & SYNC for connected mail or Property for PM messages.</div></div>}</div>
             </aside>
 
             <section className="sw-inbox-conversation flex min-h-[560px] flex-col rounded-[1.7rem] border border-white/10 bg-slate-950/55">
               {selected ? <>
                 <header className="border-b border-white/10 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">{selected.ticket_code || "Conversation"}</div><h2 className="mt-1 text-lg font-black text-white">{selected.subject || "Service conversation"}</h2></div>{selected.needs_attention ? <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-3 py-1 text-[10px] font-black uppercase text-amber-200">Needs attention</span> : null}</div></header>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">{loadingMessages ? <div className="text-sm text-slate-500">Loading conversation…</div> : messages.map((message) => <div key={message.id} className={cx("max-w-[82%] rounded-2xl border px-4 py-3", message?.is_mine || message?.sender_scope === scope ? "ml-auto border-cyan-400/20 bg-cyan-500/[.08]" : "border-white/10 bg-white/[.03]")}><div className="text-sm leading-6 text-slate-200">{message.body}</div><div className="mt-1 text-[10px] text-slate-600">{formatTime(message.created_at)}</div></div>)}</div>
-                <form onSubmit={sendMessage} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /><button type="submit" disabled={!draft.trim() || sending} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white disabled:opacity-50"><Send className="h-4 w-4" />Send</button></div></form>
+                <form onSubmit={sendMessage} className="border-t border-white/10 p-3"><div className="flex gap-2"><input value={draft} onChange={(event) => updateDraft(event.target.value)} placeholder="Write a message…" className="h-11 flex-1 rounded-xl border border-white/10 bg-slate-950 px-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /><button type="submit" disabled={!draft.trim() || sending || loadingMessages} className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 text-xs font-black text-white disabled:opacity-50"><Send className="h-4 w-4" />Send</button></div></form>
               </> : <div className="grid flex-1 place-items-center p-8 text-center"><div><Mail className="mx-auto h-8 w-8 text-slate-700" /><div className="mt-3 text-lg font-black text-white">Choose a conversation</div><div className="mt-1 text-sm text-slate-500">Messages and next actions will appear here.</div></div></div>}
             </section>
           </div>

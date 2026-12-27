@@ -408,3 +408,5 @@ body[data-sw-office-theme="light"] .sw-inbox-shell {
     overflow-y:auto;
   }
 }
+
+@media(max-width:767px){.sw-inbox-shell .sw-inbox-main{inset:var(--sw-inbox-top,108px) 0 var(--sw-inbox-bottom,84px) 0!important}.sw-inbox-shell .sw-inbox-conversation>form input{font-size:16px;min-width:0}.sw-inbox-shell .sw-inbox-conversation>form{flex-shrink:0}.sw-inbox-shell .sw-inbox-conversation>div{min-height:0;overscroll-behavior:contain}}

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import ResponsiveWorkspaceDrawer from "./shell/ResponsiveWorkspaceDrawer";
+import "./ConnectionPhoneDrawer.css";
 import { CalendarDays, Mail, Plus, X } from "lucide-react";
 import CalendarConnectionCard from "./CalendarConnectionCard";
 import { deleteCalendarConnection, getCalendarConnections, startCalendarOAuth, syncCalendarConnection, updateCalendarConnection } from "../api/calendarConnections";
@@ -63,8 +65,7 @@ export default function CalendarConnectionsDrawer({ open, onClose, returnTo = "/
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[220] flex justify-end bg-black/70 backdrop-blur-sm" onMouseDown={onClose}>
-      <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-cyan-400/20 bg-[#020617] p-5 text-slate-100" onMouseDown={(event) => event.stopPropagation()}>
+    <ResponsiveWorkspaceDrawer label="Calendars and email" variant="side" onDismiss={onClose} desktopProps={{className:"fixed inset-0 z-[220] flex justify-end bg-black/70 backdrop-blur-sm",onMouseDown:onClose}} drawerProps={{"data-connection-flow":true}}>{phone=><aside data-flow-content={phone?true:undefined} className="h-full w-full max-w-xl overflow-y-auto border-l border-cyan-400/20 bg-[#020617] p-5 text-slate-100" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">SYNC Assistant Connections</div>
@@ -86,7 +87,6 @@ export default function CalendarConnectionsDrawer({ open, onClose, returnTo = "/
         {notice ? <div className="mt-4 rounded-2xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">{notice}</div> : null}
         {loading ? <div className="mt-6 text-sm text-slate-400">Loading connections…</div> : null}
         <div className="mt-6 space-y-4">{(data.connections || []).map((connection) => <CalendarConnectionCard key={connection.id} connection={connection} busy={busy} onPatch={patch} onSync={syncNow} onDelete={remove} />)}</div>
-      </aside>
-    </div>
+      </aside>}</ResponsiveWorkspaceDrawer>
   );
 }
