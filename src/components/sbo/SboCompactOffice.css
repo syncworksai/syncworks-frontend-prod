@@ -614,3 +614,9 @@ body.sw-sbo-mobile-locked [data-sw-shell=dashboard]>main[data-sw-layout=responsi
  .sw-sbo-compact .sw-sbo-tile-copy>strong{font-size:11px}
  .sw-sbo-compact .sw-sbo-tile-copy>small{font-size:9px}
 }
+
+@media(max-width:767px){
+ .sw-sbo-compact dialog.sw-flow-drawer .sw-sbo-drawer{max-width:none;max-height:none;width:100%;height:auto;margin:0;overflow-y:auto;overscroll-behavior:contain}
+ .sw-sbo-compact:not(.sw-sbo-light) dialog.sw-flow-drawer .sw-sbo-drawer{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge)!important}
+ .sw-sbo-compact dialog.sw-flow-drawer .sw-sbo-drawer button{min-height:44px}
+}
