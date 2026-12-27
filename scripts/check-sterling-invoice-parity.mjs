@@ -18,7 +18,9 @@ test("invoice rows show real customer, balance and state with a detail drawer",(
   assert.match(invoice,/invoice.customer_name/);
   assert.match(invoice,/invoice.balance_due/);
   assert.match(invoice,/invoice.derived_state/);
-  assert.match(invoice,/role="dialog" aria-modal="true"/);
+  assert.match(invoice,/role=\{phoneDrawer\?undefined:"dialog"\} aria-modal=\{phoneDrawer\?undefined:"true"\}/);
+  assert.match(readFileSync("src/components/shell/WorkspaceDrawer.jsx","utf8"),/<dialog[\s\S]*?aria-modal="true"/);
+  assert.match(readFileSync("src/components/shell/WorkspaceDrawer.jsx","utf8"),/modal\.showModal\(\)/);
   assert.match(styles,/sw-invoice-ledger-list[^]*?overflow-y:auto/);
 });
 
@@ -26,7 +28,7 @@ test("invoice mutation flow remains intact",()=>{
   for(const name of ["createInvoiceFromTicket","getInvoiceDetail","invoiceAction","record-payment","reminder","send","void"]){
     assert.ok(invoice.includes(name),name);
   }
-  assert.match(invoice,/onClick=\{\(\)=>setSelected\(null\)\}/);
+  assert.match(invoice,/onDismiss=\{\(\)=>setSelected\(null\)\}/);
 });
 
 test("unknown currency amounts do not silently become zero",()=>{

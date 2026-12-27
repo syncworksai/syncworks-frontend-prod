@@ -1,3 +1,4 @@
+import ResponsiveWorkspaceDrawer from "../../components/shell/ResponsiveWorkspaceDrawer";
 import React,{useState} from "react";
 import {X,FilePlus2,Paperclip,ReceiptText,Trash2} from "lucide-react";
 const money=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD"});
@@ -10,8 +11,8 @@ export default function SboNewInvoiceDrawer({onClose,ready=[],onCreate,busy=fals
  const [files,setFiles]=useState([]);
  const [ticketId,setTicketId]=useState("");
  const valid=Number.isFinite(Number(amount))&&Number(amount)>0&&title.trim();
- return <div className="sw-invoice-new-shade" onMouseDown={onClose}><aside className="sw-invoice-new-drawer" role="dialog" aria-modal="true" aria-label="Create invoice draft" onMouseDown={e=>e.stopPropagation()}>
-  <header><div><span>FINANCE · INVOICING</span><h2>New invoice</h2></div><button type="button" onClick={onClose} aria-label="Close new invoice"><X size={21}/></button></header>
+ return <ResponsiveWorkspaceDrawer variant="side" label="Create invoice draft" onDismiss={onClose} desktopProps={{className:"sw-invoice-new-shade",onMouseDown:onClose}}>{phoneDrawer=><aside data-flow-content={phoneDrawer?"true":undefined} className="sw-invoice-new-drawer" role={phoneDrawer?undefined:"dialog"} aria-modal={phoneDrawer?undefined:"true"} aria-label={phoneDrawer?undefined:"Create invoice draft"} onMouseDown={e=>e.stopPropagation()}>
+  <header><div><span>FINANCE · INVOICING</span><h2>New invoice</h2></div><button type="button" onClick={onClose} autoFocus={phoneDrawer} aria-label="Close new invoice"><X size={21}/></button></header>
   <div className="sw-invoice-new-options"><button type="button" aria-pressed={mode==="sample"} onClick={()=>setMode("sample")}>Sample draft</button><button type="button" aria-pressed={mode==="real"} onClick={()=>setMode("real")}>From completed ticket</button></div>
   {mode==="sample"?<>
    <p className="sw-invoice-new-warning">Presentation-only draft. Attachments remain on this device for preview. Nothing is stored in SyncWorks, billed or sent.</p>
@@ -28,5 +29,5 @@ export default function SboNewInvoiceDrawer({onClose,ready=[],onCreate,busy=fals
    <button type="button" className="sw-invoice-new-create" disabled={busy||!ticketId} onClick={()=>onCreate(Number(ticketId))}><FilePlus2 size={16}/> {busy?"Creating…":"Create unsent invoice draft"}</button></>:<p>No eligible completed tickets are currently loaded. Refresh the Invoice Center or open the job board to complete a ticket first.</p>}
   </>}
   <button type="button" className="sw-invoice-new-cancel" onClick={onClose}>{mode==="sample"?"Close sample preview":"Cancel"}</button>
- </aside></div>;
+ </aside>}</ResponsiveWorkspaceDrawer>;
 }

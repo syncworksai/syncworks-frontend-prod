@@ -32,7 +32,9 @@ test("Finance separates readiness payouts and reconciliation without replacing S
 });
 
 test("Invoice Center preserves invoice mutations in an accessible bounded drawer",()=>{
-  assert.match(invoices,/role="dialog" aria-modal="true"/);
+  assert.match(invoices,/role=\{phoneDrawer\?undefined:"dialog"\} aria-modal=\{phoneDrawer\?undefined:"true"\}/);
+  assert.match(readFileSync("src/components/shell/WorkspaceDrawer.jsx","utf8"),/<dialog[\s\S]*?aria-modal="true"/);
+  assert.match(readFileSync("src/components/shell/WorkspaceDrawer.jsx","utf8"),/modal\.showModal\(\)/);
   assert.match(invoices,/createInvoiceFromTicket/);
   assert.match(invoices,/invoiceAction/);
   assert.match(invoices,/setSelected\(null\)/);

@@ -1,3 +1,4 @@
+import ResponsiveWorkspaceDrawer from "../../components/shell/ResponsiveWorkspaceDrawer";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -206,7 +207,7 @@ function PaymentPanel({ invoice, busy, onRecord }) {
   );
 }
 
-function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSendDraft }) {
+function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSendDraft, phoneDrawer=false }) {
   if (!invoice) return null;
   const open = !["PAID", "VOID"].includes(invoice.derived_state);
   const [editing,setEditing]=useState(false);
@@ -221,7 +222,7 @@ function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSe
           <h2 className="mt-1 text-2xl font-black text-white">{invoice.title || invoice.service_title}</h2>
           <div className="mt-1 text-sm text-slate-400">{invoice.customer_name}</div>
         </div>
-        <div className="flex items-center gap-2"><StatePill state={invoice.derived_state} /><button type="button" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-400"><XCircle className="h-5 w-5" /></button></div>
+        <div className="flex items-center gap-2"><StatePill state={invoice.derived_state} /><button type="button" autoFocus={phoneDrawer} aria-label="Close invoice details" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-400"><XCircle className="h-5 w-5" /></button></div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Invoice quick actions">
@@ -416,12 +417,12 @@ export default function SboInvoices() {
 
         {workspaceTab==="ready" && (data.ready_to_bill || []).length ? <section className="rounded-[1.8rem] border border-emerald-400/20 bg-emerald-500/[.045] p-4 sm:p-5"><div className="flex items-center justify-between gap-3"><div><div className="font-black text-white">Completed work ready to invoice</div><div className="mt-1 text-xs text-slate-500">Create a draft first. Nothing is silently sent to the customer.</div></div><Plus className="h-5 w-5 text-emerald-200" /></div><div className="mt-4 grid gap-3 lg:grid-cols-2">{data.ready_to_bill.map((job) => <div key={job.ticket_id} className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center sm:justify-between"><div><div className="font-black text-white">{job.title}</div><div className="mt-1 text-xs text-slate-500">{job.customer_name} · {job.marketplace_origin ? "Marketplace" : "Business customer"}</div></div><button type="button" disabled={busy} onClick={() => createDraft(job.ticket_id)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-300/25 bg-emerald-500/10 px-3 text-xs font-black text-emerald-100 disabled:opacity-40"><Plus className="h-4 w-4" />Create draft</button></div>)}</div></section> : null}
 
-        {selected ? <div className="fixed inset-0 z-[300] flex justify-end bg-[#020617]/75 backdrop-blur-[3px]" role="presentation" onClick={()=>setSelected(null)}>
-          <div role="dialog" aria-modal="true" aria-label={`Invoice ${selected.id} details`} className="sw-invoice-detail-drawer h-full w-full max-w-2xl overflow-y-auto overscroll-contain border-l border-cyan-400/35 bg-[#071324] p-3 shadow-2xl sm:p-5" onClick={e=>e.stopPropagation()}>
-            <DetailPanel invoice={selected} busy={busy} canManage={canManage} onClose={() => setSelected(null)} onAction={runAction} onEdit={saveDraft} onSendDraft={openEmailDraft}/>
+        {selected ? <ResponsiveWorkspaceDrawer variant="side" label={`Invoice ${selected.id} details`} onDismiss={()=>setSelected(null)} desktopProps={{className:"fixed inset-0 z-[300] flex justify-end bg-[#020617]/75 backdrop-blur-[3px]",role:"presentation",onClick:()=>setSelected(null)}}>
+          {phoneDrawer=><div data-flow-content={phoneDrawer?"true":undefined} role={phoneDrawer?undefined:"dialog"} aria-modal={phoneDrawer?undefined:"true"} aria-label={phoneDrawer?undefined:`Invoice ${selected.id} details`} className="sw-invoice-detail-drawer h-full w-full max-w-2xl overflow-y-auto overscroll-contain border-l border-cyan-400/35 bg-[#071324] p-3 shadow-2xl sm:p-5" onClick={e=>e.stopPropagation()}>
+            <DetailPanel phoneDrawer={phoneDrawer} invoice={selected} busy={busy} canManage={canManage} onClose={() => setSelected(null)} onAction={runAction} onEdit={saveDraft} onSendDraft={openEmailDraft}/>
             {selected.ticket&&<section className="mt-4"><h3 className="mb-2 text-sm font-semibold text-white">Supporting job documents</h3><p className="mb-3 text-xs text-slate-300">Files uploaded here are securely attached to the related service ticket, not embedded directly in the invoice PDF.</p><AttachmentPanel ticketId={selected.ticket} canUpload={canManage}/></section>}
-          </div>
-        </div> : null}
+          </div>}
+        </ResponsiveWorkspaceDrawer> : null}
 
         {workspaceTab==="assistant" && !(data.suggestions||[]).length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400">No SYNC suggestions for the current business data.</p> : null}
         {workspaceTab==="ready" && !(data.ready_to_bill||[]).length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400">No completed work is waiting for an invoice.</p> : null}
