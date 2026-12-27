@@ -28,6 +28,7 @@ import {
 import SoftballDefenseField from "../components/sports/SoftballDefenseField";
 import PregameLineupEditor from "../components/sports/PregameLineupEditor";
 import SportsTeamMobileNav from "../components/sports/SportsTeamMobileNav";
+import SportsPhoneDrawer from "../components/sports/SportsPhoneDrawer";
 import { useAuth } from "../auth/AuthContext";
 import { gameBookAuthority } from "../utils/gameBookAuthority.mjs";
 import {
@@ -1667,11 +1668,10 @@ function AccountGameBook({ groupId, gameId }) {
         ) : null}
 
         {canScore && gamecastOpen && gamecast ? createPortal(
-          <div role="dialog" aria-modal="true" aria-label="Share live GameCast" className="fixed inset-0 z-[200] flex items-end justify-center bg-black/85 px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,env(safe-area-inset-top))] sm:items-center" onClick={(event)=>{if(event.target===event.currentTarget)setGamecastOpen(false);}}>
-            <div className="max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[1.7rem] rounded-b-xl border border-emerald-300/25 bg-[#06101d] p-4 shadow-2xl sm:rounded-[1.7rem]">
+          <SportsPhoneDrawer label="Share live GameCast" onClose={()=>setGamecastOpen(false)} desktopProps={{className:"fixed inset-0 z-[200] flex items-end justify-center bg-black/85 px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,env(safe-area-inset-top))] sm:items-center",onClick:event=>{if(event.target===event.currentTarget)(()=>setGamecastOpen(false))();}}} innerClass="max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[1.7rem] rounded-b-xl border border-emerald-300/25 bg-[#06101d] p-4 shadow-2xl sm:rounded-[1.7rem]">
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-[8px] font-black uppercase tracking-[.15em] text-emerald-300">Live GameCast</div><div className="mt-1 text-lg font-black text-white">{game.team_name} vs {game.opponent_name}</div><div className="mt-1 text-[10px] text-slate-400">The Game Book is the live source. Score, inning, outs, current batter and recent plays refresh for viewers automatically.</div></div>
-                <button type="button" onClick={()=>setGamecastOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300">×</button>
+                <button type="button" aria-label="Close Share live GameCast" onClick={()=>setGamecastOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300">×</button>
               </div>
 
               <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">
@@ -1701,12 +1701,11 @@ function AccountGameBook({ groupId, gameId }) {
                   <Button disabled={!gamecast.enabled} onClick={()=>window.open(`/gamecast/${gamecast.token}`,"_blank","noopener,noreferrer")}><ExternalLink className="mr-1 inline h-3.5 w-3.5"/>Preview</Button>
                 </div>
               </div>
-            </div>
-          </div>, document.body
+            </SportsPhoneDrawer>, document.body
         ) : null}
 
         {live && canScore ? (
-          <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-[105] border-t border-cyan-300/15 bg-[#030914]/95 px-2.5 py-2 backdrop-blur-xl sm:hidden">
+          <div className="sw-sports-live-actions fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-[105] border-t border-cyan-300/15 bg-[#030914]/95 px-2.5 py-2 backdrop-blur-xl sm:hidden">
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1.5">
               <button type="button" onClick={()=>run(()=>undoSoftballPlay(game.id),"Last play undone.")} className="min-h-12 rounded-xl border border-white/10 text-[9px] font-black"><Undo2 className="mx-auto mb-0.5 h-4 w-4"/>Undo</button>
               <button type="button" onClick={()=>openSubstitution()} className="min-h-12 rounded-xl border border-violet-300/20 bg-violet-300/[.05] text-[9px] font-black text-violet-100"><UserRound className="mx-auto mb-0.5 h-4 w-4"/>Sub</button>
@@ -1717,11 +1716,10 @@ function AccountGameBook({ groupId, gameId }) {
         ) : null}
 
         {canScore && substituteOpen ? (
-          <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/75 px-3 pb-4 pt-20 sm:items-center">
-            <div className="w-full max-w-md rounded-[1.6rem] border border-violet-300/20 bg-[#07111f] p-4 shadow-2xl">
+          <SportsPhoneDrawer label="Live substitution" onClose={()=>setSubstituteOpen(false)} desktopProps={{className:"fixed inset-0 z-[92] flex items-end justify-center bg-black/75 px-3 pb-4 pt-20 sm:items-center"}} innerClass="w-full max-w-md rounded-[1.6rem] border border-violet-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-[8px] font-black uppercase tracking-[.15em] text-violet-300">Live substitution</div><div className="mt-1 text-base font-black text-white">Move a bench player into the game</div><div className="mt-1 text-[8px] text-slate-500">The outgoing player returns to the bench/sub list and the batting slot stays intact.</div></div>
-                <button type="button" onClick={()=>setSubstituteOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
+                <button type="button" aria-label="Close Live substitution" onClick={()=>setSubstituteOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
               </div>
               <div className="mt-3 space-y-2">
                 <label className="block text-[8px] font-black uppercase text-slate-500">Batting slot / outgoing player
@@ -1739,25 +1737,21 @@ function AccountGameBook({ groupId, gameId }) {
                 </label>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2"><Button onClick={()=>setSubstituteOpen(false)}>Cancel</Button><Button primary disabled={busy||!subForm.incoming_player||!subForm.batting_order} onClick={saveSubstitution}>{busy?"Saving…":"Record substitution"}</Button></div>
-            </div>
-          </div>
+            </SportsPhoneDrawer>
         ) : null}
 
         {playerCardOpen ? (
-          <div className="fixed inset-0 z-[91] flex items-end justify-center bg-black/75 px-3 pb-4 pt-16 sm:items-center">
-            <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
+          <SportsPhoneDrawer label="Player history and tendencies" onClose={()=>{setPlayerCardOpen(false);setPlayerCard(null);}} desktopProps={{className:"fixed inset-0 z-[91] flex items-end justify-center bg-black/75 px-3 pb-4 pt-16 sm:items-center"}} innerClass="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#07111f]/95 pb-3">
                 <div><div className="text-[8px] font-black uppercase tracking-[.15em] text-cyan-300">Back of the card</div><div className="mt-1 text-base font-black text-white">Player history & tendencies</div></div>
-                <button type="button" onClick={()=>{setPlayerCardOpen(false);setPlayerCard(null);}} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
+                <button type="button" aria-label="Close Player history and tendencies" onClick={()=>{setPlayerCardOpen(false);setPlayerCard(null);}} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
               </div>
               {playerCard?<PlayerBackCard card={playerCard}/>:<div className="grid min-h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-cyan-300"/></div>}
-            </div>
-          </div>
+            </SportsPhoneDrawer>
         ) : null}
 
         {canManage && gameEditOpen ? (
-          <div className="fixed inset-0 z-[205] flex items-end justify-center bg-black/85 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))] sm:items-center" onClick={(event)=>{if(event.target===event.currentTarget)setGameEditOpen(false);}}>
-            <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
+          <SportsPhoneDrawer label="Edit completed game" onClose={()=>setGameEditOpen(false)} desktopProps={{className:"fixed inset-0 z-[205] flex items-end justify-center bg-black/85 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))] sm:items-center",onClick:event=>{if(event.target===event.currentTarget)(()=>setGameEditOpen(false))();}}} innerClass="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-[8px] font-black uppercase tracking-[.15em] text-cyan-300">Completed game</div><div className="mt-1 text-base font-black text-white">Edit game details & final score</div><div className="mt-1 text-[9px] text-slate-500">This does not reopen live scoring or delete the Game Book.</div></div>
                 <button type="button" aria-label="Close edit game" onClick={()=>setGameEditOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300">×</button>
@@ -1771,16 +1765,14 @@ function AccountGameBook({ groupId, gameId }) {
                 <label className="text-[8px] font-black uppercase text-slate-500">{gameEditForm.opponent_name || game.opponent_name} final<input type="number" min="0" value={gameEditForm.runs_against} onChange={(e)=>setGameEditForm({...gameEditForm,runs_against:e.target.value})} className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-[#050b14] px-3 text-[16px] font-black text-white"/></label>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2"><Button onClick={()=>setGameEditOpen(false)}>Cancel</Button><Button primary disabled={busy||!gameEditForm.opponent_name.trim()} onClick={saveGameEdit}>{busy?"Saving…":"Save game"}</Button></div>
-            </div>
-          </div>
+            </SportsPhoneDrawer>
         ) : null}
 
         {canScore && historicalAddOpen ? (
-          <div className="fixed inset-0 z-[93] flex items-end justify-center bg-black/80 px-3 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center">
-            <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-amber-300/20 bg-[#07111f] p-4 shadow-2xl">
+          <SportsPhoneDrawer label="Add historical plate appearance" onClose={()=>setHistoricalAddOpen(false)} desktopProps={{className:"fixed inset-0 z-[93] flex items-end justify-center bg-black/80 px-3 pb-4 pt-[max(4rem,env(safe-area-inset-top))] sm:items-center"}} innerClass="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] border border-amber-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-[8px] font-black uppercase tracking-[.15em] text-amber-300">Historical Game Book</div><div className="mt-1 text-base font-black text-white">Add missing plate appearance</div><div className="mt-1 text-[8px] leading-4 text-slate-500">This fills the digital book without changing the official final score. Use the paper book as the source.</div></div>
-                <button type="button" onClick={()=>setHistoricalAddOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300">×</button>
+                <button type="button" aria-label="Close Add historical plate appearance" onClick={()=>setHistoricalAddOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300">×</button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="col-span-2 text-[8px] font-black uppercase text-slate-500">Player
@@ -1801,20 +1793,18 @@ function AccountGameBook({ groupId, gameId }) {
                 <label className="col-span-2 text-[8px] font-black uppercase text-slate-500">Book note<input value={historicalForm.notes} onChange={(e)=>setHistoricalForm({...historicalForm,notes:e.target.value})} placeholder="Optional note from the paper book" className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-[#050b14] px-2 text-[16px] text-white sm:text-xs"/></label>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2"><Button onClick={()=>setHistoricalAddOpen(false)}>Cancel</Button><Button primary disabled={busy||!historicalForm.player} onClick={saveHistoricalAdd}>{busy?"Saving…":"Add to book"}</Button></div>
-            </div>
-          </div>
+            </SportsPhoneDrawer>
         ) : null}
 
         {canScore && editingPlay ? (
-          <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 px-3 pb-4 pt-20 sm:items-center">
-            <div className="w-full max-w-md rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
+          <SportsPhoneDrawer label="Correct Game Book entry" onClose={()=>setEditingPlay(null)} desktopProps={{className:"fixed inset-0 z-[90] flex items-end justify-center bg-black/70 px-3 pb-4 pt-20 sm:items-center"}} innerClass="w-full max-w-md rounded-[1.6rem] border border-cyan-300/20 bg-[#07111f] p-4 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[8px] font-black uppercase tracking-[.15em] text-cyan-300">Correct scorebook entry</div>
                   <div className="mt-1 text-base font-black text-white">{editingPlay.player_name}</div>
                   <div className="text-[8px] text-slate-500">Save rebuilds the inning totals and live game stats from the corrected book.</div>
                 </div>
-                <button type="button" onClick={() => setEditingPlay(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
+                <button type="button" aria-label="Close Correct Game Book entry" onClick={() => setEditingPlay(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-slate-400">×</button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="text-[8px] font-black uppercase text-slate-500">Inning
@@ -1855,8 +1845,7 @@ function AccountGameBook({ groupId, gameId }) {
                 <Button onClick={() => setEditingPlay(null)}>Cancel</Button>
                 <Button primary disabled={busy} onClick={savePlayCorrection}>{busy ? "Saving…" : "Save correction"}</Button>
               </div>
-            </div>
-          </div>
+            </SportsPhoneDrawer>
         ) : null}
         {final ? <section className="rounded-2xl border border-emerald-300/15 bg-emerald-300/[.04] p-4 text-center">
           <Trophy className="mx-auto h-6 w-6 text-emerald-300"/>

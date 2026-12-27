@@ -26,3 +26,16 @@ test("real Game Book route resets account and game state and never re-grants rev
   assert.match(page,/canScore && historicalAddOpen/);
   assert.match(page,/canScore && substituteOpen/);
 });
+
+test("scorebook and team roster mobile drawers preserve actual authority and existing mutation controls",()=>{
+ const page=readFileSync("src/pages/SoftballGameDayAdvanced.jsx","utf8"),manager=readFileSync("src/pages/SportsTeamManagerDashboard.jsx","utf8"),drawer=readFileSync("src/components/sports/SportsPhoneDrawer.jsx","utf8"),nav=readFileSync("src/components/sports/SportsTeamMobileNav.jsx","utf8"),css=readFileSync("src/components/sports/SportsPhoneDrawer.css","utf8");
+ for(const [guard,label] of [["canScore && substituteOpen","Live substitution"],["canScore && historicalAddOpen","Add historical plate appearance"],["canScore && editingPlay","Correct Game Book entry"],["canManage && gameEditOpen","Edit completed game"]])assert.ok(page.includes(guard)&&page.includes('label="'+label+'"'));
+ assert.match(page,/canScore && gamecastOpen && gamecast/);
+ for(const handler of ["saveSubstitution","saveHistoricalAdd","savePlayCorrection","saveGameEdit"])assert.ok(page.includes("onClick={"+handler+"}"));
+ assert.match(manager,/SportsPhoneDrawer label=\{title\}/);
+ assert.match(manager,/teamInviteOpen && managerView/);assert.match(manager,/mergeSourcePlayer && managerView/);
+ assert.match(drawer,/ResponsiveWorkspaceDrawer label=\{label\}/);
+ assert.match(drawer,/desktopProps=\{desktopProps\}/);
+ assert.match(nav,/ResizeObserver\(measure\)/);assert.match(nav,/--sw-sports-dock-height/);
+ assert.match(css,/bottom:var\(--sw-sports-dock-height/);assert.match(css,/overscroll-behavior:contain/);
+});
