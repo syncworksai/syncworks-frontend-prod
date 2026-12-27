@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Activity, CheckCircle2, Copy, RefreshCw, X } from "lucide-react";
 import api from "../../api/client";
+import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
+import "./SyncConnectionPhone.css";
 
 const SYNC_OHIO = "https://syncworks-backend-prod.onrender.com/api/v1";
 const PATHS = [
@@ -68,11 +70,10 @@ export default function SyncConnectionDiagnostics({ onRecheck }) {
   ].join("\n");
   return <>
     <button type="button" onClick={() => { setOpen(true); if (!checkedAt) run(); }}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-[#061323]/85 px-2.5 text-[11px] font-bold text-cyan-100 hover:border-cyan-300">
+      className="sw-sync-diagnostics-trigger inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-[#061323]/85 px-2.5 text-[11px] font-bold text-cyan-100 hover:border-cyan-300">
       <Activity size={14}/> Check connection
     </button>
-    {open && <div className="fixed inset-0 z-[280] flex justify-end bg-slate-950/75 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <section role="dialog" aria-modal="true" aria-label="SYNC AI connection diagnostics"
+    {open && <ResponsiveWorkspaceDrawer label="SYNC AI connection diagnostics" variant="side" onDismiss={()=>setOpen(false)} drawerProps={{"data-sync-diagnostics-flow":true}} desktopProps={{className:"fixed inset-0 z-[280] flex justify-end bg-slate-950/75 backdrop-blur-sm",onMouseDown:e=>{if(e.target===e.currentTarget)setOpen(false);}}}>{phone=><section data-flow-content={phone?true:undefined} role={phone?undefined:"dialog"} aria-modal={phone?undefined:true} aria-label="SYNC AI connection diagnostics"
         className="flex h-full w-full max-w-md flex-col border-l border-cyan-400/30 bg-[#061323] text-white">
         <header className="flex items-center justify-between gap-2 border-b border-white/10 p-4">
           <div><p className="text-[10px] font-black uppercase tracking-widest text-cyan-300">Private pilot diagnostics</p><h2 className="text-lg font-black">SYNC AI Connection Test</h2></div>
@@ -98,7 +99,6 @@ export default function SyncConnectionDiagnostics({ onRecheck }) {
           <button type="button" onClick={run} disabled={busy} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-600 px-3 text-xs font-black disabled:opacity-50"><RefreshCw size={16}/>{busy ? "Checking…" : "Run tests again"}</button>
           <button type="button" disabled={!records.length} onClick={() => navigator.clipboard?.writeText(report)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/20 px-3 text-xs font-bold disabled:opacity-50"><Copy size={15}/> Copy report</button>
         </footer>
-      </section>
-    </div>}
+      </section>}</ResponsiveWorkspaceDrawer>}
   </>;
 }
