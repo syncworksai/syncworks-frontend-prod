@@ -1,0 +1,23 @@
+@media(max-width:767px){
+ [data-classic-portal-settings=investor] .sw-investor-settings-body{position:fixed;inset:var(--sw-phone-drawer-top,108px) 0 var(--sw-phone-drawer-bottom,84px) 0;box-sizing:border-box;max-width:none;width:100%;margin:0!important;padding:12px;overflow:hidden}
+ [data-classic-portal-settings=investor] .sw-investor-settings-card{height:100%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px}
+ .sw-investor-settings-intro{font-size:17px;font-weight:800}
+ .sw-investor-settings-intro small,.sw-investor-settings-tile small{display:block;color:#bdb3a5;font-size:11px;font-weight:500;line-height:1.4;margin-top:3px}
+ .sw-investor-settings-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:60px;padding:10px 12px;text-align:left;border:1px solid var(--sw-classic-edge,#605443);border-radius:12px;background:var(--sw-classic-glass),#121212;color:#f7f7f7}
+ .sw-investor-settings-tile>span:last-child{color:var(--sw-classic-gold,#dfc18d);font-size:24px}
+ .sw-investor-settings-actions{position:sticky;bottom:0;margin-top:auto!important;display:grid!important;grid-template-columns:1fr 1fr;gap:7px;padding:5px 0;background:#090909;flex:none}
+ .sw-investor-settings-actions>button{min-height:44px;margin:0!important}
+ .sw-investor-settings-actions>button:first-child{grid-column:1/-1}
+ dialog.sw-flow-drawer[data-investor-settings-panel]>.sw-investor-settings-panel{width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;padding:12px;border-radius:16px}
+ .sw-investor-settings-panel>header,.sw-investor-settings-panel>footer{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:none;padding:4px 0 8px}
+ .sw-investor-settings-panel>footer>button{width:100%}
+ .sw-investor-settings-panel>header button,.sw-investor-settings-panel>footer button{min-width:44px;min-height:44px;border:1px solid var(--sw-classic-edge,#605443);border-radius:10px;background:var(--sw-classic-glass),#141414;color:#f7f7f7}
+ .sw-investor-settings-panel-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:5px 1px}
+ .sw-investor-settings-panel-body>div.font-semibold{display:none}
+ .sw-investor-settings-panel-body :is(input:not([type=checkbox]),select){font-size:16px!important;min-height:44px}
+ .sw-investor-settings-panel-body input[type=checkbox]{width:20px;height:20px;accent-color:#dfc18d}
+ body:not(:has([data-menu-theme=light])) [data-classic-portal-settings=investor]{background:#000!important}
+ body:not(:has([data-menu-theme=light])) [data-classic-portal-settings=investor] .sw-investor-settings-card,body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-investor-settings-panel]>.sw-investor-settings-panel{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:not(:has([data-menu-theme=light])) .sw-investor-settings-actions>button:first-child{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important}
+ body:not(:has([data-menu-theme=light])) :is(.sw-investor-settings-tile,.sw-investor-settings-panel button):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px}
+}

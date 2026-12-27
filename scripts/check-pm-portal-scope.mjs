@@ -63,3 +63,20 @@ test("Tenant settings compact phone panels keep verified-account preferences and
  assert.match(css,/inset:var\(--sw-phone-drawer-top,108px\) 0 var\(--sw-phone-drawer-bottom,84px\) 0/);
  assert.match(css,/sw-tenant-settings-panel-body\{flex:1;min-height:0;overflow-y:auto/);
 });
+
+test("Owner settings phone drawers preserve verified-account preference scope and explicit invitation authority",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("src/pages/InvestorSettings.jsx"),css=read("src/pages/InvestorSettingsPhone.css");
+ assert.match(read("src/App.jsx"),/path="\/investor\/settings" element=\{<ProtectedRoute><InvestorSettings/);
+ assert.match(page,/useAnchoredPhoneDrawer\(layoutRef,phone\)/);
+ assert.match(page,/WorkspaceDrawer label=\{title\} variant="side" data-investor-settings-panel=\{section\}/);
+ assert.match(page,/if \(!phone\) return <div/);
+ assert.match(page,/const dismiss=\(\)=>\{if\(!busy\)setPanel\(""\);\}/);
+ for(const panel of ["profile","invite","notifications"])assert.ok(page.includes('section="'+panel+'"'));
+ assert.match(page,/InvestorSettingsEditor key=\{accountId\} accountId=\{accountId\}/);
+ assert.match(page,/writeInvestorSettings\(deviceStorage\(\), accountId, form\)/);
+ assert.match(page,/await api.post\("\/pm-hub\/access\/investors\/accept\/", \{ code \}\)/);
+ assert.match(page,/onClick=\{save\} disabled=\{loading \|\| saving \|\| busyCode\}/);
+ assert.match(css,/inset:var\(--sw-phone-drawer-top,108px\) 0 var\(--sw-phone-drawer-bottom,84px\) 0/);
+ assert.match(css,/sw-investor-settings-panel-body\{flex:1;min-height:0;overflow-y:auto/);
+});
