@@ -28,8 +28,11 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
   const homeRef=useRef(null);
-  const attentionTrigger=useRef(null),attentionClose=useRef(null);
-  useEffect(()=>{if(!activePanel)return;attentionClose.current?.focus();const key=e=>{if(e.key==="Escape")setActivePanel(null)};window.addEventListener("keydown",key);return()=>{window.removeEventListener("keydown",key);requestAnimationFrame(()=>attentionTrigger.current?.focus())}},[Boolean(activePanel)]);
+  const attentionTrigger=useRef(null),attentionClose=useRef(null),attentionDialog=useRef(null),returnFocus=useRef(null);
+  const [attentionPage,setAttentionPage]=useState(0);
+  const showPanel=panel=>{setAttentionPage(0);setActivePanel(panel)};
+  const closePanel=()=>{attentionDialog.current?.close();setActivePanel(null);};
+  useEffect(()=>{if(!activePanel)return;returnFocus.current=document.activeElement;const dialog=attentionDialog.current;if(dialog&&!dialog.open)dialog.showModal();attentionClose.current?.focus();return()=>{if(dialog?.open)dialog.close();requestAnimationFrame(()=>returnFocus.current?.focus())}},[Boolean(activePanel)]);
   useEffect(()=>{
     const viewport=homeRef.current?.closest("[data-customer-mobile-home]");if(!viewport)return;
     let frame=0;
@@ -73,7 +76,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     document.addEventListener("visibilitychange", tick);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); document.removeEventListener("visibilitychange", tick); };
   }, []);
-  const open = (route) => { setActivePanel(null); onNavigate(route); };
+  const open = (route) => { returnFocus.current=null;closePanel(); onNavigate(route); };
   const attentionItems=notifications.filter(item=>!archivedNotices.some(row=>row.id===item.id));
   const calendarSnapshot=todayCalendarSnapshot(calendarEvents,now,snapshotStatus.calendar);
   const rainSummary=weatherState==="ready"?weatherGlanceRain(weather,now.getTime()):"";
@@ -87,13 +90,18 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     {label:"Business",detail:"Jobs, invoices & more",icon:BriefcaseBusiness,tone:"business",action:()=>onOpenWorkspace({area:"apps",group:"Business"})},
     ...cardSelection.map(id=>{const card=HOME_CARD_CHOICES.find(row=>row.id===id);const icons={fitness:Dumbbell,finance:Wallet,sports:Trophy,projects:BriefcaseBusiness,weather:CloudSun,contacts:ContactRound,inbox:Mail};return {...card,icon:icons[id],tone:id};}),
   ];
+  const listItems=activePanel==="archive"?[...archivedNotices].reverse():activePanel==="tasks"?taskRows:attentionItems;
+  const pageCount=Math.max(1,Math.ceil(listItems.length/3)),pageIndex=Math.min(attentionPage,pageCount-1);
+  const pageItems=listItems.slice(pageIndex*3,pageIndex*3+3);
+  const panelTitle=({archive:"Attention archive",day:"Your day",brief:"Daily Brief",tasks:"Tasks to complete",reminders:"Reminders",updates:"Needs attention"})[activePanel];
+  const showSyncAlerts=()=>{returnFocus.current=null;closePanel();requestAnimationFrame(()=>window.dispatchEvent(new Event("sync-assistant:open-alerts")));};
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
         <button type="button" className="sw-simple-weather" onClick={()=>open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={freeForecast?`Open weather; ${freeForecast.period} NWS Home forecast ${freeForecast.temperature}, ${freeForecast.condition}${freeForecast.rain?", "+freeForecast.rain:""}; fetched ${freeForecast.freshness}`:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="location_required"?"Set a saved Home location in Profile for forecast":weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast"}><CloudSun size={19} aria-hidden="true"/><span>{freeForecast?freeForecast.temperature:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{freeForecast?`${freeForecast.period} · ${freeForecast.condition}`:weatherState==="ready"?(weather?.current?.description||"Recent conditions"):weatherState==="disabled"?"Display off":weatherState==="location_required"?"Set Home in Profile":weatherState==="us_only"?"US forecast only":weatherState==="loading"?"Loading forecast…":"Forecast unavailable"}</small>{freeForecast?<><small className="sw-simple-weather-rain">{freeForecast.rain||"Precip. unavailable"}</small><small className="sw-simple-weather-source">Home · NWS · {freeForecast.freshness}</small></>:rainSummary?<small className="sw-simple-weather-rain">{rainSummary}</small>:null}</span></button>
-        </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>open("/customer/settings")} aria-label="Settings"><Settings size={18}/></button><button type="button" className="sw-simple-icon" onClick={()=>setActivePanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button><button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>setActivePanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
+        </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>open("/customer/settings")} aria-label="Settings"><Settings size={18}/></button><button type="button" className="sw-simple-icon" onClick={()=>showPanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button><button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>showPanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><span className="sw-simple-app-icon"><Icon aria-hidden="true" size={22} strokeWidth={1.9}/></span><strong>{label}</strong><small>{detail}</small></button>)}</div>
       </section>
@@ -103,60 +111,37 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       </section>
       </div>
       {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
-      {activePanel && createPortal(<div data-attention-theme={theme} className="sw-mobile-sheet-backdrop sw-mobile-attention-top-backdrop" onClick={() => setActivePanel(null)} role="presentation">
-        <div className="sw-mobile-sheet sw-mobile-attention-top-sheet" role="dialog" aria-modal="true" aria-label={activePanel === "archive" ? "Attention archive" : activePanel === "day" ? "Today's agenda" : activePanel === "brief" ? "Daily Brief" : "Needs attention"} onClick={e => e.stopPropagation()}>
-          <div className="sw-mobile-sheet-head sw-mobile-attention-sticky-head">
-            <strong>{activePanel === "day" ? "Your day" : activePanel === "archive" ? "Attention archive" : activePanel === "brief" ? "Daily Brief" : "Needs attention"}</strong>
-            <button ref={attentionClose} type="button" onClick={() => setActivePanel(null)} aria-label="Close notifications"><X size={19}/></button>
-          </div>
-          <div className="sw-mobile-attention-scroll">
-            {activePanel === "brief" ? <>
-              <p className="sw-simple-brief-explainer">Your free daily overview from SyncWorks records. No AI credits used.</p>
-              <p>{brief}</p>
-              <button type="button" onClick={()=>setActivePanel("day")}>My day</button><button type="button" onClick={()=>open("/customer/weather")}>Weather</button><button type="button" onClick={onRefresh}>Refresh brief</button>
-            </> : activePanel === "day" ? <>
-              <p>{snapshotStatus.calendar==="ready"?(todayEvents ? `${todayEvents} calendar event(s) today.` : "No events on your calendar today."):"Calendar is not verified yet. Open the calendar to check."}</p>
-              <button type="button" onClick={() => open("/calendar")}><CalendarDays size={18}/> Open calendar</button>
-              <button type="button" onClick={() => open("/customer/tasks")}><LayoutGrid size={18}/> Open to-dos</button>
-            </> : activePanel === "archive" ? <>
-              <p>Archived reminders remain here until restored. Your actual appointments, tasks, and payment records are unchanged.</p>
-              {archivedNotices.length ? [...archivedNotices].reverse().map(item =>
-                <div className="sw-mobile-attention-entry" key={item.id}>
-                  <button type="button" className="sw-mobile-attention-entry-label" onClick={() => open(item.route)}>{item.label}<ChevronRight size={14}/></button>
-                  <button type="button" className="sw-mobile-attention-dismiss" aria-label={`Restore ${item.label}`} onClick={() => restoreAttention(item.id)}><RotateCcw size={17}/></button>
-                </div>
-              ) : <p>No archived reminders.</p>}
-              <button type="button" className="sw-mobile-attention-archive-link" onClick={() => setActivePanel("updates")}>Back to attention</button>
-            </> : <>
-              <div className="sw-mobile-attention-toolbar">
-                <span>{attentionItems.length} to review</span>
-                <button type="button" onClick={() => setActivePanel("archive")}><Archive size={15}/> Archive ({archivedNotices.length})</button>
-                {attentionItems.length > 0 && <button type="button" onClick={() => archiveAll(attentionItems)}>Clear All</button>}
+      {activePanel && createPortal(<dialog ref={attentionDialog} data-attention-theme={theme} className="sw-home-attention-dialog" aria-labelledby="sw-home-attention-title" onCancel={e=>{e.preventDefault();closePanel()}} onClick={e=>{if(e.target===e.currentTarget)closePanel()}}>
+        <div className="sw-home-attention-inner">
+          <header className="sw-home-attention-head"><div>{!["updates","brief"].includes(activePanel)&&<button type="button" aria-label="Back to attention" onClick={()=>showPanel("updates")}>‹</button>}<h2 id="sw-home-attention-title">{panelTitle}</h2></div><button ref={attentionClose} type="button" onClick={closePanel} aria-label="Close notifications"><X size={19}/></button></header>
+          <div className="sw-home-attention-body">
+            {activePanel==="brief"?<>
+              <p className="sw-simple-brief-explainer">Your free daily overview from SyncWorks records. No AI credits used.</p><p>{brief}</p>
+              <div className="sw-home-attention-grid"><button type="button" onClick={()=>showPanel("day")}>My day</button><button type="button" onClick={()=>open("/customer/weather")}>Weather</button><button type="button" onClick={onRefresh}>Refresh brief</button></div>
+            </>:activePanel==="day"?<>
+              <p>{snapshotStatus.calendar==="ready"?(todayEvents?`${todayEvents} calendar event(s) today.`:"No events on your calendar today."):"Calendar is not verified yet. Open the calendar to check."}</p>
+              <div className="sw-home-attention-grid"><button type="button" onClick={()=>open("/calendar")}><CalendarDays size={18}/> Open calendar</button><button type="button" onClick={()=>open("/customer/tasks")}><LayoutGrid size={18}/> Open to-dos</button></div>
+            </>:activePanel==="updates"?<>
+              <p className="sw-home-attention-intro">{attentionItems.length} Home reminder{attentionItems.length===1?"":"s"} to review</p>
+              <div className="sw-home-attention-grid">
+                <button type="button" onClick={()=>showPanel("reminders")}><Bell size={18}/><strong>Reminders</strong><small>{attentionItems.length} to review</small></button>
+                <button type="button" onClick={()=>showPanel("tasks")}><ListChecks size={18}/><strong>Tasks</strong><small>{snapshotStatus.calendar==="ready"?`${taskRows.length} open`:"Not verified"}</small></button>
+                <button type="button" onClick={()=>showPanel("archive")}><Archive size={18}/><strong>Archive</strong><small>{archivedNotices.length} saved</small></button>
+                <button type="button" onClick={showSyncAlerts}><Bell size={18}/><strong>All SYNC alerts</strong><small>View inbox</small></button>
               </div>
-              <div className="sw-mobile-task-attention">
-                <strong>Tasks to complete {snapshotStatus.calendar!=="ready"?"(not verified)":""}</strong>
-                <p>Complete here or open your full To-do list.</p>
-                {taskError&&<p role="alert">{taskError}</p>}
-                {taskRows.slice(0,8).map(task=><div className="sw-mobile-attention-entry" key={task.id}>
-                  <span className="sw-mobile-attention-entry-label">{task.title}</span>
-                  <button type="button" className="sw-mobile-attention-dismiss" disabled={taskBusy===task.id} onClick={()=>finishTask(task)} aria-label={`Complete ${task.title}`}><CheckCircle2 size={18}/></button>
-                </div>)}
-              </div>
-              {attentionItems.length ? attentionItems.map(item =>
-                <div className="sw-mobile-attention-entry" key={item.id}>
-                  <button type="button" className="sw-mobile-attention-entry-label" onClick={() => open(item.route)}>{item.label}<ChevronRight size={14}/></button>
-                  <button type="button" className="sw-mobile-attention-dismiss" aria-label={`Dismiss ${item.label} to archive`} title="Archive reminder" onClick={() => archiveAttention(item)}><X size={17}/></button>
-                </div>
-              ) : <p>No reminders from the available records. Check Archive to review dismissed reminders.</p>}
-              <button type="button" onClick={()=>{setActivePanel(null);window.dispatchEvent(new Event("sync-assistant:open-alerts"));}}><Bell size={18}/> All SYNC alerts</button>
-              <p className="sw-mobile-attention-footnote">Dismiss and Clear All archive only these Home reminders; they never complete tasks, cancel events, or resolve bills.</p>
-              <button type="button" onClick={() => open("/customer/tasks")}><LayoutGrid size={18}/> To-do list</button>
-              <button type="button" onClick={() => open("/calendar")}><CalendarDays size={18}/> Upcoming calendar</button>
-              <button type="button" onClick={() => open("/customer/finance")}><WalletCards size={18}/> Finance & payments</button>
+              <div className="sw-home-attention-links"><button type="button" onClick={()=>open("/customer/tasks")}>To-do list <ChevronRight size={14}/></button><button type="button" onClick={()=>open("/calendar")}>Upcoming calendar <ChevronRight size={14}/></button><button type="button" onClick={()=>open("/customer/finance")}>Finance & payments <ChevronRight size={14}/></button></div>
+            </>:<>
+              <p className="sw-home-attention-intro">{activePanel==="archive"?"Restore dismissed reminders. Actual records are unchanged.":activePanel==="tasks"?"Complete verified tasks here or open the full To-do list.":"Dismissed reminders go to Archive. Actual tasks, appointments and bills stay unchanged."}</p>
+              {activePanel==="tasks"&&taskError&&<p role="alert">{taskError}</p>}
+              {pageItems.length?pageItems.map(item=><div className="sw-home-attention-row" key={item.id}>
+                {activePanel==="tasks"?<span>{item.title}</span>:<button type="button" className="sw-home-attention-row-label" onClick={()=>open(item.route)}>{item.label}<ChevronRight size={14}/></button>}
+                {activePanel==="tasks"?<button type="button" data-semantic="complete" disabled={taskBusy===item.id||snapshotStatus.calendar!=="ready"} onClick={()=>finishTask(item)} aria-label={`Complete ${item.title}`}><CheckCircle2 size={18}/></button>:activePanel==="archive"?<button type="button" onClick={()=>restoreAttention(item.id)} aria-label={`Restore ${item.label}`}><RotateCcw size={17}/></button>:<button type="button" onClick={()=>archiveAttention(item)} aria-label={`Dismiss ${item.label} to archive`}><Archive size={17}/></button>}
+              </div>):<p>{activePanel==="archive"?"No archived reminders.":activePanel==="tasks"?"No tasks from the available records.":"No reminders from the available records."}</p>}
             </>}
           </div>
+          {["archive","tasks","reminders"].includes(activePanel)&&<footer className="sw-home-attention-footer"><div className="sw-home-attention-pager"><button type="button" disabled={pageIndex===0} onClick={()=>setAttentionPage(pageIndex-1)}>Previous</button><span>{pageIndex+1} / {pageCount}</span><button type="button" disabled={pageIndex+1>=pageCount} onClick={()=>setAttentionPage(pageIndex+1)}>Next</button></div>{activePanel==="reminders"&&attentionItems.length>0&&<button type="button" onClick={()=>archiveAll(attentionItems)}>Archive all reminders</button>}{activePanel==="tasks"&&<button type="button" onClick={()=>open("/customer/tasks")}>Open To-do list</button>}</footer>}
         </div>
-      </div>, document.body)}
+      </dialog>,document.body)}
 
     </section>
   );
