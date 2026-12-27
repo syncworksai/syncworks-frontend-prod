@@ -164,3 +164,23 @@ test("substituted movement setup follows the substitute, not the original equipm
  assert.equal(exactMovementCatalog(catalog,{catalog_id:"one",name:"Press",substitute_name:"Custom"}),undefined);
  assert.match(movementTutorialSearch("Cable fly"),/^https:\/\/www\.youtube\.com\/results\?search_query=Cable%20fly/);
 });
+
+import {confirmedHomeEquipment} from "../src/components/customer-health/healthConfirmedEquipment.mjs";
+test("Home equipment checks require every confirmed item and fail closed on unknown or empty selections",()=>{
+ const catalog=[{name:"Dumbbell Bench Press",equipment:"Dumbbells and bench"}];
+ assert.equal(confirmedHomeEquipment({name:"Dumbbell Bench Press"},["dumbbells"],catalog),false);
+ assert.equal(confirmedHomeEquipment({name:"Dumbbell Bench Press"},["dumbbells","bench"],catalog),true);
+ assert.equal(confirmedHomeEquipment({equipment:"Bodyweight"},[]),false);
+ assert.equal(confirmedHomeEquipment({equipment:"Bodyweight"},["bands"]),false);
+ assert.equal(confirmedHomeEquipment({equipment:"Floor"},["bodyweight"]),true);
+ assert.equal(confirmedHomeEquipment({equipment:"Resistance band",equipment_key:"bands"},["bands"]),true);
+ assert.equal(confirmedHomeEquipment({equipment:"Dumbbells and incline bench"},["dumbbells","bench"]),false);
+ assert.equal(confirmedHomeEquipment({equipment:"Treadmill"},["cardio"]),false);
+ assert.equal(confirmedHomeEquipment({name:"Unknown movement"},["bodyweight"]),false);
+});
+test("Coach Pick filters the current Home equipment checklist before showing or starting a recommendation",()=>{
+ const source=readAthleteFile(new URL("../src/components/customer-health/PlanTodayWorkoutDrawer.jsx",import.meta.url),"utf8");
+ assert.match(source,/locationAllowed\(exercise, location\) && \(location!=="Home" \|\| equipmentAllowed\(exercise,homeEquipment\)\)/);
+ assert.match(source,/available_equipment:homeEquipment/);
+ assert.match(source,/disabled=\{!\(plan\?\.exercises \|\| \[\]\).length\}/);
+});

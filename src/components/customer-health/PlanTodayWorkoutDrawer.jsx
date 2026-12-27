@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { buildAdaptiveWorkout } from "./healthAdaptiveWorkoutGenerator";
 import { HEALTH_EXERCISE_CATALOG } from "./healthExerciseCatalog";
+import {confirmedHomeEquipment} from "./healthConfirmedEquipment.mjs";
 
 const LOCATIONS = ["Gym", "Home", "Outside"];
 const DURATIONS = [15, 30, 45, 60];
@@ -486,13 +487,7 @@ function uniqueById(exercises) {
 }
 
 function equipmentAllowed(exercise, equipment = []) {
-  const available = new Set(
-    equipment.length ? equipment : ["bodyweight"]
-  );
-
-  const key = exercise?.equipment_key;
-  if (!key || key === "bodyweight") return true;
-  return available.has(key);
+  return confirmedHomeEquipment(exercise,equipment,HEALTH_EXERCISE_CATALOG);
 }
 
 function buildHomeTargetPool(
@@ -605,8 +600,7 @@ function PlanTodayWorkoutContent({
   const [stage, setStage] = useState("inputs");
   const [target, setTarget] = useState("recommended");
   const [homeEquipment, setHomeEquipment] = useState(
-    Array.isArray(snapshot?.home_equipment) &&
-      snapshot.home_equipment.length
+    Array.isArray(snapshot?.home_equipment)
       ? snapshot.home_equipment
       : ["bodyweight"]
   );
@@ -639,6 +633,7 @@ function PlanTodayWorkoutContent({
       snapshot: {
         ...snapshot,
         training_location: location,
+        ...(location==="Home"?{home_equipment:homeEquipment,available_equipment:homeEquipment,workout_equipment:homeEquipment}:{}),
         allow_sore_muscle_override:
           allowSoreOverride,
       },
@@ -656,7 +651,7 @@ function PlanTodayWorkoutContent({
       target === "recommended"
         ? uniqueById(
             generatedExercises.filter((exercise) =>
-              locationAllowed(exercise, location)
+              locationAllowed(exercise, location) && (location!=="Home" || equipmentAllowed(exercise,homeEquipment))
             )
           )
         : buildStrictTargetPool(
@@ -788,6 +783,7 @@ function PlanTodayWorkoutContent({
                     <button
                       key={value}
                       type="button"
+                      aria-pressed={active}
                       onClick={() =>
                         toggleEquipment(value)
                       }
@@ -911,12 +907,11 @@ function PlanTodayWorkoutContent({
 
             {!(plan?.exercises || []).length ? (
               <div className="mt-3 rounded-2xl border border-amber-300/20 bg-amber-300/10 p-3 text-xs leading-5 text-amber-100">
-                No matching exercises are available for this
-                location yet. Choose another location or use
-                Advanced Builder.
+                {location==="Home"?"No recommended movements match the equipment you selected. Review your equipment, choose a workout focus, or use Advanced Builder.":"No matching exercises are available for this location yet. Choose another location or use Advanced Builder."}
               </div>
             ) : null}
 
+            {location==="Home"&&<p className="mt-2 text-xs text-slate-300">Only equipment matched to your selections is shown. Unconfirmed equipment is excluded; review the movements before starting.</p>}
             <div className="mt-3 space-y-2">
               {(plan?.exercises || []).map(
                 (exercise, index) => (
