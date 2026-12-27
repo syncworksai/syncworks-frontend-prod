@@ -33,3 +33,15 @@ test("refund UI labels review and never claims money moved",()=>{
   assert.match(page,/card_last4/);
   assert.doesNotMatch(page,/card_number|card_cvc/);
 });
+
+test("Business invoice details and new draft use native phone drawers without changing invoice actions",()=>{
+ const source=readFileSync(new URL("../src/pages/sbo/SboInvoices.jsx",import.meta.url),"utf8");
+ const draft=readFileSync(new URL("../src/pages/sbo/SboNewInvoiceDrawer.jsx",import.meta.url),"utf8");
+ assert.match(source,/<ResponsiveWorkspaceDrawer variant="side" label=\{\x60Invoice/);
+ assert.match(source,/onAction=\{runAction\} onEdit=\{saveDraft\} onSendDraft=\{openEmailDraft\}/);
+ assert.match(source,/<AttachmentPanel ticketId=\{selected.ticket\} canUpload=\{canManage\}/);
+ assert.match(draft,/<ResponsiveWorkspaceDrawer variant="side" label="Create invoice draft"/);
+ assert.match(draft,/onCreate\(Number\(ticketId\)\)/);
+ assert.match(draft,/Nothing is stored in SyncWorks, billed or sent/);
+ assert.match(draft,/No email is sent until you explicitly send it/);
+});
