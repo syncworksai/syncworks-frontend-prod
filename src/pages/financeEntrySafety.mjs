@@ -15,3 +15,7 @@ export function verifiedLiability(access,rows,selected){
  if(access!==true||!selected||!Array.isArray(rows))return null;
  return rows.find(row=>String(row.id)===String(selected.id))||null;
 }
+
+// Token is compared only in memory, never copied into a record or log.
+// A previous external widget may complete before React receives an identity event.
+export function financeConnectionCurrent(active,initiatingToken,currentToken){return active===true&&typeof initiatingToken==="string"&&initiatingToken.length>0&&initiatingToken===currentToken;}

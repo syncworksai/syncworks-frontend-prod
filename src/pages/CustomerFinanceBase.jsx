@@ -26,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 
-import api from "../api/client";
+import api, {getToken} from "../api/client";
 import { getSyncAiErrorMessage, sendSyncAiMessage } from "../api/syncAi";
 import { useAuth } from "../auth/AuthContext";
 import ModeBar from "../components/ModeBar";
@@ -35,7 +35,7 @@ import "./FinanceOneScreenV36.css";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
-import {financeAccess,bankLinkVerified} from "./financeEntrySafety.mjs";
+import {financeAccess,bankLinkVerified,financeConnectionCurrent} from "./financeEntrySafety.mjs";
 
 const FINANCE_LOGO_URL = "/brands/finance.jpg";
 const FINANCE_API = "/personal-finance";
@@ -290,18 +290,21 @@ export default function CustomerFinance({mobilePaymentAction}) {
       setError("Automatic bank sync is not available yet. Your manual Finance records, household sharing, cash-flow plan and debt plan still work normally.");
       return;
     }
+    const initiatingToken=getToken();
+    const stillCurrent=()=>financeConnectionCurrent(activeRef.current,initiatingToken,getToken());
+    if(!stillCurrent())return;
     setSyncing(true);
     try {
       await loadPlaidScript();
-      if (!activeRef.current) return;
+      if (!stillCurrent()) return;
       const tokenResponse = await api.post(`${FINANCE_API}/connections/plaid/link-token/`, {});
-      if (!activeRef.current) return;
+      if (!stillCurrent()) return;
       const token = tokenResponse?.data?.link_token;
       if (!token || !window.Plaid) throw new Error("Automatic bank sync is unavailable right now.");
       const handler = window.Plaid.create({
         token,
         onSuccess: async (publicToken, metadata) => {
-          if (!activeRef.current) return;
+          if (!stillCurrent()) return;
           try {
             await api.post(`${FINANCE_API}/connections/plaid/exchange/`, { public_token: publicToken, institution: metadata?.institution || {} });
             await loadFinance();

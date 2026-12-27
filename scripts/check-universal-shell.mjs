@@ -295,7 +295,7 @@ test("Marketplace directory and assistant diagnostics share native phone drawers
  assert.match(diagCss,/data-sync-diagnostics-flow\] :is\(header,footer\)\{flex-shrink:0/);
 });
 
-import {financeAccess,financeAccountId,financeSessionKey,bankLinkVerified,verifiedLiability} from "../src/pages/financeEntrySafety.mjs";
+import {financeAccess,financeAccountId,financeSessionKey,bankLinkVerified,verifiedLiability,financeConnectionCurrent} from "../src/pages/financeEntrySafety.mjs";
 test("Finance entry fails closed without verified identity and module access, preserves entitled users and founder",()=>{
  const user={id:101};
  assert.equal(financeAccess({isAuthed:false,user,moduleAccess:{finance:true}}),false);
@@ -312,6 +312,10 @@ test("Finance entry fails closed without verified identity and module access, pr
  assert.deepEqual(verifiedLiability(true,[{id:1,name:"Current"}],{id:1,name:"Stale"}),{id:1,name:"Current"});
  for(const status of [null,undefined,{}, {configured:false},{configured:"true"}])assert.equal(bankLinkVerified(status),false);
  assert.equal(bankLinkVerified({configured:true}),true);
+ assert.equal(financeConnectionCurrent(true,"synthetic-a","synthetic-a"),true);
+ assert.equal(financeConnectionCurrent(true,"synthetic-a","synthetic-b"),false);
+ assert.equal(financeConnectionCurrent(false,"synthetic-a","synthetic-a"),false);
+ assert.equal(financeConnectionCurrent(true,null,null),false);
 });
 test("Actual Finance path uses canonical Plans and no unconditional outer debt or bank actions",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
@@ -327,5 +331,6 @@ test("Actual Finance path uses canonical Plans and no unconditional outer debt o
  assert.match(entry,/verifiedLiability\(access,liabilities,paymentLiability\)/);
  assert.match(base,/if \(!bankLinkVerified\(plaidStatus\)\)/);
  assert.match(base,/plaidHandler.current\?\.destroy\?\.\(\)/);
- assert.match(base,/if \(!activeRef.current\) return;/);
+ assert.match(base,/if \(!stillCurrent\(\)\) return;/);
+ assert.match(base,/financeConnectionCurrent\(activeRef.current,initiatingToken,getToken\(\)\)/);
 });

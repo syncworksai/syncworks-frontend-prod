@@ -95,3 +95,10 @@ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light
 }
 body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-header .grid button[aria-current="page"]{background:#151515!important;border-color:#aaa;color:white!important}
 body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"]{background:#000!important}
+
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"] section{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"] section :is(img,button){border-color:var(--sw-classic-edge,#605443)!important}
+ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"] section [class*="text-cyan-"]{color:var(--sw-classic-gold,#dfc18d)!important}
+ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) [data-finance-signup="true"] section button[class*="from-cyan-"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important}
+}
