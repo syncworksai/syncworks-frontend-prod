@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser } from "../sync/JarvisAvatar";
 import "./MobileCustomerCommandCenter.css";
@@ -10,12 +10,16 @@ import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
 import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance} from "./customerMobileLayout.mjs";
 import {weatherGlanceRain} from "../../api/currentWeatherSnapshot.mjs";
+import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
 import {freeForecastLabel} from "../../api/freeHomeForecast.mjs";
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
   const {visible:sydneyLauncherVisible,verify:verifySydneyAccess}=useSydneyLauncherAccess();
   const {user}=useAuth();
+  const cardsOwner=String(user?.id||"");
+  const [cardSelection,setCardSelection]=useState(()=>readHomeCards(cardsOwner,window.localStorage));
+  useEffect(()=>{const update=()=>setCardSelection(readHomeCards(cardsOwner,window.localStorage));update();const changed=e=>{if(String(e.detail?.owner)===cardsOwner)update()};window.addEventListener("sw:home-cards-change",changed);window.addEventListener("storage",update);return()=>{window.removeEventListener("sw:home-cards-change",changed);window.removeEventListener("storage",update)}},[cardsOwner]);
   const chiefPortrait=AVATARS.find(avatar=>avatar.role==="Chief of Staff")||AVATARS[0];
   const sydneyPhoto=getAvatarPhotoForUser(chiefPortrait,user);
   const sydneyFallback=getAvatarFallbackPhotoForUser(chiefPortrait,user);
@@ -81,8 +85,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     {label:"Requests",detail:quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),icon:ClipboardCheck,tone:"requests",route:"/customer/tickets"},
     {label:"Social",detail:"Groups & community",icon:Users,tone:"social",route:"/connect"},
     {label:"Business",detail:"Jobs, invoices & more",icon:BriefcaseBusiness,tone:"business",action:()=>onOpenWorkspace({area:"apps",group:"Business"})},
-    {label:"SYNCFIT",detail:"Workouts & health",icon:Dumbbell,tone:"fitness",route:"/customer/health"},
-    {label:"Finance",detail:"Money & budgets",icon:Wallet,tone:"finance",route:"/customer/finance"},
+    ...cardSelection.map(id=>{const card=HOME_CARD_CHOICES.find(row=>row.id===id);const icons={fitness:Dumbbell,finance:Wallet,sports:Trophy,projects:BriefcaseBusiness,weather:CloudSun,contacts:ContactRound,inbox:Mail};return {...card,icon:icons[id],tone:id};}),
   ];
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">

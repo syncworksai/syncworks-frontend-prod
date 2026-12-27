@@ -11,6 +11,7 @@ import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import "./PersonalSettingsGroups.css";
 import {leaveSettingsDialog} from "./settingsNavigationFlow.mjs";
 import { AIUsagePanel } from "./SettingsHub.jsx";
+import HomeCardSettings from "../components/customer/HomeCardSettings";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
 import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight, Users, CreditCard, Building2, LayoutDashboard } from "lucide-react";
@@ -554,7 +555,7 @@ export default function CustomerSettings() {
             </div>
           </div>)}
             {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>goFromDrawer("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
-            {panel==="navigation" && <MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />}
+            {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
             {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
             {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}
