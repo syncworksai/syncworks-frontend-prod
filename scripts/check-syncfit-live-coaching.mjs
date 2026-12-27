@@ -198,3 +198,37 @@ test("declining and ending duplex voice never mutates actual workout logs",async
  assert.equal(ctl.confirm(id),false);await ctl.dispose();
  callbacks.onTranscript({role:"user",text:"actual 10"});assert.equal(proposal,null);
 });
+
+
+import {createLocalWorkoutListener} from "../src/components/customer-health/healthLocalWorkoutListener.mjs";
+test("local workout voice re-arms across normal recognition ends while bounded and owner-scoped",()=>{
+ let authorized=true,instances=[],next=0,timers=new Map(),commands=[],statuses=[];
+ class Speech {constructor(){this.processLocally=false;instances.push(this);}start(){assert.equal(this.processLocally,true);}abort(){}}
+ const listener=createLocalWorkoutListener({Speech,authorized:()=>authorized,parse:parseGuidedCommand,onCommand:c=>commands.push(c),onStatus:(a,m)=>statuses.push(a),schedule:(fn,ms)=>{timers.set(++next,{fn,ms});return next;},cancel:id=>timers.delete(id),now:()=>1000});
+ assert.equal(listener.start(),true);assert.equal(instances.length,1);
+ const late=instances[0].onresult;instances[0].onend();
+ assert.equal(instances[0].onresult,null);
+ const retry=[...timers.values()].find(t=>t.ms===350);retry.fn();
+ assert.equal(instances.length,2);late({results:[Object.assign([{transcript:"save set"}],{isFinal:true})]});
+ assert.equal(commands.length,0);
+ instances[1].onresult({results:[Object.assign([{transcript:"Sarah, actual 12"}],{isFinal:true})]});
+ assert.deepEqual(commands,[{type:"actual",reps:12}]);
+ authorized=false;instances[1].onend();assert.equal(listener.isActive(),false);assert.equal(statuses.at(-1),false);
+});
+test("local mic never attempts remote speech or retries denied permission",()=>{
+ let starts=0,status=false;class Remote {start(){starts++;}}
+ const ctl=createLocalWorkoutListener({Speech:Remote,authorized:()=>true,parse:parseGuidedCommand,onCommand:()=>{},onStatus:v=>{status=v;},schedule:()=>1,cancel:()=>{}});
+ assert.equal(ctl.start(),false);assert.equal(starts,0);assert.equal(status,false);
+ let rec;class Local{constructor(){this.processLocally=false;rec=this;}start(){starts++;}abort(){}}
+ const mic=createLocalWorkoutListener({Speech:Local,authorized:()=>true,parse:parseGuidedCommand,onCommand:()=>{},onStatus:v=>{status=v;},schedule:()=>1,cancel:()=>{}});
+ assert.equal(mic.start(),true);rec.onerror({error:"not-allowed"});assert.equal(mic.isActive(),false);assert.equal(starts,1);assert.equal(status,false);
+});
+test("Sarah command grammar remains explicit; pause resumes pace without invented actuals",()=>{
+ assert.deepEqual(parseGuidedCommand("Sarah, target 12"),{type:"target",target:12});
+ assert.deepEqual(parseGuidedCommand("Sarah choose exercise machine chest press"),{type:"choose_exercise",name:"machine chest press"});
+ assert.equal(parseGuidedCommand("I think save the set for me"),null);
+ let g=createGuidedCycle({key:"set",target:12,inhale:2,exhale:1,now:1000});
+ g=handleGuidedCommand(g,{type:"pause"},1200,"set");
+ assert.equal(g.state,"interrupted");assert.equal(tickGuidedCycle(g,5000),g);
+ g=handleGuidedCommand(g,{type:"resume"},5100,"set");assert.equal(g.state,"running");assert.equal(g.actual,null);assert.equal(g.guidedCycles,0);
+});
