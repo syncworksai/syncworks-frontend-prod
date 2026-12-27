@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Clock3, LoaderCircle, MapPin, RefreshCw, RotateCcw, X } from "lucide-react";
 import DashboardShell from "../components/dashboard/DashboardShell";
+import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
 import { listCustomerAppointments, respondToCustomerAppointment } from "../api/professionalServices";
 
 function fmt(value) {
@@ -109,18 +110,18 @@ export default function CustomerAppointments() {
       </div>
 
       {reschedule ? (
-        <div data-customer-reschedule="true" className="fixed inset-0 z-[160] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label="Request a different time" className="w-full max-w-lg rounded-t-[2rem] border border-white/10 bg-slate-950 p-5 sm:rounded-[2rem]">
+        <WorkspaceDrawer data-customer-reschedule="true" variant="sheet" label="Request a different time" onDismiss={()=>setReschedule(null)}>
+          <div data-flow-content className="w-full max-w-lg rounded-t-[2rem] border border-white/10 bg-slate-950 p-5 sm:rounded-[2rem]">
             <CalendarClock className="h-6 w-6 text-amber-200" />
             <h2 className="mt-3 text-xl font-black text-white">Request a different time</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">Tell the office when you are generally available. Keep this note about scheduling only.</p>
             <textarea value={rescheduleNote} onChange={(event) => setRescheduleNote(event.target.value)} rows={4} maxLength={1000} placeholder="Example: Tuesday or Thursday after 3 PM works best." className="mt-4 w-full rounded-2xl border border-white/10 bg-slate-900 p-3 text-sm text-white outline-none placeholder:text-slate-600" />
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setReschedule(null)} className="min-h-12 rounded-2xl border border-white/10 text-sm font-black text-slate-300">Cancel</button>
-              <button type="button" disabled={!rescheduleNote.trim() || busyId === reschedule.id} onClick={() => respond(reschedule, "RESCHEDULE", { reschedule_note: rescheduleNote })} className="min-h-12 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-black text-slate-950 disabled:opacity-50">Send request</button>
+              <button type="button" autoFocus onClick={() => setReschedule(null)} className="min-h-12 rounded-2xl border border-white/10 text-sm font-black text-slate-300">Cancel</button>
+              <button data-flow-primary type="button" disabled={!rescheduleNote.trim() || busyId === reschedule.id} onClick={() => respond(reschedule, "RESCHEDULE", { reschedule_note: rescheduleNote })} className="min-h-12 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-black text-slate-950 disabled:opacity-50">Send request</button>
             </div>
           </div>
-        </div>
+        </WorkspaceDrawer>
       ) : null}
     </DashboardShell>
   );
