@@ -150,3 +150,17 @@ test("mobile workout keeps status and pause/save accessible and routes exercise 
  assert.match(compact,/onComeBackLater=\{\(\)=>\{setDrawerMode\(""\);onComeBackLater\?\.\(\);\}\}/);
  assert.match(starter,/z-\[2147482000\]/);
 });
+
+import {recordedSetSummary,exactMovementCatalog,movementTutorialSearch} from "../src/components/customer-health/healthWorkoutDisplay.mjs";
+test("recorded workout summary preserves actual load, units and sides; unknown remains unknown",()=>{
+ assert.equal(recordedSetSummary({actual_weight:20,weight_unit:"kg",weight_basis:"per_hand",actual_reps:8,reps_basis:"each_side",set_type:"warmup"}),"20 kg per hand · 8 reps each side · Warm-up");
+ assert.equal(recordedSetSummary({target_reps:12,target_weight:90}),"Load not recorded · Reps not recorded");
+ assert.equal(recordedSetSummary({actual_weight:0,weight_basis:"bodyweight",actual_reps:10}),"Bodyweight · 10 reps");
+ assert.match(recordedSetSummary({actual_weight:50,actual_reps:5}),/unit unknown/);
+});
+test("substituted movement setup follows the substitute, not the original equipment",()=>{
+ const catalog=[{id:"one",name:"Press",equipment:"barbell"},{id:"two",name:"Cable fly",equipment:"cable"}];
+ assert.equal(exactMovementCatalog(catalog,{catalog_id:"one",name:"Press",substitute_name:"Cable fly"}).equipment,"cable");
+ assert.equal(exactMovementCatalog(catalog,{catalog_id:"one",name:"Press",substitute_name:"Custom"}),undefined);
+ assert.match(movementTutorialSearch("Cable fly"),/^https:\/\/www\.youtube\.com\/results\?search_query=Cable%20fly/);
+});
