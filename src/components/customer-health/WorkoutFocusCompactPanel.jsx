@@ -1,4 +1,5 @@
 // src/components/customer-health/WorkoutFocusCompactPanel.jsx
+import {recordedSetSummary} from "./healthWorkoutDisplay.mjs";
 import React, { useMemo, useState, useEffect } from "react";
 import WorkoutFocusDrawer from "./WorkoutFocusDrawer";
 
@@ -295,7 +296,7 @@ export default function WorkoutFocusCompactPanel({
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <div className="rounded-lg border border-white/10 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">{timed ? "Duration" : "Reps"}</div><div className="mt-0.5 text-[15px] font-black text-white">{reps}</div></div>
             <button type="button" onClick={() => onAdjustManually?.(suggestion)} className="rounded-lg border border-[#9e6e56]/40 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">Load</div><div className="mt-0.5 text-[15px] font-black text-white">{loadLabel}</div></button>
-            <button type="button" onClick={() => setDrawerMode("history")} className="rounded-lg border border-[#9e6e56]/40 bg-[#291d17] p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-[#c99b83]">Last</div><div className="mt-0.5 text-[9px] font-black text-[#e2b5a0]">{previousSet ? `${formatLoad(previousSet.actual_weight || previousSet.weight, "BW")} × ${cleanText(previousSet.actual_reps || previousSet.reps, "—")}` : "Baseline"}</div></button>
+            <button type="button" onClick={() => setDrawerMode("history")} className="rounded-lg border border-[#9e6e56]/40 bg-[#291d17] p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-[#c99b83]">Last</div><div className="mt-0.5 text-[9px] font-black text-[#e2b5a0]">{previousSet ? recordedSetSummary(previousSet) : "Baseline"}</div></button>
           </div>
 
           {!manualMode && !timed && <RecommendationBanner suggestion={suggestion} hasHistory={hasHistory} onUse={onUseRecommendation} onKeep={onKeepCurrent} onAdjust={onAdjustManually} />}

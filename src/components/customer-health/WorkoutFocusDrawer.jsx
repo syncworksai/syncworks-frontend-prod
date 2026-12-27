@@ -1,4 +1,7 @@
 // src/components/customer-health/WorkoutFocusDrawer.jsx
+import {recordedSetSummary,exactMovementCatalog,movementTutorialSearch} from "./healthWorkoutDisplay.mjs";
+import {HEALTH_EXERCISE_CATALOG} from "./healthExerciseCatalog";
+import {getExerciseKnowledge} from "./healthExerciseKnowledge";
 import React, { useMemo, useState } from "react";
 
 const WEWARD_URL = "https://wewardapp.go.link/profile?adj_t=1rg2xpwh&userId=22865998";
@@ -16,17 +19,7 @@ function valueFrom(set, keys) {
 }
 
 function setLabel(set, index) {
-  const reps = valueFrom(set, ["actual_reps", "reps", "target_reps"]);
-  const weight = valueFrom(set, ["actual_weight", "weight", "target_weight"]);
-  const effort = valueFrom(set, ["rpe", "effort", "difficulty"]);
-  return {
-    title: `Set ${index + 1}`,
-    detail: [
-      reps ? `${reps} reps` : "Reps not logged",
-      weight !== "" ? `${weight} lb` : "Bodyweight",
-      effort ? `RPE ${effort}` : "",
-    ].filter(Boolean).join(" · "),
-  };
+  return {title:`Set ${index + 1}`,detail:recordedSetSummary(set)};
 }
 
 function InfoRow({ label, value }) {
@@ -78,12 +71,16 @@ export default function WorkoutFocusDrawer({
 
   const currentSets = safeArray(exercise?.set_logs);
   const previousSets = safeArray(
-    exercise?.previous_working_sets ||
+    exercise?.previous_performance?.last_sets || exercise?.previous_working_sets ||
       exercise?.last_working_sets ||
       exercise?.exercise_memory?.working_sets ||
       exercise?.memory?.working_sets
   );
   const image = exercise?.image_url || exercise?.hero_image || exercise?.image || exercise?.demo_image || "";
+  const movementName=exercise?.substitute_name||exercise?.name||"";
+  const movement=exactMovementCatalog(HEALTH_EXERCISE_CATALOG,exercise);
+  const knowledge=getExerciseKnowledge(movementName);
+  const tutorial=movementTutorialSearch(movementName);
   const muscles = safeArray(exercise?.primary_muscles || exercise?.muscles || exercise?.muscle_groups);
   const secondaryMuscles = safeArray(exercise?.secondary_muscles);
 
@@ -184,13 +181,14 @@ export default function WorkoutFocusDrawer({
               </div>
             ) : null}
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-              <InfoRow label="Target" value={`${exercise.current_target_reps || exercise.planned_reps || "Clean reps"} × ${exercise.current_target_weight || exercise.planned_weight || "Bodyweight"}`} />
+              <InfoRow label="Target" value={`${exercise.current_target_reps || exercise.planned_reps || "Clean reps"} × ${exercise.current_target_weight || exercise.planned_weight || "Load not specified"}`} />
               <InfoRow label="Primary muscles" value={muscles.join(", ") || exercise.primary_muscle || exercise.muscle_focus || "Movement-specific muscle focus"} />
               <InfoRow label="Secondary" value={secondaryMuscles.join(", ") || exercise.secondary_muscle || ""} />
               <InfoRow label="Purpose" value={exercise.reason || exercise.training_intent || exercise.coaching_focus || "Build controlled strength and repeatable technique."} />
               <InfoRow label="Technique" value={exercise.form_cue || exercise.cue || exercise.instructions || "Use controlled reps and stop if form breaks down."} />
               <InfoRow label="Rest" value={exercise.rest_seconds ? `${exercise.rest_seconds} seconds` : session?.rest_seconds ? `${session.rest_seconds} seconds` : "Follow the active rest timer"} />
             </div>
+            <details className="rounded-xl border border-white/15 bg-black/30 p-3"><summary className="min-h-11 py-2 font-bold text-[#e2b5a0]">Equipment, setup and tutorial</summary><p className="text-sm text-slate-200">{movement?.equipment||"Confirm your equipment before beginning."}</p><ol className="mt-2 space-y-2 text-sm text-slate-300">{(movement?.instructions?.length?movement.instructions:knowledge.steps?.map(step=>step.cue)||[]).slice(0,4).map((cue,index)=><li key={index}>{index+1}. {cue}</li>)}</ol>{tutorial&&<a href={tutorial} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center underline text-[#e2b5a0]">Search movement tutorials on YouTube</a>}<p className="text-xs text-slate-400">External search, not a verified specific video. Review while resting.</p></details>
             {onReplay&&<button type="button" onClick={onReplay} className="h-12 w-full rounded-2xl border border-white/15 bg-white/5 text-sm font-black text-[#e2b5a0]">Replay coach cue</button>}
           </div>
         ) : null}
