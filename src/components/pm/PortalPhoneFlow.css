@@ -1,0 +1,11 @@
+@media(max-width:767px){
+ .sw-portal-flow-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px;min-height:48px;border:1px solid var(--sw-classic-edge,#605443);border-radius:13px;background:var(--sw-classic-glass),#080808;color:var(--sw-classic-gold,#dfc18d);font-weight:750;text-align:left}
+ dialog.sw-flow-drawer[data-pm-portal-flow]>[data-flow-content]{box-sizing:border-box;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:12px!important;border-radius:15px!important}
+ dialog.sw-flow-drawer[data-pm-portal-flow]>[data-flow-content]>:first-child,.pm-owner-panel .sw-owner-panel-heading{position:sticky;top:-12px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;background:var(--sw-classic-glass),#090909;backdrop-filter:blur(14px)}
+ dialog.sw-flow-drawer[data-pm-portal-flow] :is(input,textarea,select),dialog.pm-owner-panel :is(input,textarea,select){font-size:16px;max-width:100%}
+ dialog.sw-flow-drawer[data-pm-portal-flow] button,dialog.pm-owner-panel button{min-height:44px}
+ dialog.pm-owner-panel{box-sizing:border-box;position:fixed!important;inset:max(var(--sw-ios-safe-top,0px),env(safe-area-inset-top),var(--sw-drawer-view-top,0px)) 0 max(var(--sw-ios-safe-bottom,0px),env(safe-area-inset-bottom),var(--sw-drawer-view-bottom,0px))!important;margin:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain}
+ body:not(:has([data-menu-theme=light])) :is(dialog.sw-flow-drawer[data-pm-portal-flow]>[data-flow-content],dialog.pm-owner-panel){background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important;color:#f6f4ef!important}
+ body:not(:has([data-menu-theme=light])) :is(dialog[data-pm-portal-flow],dialog.pm-owner-panel) :is([class*="text-cyan-"],[class*="text-violet-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not(:has([data-menu-theme=light])) :is(dialog[data-pm-portal-flow],dialog.pm-owner-panel) button[class~="bg-cyan-400"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#15110b!important}
+}

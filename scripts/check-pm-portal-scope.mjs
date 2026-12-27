@@ -30,3 +30,22 @@ test("dashboard scopes current and legacy reads to the same resolved portfolio",
   assert.ok(code.includes('loadLegacyCommandCenter(workspace)'));
   assert.ok(code.includes('caught?.response?.status !== 404'));
 });
+
+test("tenant and investor portal forms retain scoped handlers and native phone drawer protections",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const tenant=read("src/pages/TenantDashboard.jsx"),investor=read("src/pages/PMInvestorPortfolio.jsx"),manager=read("src/pages/PMInvestorManagement.jsx"),flow=read("src/components/pm/PortalPhoneFlow.jsx"),css=read("src/components/pm/PortalPhoneFlow.css");
+ assert.match(tenant,/ResponsiveWorkspaceDrawer label="Message Property Management"/);
+ assert.match(tenant,/ResponsiveWorkspaceDrawer label="New Maintenance Request"/);
+ assert.match(tenant,/sendTenantPortalMessage\(messageForm\)/);assert.match(tenant,/sendTenantMaintenanceRequest\(maintenanceForm\)/);
+ assert.match(investor,/portfolios.length\?<PortalInlinePanel title="Send a document"/);
+ assert.match(investor,/portfolios.length\?<PortalInlinePanel title="Message property management"/);
+ assert.match(investor,/onSubmit=\{submitFile\}/);assert.match(investor,/onSubmit=\{message\}/);
+ assert.match(investor,/setUpload\(prev=>\(\{\.\.\.prev,file:null\}\)\)/);
+ assert.match(manager,/useMobileDrawerViewport\(dialog\)/);
+ assert.match(manager,/ownedIds.includes\(d.property\)&&d.category!=="IDENTITY_TAX"/);
+ assert.match(manager,/statement.status==="PAID"/);assert.match(manager,/required className=\{input\} value=\{statement.reference\}/);
+ assert.match(manager,/X-PM-Workspace-ID/);
+ assert.match(flow,/if\(!phone\)return <>{children}<\/>/);
+ assert.match(flow,/WorkspaceDrawer label=\{title\}/);
+ assert.match(css,/--sw-drawer-view-bottom/);assert.match(css,/overscroll-behavior:contain/);
+});

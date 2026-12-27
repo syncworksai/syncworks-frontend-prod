@@ -1,3 +1,4 @@
+import {PortalInlinePanel} from "../components/pm/PortalPhoneFlow";
 import React,{useEffect,useState} from "react";
 import {useNavigate} from "react-router-dom";
 import api from "../api/client";
@@ -50,7 +51,7 @@ export default function PMInvestorPortfolio(){
     {portfolio.documents?.length?<div className="space-y-2">{portfolio.documents.map(d=><div key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-700 p-2.5"><div><div className="text-xs font-bold">{d.title}</div><p className="text-[10px] text-slate-400">{d.category.replaceAll("_"," ")}</p></div><button type="button" onClick={async()=>{try{const r=await api.get(`/pm-hub/access/investors/files/${d.id}/`,{responseType:"blob"});const url=URL.createObjectURL(r.data);const a=document.createElement("a");a.href=url;a.download=(d.title||"property-document").replaceAll("/","-");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setErr("Document could not be retrieved. Please contact management.");}}} className="rounded-lg border border-cyan-400/30 px-3 py-1.5 text-xs text-cyan-200">View</button></div>)}</div>:<p className="text-xs text-slate-400">No documents shared yet.</p>}
    </Panel>
   </div>)}
-  {portfolios.length?<Panel title="Send a document to your property manager" sub="Property-specific uploads are private drafts until your manager reviews them. Please avoid unnecessary tax IDs or sensitive records.">
+  {portfolios.length?<PortalInlinePanel title="Send a document" busy={busy} error={err} notice={notice} onClose={()=>setUpload(prev=>({...prev,file:null}))}><Panel title="Send a document to your property manager" sub="Property-specific uploads are private drafts until your manager reviews them. Please avoid unnecessary tax IDs or sensitive records.">
    <form onSubmit={submitFile} className="grid gap-2 sm:grid-cols-2">
      <select required className={input} value={upload.grant_id&&upload.property_id?`${upload.grant_id}:${upload.property_id}`:""} onChange={e=>{const [g,p]=e.target.value.split(":");setUpload({...upload,grant_id:g||"",property_id:p||""});}}><option value="">Choose owned property</option>{all.map(p=><option key={p.grant_id+"-"+p.id} value={`${p.grant_id}:${p.id}`}>{p.name} · {p.company}</option>)}</select>
      <select className={input} value={upload.category} onChange={e=>setUpload({...upload,category:e.target.value})}>{[["OTHER","Other owner document"],["OWNERSHIP","Ownership record"],["INSURANCE","Insurance"],["OPERATING_STATEMENT","Operating statement"]].map(([v,l])=><option value={v} key={v}>{l}</option>)}</select>
@@ -58,10 +59,10 @@ export default function PMInvestorPortfolio(){
      <input type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" className={input} required onChange={e=>setUpload({...upload,file:e.target.files?.[0]||null})}/>
      <button disabled={busy||!upload.file} className="sm:col-span-2 min-h-10 rounded-lg bg-cyan-400 text-xs font-black text-slate-950 disabled:opacity-40">Upload for manager review</button>
    </form>
-  </Panel>:null}
-  {portfolios.length?<Panel title="Message property management" sub="Contact the management team without leaving your portfolio.">
+  </Panel></PortalInlinePanel>:null}
+  {portfolios.length?<PortalInlinePanel title="Message property management" busy={busy} error={err} notice={notice}><Panel title="Message property management" sub="Contact the management team without leaving your portfolio.">
    <form onSubmit={message} className="space-y-2"><label className="block text-xs">Property<select className={input+" mt-1"} required value={form.grant_id&&form.property_id?`${form.grant_id}:${form.property_id}`:""} onChange={e=>{const [grant,property]=e.target.value.split(":");setForm({...form,property_id:property||"",grant_id:grant||""});}}><option value="">Select your property</option>{all.map(p=><option key={p.company+"-"+p.id} value={`${p.grant_id}:${p.id}`}>{p.name} · {p.company}</option>)}</select></label><input required className={input} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})} placeholder="Subject"/><textarea className={input} rows={3} required value={form.body} onChange={e=>setForm({...form,body:e.target.value})} placeholder="Your message to the PM company"/><button disabled={busy} className="min-h-10 w-full rounded-lg bg-cyan-400 text-xs font-black text-slate-950 disabled:opacity-40">Send message</button></form>
    {messages.length?<p className="mt-2 text-[11px] text-slate-400">{messages.length} existing owner conversation(s)</p>:null}
-  </Panel>:null}
+  </Panel></PortalInlinePanel>:null}
  </main></div>;
 }
