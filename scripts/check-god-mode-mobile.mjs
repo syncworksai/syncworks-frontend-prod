@@ -138,3 +138,49 @@ test("founder phone routes use one safe header notification and keep pilot logo/
   assert.match(mobile,/aria-label="Open Pilot Readiness"/);
   assert.match(mobile,/src="\/brands\/syncworks new logo.jpg"/);
 });
+
+test("founder Communications defaults to no selected targets, deduplicates and trusts exact server preview",async()=>{
+ const {initialAudience,toggleTarget,composerPayload,audienceKey,directoryReceipt,previewReceipt}=await import("../src/components/platform/founderAudience.mjs");
+ assert.deepEqual(initialAudience("?tab=broadcasts"),{audience:"USERS",selection:"SELECTED",ids:[]});
+ assert.deepEqual(initialAudience("?audience=BUSINESSES&target=22"),{audience:"BUSINESSES",selection:"SELECTED",ids:[22]});
+ assert.deepEqual(initialAudience("?audience=invalid&target=-1"),{audience:"USERS",selection:"SELECTED",ids:[]});
+ assert.deepEqual(toggleTarget([1,2],2),[1]);
+ assert.deepEqual(toggleTarget([1],2),[1,2]);
+ const data=composerPayload("BUSINESSES","SELECTED",[22,11,22]," Hello "," Message ");
+ assert.deepEqual(data.ids,[11,22]);
+ assert.deepEqual(composerPayload("USERS","ALL",[11,22],"Hello","Message").ids,[]);
+ const preview={sent:false,channel:"INTERNAL_INBOX",preview_token:"server-preview",recipient_count:1,target_count:3,excluded_count:1,duplicate_owner_count:1,recipient_sample:[{id:7,email:"owner@example.test"}],excluded_sample:[{id:4,reason:"Inactive"}]};
+ assert.equal(previewReceipt(preview,audienceKey(data)).key,audienceKey(data));
+ assert.equal(previewReceipt({...preview,recipient_count:2},audienceKey(data)),null);
+ assert.equal(previewReceipt({...preview,sent:true},audienceKey(data)),null);
+ assert.equal(directoryReceipt({audience:"USERS",page:1,total:3,count:2,results:[{id:1,eligible:true}]},"USERS",1).count,2);
+ assert.equal(directoryReceipt({audience:"BUSINESSES",page:1,total:3,count:2,results:[]},"USERS",1),null);
+});
+test("actual GodMode user/business directories enter the explicit reviewed internal inbox composer",()=>{
+ const page=read("src/pages/PlatformDashboard.jsx"), composer=read("src/components/platform/BroadcastsManager.jsx"), users=read("src/components/platform/UsersManager.jsx"), businesses=read("src/components/platform/BusinessesManager.jsx"), directory=read("src/components/platform/useFounderAudience.js"), route=read("src/components/PlatformRoute.jsx");
+ assert.match(page,/tab === "broadcasts" \? <BroadcastsManager/);
+ assert.match(users,/audience=USERS&target=/);
+ assert.match(businesses,/audience=BUSINESSES&target=/);
+ assert.doesNotMatch(businesses,/\/message-owner\//);
+ assert.match(directory,/\/platform\/broadcasts\/audience\//);
+ assert.match(directory,/controller\.abort\(\)/);
+ assert.match(composer,/operation:"PREVIEW"/);
+ assert.match(composer,/if\(!currentPreview\|\|!confirmed\|\|!currentPreview\.recipient_count\|\|busy\)return/);
+ assert.match(composer,/operation:"SEND",confirm:true,preview_token:currentPreview\.preview_token/);
+ assert.match(composer,/preview\?\.key===key/);
+ assert.match(composer,/onClick=\{send\}/);
+ assert.doesNotMatch(composer,/useEffect\(/);
+ assert.match(route,/if \(!isGodMode\) return <Navigate/);
+});
+
+test("Business settings read actual review status and require explicit owner review request",()=>{
+ const settings=read("src/pages/SboSettings.jsx"), status=read("src/components/business/BusinessVerificationStatus.jsx"), manager=read("src/components/platform/BusinessesManager.jsx"), directory=read("src/components/platform/FounderAudienceDirectory.jsx");
+ assert.match(settings,/<BusinessVerificationStatus key=\{resolvedBusinessId\} businessId=\{resolvedBusinessId\}/);
+ assert.match(status,/api\.get\(\x60\/identity\/businesses\/\$\{businessId\}\/trust\//);
+ assert.match(status,/reply\?\.can_submit_review/);
+ assert.match(status,/api\.patch\(\x60\/identity\/businesses\/\$\{businessId\}\/trust\/\x60,\{action:"SUBMIT"\}/);
+ assert.match(status,/onClick=\{submit\}/);
+ assert.match(status,/Manual review complete/);
+ assert.match(manager,/!row\.manual_review_ready/);
+ assert.match(directory,/business_email_review_method==="MANUAL_REVIEW"\?"Manually reviewed"/);
+});
