@@ -451,3 +451,9 @@ test("Full Business Home mobile controls stay close to current scoped KPIs with 
  assert.deepEqual(businessCanvasBounds(667,110,604,667),{top:110,bottom:67,short:false});
  assert.deepEqual(businessCanvasBounds(844,130,752,844),{top:130,bottom:96,short:false});
 });
+import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../src/components/upgrade/approvedModuleCatalog.mjs";
+test("commercial module display uses approved monthly prices and unreleased checkout is disabled",()=>{
+ assert.equal(modulePrice("FINANCE"),"$9.99 / month");assert.equal(modulePrice("FITNESS"),"$9.99 / month");assert.equal(modulePrice("SYDNEY"),"$19.99 / month");assert.equal(modulePrice("PM"),"$49.99 / month");assert.equal(modulePrice("GROWTH"),"$49.95 / month");assert.equal(CHECKOUT_RELEASED,false);
+ assert.equal(new Set(APPROVED_MODULES.map(row=>row.key)).size,8);
+ const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8"),upgrade=readFileSync("src/pages/Upgrade.jsx","utf8");assert.doesNotMatch(plans,/\$12\.99|\$22\.99|\$34\.99/);assert.doesNotMatch(upgrade,/\$0\.99|\$2\.99/);assert.match(upgrade,/if\(!CHECKOUT_RELEASED\)/);
+});

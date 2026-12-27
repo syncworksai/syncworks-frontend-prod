@@ -764,7 +764,7 @@ function OwnedCustomerHealth({owner}) {
     !!moduleAccess?.customer_health ||
     !!moduleAccess?.customerHealth;
 
-  const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false,sarahAllowed:false});
+  const [adaptiveAccess, setAdaptiveAccess] = useState({owner:"",allowed:false,sarahAllowed:false,checked:false});
   const [drawer, setDrawer] = useState("");
   const [intakePlanRequest,setIntakePlanRequest]=useState(null);
   const [openWorkoutCheck,setOpenWorkoutCheck]=useState({status:"idle",message:"",resume:null});
@@ -773,25 +773,26 @@ function OwnedCustomerHealth({owner}) {
   useEffect(()=>{if(drawer!=="open-workout"){++openWorkoutAttempt.current;openWorkoutBusy.current=false;}},[drawer]);
   useEffect(() => {
     let cancelled = false;
-    setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false});
+    setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false,checked:false});
     if (!resumeOwner || !hasHealthAccess || getToken()!==authToken) return;
     getHealthAiStatus().then(status => {
-      if (!cancelled && getToken()===authToken) setAdaptiveAccess({owner:resumeOwner,allowed:status?.has_ai_access === true,sarahAllowed:verifiedSarahAccess(status,true)});
+      if (!cancelled && getToken()===authToken) setAdaptiveAccess({owner:resumeOwner,allowed:status?.has_ai_access === true,sarahAllowed:verifiedSarahAccess(status,true),checked:true});
     }).catch(() => {
-      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false});
+      if (!cancelled) setAdaptiveAccess({owner:resumeOwner,allowed:false,sarahAllowed:false,checked:true});
     });
     return () => { cancelled = true; };
   }, [resumeOwner,hasHealthAccess,drawer,authToken]);
+  const coachAccessPending = Boolean(hasHealthAccess && resumeOwner && getToken()===authToken && (adaptiveAccess.owner!==resumeOwner || !adaptiveAccess.checked));
   const sarahAllowed = hasHealthAccess && adaptiveAccess.owner === resumeOwner && adaptiveAccess.sarahAllowed === true && getToken()===authToken;
 
   const [healthView, setHealthView] = useState("home");
   const [quickLogType, setQuickLogType] = useState("");
   useEffect(()=>{
-    const publish=()=>window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS,{detail:{owner:resumeOwner,healthAccess:hasHealthAccess===true,sarahAllowed:sarahAllowed===true&&getToken()===authToken}}));
+    const publish=()=>window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS,{detail:{owner:resumeOwner,healthAccess:hasHealthAccess===true,sarahAllowed:sarahAllowed===true&&getToken()===authToken,coachAccessPending}}));
     const request=event=>{if(String(event.detail?.owner??"")===resumeOwner)publish();};
     publish();window.addEventListener(SYNCFIT_COACH_ACCESS_REQUEST,request);
     return()=>{window.removeEventListener(SYNCFIT_COACH_ACCESS_REQUEST,request);window.dispatchEvent(new CustomEvent(SYNCFIT_COACH_ACCESS,{detail:{owner:resumeOwner,healthAccess:false,sarahAllowed:false}}));};
-  },[resumeOwner,hasHealthAccess,sarahAllowed,authToken]);
+  },[resumeOwner,hasHealthAccess,sarahAllowed,coachAccessPending,authToken]);
   const [syncStatus, setSyncStatus] =
     useState("local");
   const [workoutReceipt, setWorkoutReceipt] = useState(null);
@@ -3540,6 +3541,7 @@ function OwnedCustomerHealth({owner}) {
               />
             </div>
           ) : (            <HealthPremiumHome
+              coachAccessPending={coachAccessPending}
               sarahAllowed={sarahAllowed}
               profile={profile}
               snapshot={syncedSnapshot}
@@ -4179,6 +4181,7 @@ function OwnedCustomerHealth({owner}) {
           />
 
           <CoachChatDrawer
+            coachAccessPending={coachAccessPending}
             sarahAllowed={sarahAllowed}
             onOpenWorkout={openOwnWorkout}
             planningOwner={resumeOwner}
