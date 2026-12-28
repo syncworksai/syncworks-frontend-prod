@@ -97,3 +97,28 @@ test("PM collection setup presentation remains scoped and preserves disabled col
  assert.match(css,/min-height:44px!important/);
  assert.match(css,/position:sticky;top:0/);
 });
+
+import {statementId,statementMatches,statementPath,statementCsv} from "../src/pages/tenantStatementMath.mjs";
+test("Tenant statement uses explicit assigned sign-in path and complete safe CSV",()=>{
+ assert.equal(statementPath(123),"/tenant/statement/123");
+ for(const id of [null,"",0,"../other","123?token=secret","abc"])assert.equal(statementId(id),null);
+ const data={tenant:{id:123,name:"=Synthetic",property_name:"Synthetic property",unit_label:"1"},management:{name:"Test"},statement_date:"2026-12-28",totals:{tenant_balance:"900.00"},reference_months:[{month:"2026-01",label:"Reference only"}],months:[],rows:[{id:1,date:"2026-02-01",type:"PAYMENT",amount:"100.00",statement_effect:"-100.00"}]};
+ assert.equal(statementMatches(data,123),true);assert.equal(statementMatches(data,124),false);
+ assert.match(statementCsv(data),/"'=Synthetic"/);assert.match(statementCsv(data),/"-100.00"/);
+ assert.ok(statementCsv(data).includes("Reference only"));
+ assert.equal(scoped("/pm-hub/billing/my-account/123/statement/","get"),true);
+ assert.equal(scoped("/pm-hub/billing/tenants/123/statement/","get"),true);
+ assert.equal(scoped("/pm-hub/billing/my-account/123/statement/","post"),false);
+ assert.equal(scoped("/pm-hub/billing/tenants/123/statement/","post"),false);
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("src/pages/TenantStatementPage.jsx"),app=read("src/App.jsx"),pm=read("src/pages/PMPayments.jsx"),tenant=read("src/pages/TenantDashboard.jsx");
+ assert.match(app,/path="\/tenant\/statement\/:tenantId" element=\{<ProtectedRoute>/);
+ assert.match(app,/path="\/pm\/tenant-statement\/:tenantId" element=\{<ProtectedRoute>/);
+ assert.match(page,/X-PM-Workspace-ID/);
+ assert.match(page,/statementMatches\(result,tenantId\)/);
+ assert.match(page,/getToken\(\)!==token/);
+ assert.match(page,/window.print\(\)/);
+ assert.match(page,/navigator.clipboard.writeText\(window.location.origin\+statementPath\(tenantId\)\)/);
+ assert.match(pm,/Tenant statement · print \/ download \/ share/);
+ assert.match(tenant,/View full tenant statement/);
+});

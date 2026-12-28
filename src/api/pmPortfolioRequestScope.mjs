@@ -6,7 +6,7 @@ const managerReadPaths = /^\/pm-hub\/(?:workspaces\/current|dashboard\/command-c
 // on the server, not by an unrelated active business. No billing writes.
 const managerOnboardingWrites = /^\/pm-hub\/(?:tenants|leases|document-packets|tenants\/\d+\/send-invite)\/?$/;
 export function isPmPortfolioScopedRequest(path, method = "get") {
-  return residentPaths.test(path) ||
+  return (["get","head"].includes(method) && /^\/pm-hub\/billing\/(?:my-account|tenants)\/\d+\/statement\/?$/.test(path)) || residentPaths.test(path) ||
     (["get", "head"].includes(method) && managerReadPaths.test(path)) ||
     (method === "post" && managerOnboardingWrites.test(path));
 }
