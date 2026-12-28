@@ -630,3 +630,28 @@ test("Phone Home and Apps clear glass has thin neutral edges, no inner icon ring
  assert.equal(nextHomeAppointment([],now,"ready"),null);
  assert.match(component,/className="sw-simple-next-event"/);
 });
+
+test("Settings registry phone routes open one actionable drawer and use canonical display prices",async()=>{
+ const {registryPhonePanel,registryPanelFromSearch,REGISTRY_SECTIONS}=await import("../src/pages/settingsRegistryNavigation.mjs");
+ assert.equal(registryPhonePanel("?tab=CONNECTIONS&registry=1"),"connections");
+ assert.equal(registryPhonePanel("?tab=CONNECTIONS&section=workspaces"),"workspaceList");
+ assert.equal(registryPhonePanel("?tab=FEES"),"registryFees");
+ assert.equal(registryPhonePanel("?tab=ACCESS"),"registryAccess");
+ assert.equal(registryPhonePanel("?tab=unknown"),"registryAll");
+ assert.equal(registryPanelFromSearch("?registryPanel=workspaceList"),"workspaceList");
+ assert.equal(registryPanelFromSearch("?registryPanel=__proto__"),null);
+ assert.equal(REGISTRY_SECTIONS.connections,"services");
+ const hub=readFileSync("src/pages/SettingsHub.jsx","utf8"),settings=readFileSync("src/pages/CustomerSettings.jsx","utf8"),css=readFileSync("src/pages/PersonalSettingsGroups.css","utf8");
+ assert.match(settings,/SettingsHub embeddedSection=\{REGISTRY_SECTIONS\[panel\]\} onNavigate=\{goFromDrawer\}/);
+ assert.match(settings,/goFromDrawer=\(route\)=>closeSettingsDrawer\(\(\)=>nav\(route\)\)/);
+ assert.doesNotMatch(settings,/>Manage connections<\/Button>/);
+ assert.match(settings,/aria-label="Back to category"/);
+ assert.match(settings,/aria-label="Close settings drawer"/);
+ assert.match(hub,/if\(phone&&!embeddedSection\)return <Navigate replace/);
+ assert.match(hub,/title="Finance"[^\n]+price=\{modulePrice\("FINANCE"\)\}/);
+ assert.doesNotMatch(hub,/\$0\.99|\$2\.99/);
+ assert.match(hub,/name="Growth OS" price=\{modulePrice\("GROWTH"\)\}/);
+ assert.match(hub,/if\(embeddedSection\)return <div data-embedded-registry="true"/);
+ assert.match(css,/dialog\[data-personal-settings-phone=true\] \.sw-registry-action/);
+ assert.match(css,/sw-settings-drawer-control:not\(:focus-visible\)/);
+});

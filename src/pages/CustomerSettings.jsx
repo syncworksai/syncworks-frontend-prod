@@ -12,7 +12,8 @@ import "./IdentitySettingsMobile.css";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import "./PersonalSettingsGroups.css";
 import {leaveSettingsDialog} from "./settingsNavigationFlow.mjs";
-import { AIUsagePanel } from "./SettingsHub.jsx";
+import SettingsHub,{ AIUsagePanel } from "./SettingsHub.jsx";
+import { REGISTRY_SECTIONS,registryPanelFromSearch } from "./settingsRegistryNavigation.mjs";
 import HomeCardSettings from "../components/customer/HomeCardSettings";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
@@ -107,7 +108,10 @@ export default function CustomerSettings() {
   const auth=useAuth();
   const financialAccount=auth.isAuthed&&Number.isSafeInteger(Number(auth.user?.id))&&Number(auth.user?.id)>0?String(auth.user.id):null;
   const canManagePM=Boolean(auth.moduleAccess?.pm||Object.keys(auth.profiles||{}).some(k=>k.toLowerCase()==="pm")||auth.user?.is_platform_admin===true||auth.user?.is_superuser===true);
-  const [panel, setPanel] = useState(null);
+  const loc = useLocation();
+  const directRegistryPanel=registryPanelFromSearch(loc.search);
+  const [panel, setPanel] = useState(directRegistryPanel);
+  useEffect(()=>{if(directRegistryPanel)setPanel(directRegistryPanel)},[directRegistryPanel]);
   const phone=useCustomerPhoneMode();
   const settingsHost=useRef(null);
   useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const dock=document.querySelector("nav[data-simple-customer-nav]");const top=header?.getBoundingClientRect().bottom||115;const bottom=Math.min(dock?.getBoundingClientRect().top||window.innerHeight-80,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);settingsHost.current?.style.setProperty("--personal-settings-top",`${Math.ceil(top)}px`);settingsHost.current?.style.setProperty("--personal-settings-bottom",`${Math.max(0,window.innerHeight-bottom+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header]"),document.querySelector("nav[data-simple-customer-nav]")])if(node)ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);
@@ -118,7 +122,6 @@ export default function CustomerSettings() {
   useEffect(()=>{if(panel!=="calendar")return;let live=true;setCalendarRecords(null);setCalendarError("");getCalendarConnections().then(data=>{if(!live)return;if(!Array.isArray(data?.connections))throw new Error("Unexpected calendar response");setCalendarRecords(data.connections);}).catch(()=>{if(live)setCalendarError("Calendar connections could not be verified.");});return()=>{live=false;};},[panel]);
   const dialogRef = useRef(null);
   useEffect(() => { const dialog = dialogRef.current; if (panel && dialog && !dialog.open) dialog.showModal(); else if (!panel && dialog?.open) dialog.close(); }, [panel]);
-  const loc = useLocation();
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
 
   const [loading, setLoading] = useState(true);
@@ -300,7 +303,12 @@ export default function CustomerSettings() {
     ["calendar","Calendar","Provider and sync",CalendarDays],
     ["sydneySchedule","Sydney Scheduling","Routine and time allocation",CalendarDays],
     ["payments","Personal Payments","Invoice and payment options",WalletCards],
-    ["connections","Connections","Connected services",Network],
+    ["connections","External services","Inbox, devices and social connections",Network],
+    ["workspaceList","Connected workspaces","Business, property and invite access",Building2],
+    ["registryAccount","Account overview","Access and billing status",UserRound],
+    ["registryFees","Fee schedule","Approved display prices",CreditCard],
+    ["registryAccess","Invite access","Tenant, employee and investor",Users],
+    ["registryAll","Connections","Workspaces and external services",Network],
     ["financialConnections","Financial Connections","Read-only bank and receipt review",WalletCards],
     ["employees","AI Employees","Manage your team",Users],
     ["plans","Plans & subscriptions","View approved plan prices",CreditCard],
@@ -308,10 +316,10 @@ export default function CustomerSettings() {
     ["businesspayments","Business Payments","Stripe and payouts",Building2],
     ["navigation","Navigation","App preferences",LayoutDashboard],
   ];
-  const groups=[["Account & profile",UserRound,["profile","defaults","identity"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd"]]];
-  const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help & support","/support"],workspaceList:["Manage connected workspaces","/settings?tab=CONNECTIONS&return=%2Fcustomer%2Fsettings"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
+  const groups=[["Account & profile",UserRound,["profile","defaults","identity","registryAccount"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments","registryFees"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd","registryAccess"]]];
+  const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help & support","/support"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
   const chooseGroup=(entry)=>{setGroup(entry);setPanel("group")};
-  const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null)},next);
+  const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null);if(directRegistryPanel&&!next)nav("/customer/settings",{replace:true});},next);
   const goFromDrawer=(route)=>closeSettingsDrawer(()=>nav(route));
   const switchWorkspace=()=>closeSettingsDrawer(()=>requestAnimationFrame(()=>window.dispatchEvent(new Event("sw:dashboards-open"))));
   const editable = ["profile","defaults","notifications","calendar"].includes(panel);
@@ -330,7 +338,7 @@ export default function CustomerSettings() {
         <div className="w-full max-w-5xl min-h-0 flex flex-col rounded-2xl border border-white/20 bg-slate-950/75 p-3 sm:p-6 backdrop-blur-md" style={{background:settingsPalette.panel,borderColor:settingsPalette.border}}>
           <header className="shrink-0 mb-3"><h1 className="text-xl sm:text-2xl font-bold">Settings</h1><p className="text-xs text-slate-300">Choose a category to manage your workspace.</p></header>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 min-h-0">
-            {phone?groups.map((entry,index)=>{const [label,Icon,items]=entry;return <button type="button" key={label} data-icon-tone={["sky","amber","violet","mint","rose","amber","sky","mint"][index]} className="sw-personal-settings-group" onClick={()=>chooseGroup(entry)}><Icon size={22}/><strong>{label}</strong><small>{items.length} options</small></button>}):categories.map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>destinations[id]?nav(destinations[id][1]):setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
+            {phone?groups.map((entry,index)=>{const [label,Icon,items]=entry;return <button type="button" key={label} data-icon-tone={["sky","amber","violet","mint","rose","amber","sky","mint"][index]} className="sw-personal-settings-group" onClick={()=>chooseGroup(entry)}><Icon size={22}/><strong>{label}</strong><small>{items.length} options</small></button>}):categories.filter(([id])=>!["workspaceList","registryAccount","registryFees","registryAccess","registryAll"].includes(id)).map(([id,label,description,Icon])=><button key={id} type="button" onClick={()=>id==="connections"?nav("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings"):destinations[id]?nav(destinations[id][1]):setPanel(id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-2 sm:p-4 text-left hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-cyan-300"><Icon size={19} className="shrink-0 text-cyan-100"/><span className="min-w-0 flex-1"><strong className="block text-xs sm:text-sm">{label}</strong><small className="hidden sm:block text-slate-300 text-xs">{description}</small></span><ChevronRight size={14} className="shrink-0"/></button>)}
           </div>
           {!loading&&!preferencesVerified&&<div className="mt-2"><Button tone="slate" onClick={load}>Retry account preferences</Button></div>}
           <p className="mt-3 text-xs text-slate-300" role="status">{loading?"Loading account preferences…":err||ok||"Your preferences stay available in each category."}</p>
@@ -338,7 +346,7 @@ export default function CustomerSettings() {
       </main>
       <dialog ref={dialogRef} data-personal-settings-phone={phone?"true":undefined} data-personal-settings-theme={workspaceAppearance.theme} onCancel={event=>{event.preventDefault();closeSettingsDrawer()}} onClose={()=>{if(!dialogRef.current?.open){setPanel(null);setGroup(null)}}} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-xl p-0 border-l border-white/20 bg-slate-950 text-slate-100 backdrop:bg-black/60" style={{background:settingsPalette.drawer,borderColor:settingsPalette.border}}>
         {panel && <div className="flex h-full min-h-0 flex-col">
-          <header className="flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{phone&&group&&panel!=="group"&&<button type="button" onClick={()=>setPanel("group")} className="mr-2">←</button>}{panel==="group"?group?.[0]:categories.find(item=>item[0]===panel)?.[1]}</h2><button type="button" aria-label="Close settings drawer" className="rounded-xl border border-white/20 px-4 py-2" onClick={()=>closeSettingsDrawer()}>✕</button></header>
+          <header className="sw-settings-drawer-header flex shrink-0 items-center justify-between border-b border-white/10 p-4"><h2 className="text-lg font-bold">{phone&&group&&panel!=="group"&&<button type="button" onClick={()=>setPanel("group")} aria-label="Back to category" className="mr-2 sw-settings-drawer-control">←</button>}{panel==="group"?group?.[0]:categories.find(item=>item[0]===panel)?.[1]}</h2><button type="button" aria-label="Close settings drawer" className="sw-settings-drawer-control" onClick={()=>closeSettingsDrawer()}>✕</button></header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             {editable && err && <div role="alert" className="mb-3 space-y-2 text-red-300"><p>{err}</p><Button tone="slate" onClick={load} disabled={loading||saving}>Retry preferences</Button></div>}
             {ok && <p role="status" className="mb-3 text-emerald-200">{ok}</p>}
@@ -511,7 +519,7 @@ export default function CustomerSettings() {
                 </label>
               </div>
             </div>)}
-            {panel==="calendar" && <section className="mb-4 space-y-2 rounded-xl border border-white/15 p-3"><h3 className="font-semibold">Connected calendars</h3>{calendarError?<p role="alert">{calendarError}</p>:calendarRecords===null?<p role="status">Checking connected calendars…</p>:calendarRecords.length===0?<p>No calendar connections returned.</p>:calendarRecords.map((row,i)=><div key={row.id??i} className="rounded-lg border border-white/10 p-2 text-sm"><strong>{row.provider||"Calendar"}</strong><p>{row.enabled===false?"Disabled":row.connected===false?"Disconnected":"Connection recorded"}</p><p>{row.last_synced_at?"Last sync: "+new Date(row.last_synced_at).toLocaleString():"No successful sync timestamp returned."}</p></div>)}<Button tone="cyan" onClick={()=>nav("/calendar")}>Manage calendars</Button></section>}
+            {panel==="calendar" && <section className="mb-4 space-y-2 rounded-xl border border-white/15 p-3"><h3 className="font-semibold">Connected calendars</h3>{calendarError?<p role="alert">{calendarError}</p>:calendarRecords===null?<p role="status">Checking connected calendars…</p>:calendarRecords.length===0?<p>No calendar connections returned.</p>:calendarRecords.map((row,i)=><div key={row.id??i} className="rounded-lg border border-white/10 p-2 text-sm"><strong>{row.provider||"Calendar"}</strong><p>{row.enabled===false?"Disabled":row.connected===false?"Disconnected":"Connection recorded"}</p><p>{row.last_synced_at?"Last sync: "+new Date(row.last_synced_at).toLocaleString():"No successful sync timestamp returned."}</p></div>)}<Button tone="cyan" onClick={()=>goFromDrawer("/calendar")}>Manage calendars</Button></section>}
             {panel==="calendar" && (<div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
               <div className="font-semibold">Calendar Preference</div>
               <div className="text-xs text-slate-400 mt-1">Used for scheduling defaults.</div>
@@ -561,7 +569,7 @@ export default function CustomerSettings() {
             </div>
           </div>)}
             {panel==="financialConnections" && <FinancialConnectionsPanel key={financialAccount||"unverified"} accountId={financialAccount} canManagePM={canManagePM} onNavigate={goFromDrawer}/>}
-            {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>goFromDrawer("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
+            {REGISTRY_SECTIONS[panel] && <SettingsHub embeddedSection={REGISTRY_SECTIONS[panel]} onNavigate={goFromDrawer}/>}
             {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
             {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}

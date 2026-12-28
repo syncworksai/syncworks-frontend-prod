@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   BadgeDollarSign,
   Banknote,
@@ -27,6 +27,8 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { loadConnectedLifeRegistry } from "../api/connectedLife";
+import { modulePrice } from "../components/upgrade/approvedModuleCatalog.mjs";
+import { registryPhonePanel } from "./settingsRegistryNavigation.mjs";
 
 export function AIUsagePanel() {
   const [data, setData] = useState(null);
@@ -102,7 +104,8 @@ function Status({ active, label, warning = false }) {
   );
 }
 
-function ConnectionCard({ icon: Icon, title, description, active, status, price, button, onClick, muted = false, detail, warning = false }) {
+function ConnectionCard({ icon: Icon, title, description, active, status, price, button, onClick, muted = false, detail, warning = false, compact = false }) {
+  if(compact)return <section className="sw-registry-item"><button type="button" onClick={onClick} className="sw-registry-action"><Icon size={21}/><span><strong>{title}</strong><small>{button}</small></span><Status active={active} label={status} warning={warning}/></button><details><summary>Details{price?` · ${price}`:""}</summary><p>{description}</p>{detail&&<p>{detail}</p>}</details></section>;
   return (
     <div className={cx(
       "rounded-3xl border p-4 transition",
@@ -145,15 +148,24 @@ function formatSync(value) {
   return Number.isFinite(date.getTime()) ? date.toLocaleString() : "Not synced yet";
 }
 
-export default function SettingsHub() {
-  const nav = useNavigate();
+export default function SettingsHub({embeddedSection,onNavigate}={}) {
+  const phone=useCustomerPhoneMode();
+  const location=useLocation();
+  const auth=useAuth();
+  if(phone&&!embeddedSection)return <Navigate replace to={"/customer/settings?registryPanel="+registryPhonePanel(location.search)}/>;
+  return <SettingsRegistry key={String(auth.user?.id||"unverified")+":"+(embeddedSection||"desktop")} embeddedSection={embeddedSection} onNavigate={onNavigate}/>;
+}
+
+function SettingsRegistry({embeddedSection,onNavigate}) {
+  const navigate = useNavigate();
+  const nav=onNavigate||navigate;
   const location = useLocation();
   const { user, profiles, myBusinesses, moduleAccess, isGod } = useAuth();
   const queryTab = useMemo(() => String(new URLSearchParams(location.search || "").get("tab") || "").toUpperCase(), [location.search]);
   const validTabs = ["ACCOUNT", "CONNECTIONS", "FEES", "NAVIGATION", "ACCESS", "AI_USAGE"];
   const phone=useCustomerPhoneMode();
   const [opened,setOpened]=useState(validTabs.includes(queryTab));
-  const [tab, setTab] = useState(validTabs.includes(queryTab) ? queryTab : "CONNECTIONS");
+  const [tab, setTab] = useState(({account:"ACCOUNT",fees:"FEES",access:"ACCESS"})[embeddedSection]|| (validTabs.includes(queryTab) ? queryTab : "CONNECTIONS"));
   const [registry, setRegistry] = useState(null);
   const [billingMessage, setBillingMessage] = useState("");
   const [registryLoading, setRegistryLoading] = useState(false);
@@ -165,21 +177,24 @@ export default function SettingsHub() {
   const employeeConnected = hasProfile(profiles, "employee");
   const investorConnected = hasProfile(profiles, "investor");
   const healthConnected = !!moduleAccess?.fitness || hasProfile(profiles, "health");
-  const financeConnected = !!moduleAccess?.finance;
+  const financeConnected = !!moduleAccess?.finance || user?.is_platform_admin===true || user?.is_superuser===true;
   const growthConnected = !!moduleAccess?.growth_os || !!moduleAccess?.growth;
 
+  const refreshGeneration=useRef(0);
   const refreshRegistry = useCallback(async () => {
+    const generation=++refreshGeneration.current;
     setRegistryLoading(true);
     try {
-      setRegistry(await loadConnectedLifeRegistry({ financeEnabled: financeConnected, growthEnabled: growthConnected }));
+      const data=await loadConnectedLifeRegistry({ financeEnabled: financeConnected, growthEnabled: growthConnected });
+      if(generation===refreshGeneration.current)setRegistry(data);
     } catch {
-      setRegistry(null);
+      if(generation===refreshGeneration.current)setRegistry(null);
     } finally {
-      setRegistryLoading(false);
+      if(generation===refreshGeneration.current)setRegistryLoading(false);
     }
   }, [financeConnected, growthConnected]);
 
-  useEffect(() => { refreshRegistry(); }, [refreshRegistry]);
+  useEffect(() => { if(!embeddedSection||["services","all"].includes(embeddedSection))refreshRegistry(); return()=>{refreshGeneration.current++}; }, [refreshRegistry,embeddedSection]);
   useEffect(() => {
     if (tab !== "ACCOUNT") return;
     let active = true;
@@ -218,6 +233,98 @@ export default function SettingsHub() {
     ["NAVIGATION", "Navigation"],
   ];
 
+  const detail=(<>
+        {tab === "CONNECTIONS" ? (
+          <>
+            {embeddedSection!=="services"&&<Card title="Connected workspaces" subtitle="Access is not billing. Prices are approved display offers, not your actual charge.">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <ConnectionCard compact={!!embeddedSection} icon={BriefcaseBusiness} title="Business" description="Customers, requests, invoices, team and operations." active={businessConnected} status={businessConnected ? "Connected" : "Available"} price={modulePrice("SBO")} button={businessConnected ? "Open Business" : "View Business"} onClick={() => nav(businessConnected ? "/sbo" : "/customer/plans")} muted={!businessConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={Building2} title="Property Management" description="Properties, units, tenants, work orders and portfolio operations." active={pmConnected} status={pmConnected ? "Connected" : "Paid option"} price={modulePrice("PM")} button={pmConnected ? "Open PM" : "View PM"} onClick={() => nav(pmConnected ? "/pm" : "/customer/plans")} muted={!pmConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={UserRound} title="Tenant" description="Connect to a PM company using its secure invite code." active={tenantConnected} status={tenantConnected ? "Connected" : "Invite"} price="Free by invite" button={tenantConnected ? "Open tenant portal" : "Connect to PM group"} onClick={() => nav(tenantConnected ? "/tenant" : "/tenant/accept")} muted={!tenantConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={Users} title="Employee" description="Join a business or team with invite-based access." active={employeeConnected} status={employeeConnected ? "Connected" : "Invite"} price="Free by invite" button={employeeConnected ? "Open employee" : "Open invite access"} onClick={() => nav(employeeConnected ? "/employee" : "/connect")} muted={!employeeConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={ShieldCheck} title="Investor" description="Investor portal access for connected property groups." active={investorConnected} status={investorConnected ? "Connected" : "Invite"} price="Free by invite" button={investorConnected ? "Open investor" : "Open invite access"} onClick={() => nav(investorConnected ? "/investor" : "/connect")} muted={!investorConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={Dumbbell} title="SyncFit" description="Workout, nutrition, readiness and recovery." active={healthConnected} status={healthConnected ? "Active" : "Optional"} price={`Premium ${modulePrice("FITNESS")}`} button="Open SyncFit" onClick={() => nav("/customer/health")} muted={!healthConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={WalletCards} title="Finance" description="Personal finance workspace, budgets, accounts and planning." active={financeConnected} status={financeConnected ? "Active" : "Optional"} price={modulePrice("FINANCE")} button="Open Finance" onClick={() => nav("/customer/finance")} muted={!financeConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={Network} title="SyncWorks Social" description="Friends, groups, events, shared costs and invitations inside SyncWorks." active status="Included" price="Included with Personal" button="Open Social" onClick={() => nav("/connect")} />
+              </div>
+            </Card>}
+
+            {embeddedSection!=="workspaces"&&<Card title="External services & permissions" subtitle="Status is checked through the owning module.">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {embeddedSection!=="services"&&                <ConnectionCard compact={!!embeddedSection} icon={CalendarDays} title="External calendars" description="Google and Outlook connections feeding the master calendar." active={calendarConnected} status={!registry ? "Not verified" : registry?.calendar?.error ? "Needs attention" : calendarConnected ? `${registry.calendar.count} connected` : "Not connected"} detail={calendarConnected ? `${registry.calendar.providers.join(", ") || "Calendar"} · last sync ${formatSync(registry.calendar.lastSyncedAt)}` : "Open Calendar to connect Google or Outlook."} button="Manage calendars" onClick={() => nav("/calendar")} muted={!calendarConnected} warning={!!registry?.calendar?.error} />}
+                {embeddedSection!=="services"&&                <ConnectionCard compact={!!embeddedSection} icon={Banknote} title="Financial institutions" description="Read-only financial institution access; provider availability is checked inside Finance." active={bankConnected} status={!financeConnected ? "Requires Finance" : !registry ? "Not verified" : registry?.banks?.error ? "Needs attention" : bankConnected ? `${registry.banks.count} connected` : "Not connected"} detail={bankConnected ? `Last sync ${formatSync(registry.banks.lastSyncedAt)}` : "Connect or manage institutions inside Finance."} price={modulePrice("FINANCE")} button="Manage banks" onClick={() => nav("/customer/finance")} muted={!financeConnected || !bankConnected} warning={!!registry?.banks?.error} />}
+                <ConnectionCard compact={!!embeddedSection} icon={Network} title="Social publishing" description="Facebook / Instagram publishing connections used by Business Social Media." active={socialPublishingConnected} status={!growthConnected ? "Requires Social Media" : !registry ? "Not verified" : registry?.socialPublishing?.error ? "Needs attention" : socialPublishingConnected ? `${registry.socialPublishing.count} connected` : "Not connected"} detail={socialPublishingConnected ? registry.socialPublishing.providers.join(", ") : "Business social publishing is managed in Social Media."} button="Manage social" onClick={() => nav(growthConnected ? "/sbo/growth" : "/customer/plans")} muted={!growthConnected || !socialPublishingConnected} warning={!!registry?.socialPublishing?.error} />
+                <ConnectionCard compact={!!embeddedSection} icon={HeartPulse} title="Health devices" description="Wearables and device selections are owned by Health." active={healthConnected} status={healthConnected ? "Manage in Health" : "Requires Health"} detail="Device-level sync remains managed inside the Health module." price={`Premium ${modulePrice("FITNESS")}`} button="Manage devices" onClick={() => nav("/customer/health")} muted={!healthConnected} />
+                <ConnectionCard compact={!!embeddedSection} icon={Mail} title="Messages" description="Personal inbox is already part of the SyncWorks context layer." active status={!registry?"Not verified":registry?.messages?.error?"Needs attention":"Inbox available"} detail={registry&&!registry.messages?.error?`${registry.messages.unread} unread right now`:"Unread count not verified"} button="Open Messages" onClick={() => nav("/customer/inbox")} warning={!!registry?.messages?.error} />
+                <ConnectionCard compact={!!embeddedSection} icon={MapPin} title="Location permission" description="Allows travel, arrival-time and location-aware assistance when a module requests it." active={locationPermission === "granted"} status={locationPermission === "granted" ? "Granted" : locationPermission === "denied" ? "Blocked" : locationPermission === "prompt" ? "Not granted yet" : "Browser managed"} detail="Location permission is controlled by your browser/device, not stored as a SyncWorks password or token." button="Open SYNC" onClick={() => nav("/sync")} muted={locationPermission !== "granted"} warning={locationPermission === "denied"} />
+              </div>
+            </Card>}
+          </>
+        ) : null}
+
+        {tab === "AI_USAGE" ? <AIUsagePanel /> : null}
+
+        {tab === "ACCOUNT" ? (
+          <Card title="Account" subtitle="Identity, subscriptions, optional tools and account controls.">
+            <section className="mb-5 rounded-2xl border border-cyan-400/25 bg-cyan-500/[.05] p-4">
+              <h3 className="text-lg font-bold text-white">My plans & subscriptions</h3>
+              <p className="mt-2 text-sm text-slate-200">View and manage the workspaces and optional capabilities connected to your account. A connected workspace does not necessarily mean a paid subscription is active.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Personal</div><strong>Free core account</strong></div>
+                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Business</div><strong>{businessConnected ? "Workspace connected" : "Available to add"}</strong></div>
+                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Property Management</div><strong>{pmConnected ? "Workspace connected" : "Available to add"}</strong></div>
+              </div>
+              <p className="mt-3 text-xs text-slate-300">{billingMessage || "Checking billing connection..."}</p>
+              <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3 text-sm text-slate-200">
+                <strong className="text-white">Optional feature trial policy (planned):</strong> 30 days of access, reminder emails and business-inbox notices before expiration, features disabled at expiry unless upgraded, and a proposed 10% early-upgrade discount. No trial or discount is activated on this page until supported by billing and entitlements.
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => nav("/customer/plans")} className="rounded-xl bg-cyan-500 px-4 py-3 text-sm font-bold text-slate-950">View plans & billing</button>
+                {businessConnected ? <button type="button" onClick={() => nav("/sbo/settings/general?setup=1")} className="rounded-xl border border-slate-600 px-4 py-3 text-sm font-semibold text-white">Customize business</button> : null}
+                {pmConnected ? <button type="button" onClick={() => nav("/pm/settings")} className="rounded-xl border border-slate-600 px-4 py-3 text-sm font-semibold text-white">Property settings</button> : null}
+              </div>
+            </section>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Signed in as</div><div className="mt-2 font-black text-white">{`${user?.first_name || ""} ${user?.last_name || ""}`.trim() || user?.username || "SyncWorks user"}</div><div className="mt-1 text-sm text-slate-400">{user?.email || "No email available"}</div></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Profile & security</div><div className="mt-2 text-sm leading-6 text-slate-400">Update your identity and account security from Profile.</div><button type="button" onClick={() => nav("/profile")} className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/[.08] px-3 py-2 text-xs font-black text-cyan-100">Open Profile</button></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Connection registry</div><div className="mt-2 text-sm leading-6 text-slate-400">External service status is refreshed from the owning SyncWorks modules instead of being guessed from UI state.</div></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">God Mode</div><div className="mt-2 text-sm leading-6 text-slate-400">{isGod ? "Internal platform controls are available to this account." : "No internal platform access is attached to this account."}</div></div>
+            </div>
+          </Card>
+        ) : null}
+
+        {tab === "ACCESS" ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Are you a tenant?" subtitle="Connect this Personal account to the correct property manager, property, unit and lease."><div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[.05] p-4"><KeyRound className="h-6 w-6 text-cyan-200" /><div className="mt-3 font-black text-white">Tenant invite code</div><p className="mt-1 text-sm leading-6 text-slate-400">Enter the secure code provided by the PM company. The tenant invite flow validates and links your account.</p><button type="button" onClick={() => nav("/tenant/accept")} className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-500/[.08] px-4 py-2 text-sm font-black text-cyan-100">Connect to PM group</button></div></Card>
+            <Card title="Other invite-based access" subtitle="Employee and investor access use scoped invitations rather than paid Personal upgrades."><div className="space-y-3"><button type="button" onClick={() => nav("/connect")} className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] p-4 text-left"><div><div className="font-black text-white">Enter access code</div><div className="mt-1 text-xs text-slate-400">Employee, investor and other approved invite flows.</div></div><KeyRound className="h-5 w-5 text-violet-200" /></button><button type="button" onClick={() => nav("/upgrade")} className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] p-4 text-left"><div><div className="font-black text-white">Paid workspaces</div><div className="mt-1 text-xs text-slate-400">Business, Property Management and other upgrades.</div></div><BadgeDollarSign className="h-5 w-5 text-amber-200" /></button></div></Card>
+          </div>
+        ) : null}
+
+        {tab === "FEES" ? (
+          <Card title="SyncWorks fee schedule" subtitle="Approved display prices only; not a statement of your actual subscription or payment.">
+            <div className="space-y-3">
+              <FeeRow name="Personal" price="Free" note="Personal dashboard, requests, messaging and core account access." tone="emerald" />
+              <FeeRow name="Sydney Premium" price={modulePrice("SYDNEY")} note="Optional personal AI assistance." />
+              <FeeRow name="Leads Only" price={modulePrice("LEADS")} note="Marketplace lead access." />
+              <FeeRow name="Business" price={modulePrice("SBO")} note="Business operations workspace." tone="violet" />
+              <FeeRow name="Property Management" price={modulePrice("PM")} note="Property, unit, tenant and portfolio operations workspace." tone="violet" />
+              <FeeRow name="Sales OS" price={modulePrice("SALESOS")} note="Pipeline and sales workflow workspace currently published in Upgrade." tone="emerald" />
+              <FeeRow name="Finance" price={modulePrice("FINANCE")} note="Optional personal finance workspace." />
+              <FeeRow name="SyncFit Premium" price={modulePrice("FITNESS")} note="Optional workout, nutrition and recovery workspace." tone="emerald" />
+              <FeeRow name="Growth OS" price={modulePrice("GROWTH")} note="Standalone; $29.95/month with SBO, subject to eligibility." tone="violet" />
+              <FeeRow name="Invite-based portals" price="Free" note="Tenant, employee and investor access is connected through scoped invites." tone="emerald" />
+              <FeeRow name="SyncWorks platform transaction fee" price="1% where applicable" note="Applied to eligible transactions handled through SyncWorks. Separate third-party processing fees are not SyncWorks platform fees." tone="amber" />
+            </div>
+          </Card>
+        ) : null}
+
+        {tab === "NAVIGATION" ? (
+          <Card title="Mobile navigation" subtitle="The center SYNC button stays fixed. Choose the four shortcuts around it."><MobileNavSettings /></Card>
+        ) : null}
+
+
+  </>);
+  if(embeddedSection)return <div data-embedded-registry="true">{["services","all"].includes(embeddedSection)&&<div className="sw-registry-refresh"><span role="status">{registryLoading?"Checking connections…":registry?.loadedAt?"Connection status checked":"Connection status unavailable"}</span><button type="button" onClick={refreshRegistry} disabled={registryLoading}><RefreshCw size={16}/>Refresh</button></div>}{detail}</div>;
   return (
     <div data-simple-settings-hub="true" data-mobile-settings-overview={phone&&!opened?"true":undefined} className="min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Settings & connections" />
@@ -251,92 +358,7 @@ export default function SettingsHub() {
         </div>
 
         <div className="sw-settings-hub-detail space-y-4">
-        {tab === "CONNECTIONS" ? (
-          <>
-            <Card title="Connected workspaces" subtitle="These statuses come from your account access and role profiles.">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <ConnectionCard icon={BriefcaseBusiness} title="Business" description="Customers, requests, invoices, team and operations." active={businessConnected} status={businessConnected ? "Connected" : "Available"} price="$19.99 / month" button={businessConnected ? "Open Business" : "View Business"} onClick={() => nav(businessConnected ? "/sbo" : "/upgrade")} muted={!businessConnected} />
-                <ConnectionCard icon={Building2} title="Property Management" description="Properties, units, tenants, work orders and portfolio operations." active={pmConnected} status={pmConnected ? "Connected" : "Paid option"} price="$49.99 / month" button={pmConnected ? "Open PM" : "View PM"} onClick={() => nav(pmConnected ? "/pm" : "/upgrade")} muted={!pmConnected} />
-                <ConnectionCard icon={UserRound} title="Tenant" description="Connect to a PM company using its secure invite code." active={tenantConnected} status={tenantConnected ? "Connected" : "Invite"} price="Free by invite" button={tenantConnected ? "Open tenant portal" : "Connect to PM group"} onClick={() => nav(tenantConnected ? "/tenant" : "/tenant/accept")} muted={!tenantConnected} />
-                <ConnectionCard icon={Users} title="Employee" description="Join a business or team with invite-based access." active={employeeConnected} status={employeeConnected ? "Connected" : "Invite"} price="Free by invite" button={employeeConnected ? "Open employee" : "Open invite access"} onClick={() => nav(employeeConnected ? "/employee" : "/connect")} muted={!employeeConnected} />
-                <ConnectionCard icon={ShieldCheck} title="Investor" description="Investor portal access for connected property groups." active={investorConnected} status={investorConnected ? "Connected" : "Invite"} price="Free by invite" button={investorConnected ? "Open investor" : "Open invite access"} onClick={() => nav(investorConnected ? "/investor" : "/connect")} muted={!investorConnected} />
-                <ConnectionCard icon={Dumbbell} title="Health" description="Workout, nutrition, readiness and recovery." active={healthConnected} status={healthConnected ? "Active" : "Optional"} price="$2.99 / month" button="Open Health" onClick={() => nav("/customer/health")} muted={!healthConnected} />
-                <ConnectionCard icon={WalletCards} title="Money" description="Personal finance workspace, budgets, accounts and planning." active={financeConnected} status={financeConnected ? "Active" : "Optional"} price="$0.99 / month" button="Open Money" onClick={() => nav("/customer/finance")} muted={!financeConnected} />
-                <ConnectionCard icon={Network} title="SyncWorks Social" description="Friends, groups, events, shared costs and invitations inside SyncWorks." active status="Included" price="Included with Personal" button="Open Social" onClick={() => nav("/connect")} />
-              </div>
-            </Card>
-
-            <Card title="External services & permissions" subtitle="Live status where SyncWorks already exposes a connection endpoint. SYNC can use connected data as those modules feed the platform.">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <ConnectionCard icon={CalendarDays} title="External calendars" description="Google and Outlook connections feeding the master calendar." active={calendarConnected} status={registry?.calendar?.error ? "Needs attention" : calendarConnected ? `${registry.calendar.count} connected` : "Not connected"} detail={calendarConnected ? `${registry.calendar.providers.join(", ") || "Calendar"} · last sync ${formatSync(registry.calendar.lastSyncedAt)}` : "Open Calendar to connect Google or Outlook."} button="Manage calendars" onClick={() => nav("/calendar")} muted={!calendarConnected} warning={!!registry?.calendar?.error} />
-                <ConnectionCard icon={Banknote} title="Financial institutions" description="Plaid-backed institutions connected to Personal Money." active={bankConnected} status={!financeConnected ? "Requires Money" : registry?.banks?.error ? "Needs attention" : bankConnected ? `${registry.banks.count} connected` : "Not connected"} detail={bankConnected ? `Last sync ${formatSync(registry.banks.lastSyncedAt)}` : "Connect or manage institutions inside Money."} price="$0.99 / month Money add-on" button="Manage banks" onClick={() => nav("/customer/finance")} muted={!financeConnected || !bankConnected} warning={!!registry?.banks?.error} />
-                <ConnectionCard icon={Network} title="Social publishing" description="Facebook / Instagram publishing connections used by Business Social Media." active={socialPublishingConnected} status={!growthConnected ? "Requires Social Media" : registry?.socialPublishing?.error ? "Needs attention" : socialPublishingConnected ? `${registry.socialPublishing.count} connected` : "Not connected"} detail={socialPublishingConnected ? registry.socialPublishing.providers.join(", ") : "Business social publishing is managed in Social Media."} button="Manage social" onClick={() => nav(growthConnected ? "/sbo/growth" : "/upgrade")} muted={!growthConnected || !socialPublishingConnected} warning={!!registry?.socialPublishing?.error} />
-                <ConnectionCard icon={HeartPulse} title="Health devices" description="Wearables and device selections are owned by Health." active={healthConnected} status={healthConnected ? "Manage in Health" : "Requires Health"} detail="Device-level sync remains managed inside the Health module." price="$2.99 / month Health add-on" button="Manage devices" onClick={() => nav("/customer/health")} muted={!healthConnected} />
-                <ConnectionCard icon={Mail} title="Messages" description="Personal inbox is already part of the SyncWorks context layer." active status={registry?.messages?.error ? "Needs attention" : "Ready"} detail={`${registry?.messages?.unread ?? 0} unread right now`} button="Open Messages" onClick={() => nav("/customer/inbox")} warning={!!registry?.messages?.error} />
-                <ConnectionCard icon={MapPin} title="Location permission" description="Allows travel, arrival-time and location-aware assistance when a module requests it." active={locationPermission === "granted"} status={locationPermission === "granted" ? "Granted" : locationPermission === "denied" ? "Blocked" : locationPermission === "prompt" ? "Not granted yet" : "Browser managed"} detail="Location permission is controlled by your browser/device, not stored as a SyncWorks password or token." button="Open SYNC" onClick={() => nav("/sync")} muted={locationPermission !== "granted"} warning={locationPermission === "denied"} />
-              </div>
-            </Card>
-          </>
-        ) : null}
-
-        {tab === "AI_USAGE" ? <AIUsagePanel /> : null}
-
-        {tab === "ACCOUNT" ? (
-          <Card title="Account" subtitle="Identity, subscriptions, optional tools and account controls.">
-            <section className="mb-5 rounded-2xl border border-cyan-400/25 bg-cyan-500/[.05] p-4">
-              <h3 className="text-lg font-bold text-white">My plans & subscriptions</h3>
-              <p className="mt-2 text-sm text-slate-200">View and manage the workspaces and optional capabilities connected to your account. A connected workspace does not necessarily mean a paid subscription is active.</p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Personal</div><strong>Free core account</strong></div>
-                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Business</div><strong>{businessConnected ? "Workspace connected" : "Available to add"}</strong></div>
-                <div className="rounded-xl border border-white/10 p-3"><div className="text-xs text-cyan-200">Property Management</div><strong>{pmConnected ? "Workspace connected" : "Available to add"}</strong></div>
-              </div>
-              <p className="mt-3 text-xs text-slate-300">{billingMessage || "Checking billing connection..."}</p>
-              <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3 text-sm text-slate-200">
-                <strong className="text-white">Optional feature trial policy (planned):</strong> 30 days of access, reminder emails and business-inbox notices before expiration, features disabled at expiry unless upgraded, and a proposed 10% early-upgrade discount. No trial or discount is activated on this page until supported by billing and entitlements.
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => nav("/upgrade")} className="rounded-xl bg-cyan-500 px-4 py-3 text-sm font-bold text-slate-950">View plans & billing</button>
-                {businessConnected ? <button type="button" onClick={() => nav("/sbo/settings/general?setup=1")} className="rounded-xl border border-slate-600 px-4 py-3 text-sm font-semibold text-white">Customize business</button> : null}
-                {pmConnected ? <button type="button" onClick={() => nav("/pm/settings")} className="rounded-xl border border-slate-600 px-4 py-3 text-sm font-semibold text-white">Property settings</button> : null}
-              </div>
-            </section>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Signed in as</div><div className="mt-2 font-black text-white">{`${user?.first_name || ""} ${user?.last_name || ""}`.trim() || user?.username || "SyncWorks user"}</div><div className="mt-1 text-sm text-slate-400">{user?.email || "No email available"}</div></div>
-              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Profile & security</div><div className="mt-2 text-sm leading-6 text-slate-400">Update your identity and account security from Profile.</div><button type="button" onClick={() => nav("/profile")} className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/[.08] px-3 py-2 text-xs font-black text-cyan-100">Open Profile</button></div>
-              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">Connection registry</div><div className="mt-2 text-sm leading-6 text-slate-400">External service status is refreshed from the owning SyncWorks modules instead of being guessed from UI state.</div></div>
-              <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-xs font-black uppercase tracking-widest text-slate-500">God Mode</div><div className="mt-2 text-sm leading-6 text-slate-400">{isGod ? "Internal platform controls are available to this account." : "No internal platform access is attached to this account."}</div></div>
-            </div>
-          </Card>
-        ) : null}
-
-        {tab === "ACCESS" ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Are you a tenant?" subtitle="Connect this Personal account to the correct property manager, property, unit and lease."><div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[.05] p-4"><KeyRound className="h-6 w-6 text-cyan-200" /><div className="mt-3 font-black text-white">Tenant invite code</div><p className="mt-1 text-sm leading-6 text-slate-400">Enter the secure code provided by the PM company. The tenant invite flow validates and links your account.</p><button type="button" onClick={() => nav("/tenant/accept")} className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-500/[.08] px-4 py-2 text-sm font-black text-cyan-100">Connect to PM group</button></div></Card>
-            <Card title="Other invite-based access" subtitle="Employee and investor access use scoped invitations rather than paid Personal upgrades."><div className="space-y-3"><button type="button" onClick={() => nav("/connect")} className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] p-4 text-left"><div><div className="font-black text-white">Enter access code</div><div className="mt-1 text-xs text-slate-400">Employee, investor and other approved invite flows.</div></div><KeyRound className="h-5 w-5 text-violet-200" /></button><button type="button" onClick={() => nav("/upgrade")} className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] p-4 text-left"><div><div className="font-black text-white">Paid workspaces</div><div className="mt-1 text-xs text-slate-400">Business, Property Management and other upgrades.</div></div><BadgeDollarSign className="h-5 w-5 text-amber-200" /></button></div></Card>
-          </div>
-        ) : null}
-
-        {tab === "FEES" ? (
-          <Card title="SyncWorks fee schedule" subtitle="One place for recurring and platform charges currently published in the app.">
-            <div className="space-y-3">
-              <FeeRow name="Personal" price="Free" note="Personal dashboard, requests, messaging and core account access." tone="emerald" />
-              <FeeRow name="Business" price="$19.99 / month" note="Business operations workspace." tone="violet" />
-              <FeeRow name="Property Management" price="$49.99 / month" note="Property, unit, tenant and portfolio operations workspace." tone="violet" />
-              <FeeRow name="Sales OS" price="$9.99 / month" note="Pipeline and sales workflow workspace currently published in Upgrade." tone="emerald" />
-              <FeeRow name="Money / Finance add-on" price="$0.99 / month" note="Optional personal finance workspace." />
-              <FeeRow name="Health / Fitness add-on" price="$2.99 / month" note="Optional workout, nutrition and recovery workspace." tone="emerald" />
-              <FeeRow name="Business Social / Growth automation" price="$9.99 / month" note="Optional Business growth automation currently published in Social Media." tone="violet" />
-              <FeeRow name="Invite-based portals" price="Free" note="Tenant, employee and investor access is connected through scoped invites." tone="emerald" />
-              <FeeRow name="SyncWorks platform transaction fee" price="1% where applicable" note="Applied to eligible transactions handled through SyncWorks. Separate third-party processing fees are not SyncWorks platform fees." tone="amber" />
-            </div>
-          </Card>
-        ) : null}
-
-        {tab === "NAVIGATION" ? (
-          <Card title="Mobile navigation" subtitle="The center SYNC button stays fixed. Choose the four shortcuts around it."><MobileNavSettings /></Card>
-        ) : null}
-
+        {detail}
         <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.025] px-4 py-3 text-xs text-slate-500"><span>SYNC now has one connection-status surface to build on.</span><button type="button" onClick={() => nav("/upgrade")} className="font-black text-cyan-200">View upgrades</button></div>
       </div>
       </main>

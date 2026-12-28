@@ -26,3 +26,29 @@ dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=ligh
 
 dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px;box-shadow:none!important}
 dialog[data-personal-settings-phone=true] .sw-personal-settings-options>button{position:relative;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+
+/* Mobile registry details reuse the one open Settings dialog; no routed intermediary. */
+dialog[data-personal-settings-phone=true] .sw-settings-drawer-header{padding:8px 12px;min-height:56px}
+dialog[data-personal-settings-phone=true] .sw-settings-drawer-control{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.015));font-size:18px;color:inherit}
+dialog[data-personal-settings-phone=true] .sw-settings-drawer-control:not(:focus-visible){outline:none!important;box-shadow:none!important}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true]{display:grid;gap:10px}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true]>section{padding:10px;border:0;background:transparent;box-shadow:none}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true]>section>div:first-child h2{font-size:16px}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true]>section>div:first-child p{font-size:12px;line-height:1.35}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true]>section>div.mt-4{margin-top:8px}
+dialog[data-personal-settings-phone=true] [data-embedded-registry=true] .grid{grid-template-columns:minmax(0,1fr);gap:6px}
+dialog[data-personal-settings-phone=true] .sw-registry-item{border:1px solid rgba(255,255,255,.13);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.014));min-width:0}
+dialog[data-personal-settings-phone=true] .sw-registry-action{width:100%;display:flex;align-items:center;gap:9px;padding:7px 9px;min-height:48px;text-align:left}
+dialog[data-personal-settings-phone=true] .sw-registry-action>span:nth-child(2){min-width:0;flex:1}
+dialog[data-personal-settings-phone=true] .sw-registry-action strong,dialog[data-personal-settings-phone=true] .sw-registry-action small{display:block;font-size:13px;line-height:1.3}
+dialog[data-personal-settings-phone=true] .sw-registry-action small{font-size:11px;opacity:.78}
+dialog[data-personal-settings-phone=true] .sw-registry-action>span:last-child{max-width:40%;font-size:9px;letter-spacing:0;white-space:normal;text-align:right}
+dialog[data-personal-settings-phone=true] .sw-registry-action>svg{flex:none;color:var(--sw-classic-gold,#dfc18d)}
+dialog[data-personal-settings-phone=true] .sw-registry-item details{padding:0 9px 5px 39px;font-size:11px;line-height:1.4;color:#d4d4d4}
+dialog[data-personal-settings-phone=true] .sw-registry-item summary{cursor:pointer;min-height:24px}
+dialog[data-personal-settings-phone=true] .sw-registry-item details p{margin:6px 0 0}
+dialog[data-personal-settings-phone=true] .sw-registry-refresh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+dialog[data-personal-settings-phone=true] .sw-registry-refresh button{display:flex;align-items:center;gap:5px;padding:8px 10px;min-height:44px;border:1px solid #ffffff22;border-radius:10px}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) [data-embedded-registry=true] :is([class*="bg-cyan-"],[class*="bg-violet-"],[class*="bg-slate-950"]){background:var(--sw-classic-glass)!important}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) [data-embedded-registry=true] :is([class*="border-cyan-"],[class*="border-violet-"]){border-color:var(--sw-classic-edge)!important}
+dialog[data-personal-settings-phone=true]:not([data-personal-settings-theme=light]) [data-embedded-registry=true] :is([class*="text-cyan-"],[class*="text-violet-"]){color:var(--sw-classic-gold,#dfc18d)!important}
