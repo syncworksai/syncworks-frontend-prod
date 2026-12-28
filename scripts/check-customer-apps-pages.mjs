@@ -71,7 +71,7 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(style,/\.sw-simple-calendar-snapshot/);
  assert.match(mobile,/todayCalendarSnapshot\(calendarEvents,now,snapshotStatus\.calendar\)/);
  assert.match(mobile,/Today.s calendar/);
- assert.match(responsive,/calendarEvents=\{snapshotStatus\.calendar==="ready"\?calendarEvents:\[\]\}/);
+ assert.match(responsive,/calendarEvents=\{\["ready","stale"\]\.includes\(snapshotStatus.calendar\)\?calendarEvents:\[\]\}/);
  assert.match(style,/min-height:6rem/);
  assert.match(style,/--simple-glass:linear-gradient/);
  assert.match(style,/background:var\(--simple-glass\)!important/);
@@ -150,7 +150,7 @@ test("mobile Home mount is read-only with private, bounded and account-matched r
  assert.doesNotMatch(body,/api\.(post|patch|put|delete)\(/);
  assert.match(responsive,/if \(phoneMode \|\| String\(user\?\.email/);
  assert.match(body,/params:\{scope:"customer"\}/);
- assert.match(body,/maxDurationMs:10000/);
+ assert.match(body,/fetchHomeSnapshot\(snapshotOwner,options\)/);
  assert.match(body,/getToken\(\)===token/);
  assert.match(body,/boundedHomeRead/);
  assert.match(client,/customerTicketListScope\(config\)/);
@@ -348,7 +348,7 @@ test("Free Home forecast shows NWS forecast not current observations, with hones
  assert.equal(normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,precipitation_probability:null}},now).forecast.precipitation_probability,null);
  const source=readFileSync("src/api/homeForecast.js","utf8"),home=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
  assert.match(source,/api.get\("\/identity\/home-forecast\/",\{timeout:12000\}\)/);assert.match(source,/entry\?\.scope===scope/);assert.match(source,/scope!==getToken\(\)/);assert.match(source,/inFlight\?\.scope===scope/);assert.doesNotMatch(source,/localStorage|navigator\.geolocation|getLiveWeather/);
- assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/Home · NWS · \{freeForecast.freshness\}/);assert.match(mobile,/Set Home in Profile/);
+ assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/\{freeForecast.locationLabel\} · NWS · \{freeForecast.freshness\}/);assert.match(mobile,/Set Home in Profile/);
 });
 
 test("Identity phone settings retain all seven categories and use honest trust/photo fallback",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");assert.match(page,/data-identity-mobile/);assert.match(page,/sw-identity-category-grid/);assert.match(page,/onError=\{\(\)=>setPhotoFailed\(true\)\}/);assert.match(page,/compact=\{phone\}/);assert.match(page,/location_required|Your location book/);});
@@ -581,4 +581,35 @@ test("Financial Connections local CSV review never guesses dates, duplicate IDs 
  assert.doesNotMatch(panel,/api\.post\(|localStorage|sessionStorage|fetch\(|FormData/);
  assert.match(panel,/No automatic import, payment or connection activation/);
  assert.match(finance,/hasFinanceAccess&&connectionEntry/);
+});
+
+test("Home today task count uses Tasks due-date views and truthful partial/stale states",async()=>{
+ const {homeTodayTaskCount}=await import("../src/components/customer/customerMobileLayout.mjs");
+ const now=new Date(2026,11,28,12);
+ const rows=[{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:"2026-12-27"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:"2026-12-28"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_deadline:"2026-12-29"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_unscheduled:true}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"DONE",task_deadline:"2026-12-28"}}];
+ assert.equal(homeTodayTaskCount(rows,[],now,"ready"),"2 to do today");
+ assert.equal(homeTodayTaskCount(rows,[{deadline:"2026-12-28"}],now,"ready"),"3 to do today");
+ assert.equal(homeTodayTaskCount(rows,[],now,"partial"),"2+ to do today");
+ assert.equal(homeTodayTaskCount(rows,[],now,"stale"),"2 to do today · last check");
+ assert.equal(homeTodayTaskCount([],[],now,"unavailable"),"Open to check");
+ const api=readFileSync("src/api/homeSnapshot.js","utf8");
+ assert.match(api,/token===token|cached.token===token/);assert.match(api,/generation!==gen/);assert.match(api,/cached.day===day/);
+ assert.match(api,/5\*60\*1000/);assert.doesNotMatch(api,/localStorage|api.post/);
+});
+
+test("desktop customer cockpit never mounts mobile Home or redundant wrapper reads",()=>{
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const desktop=readFileSync("src/pages/CustomerDashboard.jsx","utf8");
+ const desktopBranch=responsive.slice(responsive.indexOf("  if (!phoneMode) {"),responsive.indexOf("  return (\n    <div className=\"sw-workspace-root sw-customer-mobile-viewport"));
+ assert.equal(isCustomerPhoneViewport(1890,962),false);
+ assert.equal(isCustomerPhoneViewport(1440,900),false);
+ assert.equal(isCustomerPhoneViewport(390,844,true,true),true);
+ assert.match(desktopBranch,/<CustomerDashboard workspaceTheme/);
+ assert.doesNotMatch(desktopBranch,/<MobileCustomerCommandCenter/);
+ assert.doesNotMatch(desktop,/<MobileCustomerCommandCenter/);
+ assert.match(desktop,/<ImmersiveWorkspaceHome/);
+ assert.match(desktop,/<DesktopActionAlerts/);
+ assert.match(desktop,/<OfficeAgentDock/);
+ assert.doesNotMatch(responsive,/loadDesktopSnapshot|fetchPersonalCalendarEvents/);
+ assert.equal((responsive.match(/<MobileCustomerCommandCenter/g)||[]).length,1);
 });

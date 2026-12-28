@@ -8,8 +8,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import CustomerNewRequest from "./CustomerNewRequest";
 import api, {getToken} from "../api/client";
 import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeReads.mjs";
-import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
-import { getIdentityProfile } from "../api/identity";
+import {peekHomeSnapshot,fetchHomeSnapshot} from "../api/homeSnapshot";
 import { readCurrentWeatherSnapshot } from "../api/liveContext";
 import { getFreeHomeForecast } from "../api/homeForecast";
 import { homeWeatherDisplayAllowed } from "../api/currentWeatherSnapshot.mjs";
@@ -46,7 +45,6 @@ export default function CustomerDashboardResponsive() {
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
   const [tickets, setTickets] = useState([]);
   const [invoices, setInvoices] = useState([]);
-  const [identity, setIdentity] = useState(null);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [weatherProof,setWeatherProof]=useState({owner:"",weather:null,forecast:null});
   const [loading, setLoading] = useState(true);
@@ -57,8 +55,8 @@ export default function CustomerDashboardResponsive() {
   const forecast=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.forecast:null;
   const forecastReason=forecast?.reason;
   const weatherState=!weatherEnabled||forecastReason==="DISPLAY_DISABLED"?"disabled":forecast?.available?"forecast":forecastReason==="SAVED_HOME_REQUIRED"||forecastReason==="SAVED_COORDINATES_REQUIRED"?"location_required":forecastReason==="US_ONLY"?"us_only":liveWeather&&!forecast?"ready":forecast?"unavailable":"loading";
-  const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tickets:"loading",invoices:"loading"});
-  const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tickets:"loading",invoices:"loading"};
+  const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tasks:"loading",tickets:"loading",invoices:"loading"});
+  const snapshotStatus=snapshotProof.owner===snapshotOwner?snapshotProof:{calendar:"loading",tasks:"loading",tickets:"loading",invoices:"loading"};
   const snapshotGeneration=useRef(0);
   const mobileReadRef=useRef(null);
   const dayTradingEnabled = String(user?.email || "").trim().toLowerCase() === DAY_TRADING_EMAIL;
@@ -105,27 +103,10 @@ export default function CustomerDashboardResponsive() {
     };
   }, [phoneMode,workspaceAppearance.theme]);
 
-  async function loadDesktopSnapshot() {
-    const generation=++snapshotGeneration.current;
-    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
-    const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,[key]:status}));};
-    const read=async(key,promise,save)=>{
-      try{const value=await promise;if(generation!==snapshotGeneration.current)return;const status=save(value)||"ready";update(key,status);}
-      catch{if(generation!==snapshotGeneration.current)return;save(null);update(key,"unavailable");}
-    };
-    await Promise.all([
-      read("tickets",api.get("/tickets/"),value=>{setTickets(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
-      read("invoices",api.get("/sync-ai/customer/invoices/"),value=>{setInvoices(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
-      read("identity",getIdentityProfile(),setIdentity),
-      read("calendar",fetchPersonalCalendarEvents(),value=>setCalendarEvents(safeList(value))),
-    ]);
-    if(generation===snapshotGeneration.current)setLoading(false);
-  }
-
   async function loadMobileSnapshot(){
     const token=getToken();
     if(!phoneMode||!isAuthed||!snapshotOwner||!token){
-      setSnapshotProof({owner:snapshotOwner,calendar:"unavailable",tickets:"unavailable",invoices:"unavailable"});
+      setSnapshotProof({owner:snapshotOwner,calendar:"unavailable",tasks:"unavailable",tickets:"unavailable",invoices:"unavailable"});
       return;
     }
     const active=mobileReadRef.current;
@@ -135,8 +116,9 @@ export default function CustomerDashboardResponsive() {
     const scope={owner:snapshotOwner,token,controller,promise:null};
     mobileReadRef.current=scope;
     const current=()=>snapshotGeneration.current===generation&&!controller.signal.aborted&&getToken()===token;
-    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);
-    setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
+    const previous=peekHomeSnapshot(snapshotOwner);
+    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents(previous?[...previous.events,...previous.tasks]:[]);
+    setSnapshotProof({owner:snapshotOwner,calendar:previous?.events_complete?"stale":"loading",tasks:previous?.tasks_complete?"stale":"loading",tickets:"loading",invoices:"loading"});
     const status=(key,state)=>{if(current())setSnapshotProof(old=>old.owner===snapshotOwner?{...old,[key]:state}:old)};
     const read=async(key,request,save)=>{
       try{
@@ -146,20 +128,24 @@ export default function CustomerDashboardResponsive() {
       }catch{status(key,"unavailable");}
     };
     scope.promise=Promise.all([
-      read("calendar",()=>fetchPersonalCalendarEvents({maxDurationMs:10000}),value=>{setCalendarEvents(validHomeList(value));}),
+      (async()=>{try{
+        const value=await boundedHomeRead(options=>fetchHomeSnapshot(snapshotOwner,options),{signal:controller.signal,attemptMs:8000,retry:false});
+        if(!current())return;
+        setCalendarEvents([...value.events,...value.tasks]);status("calendar",value.events_complete?"ready":"partial");status("tasks",value.tasks_complete?"ready":"partial");
+      }catch{status("calendar",previous?.events_complete?"stale":"unavailable");status("tasks",previous?.tasks_complete?"stale":"unavailable");}})(),
       read("tickets",options=>api.get("/tickets/",{...options,params:{scope:"customer"}}),value=>{setTickets(validHomeList(value?.data));return value?.data?.next?"partial":"ready";}),
       read("invoices",options=>api.get("/sync-ai/customer/invoices/",options),value=>{setInvoices(validHomeList(value?.data));return value?.data?.next?"partial":"ready";}),
     ]).finally(()=>{if(current())setLoading(false);if(mobileReadRef.current===scope)mobileReadRef.current=null;});
     return scope.promise;
   }
-  const load=()=>phoneMode?loadMobileSnapshot():loadDesktopSnapshot();
-  useEffect(() => { if(phoneMode)return;loadDesktopSnapshot();return()=>{snapshotGeneration.current++}; }, [phoneMode,user?.id]);
+  const load=()=>phoneMode?loadMobileSnapshot():Promise.resolve();
   useEffect(()=>{
     if(!phoneMode)return;
     void loadMobileSnapshot();
     const refresh=()=>{if(document.visibilityState!=="hidden")void loadMobileSnapshot();};
     window.addEventListener("focus",refresh);window.addEventListener("syncworks:tasks-changed",refresh);window.addEventListener("sw:calendar-updated",refresh);
-    return()=>{snapshotGeneration.current++;mobileReadRef.current?.controller.abort();mobileReadRef.current=null;window.removeEventListener("focus",refresh);window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("sw:calendar-updated",refresh);};
+    const expiry=window.setInterval(()=>{if(!peekHomeSnapshot(snapshotOwner))refresh();},60000);
+    return()=>{window.clearInterval(expiry);snapshotGeneration.current++;mobileReadRef.current?.controller.abort();mobileReadRef.current=null;window.removeEventListener("focus",refresh);window.removeEventListener("syncworks:tasks-changed",refresh);window.removeEventListener("sw:calendar-updated",refresh);};
   },[phoneMode,snapshotOwner,isAuthed]);
 
   useEffect(() => {
@@ -185,13 +171,6 @@ export default function CustomerDashboardResponsive() {
     const timer=window.setInterval(prepare,15*60*1000);
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
   }, [user?.email,phoneMode]);
-  useEffect(() => {
-    if(phoneMode)return;
-    const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotProof(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,calendar:"unavailable"}));}); };
-    window.addEventListener("focus", refreshCalendar);
-    window.addEventListener("syncworks:tasks-changed",refreshCalendar);
-    return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
-  }, [user?.id,phoneMode]);
   useEffect(()=>{
     if(!phoneMode)return;
     // Free NWS Home forecast uses existing authenticated saved coordinates on
@@ -205,21 +184,20 @@ export default function CustomerDashboardResponsive() {
       getFreeHomeForecast().then(result=>{if(active&&result)setWeatherProof({owner:snapshotOwner,weather:current(),forecast:result});});
     };
     update();
-    window.addEventListener("focus",update);
+    window.addEventListener("focus",update);window.addEventListener("sw:identity-updated",update);
     const visible=()=>{if(document.visibilityState==="visible")update();};
     document.addEventListener("visibilitychange",visible);
     const cacheOnly=window.setInterval(()=>{if(active)setWeatherProof(old=>({...old,owner:snapshotOwner,weather:current()}));},60000);
-    return()=>{active=false;window.clearInterval(cacheOnly);window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",visible);};
+    return()=>{active=false;window.clearInterval(cacheOnly);window.removeEventListener("focus",update);window.removeEventListener("sw:identity-updated",update);document.removeEventListener("visibilitychange",visible);};
   },[phoneMode,isAuthed,snapshotOwner,weatherEnabled]);
 
   const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
   const dueInvoices = useMemo(() => invoices.filter((item) => !["PAID", "VOID"].includes(String(item?.derived_state || item?.status || "").toUpperCase())), [invoices]);
   const totalDue = useMemo(() => dueInvoices.reduce((sum, item) => sum + Number(item?.balance_due ?? item?.total ?? 0), 0), [dueInvoices]);
-  const profilePhotoUrl = String(identity?.identity?.profile_photo_url || "").trim();
   const todayEvents = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && !["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase()) && item?.start_at && new Date(item.start_at).toDateString() === new Date().toDateString());
   const overdueCount = dueInvoices.filter(item => ["OVERDUE", "PAST_DUE"].includes(String(item?.derived_state || item?.status || "").toUpperCase())).length;
   const weatherAlerts = weatherState!=="disabled"&&Array.isArray(liveWeather?.alerts) ? liveWeather.alerts : [];
-  const calendarTasks = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && String(item?.metadata?.entity_type || "").toUpperCase() === "TASK" && String(item?.metadata?.task_status || "OPEN").toUpperCase() === "OPEN");
+  const calendarTasks = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && String(item?.metadata?.entity_type || "").toUpperCase() === "TASK" && !["DONE","ARCHIVED"].includes(String(item?.metadata?.task_status || "OPEN").toUpperCase()));
   const futureEvents = calendarEvents.filter(item => {
     if (!item?.start_at || ["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase())) return false;
     const time = new Date(item.start_at).getTime();
@@ -230,7 +208,7 @@ export default function CustomerDashboardResponsive() {
     ...(snapshotStatus.invoices==="ready" && overdueCount ? [{ id: "overdue", label: `${overdueCount} overdue payment${overdueCount === 1 ? "" : "s"}`, route: "/customer/finance", kind: "finance" }] : []),
     ...(snapshotStatus.invoices==="ready" && dueInvoices.length > overdueCount ? [{ id: "payments", label: `${dueInvoices.length - overdueCount} payment${dueInvoices.length - overdueCount === 1 ? "" : "s"} to review`, route: "/customer/finance", kind: "finance" }] : []),
     ...weatherAlerts.slice(0, 1).map((item) => ({ id: "weather-alert", label: String(item?.event || item?.headline || "Weather advisory"), route: "/customer/weather", kind: "weather" })),
-    ...(snapshotStatus.calendar==="ready" && calendarTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length} open to-do${calendarTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
+    ...(snapshotStatus.tasks==="ready" && calendarTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length} open to-do${calendarTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
     ...(snapshotStatus.calendar==="ready" && nextAppointment ? [{ id: `upcoming-${nextAppointment.id}`, label: `${nextAppointment.title || "Appointment"} · ${new Date(nextAppointment.start_at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`, route: "/calendar", kind: "calendar" }] : []),
   ];
   // Brief is rules-based: do not call AI or claim an empty feed while a read failed.
@@ -261,13 +239,13 @@ export default function CustomerDashboardResponsive() {
         attentionCount={notificationItems.length}
         attentionUserKey={String(user?.id || user?.email || "local") }
         todayEvents={todayEvents.length}
-        calendarEvents={snapshotStatus.calendar==="ready"?calendarEvents:[]}
+        calendarEvents={["ready","stale"].includes(snapshotStatus.calendar)?calendarEvents:[]}
         openTickets={openTickets.length}
         weatherValue="Weather"
         weather={weatherState==="forecast"?forecast:liveWeather}
         weatherState={weatherState}
         notifications={notificationItems}
-        taskRows={snapshotStatus.calendar==="ready"?calendarTasks:[]}
+        taskRows={["ready","stale","partial"].includes(snapshotStatus.tasks)?calendarTasks:[]}
         snapshotStatus={snapshotStatus}
         onAskSydney={text=>nav("/sync?return="+encodeURIComponent("/customer"),{state:text?{victoriaPrompt:text}:undefined})}
         onRefresh={load}

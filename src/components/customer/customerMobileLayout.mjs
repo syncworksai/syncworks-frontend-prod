@@ -1,3 +1,4 @@
+import {buildTaskViews,localTaskDay} from "../../pages/taskViews.mjs";
 // Preserve established customer layout boundary; desktop remains the existing cockpit.
 export function isCustomerPhoneViewport(width,height,phoneUa=false,coarse=false){
   return width<768 || ((phoneUa||coarse)&&width<900&&height>=width);
@@ -20,7 +21,7 @@ export function quickUpdateLabel(status,count,singular,plural){
 // Pure projection of the already-authorized personal-calendar read. No fetch, write,
 // cache, or external lookup. Start-day convention matches the existing Calendar.
 export function todayCalendarSnapshot(rows,now,status){
- if(status!=="ready")return {state:status==="loading"?"loading":"unavailable",events:[]};
+ if(!["ready","stale"].includes(status))return {state:status==="loading"?"loading":"unavailable",events:[]};
  const today=now.toDateString();
  const events=(Array.isArray(rows)?rows:[]).filter(event=>{
   if(!event?.start_at||String(event.status||"ACTIVE").toUpperCase()!=="ACTIVE"||["TASK","PROJECT"].includes(String(event.metadata?.entity_type||"").toUpperCase()))return false;
@@ -82,3 +83,12 @@ export const MOBILE_APP_GROUPS=["All","Personal","Business","Property","Other"];
 export function mobileAppGroupForPath(path){const [clean,query]=String(path||"").split("?");if(clean==="/customer/projects"&&new URLSearchParams(query||"").get("scope")==="personal")return "Personal";if(clean==="/pm"||clean.startsWith("/pm/")||clean==="/onboarding/property-management")return "Property";if(["/sbo","/customer/freelance","/customer/projects","/tickets","/onboarding/business"].some(prefix=>clean===prefix||clean.startsWith(prefix+"/")))return "Business";if(["/connect/sports","/customer/games","/customer/store","/customer/weather","/customer/traffic","/customer/discover"].some(prefix=>clean===prefix||clean.startsWith(prefix+"/")))return "Other";return "Personal";}
 export function mobileBusinessChoices(members){const seen=new Set();return (Array.isArray(members)?members:[]).flatMap(member=>{const business=member?.business&&typeof member.business==="object"?member.business:member;const id=String(member?.business?.id??member?.business_id??business?.id??"").trim();const name=business?.name||business?.business_name||member?.business_name;if(!id||!name||seen.has(id))return [];seen.add(id);return [{id,name:String(name)}]});}
 export function mobileSelectedBusiness(choices,selected,active){if(choices.some(row=>row.id===String(selected||"")))return String(selected);if(choices.some(row=>row.id===String(active||"")))return String(active);return choices.length===1?choices[0].id:"";}
+
+export function homeTodayTaskCount(remote,local,now,status){
+ const tasks=(remote||[]).filter(row=>String(row?.status||"ACTIVE").toUpperCase()==="ACTIVE"&&String(row?.metadata?.entity_type||"").toUpperCase()==="TASK").map(row=>({raw:row,done:String(row.metadata?.task_status||"OPEN").toUpperCase()==="DONE",archived:String(row.metadata?.task_status||"OPEN").toUpperCase()==="ARCHIVED"}));
+ const count=buildTaskViews([...tasks,...(Array.isArray(local)?local:[])],localTaskDay(now)).today.length;
+ if(status==="ready")return count+" to do today";
+ if(status==="stale")return count+" to do today · last check";
+ if(status==="partial"&&count>0)return count+"+ to do today";
+ return status==="loading"?"Loading…":"Open to check";
+}
