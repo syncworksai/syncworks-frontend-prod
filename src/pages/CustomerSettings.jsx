@@ -569,7 +569,7 @@ export default function CustomerSettings() {
             </div>
           </div>)}
             {panel==="financialConnections" && <FinancialConnectionsPanel key={financialAccount||"unverified"} accountId={financialAccount} canManagePM={canManagePM} onNavigate={goFromDrawer}/>}
-            {panel==="workspaceVisibility"&&<WorkspaceVisibilityPanel/>}
+            {panel==="workspaceVisibility"&&<WorkspaceVisibilityPanel key={financialAccount||"unverified"}/>}
             {REGISTRY_SECTIONS[panel] && <SettingsHub embeddedSection={REGISTRY_SECTIONS[panel]} onNavigate={goFromDrawer}/>}
             {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
