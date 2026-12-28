@@ -27,3 +27,15 @@ export const BLANK_DASHBOARDS=Object.freeze({
  "tenant-invitation":{title:"Welcome Home",subtitle:"SYNCWORKS PROPERTY MANAGEMENT",description:"Review rent and lease records, request maintenance, and message property management.",tiles:[],dock:["Back","Settings"],details:{"Accept Invitation":"The live flow asks for a valid invitation sent by property management to the same signed-in email. No invitation is created or accepted here.","Settings":"Sample tenant settings. No account connected.","Refresh":"Sample state stays unconnected."}}
 });
 export function privatePreviewTab(value){if(value==="onboarding-lab")return "lab";const match=/^blank-(personal|business|tenant|tenant-invitation)$/.exec(value||"");return match?match[1]:null}
+
+/** Fictional calendar dates for the role preview; never loads a live lease or request. */
+export function tenantDemoWeek(now=new Date()){
+ const today=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
+ if(!Number.isFinite(today.getTime()))return null;
+ const end=new Date(today);end.setDate(today.getDate()+((7-today.getDay())%7));
+ const visit=new Date(today);visit.setDate(today.getDate()+Math.min(2,(7-today.getDay())%7));
+ const due=new Date(today.getFullYear(),today.getMonth()+1,1,12);
+ const dateLabel=date=>date.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+ const rentDueThisWeek=due>=today&&due<=end;
+ return {requestTitle:"Kitchen sink repair",requestStatus:"Scheduled",maintenanceDate:dateLabel(visit),maintenanceTime:"10 AM–12 PM",rentDueThisWeek,rentDate:dateLabel(due),rentSummary:rentDueThisWeek?"Rent due "+dateLabel(due):"No rent due this week"};
+}

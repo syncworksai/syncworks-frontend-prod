@@ -331,3 +331,14 @@ test("Tenant Demo Mode defaults to fictional connected account and separates inv
  assert.match(page,/Demo routing reviewed. No maintenance request was created or sent/);
  assert.doesNotMatch(page,/api\.(?:post|patch|put|delete)\(|localStorage|sessionStorage|window\.open\(/);
 });
+
+import {tenantDemoWeek} from "../src/pages/onboardingLabModel.mjs";
+test("Fictional tenant This Week shows scheduled maintenance and conditional rent due without inventing fees",()=>{
+ const due=tenantDemoWeek(new Date(2026,11,28,12));assert.equal(due.rentDueThisWeek,true);assert.match(due.rentSummary,/Rent due Fri, Jan 1/);assert.equal(due.requestStatus,"Scheduled");
+ const notDue=tenantDemoWeek(new Date(2026,11,14,12));assert.equal(notDue.rentDueThisWeek,false);assert.equal(notDue.rentSummary,"No rent due this week");
+ assert.equal(tenantDemoWeek(new Date(NaN)),null);
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),css=readFileSync("src/pages/OnboardingLab.css","utf8");
+ assert.match(page,/role==="tenant"\?tenantDemoWeek\(\):null/);assert.match(page,/aria-label="This Week: maintenance and rent"/);
+ assert.match(page,/No grace period or late fee is assumed/);assert.match(page,/Fictional schedule only. Nothing is booked, changed or sent/);
+ assert.match(css,/sw-blank-week\{margin-top:auto/);
+});
