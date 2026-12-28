@@ -759,3 +759,8 @@ test("Quick Support opens in native phone drawer with no paid AI, duplicate back
  assert.equal(simpleCustomerModule("/support","CUSTOMER"),"support");assert.equal(parentRouteFor("/support","?view=quick&return=%2Fsbo","CUSTOMER",{CUSTOMER:true,SBO:true}),"/sbo");
  assert.match(mobile,/initialView==="quick"/);assert.match(mobile,/label="Quick Support"/);assert.match(mobile,/aria-label="Close Quick Support"/);assert.match(mobile,/searchHelp\(question\)/);assert.match(mobile,/Email support is not configured/);assert.match(mobile,/My tickets/);assert.doesNotMatch(mobile,/mailto:|api\.(post|get)|aria-label="Back"/);assert.match(support,/timeout:7000/);assert.match(css,/\.sw-quick-support-bubble/);
 });
+
+test("Owner workspace visibility preserves full membership and requires explicit reviewed hide",()=>{
+ const panel=readFileSync("src/components/help/WorkspaceVisibilityPanel.jsx","utf8"),auth=readFileSync("src/auth/AuthContext.jsx","utf8"),header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),settings=readFileSync("src/pages/CustomerSettings.jsx","utf8");
+ assert.match(settings,/Manage test workspaces/);assert.match(panel,/String\(row.business\?\.owner\)===owner/);assert.match(panel,/confirm_name:name,confirm_test_workspace:attest/);assert.match(panel,/name!==review.name/);assert.match(panel,/Restore to my workspace list/);assert.match(panel,/does not stop billing or Marketplace activity/);assert.doesNotMatch(panel,/api.delete|business\.is_active/);assert.match(auth,/setMyBusinesses\(list\)/);assert.match(auth,/const visible=list.filter\(row=>row\?\.workspace_hidden!==true\)/);assert.match(header,/member\?\.workspace_hidden!==true/);
+});

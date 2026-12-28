@@ -556,9 +556,11 @@ export function AuthProvider({ children }) {
   const loadMyBusinesses =
     useCallback(async () => {
       try {
+        const token=getToken();if(!token)return null;
         const response = await api.get(
-          "/me/businesses/"
+          "/me/businesses/",{expectedAuthToken:token}
         );
+        if(token!==getToken())return null;
 
         const data = response?.data;
 
@@ -572,14 +574,15 @@ export function AuthProvider({ children }) {
 
         setMyBusinesses(list);
 
-        if (
-          !getActiveBusinessId() &&
-          list.length > 0
-        ) {
+        const visible=list.filter(row=>row?.workspace_hidden!==true);
+        const active=String(getActiveBusinessId()||"");
+        const activeHidden=list.some(row=>row?.workspace_hidden===true&&String(row.business_id||row.business?.id||row.id)===active);
+        if(activeHidden){setActiveBusinessId(null);setActiveBusinessIdState("");}
+        if ((!active||activeHidden)&&visible.length>0) {
           const firstBusinessId =
-            list[0]?.business_id ||
-            list[0]?.id ||
-            list[0]?.business?.id;
+            visible[0]?.business_id ||
+            visible[0]?.id ||
+            visible[0]?.business?.id;
 
           if (firstBusinessId) {
             setActiveBusinessId(
