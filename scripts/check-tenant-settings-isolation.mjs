@@ -1,4 +1,5 @@
 import test from "node:test";
+import {residentWeek} from "../src/pages/residentWeek.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readTenantSettings, writeTenantSettings, tenantSettingsKey, tenantSettingsAccountId, tenantSettingsReturnPath } from "../src/pages/tenantSettingsStorage.mjs";
@@ -153,3 +154,24 @@ test("linked resident phone home exposes only verified personal balance and exis
  assert.ok(css.includes('.tenant-home-grid'));
  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
+
+test("weekly resident information uses verified scope and real dates without invented grace",()=>{
+ const now=new Date(2026,11,28,12);
+ const a={balance_scope:"TENANT_ONLY",as_of:"2026-12-28",next_due_date:"2026-12-29",verified_next_rent_date:"2027-01-01"};
+ const p={maintenance_schedule_verified:true,maintenance:[
+  {id:1,status:"SCHEDULED",title:"Repair",scheduled_for:new Date(2026,11,30,10).toISOString()},
+  {id:2,status:"COMPLETED",scheduled_for:new Date(2026,11,29,10).toISOString()},
+  {id:3,status:"NEW",scheduled_for:new Date(2026,11,29,10).toISOString()}
+ ]};
+ assert.equal(residentWeek(a,p,true,now).due,"2027-01-01");
+ assert.equal(residentWeek({...a,verified_next_rent_date:null},p,true,now).rent,"unavailable");
+ assert.equal(residentWeek(a,p,true,now).upcoming.item.id,1);
+ assert.equal(residentWeek(a,p,false,now).upcoming,null);
+ assert.equal(residentWeek(a,{...p,maintenance_schedule_verified:false},true,now).upcoming,null);
+ assert.equal(residentWeek({...a,balance_scope:"OWNER"},p,true,now).rent,"unavailable");
+ assert.equal(residentWeek({...a,verified_next_rent_date:"2027-01-08"},p,true,now).rent,"none");
+ assert.equal(residentWeek({...a,verified_next_rent_date:"2027-02-30"},p,true,now).rent,"unavailable");
+ assert.equal(residentWeek(a,{maintenance_schedule_verified:true,maintenance:[p.maintenance[2]]},true,now).upcoming,null);
+});
+
+test("weekly card follows the rent actions before utility shortcuts",()=>{const page=readFileSync(new URL("../src/pages/TenantDashboard.jsx",import.meta.url),"utf8");assert.ok(page.indexOf("tenant-home-actions")<page.indexOf("tenant-home-week"));assert.ok(page.indexOf("tenant-home-week")<page.indexOf("tenant-home-grid"));});

@@ -15,6 +15,7 @@ import Button from "../components/ui/Button";
 import "./PropertyPortalPhone.css";
 import {useAuth} from "../auth/AuthContext";
 import {getToken} from "../api/client";
+import {residentWeek} from "./residentWeek.mjs";
 import {tenantSettingsAccountId} from "./tenantSettingsStorage.mjs";
 import {propertyPortalReturn} from "./propertyPortalReturn.mjs";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
@@ -203,6 +204,7 @@ function TenantDashboardBody() {
   const account = accountData?.account || {};
   const tenantBalanceVerified=account.balance_scope==="TENANT_ONLY";
   const verifiedCurrent=tenantBalanceVerified?account.current_balance:null;
+  const week=residentWeek(account,scopedPortal,communicationMatches);
   const openRequest=()=>{if(sessionMatches()&&communicationMatches&&scopedPortal.occupancy?.id){setNotice("");setMaintenanceOpen(true)}};
   const lease = accountData?.lease || {};
   const ledger = accountData?.ledger || [];
@@ -244,12 +246,16 @@ function TenantDashboardBody() {
         {linked ? (
           <>
           {phone&&view==="rent"?<section className="tenant-home-summary" aria-label="Tenant rent overview">
-            <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.next_due_date):"—"}</strong></div></div>
+            <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.verified_next_rent_date):"—"}</strong></div></div>
             {!loading&&!tenantBalanceVerified?<p role="status">Your tenant balance is unavailable. Open your statement or refresh.</p>:null}
             {!loading&&tenantBalanceVerified&&verifiedCurrent!==null&&Number(verifiedCurrent)<0?<p>Account credit · no rent currently due.</p>:null}
             <div className="tenant-home-actions"><button type="button" disabled aria-describedby="tenant-payment-help">Pay Rent</button><button type="button" onClick={openRequest} disabled={loading||!communicationMatches||!scopedPortal.occupancy?.id}>Create Request</button></div>
             <p id="tenant-payment-help" className="tenant-home-help">Online payments are not enabled. Contact management to confirm how to pay.</p>
             {!loading&&(!communicationMatches||!scopedPortal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
+          </section>:null}
+          {phone&&view==="rent"?<section className="tenant-home-week" aria-label="This Week"><h2>This Week</h2>
+            <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}><span>Rent</span><strong>{loading?"Checking…":week.rent==="due"?`Due ${fmtDate(week.due)}`:week.rent==="none"?"No rent due this week":"Due date unavailable"}</strong></button>
+            <button type="button" onClick={()=>changeView("maintenance")}><span>Maintenance</span><strong>{loading?"Checking…":week.upcoming?`${week.upcoming.item.title} · ${fmtDate(week.upcoming.when)}`:week.active?`${week.active.title} · ${label(week.active.status)}`:week.maintenanceVerified?"No maintenance scheduled":"Schedule unavailable"}</strong></button>
           </section>:null}
           {phone&&view==="rent"?<div className="tenant-home-grid" aria-label="Tenant quick links">
             <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}>Statement<span>Rent & receipts</span></button>

@@ -340,5 +340,5 @@ test("Fictional tenant This Week shows scheduled maintenance and conditional ren
  const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),css=readFileSync("src/pages/OnboardingLab.css","utf8");
  assert.match(page,/role==="tenant"\?tenantDemoWeek\(\):null/);assert.match(page,/aria-label="This Week: maintenance and rent"/);
  assert.match(page,/No grace period or late fee is assumed/);assert.match(page,/Fictional schedule only. Nothing is booked, changed or sent/);
- assert.match(css,/sw-blank-week\{margin-top:auto/);
+ assert.match(css,/sw-blank-week\{margin-top:0/);assert.ok(page.indexOf('className="sw-blank-tenant-actions"')<page.indexOf('className="sw-blank-summary sw-blank-week"'));assert.ok(page.indexOf('className="sw-blank-summary sw-blank-week"')<page.indexOf('className="sw-blank-grid"'));
 });
