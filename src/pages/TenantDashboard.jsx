@@ -246,7 +246,7 @@ function TenantDashboardBody() {
         {linked ? (
           <>
           {phone&&view==="rent"?<section className="tenant-home-summary" aria-label="Tenant rent overview">
-            <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.next_due_date):"—"}</strong></div></div>
+            <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.verified_next_rent_date):"—"}</strong></div></div>
             {!loading&&!tenantBalanceVerified?<p role="status">Your tenant balance is unavailable. Open your statement or refresh.</p>:null}
             {!loading&&tenantBalanceVerified&&verifiedCurrent!==null&&Number(verifiedCurrent)<0?<p>Account credit · no rent currently due.</p>:null}
             <div className="tenant-home-actions"><button type="button" disabled aria-describedby="tenant-payment-help">Pay Rent</button><button type="button" onClick={openRequest} disabled={loading||!communicationMatches||!scopedPortal.occupancy?.id}>Create Request</button></div>
