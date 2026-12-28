@@ -334,3 +334,20 @@ test("Actual Finance path uses canonical Plans and no unconditional outer debt o
  assert.match(base,/if \(!stillCurrent\(\)\) return;/);
  assert.match(base,/financeConnectionCurrent\(activeRef.current,initiatingToken,getToken\(\)\)/);
 });
+
+test("Finance connection actions expose owner status and recent activity without initiating money movement",()=>{
+ const base=readFileSync(new URL("../src/pages/CustomerFinanceBase.jsx",import.meta.url),"utf8");
+ assert.match(base,/FinanceFormDrawer label="Bank connections"/);
+ assert.match(base,/FinanceFormDrawer label="Recent transactions"/);
+ assert.match(base,/setTransactionsLoaded\(txResult.status === "fulfilled"\)/);
+ assert.match(base,/existingId \? .*reconnect-token/);
+ assert.match(base,/if\(existingId\) await api.post\(.*\/sync\//);
+ assert.match(base,/else await api.post\(.*plaid\/exchange/);
+ assert.match(base,/if\(!stillCurrent\(\)\)return/);
+ assert.match(base,/flushSync\(\(\)=>setConnectionsOpen\(false\)\)/);
+ assert.match(base,/action==="disconnect"&&!window.confirm/);
+ assert.match(base,/action==="disconnect"\?\{confirmed:true\}:\{\}/);
+ assert.match(base,/disabled=\{syncing\|\|!bankLinkVerified\(plaidStatus\)\}/);
+ assert.match(base,/Transaction history unavailable; no results verified/);
+ assert.match(base,/SyncWorks never initiates payments or withdrawals/);
+});
