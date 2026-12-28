@@ -106,9 +106,29 @@ export default function GlobalModeBar() {
     navigate("/sbo");
   };
   const isGodMode = String(user?.email || "").trim().toLowerCase() === GOD_MODE_EMAIL;
-  const [privateProof,setPrivateProof]=useState(null);
-  const privateLabAllowed=Boolean(open&&menuSection==="private"&&isAuthed&&privateProof?.owner===menuOwner&&privateProof?.token===getToken()&&privateProof?.enabled===true);
-  useEffect(()=>{setPrivateProof(null);if(!open||menuSection!=="private"||!isGodMode||!isAuthed||!menuOwner)return;const token=getToken();if(!token)return;let active=true;api.get("/sync-ai/freelance/pilot/access/",{expectedAuthToken:token,timeout:8000}).then(({data})=>{if(active&&token===getToken()&&data?.enabled===true&&String(data.account_id)===menuOwner)setPrivateProof({owner:menuOwner,token,enabled:true})}).catch(()=>{});return()=>{active=false}},[open,menuSection,isGodMode,isAuthed,menuOwner]);
+  const [privateProof,setPrivateProof]=useState(null),[privateRetry,setPrivateRetry]=useState(0);
+  const menuToken=getToken();
+  const privateCurrent=privateProof?.owner===menuOwner&&privateProof?.token===menuToken&&isAuthed?privateProof:null;
+  const privateLabAllowed=Boolean(open&&menuSection==="private"&&privateCurrent?.enabled===true);
+  const privateState=privateCurrent?.state||"pending";
+  // Begin the account-bound read when the drawer opens, not after tapping Private.
+  // Labels remain visible while pending; only verified links are navigable.
+  useEffect(()=>{
+    setPrivateProof(null);
+    if(!open||!isGodMode||!isAuthed||!menuOwner||!menuToken)return;
+    const token=menuToken,controller=new AbortController();let active=true;
+    setPrivateProof({owner:menuOwner,token,state:"pending",enabled:false});
+    api.get("/sync-ai/freelance/pilot/access/",{expectedAuthToken:token,signal:controller.signal,timeout:8000}).then(({data})=>{
+      if(!active||token!==getToken())return;
+      const enabled=data?.enabled===true&&String(data.account_id)===menuOwner;
+      setPrivateProof({owner:menuOwner,token,enabled,state:enabled?"verified":"denied"});
+    }).catch(error=>{
+      if(!active||token!==getToken())return;
+      const denied=[401,403].includes(Number(error?.response?.status));
+      setPrivateProof({owner:menuOwner,token,enabled:false,state:denied?"denied":"unavailable"});
+    });
+    return()=>{active=false;controller.abort();};
+  },[open,isGodMode,isAuthed,menuOwner,menuToken,privateRetry]);
   // Protected Social and Sports pages use this ONE header for navigation and notifications.
   const showConnectNotifications = location.pathname === "/connect" || location.pathname.startsWith("/connect/");
   const showBusinessPhoneNotifications=phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname);
@@ -182,10 +202,16 @@ export default function GlobalModeBar() {
           </div>
           <div className="sw-global-menu-panel" role="tabpanel">
           {menuSection === "private" && isGodMode ? <>
-            <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") !== "customer-lab")}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Isolated sample business, property management, CEO and reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
-             <Link to="/private?tab=customer-lab" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/private" && new URLSearchParams(location.search).get("tab") === "customer-lab")}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="⌂" tone="violet"/><span className="sw-global-menu-text"><strong>Customer Lab</strong><small>Private 2.5D customer dashboard and interactive office themes</small></span><span className="sw-global-menu-chevron">›</span></Link>
-            {privateLabAllowed&&<>{[["onboarding-lab","Onboarding Lab","Simulated signup · no records"],["blank-personal","Blank Personal","New customer screen preview"],["blank-business","Blank Business","New business screen preview"],["blank-tenant","Blank Tenant","New resident screen preview"],["signup-alerts","New signup alerts","Founder email notification preference"]].map(([tab,label,description])=><Link key={tab} to={"/private?tab="+tab} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/private"&&new URLSearchParams(location.search).get("tab")===tab)}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◇" tone="amber"/><span className="sw-global-menu-text"><strong>{label}</strong><small>{description}</small></span><span className="sw-global-menu-chevron">›</span></Link>)}</>}
-            <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs text-amber-100">PRIVATE SANDBOX · Simulated records only. Does not change your live business or customer workspace.</div>
+            <div className="sw-global-private-grid">
+              <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname==="/private"&&!new URLSearchParams(location.search).get("tab"))}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Sample business &amp; reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              <Link to="/private?tab=customer-lab" onClick={() => setOpen(false)} className={linkClass(location.pathname==="/private"&&new URLSearchParams(location.search).get("tab")==="customer-lab")}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="⌂" tone="violet"/><span className="sw-global-menu-text"><strong>Customer Lab</strong><small>Interactive office previews</small></span><span className="sw-global-menu-chevron">›</span></Link>
+              {[["onboarding-lab","Onboarding Lab","Simulated signup"],["blank-personal","Blank Personal","New customer preview"],["blank-business","Blank Business","New business preview"],["blank-tenant","Blank Tenant","New resident preview"],["signup-alerts","Signup Alerts","Founder email settings"]].map(([tab,label,description])=>{
+                const content=<><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◇" tone="amber"/><span className="sw-global-menu-text"><strong>{label}</strong><small>{description}</small></span><span className="sw-global-menu-chevron">{privateLabAllowed?"›":"—"}</span></>;
+                return privateLabAllowed?<Link key={tab} to={"/private?tab="+tab} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/private"&&new URLSearchParams(location.search).get("tab")===tab)}>{content}</Link>:<button key={tab} type="button" disabled className={linkClass(false)} aria-label={label+" — founder access not yet verified"}>{content}</button>;
+              })}
+            </div>
+            {privateState==="pending"?<p role="status" className="sw-global-private-note">Verifying founder access…</p>:privateState==="unavailable"?<div role="status" className="sw-global-private-note">Founder access could not be checked. <button type="button" onClick={()=>setPrivateRetry(value=>value+1)}>Retry</button></div>:privateState==="denied"?<p role="status" className="sw-global-private-note">Founder access not verified. Private previews remain locked.</p>:null}
+            <p className="sw-global-private-note">Lab previews use simulated records only. Signup Alerts is a real setting; opening it sends nothing.</p>
           </> : menuSection === "dashboards" ? <>
             <Link to="/customer" onClick={() => chooseMode("CUSTOMER")} className={linkClass(displayedMode === "CUSTOMER")}><MenuGlyph phone={phoneMode} icon={Home} glyph="⌂" tone="sky"/><span className="sw-global-menu-text"><strong>Personal</strong><small>Home and daily life</small></span>{displayedMode === "CUSTOMER" ? <em>Current</em> : <span className="sw-global-menu-chevron">›</span>}</Link>
             {<Link to="/leads" onClick={() => setOpen(false)} className={linkClass(location.pathname === "/leads")}><MenuGlyph phone={phoneMode} icon={Target} glyph="◎" tone="mint"/><span className="sw-global-menu-text"><strong>Leads Only</strong><small>Lead Command Center</small></span><span className="sw-global-menu-chevron">›</span></Link>}

@@ -278,7 +278,7 @@ test("Blank role dashboard previews use exact private tabs and fictional empty s
 
 test("Private founder test links and signup alerts are server-gated, registration receipt is honest",()=>{
  const menu=read("src/components/navigation/GlobalModeBar.jsx"),privatePage=read("src/pages/PrivateShowcase.jsx"),prefs=read("src/components/help/SignupAlertPreferences.jsx"),reg=read("src/pages/Register.jsx"),prospect=read("src/pages/platform/GodModeProspects.jsx");
- assert.match(menu,/data\?\.enabled===true&&String\(data.account_id\)===menuOwner/);assert.match(menu,/privateLabAllowed&&/);for(const tab of ["onboarding-lab","blank-personal","blank-business","blank-tenant","signup-alerts"])assert.ok(menu.includes(tab));assert.match(privatePage,/SignupAlertPreferences/);
+ assert.match(menu,/data\?\.enabled===true&&String\(data.account_id\)===menuOwner/);assert.match(menu,/return privateLabAllowed\?<Link/);for(const tab of ["onboarding-lab","blank-personal","blank-business","blank-tenant","signup-alerts"])assert.ok(menu.includes(tab));assert.match(privatePage,/SignupAlertPreferences/);
  assert.match(prefs,/api.get\("\/auth\/signup-alert-preference\/"/);assert.match(prefs,/api.post\("\/auth\/signup-alert-preference\/",\{enabled\}/);assert.match(prefs,/Turn signup alerts on/);assert.match(prefs,/delivery not verified/);assert.match(reg,/registered\?\.welcome_email/);assert.match(reg,/welcome email delivery could not be confirmed/i);assert.match(prospect,/const signupUrl="https:\/\/syncworksapp.com\/register\?role=business"/);assert.doesNotMatch(prospect,/clipboard.writeText\(selected.signup_url\)/);
 });
 
@@ -292,4 +292,14 @@ test("Prepared business invite stays recipient-verified, explicit and separate f
  assert.ok(prospect.includes('confirm_prepare:true,expected_email:selected.email'));assert.ok(prospect.includes('confirm_revoke:true'));assert.ok(prospect.includes('No email will be sent'));
  assert.equal((reg.match(/await register\(/g)||[]).length,1);
  assert.equal((add.match(/api.post\("\/businesses\//g)||[]).length,1);
+});
+
+test("Private menu prefetches verified founder access and always shows five locked slots while pending",()=>{
+ const menu=read("src/components/navigation/GlobalModeBar.jsx"),css=read("src/components/navigation/GlobalModeBarMotion.css");
+ assert.match(menu,/if\(!open\|\|!isGodMode\|\|!isAuthed\|\|!menuOwner\|\|!menuToken\)return/);
+ assert.match(menu,/privateProof\?\.owner===menuOwner&&privateProof\?\.token===menuToken&&isAuthed/);assert.match(menu,/data\?\.enabled===true&&String\(data.account_id\)===menuOwner/);
+ assert.match(menu,/return privateLabAllowed\?<Link[^]*?<button key=\{tab\} type="button" disabled/);
+ assert.match(menu,/Verifying founder access/);assert.match(menu,/Founder access could not be checked/);assert.match(menu,/Founder access not verified/);assert.match(menu,/setPrivateRetry\(value=>value\+1\)/);assert.match(menu,/active=false;controller.abort\(\)/);
+ for(const label of ["Onboarding Lab","Blank Personal","Blank Business","Blank Tenant","Signup Alerts"])assert.ok(menu.includes(label));
+ assert.match(css,/data-phone-menu=true\] \.sw-global-private-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
