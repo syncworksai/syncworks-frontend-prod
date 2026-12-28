@@ -19,6 +19,7 @@ import ModeBar from "../components/ModeBar";
 import {useAuth} from "../auth/AuthContext";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import MobileHelpCenter from "../components/help/MobileHelpCenter";
+import DownloadGuideButton from "../components/help/DownloadGuideButton";
 import {HELP_GUIDES,searchHelp,guideLinkAllowed,safeHelpReturn,supportWorkspace} from "../components/help/helpGuides.mjs";
 
 const GUIDES=HELP_GUIDES;
@@ -81,6 +82,7 @@ export default function LearningCenter() {
             <StatusBadge>SyncWorks Help Center</StatusBadge>
             <h1 className="mt-4 text-3xl font-black text-white md:text-5xl">Learn what SyncWorks can do and how to use it.</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300 md:text-base">Search a task, follow a walkthrough, understand what is included today, and see which connected capabilities are being prepared for future paid plans.</p>
+            <div className="mt-4"><DownloadGuideButton audience={audience} permissions={permissions}/><small className="mt-1 block text-slate-400">Printable guide for your selected topic group and available workspaces.</small></div>
             <div className="relative mt-6 max-w-2xl">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-cyan-300" aria-hidden="true" />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search requests, calendar, invoices, SMS, roles, SYNC..." className="h-14 w-full rounded-2xl border border-cyan-500/25 bg-slate-950/75 pl-12 pr-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/60" />

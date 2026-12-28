@@ -4,6 +4,7 @@ import {useAnchoredPhoneDrawer} from "../shell/useAnchoredPhoneDrawer";
 import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
 import {HELP_GUIDES,HELP_QUICK_TOPICS,searchHelp,guideLinkAllowed} from "./helpGuides.mjs";
 import "./HelpCenterPhone.css";
+import DownloadGuideButton from "./DownloadGuideButton";
 
 export default function MobileHelpCenter({requested,navigate,back,permissions}){
  const ref=useRef(null);
@@ -19,7 +20,7 @@ export default function MobileHelpCenter({requested,navigate,back,permissions}){
  const count=Math.max(1,Math.ceil(results.length/6)),at=Math.min(page,count-1),guide=HELP_GUIDES.find(row=>row.key===selected);
  const support=(view)=>{setSelected(null);navigate("/support?view="+view+"&return=%2Flearn",{state:{returnTo:"/learn"}})};
  return <main ref={ref} data-help-phone="true" className="sw-help-phone" aria-label="Help center">
-  <header><button type="button" aria-label="Back to previous workspace" onClick={()=>navigate(back)}><ArrowLeft size={19}/></button><div><h1>Help center</h1><small>Quick answers & support</small></div></header>
+  <header><button type="button" aria-label="Back to previous workspace" onClick={()=>navigate(back)}><ArrowLeft size={19}/></button><div><h1>Help center</h1><small>Quick answers & support</small></div><DownloadGuideButton compact audience={audience} permissions={permissions}/></header>
   <section className="sw-help-search"><h2>Quick Help</h2><p>Instant built-in guide suggestions, not live chat or paid AI.</p><label><Search size={17}/><input type="search" aria-label="Ask a help question" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask how to do something"/></label><select aria-label="Guide category" value={audience} onChange={e=>setAudience(e.target.value)}>{["All","Personal","Business","Property"].map(value=><option key={value} value={value}>{value==="All"?"All topics":value}</option>)}</select></section>
   <div className="sw-help-list" aria-label="Suggested help guides">{query.trim()&&<p role="status">{results.length?results.length+" matching guides":"No matching guide. Try another question or contact Support."}</p>}
   {results.slice(at*6,at*6+6).map(row=><button type="button" key={row.key} onClick={()=>setSelected(row.key)}><BookOpen size={18}/><span><strong>{row.title}</strong><small>{row.audience}</small></span><ChevronRight size={16}/></button>)}</div>
