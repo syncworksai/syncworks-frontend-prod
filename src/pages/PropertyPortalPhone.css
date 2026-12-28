@@ -34,3 +34,24 @@
  body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal][data-portal-phone=true] button[aria-pressed=true]{border-color:var(--sw-classic-gold,#dfc18d)!important;color:var(--sw-classic-gold,#dfc18d)!important}
  body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal][data-portal-phone=true] .property-portal-screen :is(input,select,textarea){background:#090909!important;border-color:rgba(223,193,141,.28)!important;color:#f7f5ef!important;font-size:16px}
 }
+
+/* Connected resident Home only. Other owner and tenant pages keep their
+   established layouts; account remains scoped by the server. */
+@media(max-width:767px){
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-summary{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;display:grid;gap:8px;min-width:0}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-due{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;align-items:start}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-due>div{min-width:0;display:grid;gap:3px}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-due small{font-size:11px;line-height:1.25;color:#bdb9b1;overflow-wrap:anywhere}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-due strong{font-size:19px;line-height:1.2;color:#f7f5ef;overflow-wrap:anywhere}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-actions,.tenant-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ [data-property-portal=tenant][data-portal-phone=true] :is(.tenant-home-actions,.tenant-home-grid) button{min-width:0;min-height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.15)!important;box-shadow:none!important;font-size:13px;font-weight:700}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-grid button{text-align:left;padding:9px;min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-grid button span{font-size:10px;font-weight:400;line-height:1.2;color:#bdb9b1}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-help{font-size:11px;line-height:1.25;color:#bdb9b1;margin:0}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-back{width:100%;min-height:44px;margin-bottom:6px;font-size:12px}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-actions button:disabled{opacity:.6}
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-summary p{font-size:11px;line-height:1.3}
+ body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .tenant-home-summary{background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012))!important;border-color:rgba(255,255,255,.14)!important}
+ body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .tenant-home-actions button:last-child:not(:disabled){border-color:rgba(223,193,141,.45)!important}
+ body:is([data-sw-office-theme=light],:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] :is(.tenant-home-due strong,.tenant-home-due small,.tenant-home-help,.tenant-home-grid button span){color:inherit}
+}

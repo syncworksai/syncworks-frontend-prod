@@ -36,7 +36,7 @@ test("tenant and investor portal forms retain scoped handlers and native phone d
  const tenant=read("src/pages/TenantDashboard.jsx"),investor=read("src/pages/PMInvestorPortfolio.jsx"),manager=read("src/pages/PMInvestorManagement.jsx"),flow=read("src/components/pm/PortalPhoneFlow.jsx"),css=read("src/components/pm/PortalPhoneFlow.css");
  assert.match(tenant,/ResponsiveWorkspaceDrawer label="Message Property Management"/);
  assert.match(tenant,/ResponsiveWorkspaceDrawer label="New Maintenance Request"/);
- assert.match(tenant,/sendTenantPortalMessage\(messageForm\)/);assert.match(tenant,/sendTenantMaintenanceRequest\(maintenanceForm\)/);
+ assert.ok(tenant.includes("sendTenantPortalMessage({...messageForm,tenant_id:tenantId})"));assert.ok(tenant.includes("sendTenantMaintenanceRequest({...maintenanceForm,tenant_id:tenantId,occupancy_id:scopedPortal.occupancy.id})"));
  assert.match(investor,/portfolios.length\?<PortalInlinePanel title="Send a document"/);
  assert.match(investor,/portfolios.length\?<PortalInlinePanel title="Message property management"/);
  assert.match(investor,/onSubmit=\{submitFile\}/);assert.match(investor,/onSubmit=\{message\}/);
