@@ -8,6 +8,8 @@ import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
+import SydneyQuickChat from "./SydneyQuickChat";
+import {getToken} from "../../api/client";
 import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance,homeTodayTaskCount,nextHomeAppointment} from "./customerMobileLayout.mjs";
 import {homeWeatherGlance} from "./homeWeatherGlance.mjs";
 import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
@@ -18,6 +20,13 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const {visible:sydneyLauncherVisible,verify:verifySydneyAccess}=useSydneyLauncherAccess();
   const {user}=useAuth();
   const cardsOwner=String(user?.id||"");
+  const quickOwnerRef=useRef(cardsOwner);quickOwnerRef.current=cardsOwner;
+  const [sydneyQuick,setSydneyQuick]=useState(null);
+  const quickSession=getToken();
+  const quickCurrent=sydneyQuick?.owner===cardsOwner&&sydneyQuick?.session===quickSession?sydneyQuick:null;
+  useEffect(()=>{setSydneyQuick(null)},[cardsOwner,quickSession]);
+  async function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!owner||!session||!await verifySydneyAccess()||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>({owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:""}));}
+  const closeSydneyQuick=()=>setSydneyQuick(current=>current?{...current,open:false}:null);
   const [cardSelection,setCardSelection]=useState(()=>readHomeCards(cardsOwner,window.localStorage));
   useEffect(()=>{const update=()=>setCardSelection(readHomeCards(cardsOwner,window.localStorage));update();const changed=e=>{if(String(e.detail?.owner)===cardsOwner)update()};window.addEventListener("sw:home-cards-change",changed);window.addEventListener("storage",update);return()=>{window.removeEventListener("sw:home-cards-change",changed);window.removeEventListener("storage",update)}},[cardsOwner]);
   const chiefPortrait=AVATARS.find(avatar=>avatar.role==="Chief of Staff")||AVATARS[0];
@@ -117,7 +126,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         {nextAppointment?<div className="sw-simple-next-event"><span>Next · {new Date(nextAppointment.start_at).toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</span><strong>{String(nextAppointment.title||"Untitled event")}{nextAppointment.all_day?" · All day":" · "+new Date(nextAppointment.start_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</strong></div>:null}
       </section>
       </div>
-      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
+      {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={openSydneyQuick}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
       {activePanel && createPortal(<dialog ref={attentionDialog} data-attention-theme={theme} className="sw-home-attention-dialog" aria-labelledby="sw-home-attention-title" onCancel={e=>{e.preventDefault();closePanel()}} onClick={e=>{if(e.target===e.currentTarget)closePanel()}}>
         <div className="sw-home-attention-inner">
           <header className="sw-home-attention-head"><div>{!["updates","brief"].includes(activePanel)&&<button type="button" aria-label="Back to attention" onClick={()=>showPanel("updates")}>‹</button>}<h2 id="sw-home-attention-title">{panelTitle}</h2></div><button ref={attentionClose} type="button" onClick={closePanel} aria-label="Close notifications"><X size={19}/></button></header>
@@ -150,6 +159,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         </div>
       </dialog>,document.body)}
 
+      {quickCurrent?.open&&<SydneyQuickChat key={cardsOwner} owner={cardsOwner} session={quickCurrent.session} portrait={sydneyPhotoFailed?sydneyFallback:sydneyPhoto} draft={quickCurrent.draft} setDraft={draft=>setSydneyQuick(current=>current?.owner===cardsOwner&&current?.session===getToken()?{...current,draft}:current)} onDismiss={closeSydneyQuick} onExpand={draft=>{closeSydneyQuick();onAskSydney?.(draft)}}/>}
     </section>
   );
 }

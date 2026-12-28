@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import api, { getActiveBusinessId } from "../api/client";
+import api, { getActiveBusinessId,getToken } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "../components/sync/SyncAssistTheme.css";
@@ -88,9 +88,12 @@ function inferWorkspace(pathname, returnTo) {
   return value.includes("/sbo") || value.includes("/business") ? "business" : "personal";
 }
 
-export default function SyncAssistant() {
+export default function SyncAssistant(){const {user}=useAuth();return <SyncAssistantContent key={String(user?.id||"unverified")}/>;}
+function SyncAssistantContent() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const account=String(user?.id||"");
+  const settingsKey=account?SETTINGS_KEY+":"+account:null,historyKey=account?HISTORY_KEY+":"+account:null;
   const [appearance] = useWorkspaceAppearance();
   const pilotAccess = String(user?.email || "").trim().toLowerCase() === "jacoblord7@outlook.com";
   const location = useLocation();
@@ -110,13 +113,9 @@ export default function SyncAssistant() {
     inferWorkspace(location.pathname, returnTo)
   );
   const [settings, setSettings] = useState(() =>
-    loadJson(SETTINGS_KEY, {
-      voiceId: "sync",
-      speechEnabled: true,
-      autoSpeakResponses: true,
-    })
+    settingsKey?loadJson(settingsKey, {voiceId:"sync",speechEnabled:true,autoSpeakResponses:true}):{voiceId:"sync",speechEnabled:true,autoSpeakResponses:false}
   );
-  const [history, setHistory] = useState(() => loadJson(HISTORY_KEY, []));
+  const [history, setHistory] = useState(() => historyKey?loadJson(historyKey, []):[]);
   const [status, setStatus] = useState({
     loading: true,
     enabled: false,
@@ -204,12 +203,12 @@ export default function SyncAssistant() {
   const aiReady = status.enabled && status.configured && !status.loading;
 
   useEffect(() => {
-    saveJson(SETTINGS_KEY, settings);
-  }, [settings]);
+    if(settingsKey)saveJson(settingsKey,settings);
+  }, [settings,settingsKey]);
 
   useEffect(() => {
-    saveJson(HISTORY_KEY, history.slice(0, 20));
-  }, [history]);
+    if(historyKey)saveJson(historyKey,history.slice(0,20));
+  }, [history,historyKey]);
 
   useEffect(() => {
     let active = true;
@@ -380,11 +379,13 @@ export default function SyncAssistant() {
       return;
     }
 
+    const session=getToken();if(!account||!session)return;
     setSending(true);
     setNotice(`SYNC is preparing your ${workspace} briefing...`);
 
     try {
       const result = await sendSyncAiMessage({ message, workspace });
+      if(session!==getToken())return;
       const item = {
         id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
         request: message,
