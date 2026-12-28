@@ -17,7 +17,7 @@ import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
-  const {visible:sydneyLauncherVisible,verify:verifySydneyAccess}=useSydneyLauncherAccess();
+  const {visible:sydneyLauncherVisible}=useSydneyLauncherAccess();
   const {user}=useAuth();
   const cardsOwner=String(user?.id||"");
   const quickOwnerRef=useRef(cardsOwner);quickOwnerRef.current=cardsOwner;
@@ -25,7 +25,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const quickSession=getToken();
   const quickCurrent=sydneyQuick?.owner===cardsOwner&&sydneyQuick?.session===quickSession?sydneyQuick:null;
   useEffect(()=>{setSydneyQuick(null)},[cardsOwner,quickSession]);
-  async function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!owner||!session||!await verifySydneyAccess()||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>({owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:""}));}
+  function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!sydneyLauncherVisible||!owner||!session||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>current?.open&&current.owner===owner&&current.session===session?current:{owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:""});}
   const closeSydneyQuick=()=>setSydneyQuick(current=>current?{...current,open:false}:null);
   const [cardSelection,setCardSelection]=useState(()=>readHomeCards(cardsOwner,window.localStorage));
   useEffect(()=>{const update=()=>setCardSelection(readHomeCards(cardsOwner,window.localStorage));update();const changed=e=>{if(String(e.detail?.owner)===cardsOwner)update()};window.addEventListener("sw:home-cards-change",changed);window.addEventListener("storage",update);return()=>{window.removeEventListener("sw:home-cards-change",changed);window.removeEventListener("storage",update)}},[cardsOwner]);
