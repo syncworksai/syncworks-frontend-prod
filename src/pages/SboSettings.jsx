@@ -798,13 +798,13 @@ export default function SboSettings() {
 
   async function saveWizardBusiness(payload) {
     if (!resolvedBusinessId) throw new Error("Select a business before setup.");
-    await api.patch(`/businesses/${resolvedBusinessId}/`, payload);
+    const result=await api.patch(`/businesses/${resolvedBusinessId}/`, payload);
+    if(result?.data?.id)setBusiness(result.data);
   }
 
   async function finishWizard() {
     await Promise.resolve(reloadBusinesses?.()).catch(() => {});
     setWizardOpen(false);
-    navigate("/sbo");
   }
 
   async function saveSettings() {
@@ -1274,8 +1274,9 @@ export default function SboSettings() {
       </div>
       {!loading && business && resolvedBusinessId ? (
         <SboSetupWizard
+          key={resolvedBusinessId}
           open={wizardOpen}
-          onClose={() => setWizardOpen(false)}
+          onClose={() => {setWizardOpen(false);void loadAll();}}
           businessId={resolvedBusinessId}
           business={business}
           categories={categories}

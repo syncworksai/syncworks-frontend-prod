@@ -1,0 +1,17 @@
+@media(max-width:767px){
+ dialog.sw-flow-drawer[data-sbo-setup-flow]>.sw-sbo-setup-screen{height:100%;width:100%;max-height:none;max-width:none;min-height:0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;border-radius:15px}
+ .sw-sbo-setup-head,.sw-sbo-setup-foot{position:static!important;flex:none;padding:10px!important}
+ .sw-sbo-setup-head .text-3xl{font-size:20px;line-height:1.2}
+ .sw-sbo-setup-head .text-sm{font-size:11px}
+ .sw-sbo-setup-steps{margin-top:8px!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .sw-sbo-setup-steps>button{min-height:44px;padding:5px;font-size:11px}
+ .sw-sbo-setup-body{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px!important}
+ .sw-sbo-setup-body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important;min-height:44px;max-width:100%}
+ .sw-sbo-setup-body input[type=checkbox],.sw-sbo-setup-body input[type=radio]{accent-color:#dfc18d;width:20px;height:20px;flex:none}
+ .sw-sbo-setup-foot>div{gap:5px}
+ .sw-sbo-setup-foot button{min-height:44px;min-width:0;padding:6px 10px;font-size:12px}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow]>.sw-sbo-setup-screen,body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] :is(.sw-sbo-setup-head,.sw-sbo-setup-foot,div[class*="border-fuchsia-"],div[class*="border-sky-"],div[class*="border-cyan-"]){background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important;box-shadow:none!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] :is([class*="text-fuchsia-"],[class*="text-cyan-"]){color:var(--sw-classic-gold,#dfc18d)!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] .sw-sbo-setup-steps>button[aria-current=step],body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] .sw-sbo-setup-foot button[class*="bg-cyan-"],body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] .sw-sbo-setup-foot button[class*="from-fuchsia-"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important;border-color:var(--sw-classic-edge,#605443)!important}
+ body:not(:has([data-menu-theme=light])) dialog.sw-flow-drawer[data-sbo-setup-flow] :focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d)!important;outline-offset:2px}
+}

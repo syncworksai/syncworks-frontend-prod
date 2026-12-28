@@ -1,8 +1,10 @@
 // src/components/sbo/SboSetupWizard.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-import { BUSINESS_ADD_ONS, STATUS_LABEL } from "../../lib/featureAvailability";
+import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
+import {modulePrice} from "../upgrade/approvedModuleCatalog.mjs";
+import "./SboSetupWizardPhone.css";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -241,11 +243,13 @@ function serviceIcon(key, name) {
   return "🎫";
 }
 
-function StepPill({ active, done, children, onClick }) {
+function StepPill({ active, done, children, onClick, disabled }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
+      aria-current={active?"step":undefined}
       className={cx(
         "rounded-2xl border px-3 py-2 text-xs font-semibold transition",
         active
@@ -371,6 +375,9 @@ export default function SboSetupWizard({
   );
 
   const [step, setStep] = useState(0);
+  const [planChoice,setPlanChoice]=useState("SBO");
+  const bodyRef=useRef(null);
+  const progressKey=user?.id&&businessId?`sw_business_setup_progress_v2:${user.id}:${businessId}`:null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
@@ -390,7 +397,7 @@ export default function SboSetupWizard({
   const [baseZip, setBaseZip] = useState("");
   const [radius, setRadius] = useState("25");
   const [businessPresenceMode, setBusinessPresenceMode] = useState("");
-  const [acceptsMarketplace, setAcceptsMarketplace] = useState(true);
+  const [acceptsMarketplace, setAcceptsMarketplace] = useState(false);
 
   const [selectedServiceIds, setSelectedServiceIds] = useState([]);
   const [serviceQuery, setServiceQuery] = useState("");
@@ -429,7 +436,10 @@ export default function SboSetupWizard({
       local = {};
     }
 
-    setStep(0);
+    let progress={};
+    try{if(progressKey)progress=JSON.parse(localStorage.getItem(progressKey)||"{}");}catch{}
+    setStep(Number.isInteger(progress.step)?Math.min(3,Math.max(0,progress.step)):0);
+    setPlanChoice(progress.planChoice==="LEADS"?"LEADS":"SBO");
     setBillingCycle(local.billingCycle || "monthly");
     setPlanPromo(local.planPromo || "");
     setJarvisAutomate(!!local.jarvisAutomate);
@@ -445,45 +455,44 @@ export default function SboSetupWizard({
     setSameAddress(!!local.sameAddress);
     setOrderMethod(local.orderMethod || "pickup");
     setContactPreference(local.contactPreference || "inbox");
-    setName(local.name ?? business?.name ?? "");
-    setBusinessEmail(local.businessEmail ?? business?.business_email ?? "");
-    setOwnerName(local.ownerName ?? business?.owner_name ?? "");
-    setPhone(local.phone ?? business?.phone ?? "");
-    setWebsite(local.website ?? business?.website ?? "");
-    setHeadline(local.headline ?? business?.headline ?? "");
-    setServicesText(local.servicesText ?? business?.services_text ?? "");
+    setName(business?.name ?? "");
+    setBusinessEmail(business?.business_email ?? "");
+    setOwnerName(business?.owner_name ?? "");
+    setPhone(business?.phone ?? "");
+    setWebsite(business?.website ?? "");
+    setHeadline(business?.headline ?? "");
+    setServicesText(business?.services_text ?? "");
 
-    setAddress(local.address ?? business?.address ?? "");
-    setCity(local.city ?? business?.city ?? "");
-    setState(local.state ?? business?.state ?? "");
-    setBaseZip(local.baseZip ?? business?.base_zip ?? "");
+    setAddress(business?.address ?? "");
+    setCity(business?.city ?? "");
+    setState(business?.state ?? "");
+    setBaseZip(business?.base_zip ?? "");
     setRadius(
       String(
-        local.radius ??
-          business?.service_radius_miles ??
+        business?.service_radius_miles ??
           business?.effective_service_radius_miles ??
           25
       )
     );
     setBusinessPresenceMode(
-      local.businessPresenceMode ?? business?.business_presence_mode ?? ""
+      business?.business_presence_mode ?? ""
     );
     setAcceptsMarketplace(
-      typeof local.acceptsMarketplace === "boolean"
-        ? local.acceptsMarketplace
-        : !!business?.accepts_marketplace_tickets
+      !!business?.accepts_marketplace_tickets
     );
 
     const businessServiceIds = extractBusinessServiceIds(business);
     const localServices = Array.isArray(local.selectedServices)
       ? local.selectedServices.map(Number).filter(Boolean)
       : [];
-    setSelectedServiceIds(localServices.length ? localServices : businessServiceIds);
+    setSelectedServiceIds(businessServiceIds);
 
-  }, [open, businessId, business]);
+  }, [open, businessId, progressKey]);
+  useEffect(()=>{bodyRef.current?.scrollTo({top:0,behavior:"instant"});},[step]);
 
   if (!open) return null;
 
+  function persistProgress(next){try{if(progressKey)localStorage.setItem(progressKey,JSON.stringify({step:next,planChoice}));}catch{}}
   function persistLocal() {
     const payload = {
       name,
@@ -514,7 +523,7 @@ export default function SboSetupWizard({
       updatedAt: new Date().toISOString(),
     };
 
-    localStorage.setItem(setupStorageKey(businessId), JSON.stringify(payload));
+    try{if(businessId)localStorage.setItem(setupStorageKey(businessId), JSON.stringify(payload));}catch{}
   }
 
   function toggleService(id) {
@@ -609,7 +618,7 @@ export default function SboSetupWizard({
   async function handleNext() {
     const ok = await saveCurrentStep(step);
     if (!ok) return;
-    setStep((s) => Math.min(steps.length - 1, s + 1));
+    const next=Math.min(steps.length-1,step+1);persistProgress(next);setStep(next);
   }
 
   async function handleFinish() {
@@ -643,13 +652,14 @@ export default function SboSetupWizard({
     if (!ok) return;
 
     persistLocal();
+    persistProgress(3);
 
     if (typeof onDone === "function") {
       await Promise.resolve(onDone());
     }
 
-    navigate("/upgrade?modules=SBO&next=%2Fsbo");
     onClose?.();
+    navigate("/customer/plans");
   }
 
   const canNext =
@@ -662,9 +672,8 @@ export default function SboSetupWizard({
       : true;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
-        <div className="sticky top-0 z-10 border-b border-slate-800 bg-[#020617]/95 px-6 py-5 backdrop-blur-xl">
+    <ResponsiveWorkspaceDrawer label="Set up your business" variant="side" onDismiss={()=>{if(!saving)onClose?.()}} drawerProps={{"data-sbo-setup-flow":true}} desktopProps={{className:"fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm"}}>{phone=><div data-flow-content={phone?true:undefined} className="sw-sbo-setup-screen max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
+        <header className="sw-sbo-setup-head sticky top-0 z-10 border-b border-slate-800 bg-[#020617]/95 px-6 py-5 backdrop-blur-xl">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="text-3xl font-black tracking-tight text-white">
@@ -678,27 +687,29 @@ export default function SboSetupWizard({
             <button
               type="button"
               onClick={onClose}
+              disabled={saving}
               className="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-900"
             >
               Close
             </button>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="sw-sbo-setup-steps mt-5 flex flex-wrap gap-2">
             {steps.map((x, idx) => (
               <StepPill
                 key={x.key}
                 active={step === idx}
                 done={idx < step}
-                onClick={() => setStep(idx)}
+                disabled={saving||idx>step}
+                onClick={() => {if(!saving&&idx<=step){setStep(idx);persistProgress(idx);}}}
               >
                 {x.label}
               </StepPill>
             ))}
           </div>
-        </div>
+        </header>
 
-        <div className="px-6 py-5 space-y-4">
+        <div ref={bodyRef} className="sw-sbo-setup-body px-6 py-5 space-y-4">
           {error ? (
             <div className="rounded-2xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-100">
               {error}
@@ -863,10 +874,20 @@ export default function SboSetupWizard({
                   label="Accept Marketplace Tickets"
                   checked={acceptsMarketplace}
                   onChange={setAcceptsMarketplace}
-                  hint="If OFF, the business will not receive new open marketplace jobs."
+                  hint="Optional. If OFF, you will not receive new open Marketplace requests. This does not publish your business profile."
                 />
               </div>
 
+              <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                <h3 className="text-sm font-bold">How Marketplace works</h3>
+                <ol className="mt-2 grid gap-1 text-xs leading-5 text-slate-300">
+                  <li>1. A customer requests work; eligible businesses are matched by service and location.</li>
+                  <li>2. Review the details, then accept or decline. Accepting can create a job for scheduling, completion and invoicing.</li>
+                  <li>3. Payments are separate and remain subject to processor and fee verification.</li>
+                </ol>
+                <p className="mt-2 text-xs text-slate-300">Leads Only lets you review eligible requests; Full Business adds CRM and job-management tools. Plan review appears next. Proposed platform transaction fee: 1% (minimum $0.50, maximum $20), subject to verification; no fee is collected during setup.</p>
+                <p className="mt-2 text-xs text-amber-200">Your selection above is permission to receive eligible requests, not permission to publish a public profile. Confirm public visibility and verified offerings in Business Settings before publication. Leave off or change later if you do not want Marketplace requests.</p>
+              </div>
               <div className="mt-3 rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-xs text-slate-300">
                 State names like <span className="font-semibold text-white">Alabama</span> will now automatically save as{" "}
                 <span className="font-semibold text-fuchsia-200">AL</span>.
@@ -1014,59 +1035,22 @@ export default function SboSetupWizard({
                   {!selectedServiceIds.length ? <p className="mt-3 rounded-lg border border-amber-400/25 p-3 text-sm text-amber-200">Marketplace discovery is not ready: select offerings when the category directory is available.</p> : null}
                 </div>
                 <div className="rounded-2xl border border-sky-400/25 bg-[#091b2b] p-4">
-                  <h3 className="text-lg font-bold text-white">Subscription estimate</h3>
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={()=>setBillingCycle("monthly")} aria-pressed={billingCycle==="monthly"} className={`rounded-lg border px-4 py-2 text-sm ${billingCycle==="monthly"?"border-cyan-300 text-white bg-cyan-500/20":"border-slate-700 text-slate-300"}`}>Monthly</button>
-                    <button type="button" onClick={()=>setBillingCycle("annual")} aria-pressed={billingCycle==="annual"} className={`rounded-lg border px-4 py-2 text-sm ${billingCycle==="annual"?"border-cyan-300 text-white bg-cyan-500/20":"border-slate-700 text-slate-300"}`}>Annual estimate</button>
-                  </div>
-                  <div className="mt-4 flex justify-between gap-3 text-sm text-slate-100"><span>Business base</span><strong>{billingCycle==="monthly"?"$19.99 / mo":"$199.00 / yr (proposed)"}</strong></div>
-                  <div className="mt-4 rounded-xl border border-slate-700 p-3">
-                    <p className="text-sm font-bold text-white">Included with Business · $19.99/month</p>
-                    <ul className="mt-2 grid gap-1 text-sm leading-6 text-slate-200">
-                      <li>✓ Business profile and searchable marketplace listing</li>
-                      <li>✓ Customer CRM, leads and job requests</li>
-                      <li>✓ Manual scheduling and employee assignments</li>
-                      <li>✓ Quotes, invoicing and payment records</li>
-                      <li>✓ Team inbox and basic email notifications</li>
-                      <li>✓ Business dashboard and basic reporting</li>
-                    </ul>
-                    <p className="mt-2 text-xs text-slate-400">Features depend on account setup and activation; marketplace exposure requires approved offerings and coverage.</p>
-                  </div>
-                  <div className="mt-3 flex items-start gap-3 rounded-xl border border-slate-600/50 bg-slate-800/30 p-3 text-sm text-slate-300" aria-label="SYNC AI Automate coming soon"><span aria-hidden="true">◌</span><span><strong className="text-slate-200">SYNC AI Automate · $39.99/month proposed</strong><span className="ml-2 rounded border border-slate-500 px-2 py-0.5 text-xs">Coming soon</span><span className="mt-1 block text-slate-300">Planned AI workflows, suggested replies, and follow-ups. Includes the standalone assistant when released. Not available to purchase yet.</span></span></div>
-                  <div className="mt-3 rounded-xl border border-slate-700 p-3">
-                    <p className="text-sm font-bold text-white">Optional business features</p>
-                    <p className="mt-1 text-xs text-slate-300">Here is what we are building. Prices are proposals, not current charges. Unreleased add-ons cannot be selected or purchased.</p>
-                    {BUSINESS_ADD_ONS.map(([key,label,cents,status])=>(
-                      <div key={key} className="mt-2 flex items-start justify-between gap-3 rounded-lg border border-slate-700/70 bg-slate-800/20 p-3 text-sm text-slate-300" aria-label={`${label}: ${STATUS_LABEL[status]}`}>
-                        <span className="min-w-0">
-                          <strong className="block font-semibold text-slate-200">{label}</strong>
-                          <span className="mt-1 inline-block rounded border border-slate-600 px-2 py-0.5 text-xs text-slate-300">{STATUS_LABEL[status]}</span>
-                          {key==="phone" ? <span className="mt-1 block text-xs">Additional usage charges would apply if released.</span> : null}
-                        </span>
-                        <span className="shrink-0 text-right text-xs text-slate-200">${(cents/100).toFixed(2)}/mo<span className="block text-slate-400">proposed</span></span>
-                      </div>
-                    ))}
-                    <p className="mt-3 text-xs leading-5 text-amber-200">AI-enabled features require hard provider-cost caps; phone and routing usage may have additional charges, disclosed before activation.</p>
-                  </div>
-                  <label className="mt-4 block text-sm font-semibold text-white">Access / promotional code
-                    <input value={planPromo} onChange={e=>setPlanPromo(e.target.value.toUpperCase())} placeholder="Enter code (optional)" className="mt-2 h-11 w-full rounded-xl border border-slate-600 bg-slate-950 px-3 text-white"/>
-                  </label>
-                  <p className="mt-2 text-xs text-slate-300">{planPromo.trim()==="SWFF26"?"SWFF26 entered: tester subscription-waiver eligibility must be confirmed by billing. The 1% platform fee still applies.":"Code is not applied or validated here. Any trial or discount must be confirmed by secure billing."}</p>
-                  <div className="mt-4 border-t border-slate-700 pt-3">
-                    <div className="flex justify-between text-base font-bold text-white"><span>Business base estimate</span><span>{billingCycle==="monthly"?"$19.99/mo":"$199.00/yr proposed"}</span></div>
-                    <p className="mt-2 text-xs leading-5 text-amber-200">Estimate only. Coming soon and verification-pending features are excluded from totals and unavailable for purchase. Trial eligibility and add-on activation are not configured here. Checkout controls final charges, and platform transaction fees are separate.</p>
-                  </div>
+                  <h3 className="text-lg font-bold text-white">Choose what you need</h3>
+                  <p className="mt-2 text-xs text-slate-300">Planning preference only. Paid checkout and trial eligibility are pending verification.</p>
+                  <div className="grid gap-2 mt-3">{[["LEADS","Leads Only","Receive and review eligible customer requests."],["SBO","Full Business","CRM, scheduling, assignments, invoices and business tools."]].map(([key,label,detail])=><label key={key} className="rounded-xl border border-slate-700 p-3 flex items-start gap-2"><input type="radio" name="business-plan-review" checked={planChoice===key} onChange={()=>setPlanChoice(key)}/><span><strong>{label} · {modulePrice(key)}</strong><small className="block text-slate-400">{detail}</small></span></label>)}</div>
+                  <p className="mt-3 text-xs text-amber-200">No subscription, trial, payment or Marketplace publication occurs here. Payment processing and business contact verification are separate. Review available plans after saving.</p>
+                  <p className="mt-2 text-xs text-slate-300">Business hours and additional settings remain available in Business Settings. Promotional codes are handled only in the final verified billing flow.</p>
                 </div>
               </div>
             </Card>
           ) : null}
         </div>
 
-        <div className="sticky bottom-0 z-10 border-t border-slate-800 bg-[#020617]/96 px-6 py-5 backdrop-blur-xl">
+        <footer className="sw-sbo-setup-foot sticky bottom-0 z-10 border-t border-slate-800 bg-[#020617]/96 px-6 py-5 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              onClick={() => {const previous=Math.max(0,step-1);setStep(previous);persistProgress(previous);}}
               disabled={step === 0 || saving}
               className="rounded-2xl border border-slate-800 bg-slate-950/70 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -1099,13 +1083,12 @@ export default function SboSetupWizard({
                   disabled={saving}
                   className="rounded-2xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500 to-cyan-400 px-5 py-3 text-sm font-black text-black transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {saving ? "Saving…" : "Save & review billing"}
+                  {saving ? "Saving…" : "Save & review plans"}
                 </button>
               )}
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </footer>
+      </div>}</ResponsiveWorkspaceDrawer>
   );
 }
