@@ -7,7 +7,7 @@ import "./HelpCenterPhone.css";
 
 export default function MobileHelpCenter({requested,navigate,back,permissions}){
  const ref=useRef(null);
- useAnchoredPhoneDrawer(ref,true);
+ useAnchoredPhoneDrawer(ref,true,"nav.sw-role-mobile-nav,nav[data-simple-customer-nav=true]");
  const [query,setQuery]=useState(""),[audience,setAudience]=useState("All"),[page,setPage]=useState(0);
  const [selected,setSelected]=useState(HELP_GUIDES.some(row=>row.key===requested)?requested:null);
  useEffect(()=>{if(HELP_GUIDES.some(row=>row.key===requested))setSelected(requested)},[requested]);
@@ -17,7 +17,7 @@ export default function MobileHelpCenter({requested,navigate,back,permissions}){
   return [...HELP_QUICK_TOPICS.map(key=>HELP_GUIDES.find(row=>row.key===key)).filter(Boolean),...HELP_GUIDES.filter(row=>!HELP_QUICK_TOPICS.includes(row.key))];
  },[query,audience]);
  const count=Math.max(1,Math.ceil(results.length/6)),at=Math.min(page,count-1),guide=HELP_GUIDES.find(row=>row.key===selected);
- const support=(view)=>{setSelected(null);navigate("/support?view="+view,{state:{returnTo:"/learn"}})};
+ const support=(view)=>{setSelected(null);navigate("/support?view="+view+"&return=%2Flearn",{state:{returnTo:"/learn"}})};
  return <main ref={ref} data-help-phone="true" className="sw-help-phone" aria-label="Help center">
   <header><button type="button" aria-label="Back to previous workspace" onClick={()=>navigate(back)}><ArrowLeft size={19}/></button><div><h1>Help center</h1><small>Quick answers & support</small></div></header>
   <section className="sw-help-search"><h2>Quick Help</h2><p>Instant built-in guide suggestions, not live chat or paid AI.</p><label><Search size={17}/><input type="search" aria-label="Ask a help question" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask how to do something"/></label><select aria-label="Guide category" value={audience} onChange={e=>setAudience(e.target.value)}>{["All","Personal","Business","Property"].map(value=><option key={value} value={value}>{value==="All"?"All topics":value}</option>)}</select></section>

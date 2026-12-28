@@ -727,7 +727,7 @@ test("Help center uses actual role-aware routes and deterministic suggestions wi
  assert.equal(supportWorkspace([{business_id:2,business:{id:3}}],2,7),null);
  const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),help=readFileSync("src/components/help/MobileHelpCenter.jsx","utf8"),support=readFileSync("src/pages/Support.jsx","utf8"),mobile=readFileSync("src/components/help/MobileSupport.jsx","utf8");
  assert.match(header,/to="\/learn" state=\{\{returnTo:location.pathname\+location.search\}\}/);
- assert.match(header,/to="\/support" state=\{\{returnTo:location.pathname\+location.search\}\}/);
+ assert.match(header,/\/support\?view=quick&return=/);assert.match(header,/icon=\{Headset\}/);
  assert.match(help,/Instant built-in guide suggestions, not live chat or paid AI/);
  assert.match(help,/ResponsiveWorkspaceDrawer/);
  assert.doesNotMatch(help,/api\.(post|get)|sync-ai\//);
@@ -751,4 +751,11 @@ test("Unsubscribe review is read-only and honest about missing module and next b
  assert.match(panel,/<button type="button" disabled>Confirm cancellation unavailable/);
  assert.doesNotMatch(panel,/api.post|stripe.Subscription.modify|subscription\/cancel\//);
  assert.match(panel,/\/support\?view=new&topic=billing/);
+});
+
+test("Quick Support opens in native phone drawer with no paid AI, duplicate back, or guessed email",async()=>{
+ const mobile=readFileSync("src/components/help/MobileSupport.jsx","utf8"),support=readFileSync("src/pages/Support.jsx","utf8"),css=readFileSync("src/components/help/HelpCenterPhone.css","utf8");
+ const {simpleCustomerModule}=await import("../src/components/customer/customerMobileLayout.mjs");const {parentRouteFor}=await import("../src/components/navigation/routeOwnership.mjs");
+ assert.equal(simpleCustomerModule("/support","CUSTOMER"),"support");assert.equal(parentRouteFor("/support","?view=quick&return=%2Fsbo","CUSTOMER",{CUSTOMER:true,SBO:true}),"/sbo");
+ assert.match(mobile,/initialView==="quick"/);assert.match(mobile,/label="Quick Support"/);assert.match(mobile,/aria-label="Close Quick Support"/);assert.match(mobile,/searchHelp\(question\)/);assert.match(mobile,/Email support is not configured/);assert.match(mobile,/My tickets/);assert.doesNotMatch(mobile,/mailto:|api\.(post|get)|aria-label="Back"/);assert.match(support,/timeout:7000/);assert.match(css,/\.sw-quick-support-bubble/);
 });

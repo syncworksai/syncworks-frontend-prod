@@ -40,3 +40,15 @@
 .sw-support-sheet-body .sw-support-attachment input{width:20px;height:20px;min-height:0;accent-color:#dfc18d}
 .sw-support-sheet footer button:disabled{opacity:.4}
 :is(.sw-help-phone,.sw-support-phone,.sw-help-guide,.sw-support-sheet) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d);outline-offset:2px}
+
+/* Quick Support stays inside a native sheet; no additional floating control. */
+.sw-support-phone>header{justify-content:space-between}
+.sw-support-phone>header .sw-support-headset{color:var(--sw-classic-gold,#dfc18d)}
+.sw-quick-support>header h2{flex:1}
+.sw-quick-support>header>svg,.sw-quick-support-topics svg{color:var(--sw-classic-gold,#dfc18d);flex:none}
+.sw-quick-support-bubble{display:grid;gap:7px;border:1px solid #ffffff20;border-radius:12px;background:linear-gradient(145deg,#ffffff10,#ffffff03);padding:10px;overflow-wrap:anywhere}
+.sw-quick-support-bubble strong{font-size:14px}
+.sw-quick-support-search{display:flex!important;align-items:center;gap:5px}
+.sw-quick-support-topics{display:grid;gap:5px}
+.sw-quick-support-topics button,.sw-quick-support-bubble button{min-height:44px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff08;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:13px}
+@media(max-width:767px){body:has([data-support-phone=true]) :is(#root,.sw-autoglow,.sw-mobile-route-stage){background:#000!important;color-scheme:dark}body:has([data-support-phone=true]){background:#000!important}}

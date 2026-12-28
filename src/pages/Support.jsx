@@ -136,7 +136,7 @@ function SupportContent({auth}) {
       if (filterStatus) params.status = filterStatus;
       if (searchQ.trim()) params.q = searchQ.trim();
 
-      const r = await api.get("/support/requests/", { params,expectedAuthToken:token });
+      const r = await api.get("/support/requests/", { params,expectedAuthToken:token,timeout:7000 });
       if(sequence!==listSequence.current||token!==getToken())return;
       const data = r.data;
       const list = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : data?.value || [];
