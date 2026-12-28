@@ -14,6 +14,8 @@ import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
 import "./PropertyPortalPhone.css";
 import {useAuth} from "../auth/AuthContext";
+import {getToken} from "../api/client";
+import {tenantSettingsAccountId} from "./tenantSettingsStorage.mjs";
 import {propertyPortalReturn} from "./propertyPortalReturn.mjs";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
@@ -87,7 +89,16 @@ function requestTenantPortalData() {
 }
 
 export default function TenantDashboard() {
+  const {user,isAuthed}=useAuth();
+  const [sessionChanged,setSessionChanged]=useState(false);
+  useEffect(()=>{const invalidate=event=>{if(event.key==="sw_token"||event.key===null)setSessionChanged(true)};window.addEventListener("storage",invalidate);return()=>window.removeEventListener("storage",invalidate)},[]);
+  const accountId=!sessionChanged&&isAuthed?tenantSettingsAccountId(user?.id):null;
+  if(!accountId)return <main className="p-6 text-slate-200" role="status">{sessionChanged?"Account changed. Reload to open your own tenant records.":"Reconnect to your account to open your tenant dashboard."}{sessionChanged?<Button onClick={()=>window.location.reload()}>Reload</Button>:null}</main>;
+  return <TenantDashboardBody key={accountId}/>;
+}
+function TenantDashboardBody() {
   const nav = useNavigate();
+  const mountedToken=useRef(getToken()),sessionMatches=()=>Boolean(mountedToken.current&&mountedToken.current===getToken());
   const location=useLocation();const {availableModes,isAuthed}=useAuth();
   const goBack=()=>nav(propertyPortalReturn(location.state?.returnTo,isAuthed?availableModes:{CUSTOMER:true}));
   const phone=useCustomerPhoneMode(),screen=useRef(null);
@@ -155,6 +166,7 @@ export default function TenantDashboard() {
 
   async function sendMessage(event) {
     event.preventDefault();
+    if(!sessionMatches()){setNotice("Your account changed. Reload before submitting.");return;}
     setNotice("");
     try {
       await sendTenantPortalMessage(messageForm);
@@ -182,8 +194,13 @@ export default function TenantDashboard() {
   }
 
   const portalMoney=value=>phone&&(value===null||value===undefined||value===""||!Number.isFinite(Number(value)))?"—":money(value);
-  const linked = Boolean(accountData?.tenant || accountData?.account?.tenant_id);
+  const tenantId=accountData?.tenant?.id||accountData?.account?.tenant_id;
+  const linked=Boolean(tenantId);
+
   const account = accountData?.account || {};
+  const tenantBalanceVerified=account.balance_scope==="TENANT_ONLY";
+    const verifiedCurrent=tenantBalanceVerified?account.current_balance:null;
+  const openRequest=()=>{if(sessionMatches()&&linked&&communicationReady&&portal.occupancy){setNotice("");setMaintenanceOpen(true)}};
   const lease = accountData?.lease || {};
   const ledger = accountData?.ledger || [];
   const documents = accountData?.documents || [];
@@ -196,13 +213,13 @@ export default function TenantDashboard() {
       <main ref={screen} className="property-portal-screen mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
         <div className="portal-page-heading flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="text-xs font-bold uppercase tracking-[0.22em] text-blue-400">SYNCWORKS PROPERTY MANAGEMENT</div>
-            <h1 className="mt-2 text-3xl font-bold text-white">Welcome Home</h1>
-            <p className="mt-1 text-slate-400">Review rent and lease records, request maintenance, and message property management.</p>
+            <div className="text-xs font-bold uppercase tracking-[0.22em] text-blue-400">{phone?"Tenant dashboard":"SYNCWORKS PROPERTY MANAGEMENT"}</div>
+            <h1 className="mt-2 text-3xl font-bold text-white">{phone&&linked?(accountData.property_name||"Your home"):"Welcome Home"}</h1>
+            <p className="mt-1 text-slate-400">{phone&&linked?[accountData.unit_label,management.name].filter(Boolean).join(" · "):"Review rent and lease records, request maintenance, and message property management."}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={loadAll} tone="slate" disabled={loading}>Refresh</Button>
-            <Button onClick={() => nav("/tenant/settings")} tone="slate">Settings</Button>
+            <Button onClick={() => nav(phone?"/customer/settings":"/tenant/settings")} tone="slate">Settings</Button>
             <Button onClick={phone?goBack:()=>nav("/customer")} tone="slate">{phone?"Back":"Personal"}</Button>
           </div>
         </div>
@@ -222,9 +239,27 @@ export default function TenantDashboard() {
         ) : null}
 
         {linked ? (
-          <><nav className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
+          <>
+          {phone&&view==="rent"?<section className="tenant-home-summary" aria-label="Tenant rent overview">
+            <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.next_due_date):"—"}</strong></div></div>
+            {!loading&&!tenantBalanceVerified?<p role="status">Your tenant balance is unavailable. Open your statement or refresh.</p>:null}
+            {!loading&&tenantBalanceVerified&&verifiedCurrent!==null&&Number(verifiedCurrent)<0?<p>Account credit · no rent currently due.</p>:null}
+            <div className="tenant-home-actions"><button type="button" disabled aria-describedby="tenant-payment-help">Pay Rent</button><button type="button" onClick={openRequest} disabled={loading||!communicationReady||!portal.occupancy}>Create Request</button></div>
+            <p id="tenant-payment-help" className="tenant-home-help">Online payments are not enabled. Contact management to confirm how to pay.</p>
+            {!loading&&(!communicationReady||!portal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
+          </section>:null}
+          {phone&&view==="rent"?<div className="tenant-home-grid" aria-label="Tenant quick links">
+            <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}>Statement<span>Rent & receipts</span></button>
+            <button type="button" onClick={()=>changeView("documents")}>Documents<span>Shared lease files</span></button>
+            <button type="button" onClick={()=>changeView("messages")}>Messages<span>Property management</span></button>
+            <button type="button" onClick={()=>changeView("home")}>Lease<span>Terms & contact</span></button>
+            <button type="button" onClick={()=>changeView("maintenance")}>Requests<span>Maintenance history</span></button>
+            <button type="button" onClick={()=>changeView("ledger")}>History<span>Posted transactions</span></button>
+          </div>:null}
+          {phone&&view!=="rent"?<button className="tenant-home-back" type="button" onClick={()=>changeView("rent")}>‹ Tenant dashboard</button>:null}
+          <nav hidden={phone} className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
             <div className="portal-view" hidden={!["rent","home","messages","maintenance"].includes(view)}>
-              <div hidden={view!=="rent"}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{phone&&(account.amount_due==null||account.amount_due===""||!Number.isFinite(Number(account.amount_due)))?"Unavailable":Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
+              <div hidden={view!=="rent"||phone}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{phone&&(account.amount_due==null||account.amount_due===""||!Number.isFinite(Number(account.amount_due)))?"Unavailable":Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
                 <div className="portal-metrics grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Amount due</div>
@@ -236,17 +271,17 @@ export default function TenantDashboard() {
                   </div>
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Past due</div>
-                    <div className="mt-1 font-black text-amber-200">{money(account.past_due)}</div>
+                    <div className="mt-1 font-black text-amber-200">{portalMoney(account.past_due)}</div>
                   </div>
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Last payment</div>
-                    <div className="mt-1 font-black text-emerald-200">{money(account.last_payment_amount)}</div>
+                    <div className="mt-1 font-black text-emerald-200">{portalMoney(account.last_payment_amount)}</div>
                     <div className="mt-1 text-[11px] text-slate-500">{fmtDate(account.last_payment_date)}</div>
                   </div>
                 </div>
               </Card></div>
 
-              <div hidden={view!=="home"}><Card title="Home & Lease" subtitle={management.name || "Property management"} right={<Pill>{label(lease.status || "Connected")}</Pill>}>
+              <div hidden={view!=="home"}>{phone?<button type="button" className="tenant-home-back" onClick={()=>nav("/tenant/settings")}>Tenant preferences</button>:null}<Card title="Home & Lease" subtitle={management.name || "Property management"} right={<Pill>{label(lease.status || "Connected")}</Pill>}>
                 <div className="space-y-3 text-sm">
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Property</span><span className="text-right font-bold text-white">{accountData.property_name || "—"}</span></div>
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Unit</span><span className="text-right font-bold text-white">{accountData.unit_label || "—"}</span></div>
@@ -319,7 +354,7 @@ export default function TenantDashboard() {
                 })}</div> : <div className="text-sm text-slate-500">No ledger entries yet.</div>}
               {pager(ledger.length)}</Card></div>
 
-              <div hidden={view!=="documents"}><Card title="Documents" subtitle="Lease and onboarding records shared by management" right={<Pill>{documents.length}</Pill>}>
+              <div hidden={view!=="documents"}>{phone?<button className="tenant-home-back" type="button" onClick={()=>changeView("actions")}>Required documents & actions</button>:null}<Card title="Documents" subtitle="Lease and onboarding records shared by management" right={<Pill>{documents.length}</Pill>}>
                 {documents.length ? <div className="space-y-3">{documents.slice(Math.min(page,Math.max(0,documents.length-1)),Math.min(page,Math.max(0,documents.length-1))+1).map((document) => (
                   <article key={document.id} className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="font-bold text-white">{document.template_name || label(document.packet_type)}</div>
