@@ -147,3 +147,21 @@ test("measured PM viewport reserves actual header once and only visible docks",(
  assert.deepEqual(pmMobileInsets(844,115,[]),{top:115,bottom:0});
  assert.deepEqual(pmMobileInsets(390,57,[312,290,0,400]),{top:57,bottom:106});
 });
+
+test("phone owner ledger shows one selected month, with scoped optional tools and independent balance reads",()=>{
+ const card=read("src/components/pm/PMMonthlyLedger.jsx"),page=read("src/pages/PMPayments.jsx"),css=read("src/components/pm/PMSimpleMobile.css");
+ assert.match(card,/window\.innerWidth<768\?1:4/);
+ assert.match(card,/focusedMonth\|\|currentMonth\(\)/);
+ assert.match(card,/pm-month-phone-actions/);
+ assert.match(card,/onApprovedCharge\(r\.month\)/);
+ assert.match(page,/!workspace\?\.id \|\| !ledgerComplete/);
+ assert.match(page,/allocations\/.*headers:h.*setAllocation\(data\)/);
+ assert.match(page,/\[filterTenant, workspace\?\.id, ledgerComplete, entries\]/);
+ assert.match(css,/pm-rent-tools\[data-tools-open="true"\]/);
+ assert.match(css,/pm-month-dialog\{top:var\(--pm-ledger-top/);
+ const statement=read("src/pages/TenantStatementPage.jsx"),statementCss=read("src/pages/TenantStatement.css");
+ assert.match(statement,/data-statement-owner=\{owner\?"true":"false"\}/);
+ assert.match(statement,/pmMobileInsets\(window\.innerHeight/);
+ assert.match(statement,/<Printable data=\{data\} months=\{months\}/);
+ assert.match(statementCss,/\[data-statement-owner="true"\] :is\(.sw-statement-desktop-totals/);
+});

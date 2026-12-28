@@ -144,6 +144,7 @@ export default function PMPayments() {
   const [waiveBusy, setWaiveBusy] = useState(false);
   const [waiveError, setWaiveError] = useState("");
   const [externalForm, setExternalForm] = useState({ category: "HAP_PAID_TO_FORMER_MANAGER", period: today.slice(0, 7), amount: "", evidence_status: "REPORTED", note: "" });
+  const [mobileToolsOpen,setMobileToolsOpen]=useState(false);
   const [drawer, setDrawer] = useState(params.get("add") === "1" ? "entry" : "");
   const [approvedCharge, setApprovedCharge] = useState(null);
   const [entry, setEntry] = useState({ ...blankEntry, tenant: params.get("tenant") || "", entry_date: params.get("rent_month") ? "" : today, memo: params.get("rent_month") ? "Owner-selected rent reference month: " + params.get("rent_month") + ". Allocate to oldest eligible charge; use actual receipt date." : "" });
@@ -178,7 +179,7 @@ export default function PMPayments() {
       }
       // Portfolio-wide totals are not required to open a selected resident's
       // ledger. A slow summary must not delay or suppress dated receipts.
-      api.get("/pm-hub/billing/summary/", { headers: h }).then(result=>{
+      if(!tenant || window.innerWidth>=768) api.get("/pm-hub/billing/summary/", { headers: h }).then(result=>{
         if(loadId===ledgerLoadId.current)setBilling(result.data||{tenants:[]});
       }).catch(()=>{if(loadId===ledgerLoadId.current)setBilling({tenants:[]})});
       if(!tenant)return;
@@ -211,23 +212,18 @@ export default function PMPayments() {
   useEffect(() => { loadPayer(filterTenant); }, [filterTenant, workspace?.id]);
   useEffect(() => {
     let live = true;
-    if (!filterTenant || !workspace?.id) {
+    if (!filterTenant || !workspace?.id || !ledgerComplete) {
       setAllocation(null);setAllocationStatus("idle"); setExternalRecords([]); setDepositStatus(null); return undefined;
     }
     setAllocation(null);setAllocationStatus("loading");
     const id = filterTenant;
     const h = { "X-PM-Workspace-ID": String(workspace.id) };
-    Promise.allSettled([
-      api.get(`/pm-hub/billing/tenants/${id}/allocations/`, { headers: h }),
-      api.get(`/pm-hub/billing/tenants/${id}/external-evidence/`, { headers: h }),
-      api.get(`/pm-hub/billing/tenants/${id}/deposit-status/`, { headers: h }),
-    ]).then(([a, e, d]) => {
-      if (live) { setAllocation(a.status==="fulfilled"?a.value.data:null);setAllocationStatus(a.status==="fulfilled"?"ready":"error"); setExternalRecords(e.status==="fulfilled"?e.value.data?.records || []:[]); setDepositStatus(d.status==="fulfilled"?d.value.data:null); }
-    }).catch(() => {
-      if (live) { setAllocation(null);setAllocationStatus("error"); setExternalRecords([]); setDepositStatus(null); }
-    });
+    // Independent reads: an unavailable evidence/deposit service must not delay the posted balance.
+    api.get(`/pm-hub/billing/tenants/${id}/allocations/`, {headers:h}).then(({data})=>{if(live){setAllocation(data);setAllocationStatus("ready");}}).catch(()=>{if(live){setAllocation(null);setAllocationStatus("error");}});
+    api.get(`/pm-hub/billing/tenants/${id}/external-evidence/`, {headers:h}).then(({data})=>{if(live)setExternalRecords(data?.records||[])}).catch(()=>{if(live)setExternalRecords([])});
+    api.get(`/pm-hub/billing/tenants/${id}/deposit-status/`, {headers:h}).then(({data})=>{if(live)setDepositStatus(data||null)}).catch(()=>{if(live)setDepositStatus(null)});
     return () => { live = false; };
-  }, [filterTenant, workspace?.id, entries]);
+  }, [filterTenant, workspace?.id, ledgerComplete, entries]);
 
   useEffect(() => { setSelectedIds([]);setLedgerPage(0); }, [filterTenant, propertyFilter, ledgerFilter, ledgerSearch]);
 
@@ -418,8 +414,8 @@ export default function PMPayments() {
 
   function selectTenant(id) {
     const v = String(id || "");
-    if(v!==String(filterTenant)){ledgerLoadId.current++;setLedgerComplete(false);setEntries([]);setLedgerSearch("");setLedgerPage(0);}
-    setFilterTenant(v);setAllocation(null);setAllocationStatus("loading");setPayer({profile:{},buckets:{}});
+    if(v!==String(filterTenant)){ledgerLoadId.current++;setLedgerComplete(false);setEntries([]);setLedgerSearch("");setLedgerPage(0);setAllocation(null);setAllocationStatus("loading");setPayer({profile:{},buckets:{}});}
+    setFilterTenant(v);
     setEntry((x) => ({ ...x, tenant: v }));
     const n = new URLSearchParams(params);
     v ? n.set("tenant", v) : n.delete("tenant");
@@ -608,7 +604,7 @@ export default function PMPayments() {
           <details open={!selectedTenant} className="pm-rent-resident-selector"><summary className="cursor-pointer text-xs font-bold">{selectedTenant?selectedTenant.full_name+" · Change resident":"Select property or resident"}</summary>
           <div className="mt-2 grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:gap-3"><Field label="Property"><select className={inputClass} value={propertyFilter} onChange={(e) => { setPropertyFilter(e.target.value); selectTenant(""); }}><option value="">All properties</option>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="Tenant"><select className={inputClass} value={filterTenant} onChange={(e) => selectTenant(e.target.value)}><option value="">Choose tenant</option>{tenantRows.map((t) => <option key={t.id} value={t.id}>{t.full_name}{t.status === "INACTIVE" ? " · Former" : ""}</option>)}</select></Field></div>
 </details>
-          {filterTenant && selectedTenant ? <div className="mt-3 space-y-2">
+          {filterTenant && selectedTenant ? <div className="pm-rent-balances mt-3 space-y-2">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-2">
               {[
                 ["Tenant balance · posted", allocation ? Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0)) : null, "text-rose-200"],
@@ -617,8 +613,8 @@ export default function PMPayments() {
                 <div className="text-[10px] text-slate-400">{label}</div><div className={"mt-1 text-base font-black tabular-nums " + color}>{value===null?(ledgerLoading||allocationStatus==="loading"?"Checking…":"Unavailable"):money(value)}</div>
               </div>)}
             </div>
-            <details className="text-xs text-slate-300"><summary className="min-h-9 cursor-pointer font-bold">More posted totals</summary><p>Tenant paid: {ledgerComplete?money(collectedByPayer.tenant):"Unavailable"} · Total balance: {allocation?money(Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0))+Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0))):"Unavailable"}</p></details>
-            <p className="text-[11px] text-slate-300">Posted amounts only; monthly cards retain all payments and adjustments.</p>
+            <details className="pm-rent-more-totals text-xs text-slate-300"><summary className="min-h-9 cursor-pointer font-bold">More posted totals</summary><p>Tenant paid: {ledgerComplete?money(collectedByPayer.tenant):"Unavailable"} · Total balance: {allocation?money(Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0))+Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0))):"Unavailable"}</p></details>
+            <p className="pm-rent-posted-note text-[11px] text-slate-300">Posted amounts only; monthly cards retain all payments and adjustments.</p>
           </div> : null}
 
           {!filterTenant ? <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 md:grid-cols-2 xl:grid-cols-3">{tenantRows.map((t) => { const a = summaryMap.get(String(t.id)) || {}; return <button key={t.id} onClick={() => selectTenant(t.id)} className={`rounded-xl border p-3 text-left transition sm:rounded-2xl sm:p-4 ${String(filterTenant) === String(t.id) ? "border-cyan-300 bg-cyan-500/15 shadow-lg shadow-cyan-950/20" : "border-slate-700 bg-slate-900/40 hover:border-cyan-500/40"}`}><div className="truncate text-sm font-black sm:text-base">{t.full_name}</div><div className="mt-0.5 truncate text-[11px] text-slate-400 sm:mt-1 sm:text-xs">{t.property_name || "No property"}</div><div className="mt-2 text-xs font-semibold sm:mt-3 sm:text-sm">Balance {a.balance==null?"Unavailable":money(a.balance)}</div></button>; })}</div> : null}
@@ -628,7 +624,7 @@ export default function PMPayments() {
         {!filterTenant && !ledgerLoading && !error && tenantRows.length===0 ? <p role="status">No residents are linked to the selected property.</p> : null}
         {filterTenant && ledgerLoading ? <p role="status">Loading complete monthly ledger…</p> : null}
         {error ? <button type="button" onClick={load} className="min-h-11 rounded-lg border px-3">Retry ledger</button> : null}
-        {filterTenant && workspace && selectedTenant?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 px-3 text-sm font-bold" onClick={()=>navigate(`/pm/tenant-statement/${selectedTenant.id}?workspace=${workspace.id}`)}>Tenant statement · print / download / share</button>:null}
+        {filterTenant && workspace && selectedTenant?<button type="button" className="pm-rent-statement min-h-11 w-full rounded-xl border border-white/15 px-3 text-sm font-bold" onClick={()=>navigate(`/pm/tenant-statement/${selectedTenant.id}?workspace=${workspace.id}`)}>Tenant statement · print / download / share</button>:null}
         {filterTenant && workspace && selectedTenant && ledgerComplete ? <PMMonthlyLedger
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
@@ -647,6 +643,9 @@ export default function PMPayments() {
           onBillingRules={() => setDrawer("rules")}
           onLeaseBuilder={() => navigate("/pm/lease-builder?tenant=" + filterTenant)}
         /> : null}
+        <button type="button" className="pm-rent-mobile-tools" onClick={()=>setMobileToolsOpen(true)}>More accounting tools & totals</button>
+        <div className="pm-rent-tools" data-tools-open={mobileToolsOpen||viewMode==="advanced"?"true":"false"}><div className="pm-rent-tools-inner"><header className="pm-rent-tools-heading"><strong>Accounting tools</strong><button type="button" onClick={()=>{setMobileToolsOpen(false);setViewMode("monthly")}}>Close ×</button></header>
+        {selectedTenant?<div className="pm-rent-tools-totals text-xs">Tenant paid: {ledgerComplete?money(collectedByPayer.tenant):"Unavailable"} · Total balance: {allocation?money(Math.max(0,Number(allocation.tenant_unpaid||0)-Number(allocation.unapplied_tenant_receipts||0))+Math.max(0,Number(allocation.housing_unpaid||0)-Number(allocation.unapplied_housing_receipts||0))):"Unavailable"}</div>:null}
         {!ledgerLoading && <details className="pm-rent-optional rounded-xl border border-indigo-400/25 bg-indigo-500/10 p-3"><summary className="cursor-pointer text-xs font-bold">Payment & bank setup (optional)</summary>        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 p-3 sm:p-4">
           <div><div className="text-sm font-black text-indigo-100">Online rent collection setup</div><p className="mt-1 text-xs text-slate-300">Choose a connected bank, existing processor, or manual payment method. Rent payment links remain disabled until payout and fee verification.</p></div>
           <a href="/pm/payment-setup" className="inline-flex min-h-11 items-center rounded-xl bg-indigo-400 px-4 text-xs font-black text-slate-950">Payment & Bank Setup</a>
@@ -741,6 +740,7 @@ export default function PMPayments() {
           </> : <div className="mt-5 text-sm text-slate-400">Choose a tenant account above.</div>}
         </section>
         </> : null}
+        </div></div>
       </main>
 
       {drawer === "feeWaiver" && waiveForm ? <Drawer title={`Waive late fee · ${waiveForm.month}`} onClose={closeDrawer}>
