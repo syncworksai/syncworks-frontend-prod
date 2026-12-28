@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {describeSydneyReply} from "../src/components/customer/sydneyQuickChatPresentation.mjs";
 import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
@@ -776,7 +777,15 @@ test("Phone main Dashboards shows role-verified owner and tenant, no duplicate Q
 
 test("Sydney Home bubble opens native account-scoped text drawer with verified metering gate and no auto calls",()=>{
  const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),full=readFileSync("src/pages/SyncAssistant.jsx","utf8"),css=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");
- assert.match(home,/onClick=\{openSydneyQuick\}/);assert.match(home,/owner!==quickOwnerRef.current\|\|session!==getToken\(\)/);assert.match(home,/quickCurrent\?\.open&&<SydneyQuickChat/);assert.match(drawer,/WorkspaceDrawer label="Sydney conversation" variant="sheet"/);assert.match(drawer,/api.get\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(drawer,/data.history_available===true/);assert.match(drawer,/data.chat_ready===true/);assert.match(drawer,/status\?\.chat_ready===true/);assert.match(drawer,/if\(!ready\|\|busy/);assert.match(drawer,/Personal AI usage limits are not yet verified/);assert.doesNotMatch(drawer,/localStorage|synthesizeSyncSpeech|sendSyncAiMessage|geolocation/);assert.match(full,/HISTORY_KEY\+":"\+account/);assert.doesNotMatch(full,/loadJson\(HISTORY_KEY|saveJson\(HISTORY_KEY/);assert.match(css,/height:min\(58dvh,440px\)/);
+ assert.match(home,/onClick=\{openSydneyQuick\}/);assert.match(home,/owner!==quickOwnerRef.current\|\|session!==getToken\(\)/);assert.match(home,/quickCurrent\?\.open&&<SydneyQuickChat/);assert.match(drawer,/WorkspaceDrawer label="Sydney conversation" variant="sheet"/);assert.match(drawer,/api.get\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(drawer,/data.history_available===true/);assert.match(drawer,/data.chat_ready===true/);assert.match(drawer,/status\?\.chat_ready===true/);assert.match(drawer,/if\(!ready\|\|busy/);assert.match(drawer,/Messaging is paused until usage limits are verified/);assert.doesNotMatch(drawer,/localStorage|synthesizeSyncSpeech|sendSyncAiMessage|geolocation/);assert.match(full,/HISTORY_KEY\+":"\+account/);assert.doesNotMatch(full,/loadJson\(HISTORY_KEY|saveJson\(HISTORY_KEY/);assert.match(css,/height:min\(58dvh,440px\)/);
 });
 
 test("Missing verified city triggers bounded focus refresh only and no fabricated name",()=>{const src=readFileSync("src/api/homeForecast.js","utf8"),glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(src,/cityRetryScope!==scope/);assert.match(src,/Date.now\(\)-entry.checkedAt>=60000/);assert.doesNotMatch(src,/setInterval|geolocation/);assert.match(glance,/NWS · City unverified/);});
+
+test("Sydney chat bubbles collapse long saved replies without editing any text or inventing task counts",()=>{
+ const short="Hi Jacob. How can I help?";assert.deepEqual(describeSydneyReply(short),{text:short,collapsed:false,label:""});
+ const tasks="Tasks:\nTask #14: Review workout\nTask #14: Review workout\nTask #15: Book appointment";assert.deepEqual(describeSydneyReply(tasks),{text:tasks,collapsed:true,label:"Task list · 3 items"});
+ const long="x".repeat(400);assert.deepEqual(describeSydneyReply(long),{text:long,collapsed:true,label:"Long reply · See more"});
+ const list="1. First\n2. Second\n3. Third";assert.equal(describeSydneyReply(list).collapsed,false);
+ const drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),style=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");assert.match(drawer,/sw-sydney-outgoing/);assert.match(drawer,/sw-sydney-incoming/);assert.match(drawer,/<details><summary>/);assert.match(drawer,/scrollTop=body.scrollHeight/);assert.match(style,/overflow-y:auto/);assert.match(drawer,/Draft only · not sent/);
+});
