@@ -4,7 +4,9 @@ import { Building2, ShieldCheck } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import "./BusinessOnboardingPhone.css";
-import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
+import {useMobileDrawerViewport} from "../components/shell/useMobileDrawerViewport";
+import {useBusinessOnboardingFocus} from "../components/sbo/useBusinessOnboardingFocus";
+import {onboardingPhoneValue} from "../components/sbo/businessOnboardingLayout.mjs";
 
 const cls = "mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white outline-none focus:border-cyan-400";
 const errText = e => {
@@ -17,9 +19,11 @@ const errText = e => {
 export default function AddBusiness() {
   const nav = useNavigate();
   const layoutRef=useRef(null);
+  const bodyRef=useRef(null);
   const [phone,setPhone]=useState(()=>window.matchMedia("(max-width:767px)").matches);
   useEffect(()=>{const m=window.matchMedia("(max-width:767px)");const update=()=>setPhone(m.matches);m.addEventListener("change",update);return()=>m.removeEventListener("change",update);},[]);
-  useAnchoredPhoneDrawer(layoutRef,phone);
+  useMobileDrawerViewport(layoutRef);
+  useBusinessOnboardingFocus(bodyRef,phone);
   useEffect(() => {
     document.body.classList.add("sw-business-onboarding-active");
     return () => document.body.classList.remove("sw-business-onboarding-active");
@@ -34,6 +38,7 @@ export default function AddBusiness() {
   });
   const [saving,setSaving] = useState(false);
   const [step,setStep]=useState(0);
+  useEffect(()=>{if(phone)bodyRef.current?.scrollTo({top:0,behavior:"instant"});},[step,phone]);
   const [createdId,setCreatedId] = useState(null);
   const [error,setError] = useState("");
   const set = (key,value)=>setForm(p=>({...p,[key]:value}));
@@ -53,7 +58,7 @@ export default function AddBusiness() {
       const result=await api.post("/businesses/",{
         name:form.name.trim(), business_email:companyEmail,
         owner_name:[user?.first_name,user?.last_name].filter(Boolean).join(" "),
-        phone:form.phone.trim(),city:form.city.trim(),state:form.state.trim().toUpperCase(),
+        phone:onboardingPhoneValue(form.phone),city:form.city.trim(),state:form.state.trim().toUpperCase(),
         base_zip:form.base_zip.trim(),accepts_marketplace_tickets:form.accepts_marketplace_tickets,
         service_radius_miles:25,business_presence_mode:vertical==="service"?"on_site":"in_person",
       });
@@ -73,7 +78,7 @@ export default function AddBusiness() {
   }
 
   const label=(name, key, options={})=><label className="block text-xs font-bold text-slate-300">{name}
-    <input className={cls} type={options.type||"text"} value={form[key]} onChange={e=>set(key,options.upper?e.target.value.toUpperCase():e.target.value)} required={options.required||false} autoComplete={options.autoComplete} maxLength={options.maxLength} placeholder={options.placeholder||""}/>
+    <input className={cls} type={options.type||"text"} value={form[key]} onChange={e=>set(key,options.upper?e.target.value.toUpperCase():e.target.value)} required={options.required||false} autoComplete={options.autoComplete} inputMode={options.inputMode} maxLength={options.maxLength} placeholder={options.placeholder||""}/>
   </label>;
 
   if (createdId) return <div className="min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(12rem,env(safe-area-inset-bottom))] text-white">
@@ -86,13 +91,14 @@ export default function AddBusiness() {
   </div>;
   return <div data-sw-business-onboarding className="relative min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(14rem,env(safe-area-inset-bottom))] text-white">
     <main ref={layoutRef} className="sw-add-business-main mx-auto max-w-xl">
-      <Link to="/get-started" className="text-sm font-bold text-cyan-300">← All onboarding options</Link>
+      <Link to="/get-started" className="sw-add-business-back text-sm font-bold text-cyan-300">← All onboarding options</Link>
       <div className="sw-add-business-card mt-6 rounded-3xl border border-cyan-400/25 bg-[#081525]/90 p-5 shadow-2xl sm:p-7">
         <div className="flex items-center gap-3"><Building2 size={28} className="text-cyan-200"/><div><p className="text-xs uppercase tracking-widest text-cyan-300">{phone?`Business profile · ${step+1} of 2`:"Step 2 · Business"}</p><h1 className="text-2xl font-black">Add your {verticalLabel} business</h1></div></div>
-        <p className="mt-3 text-sm leading-6 text-slate-300">Your Personal login already exists. Set up this company under the same account. Subscription pricing and promotional codes are reviewed at the end, after company setup.</p>
-        <div className="mt-4 flex gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100"><ShieldCheck size={17} className="shrink-0 mt-0.5"/> Personal sign-in: {user?.email||"verified account"}</div>
+        <p className="sw-add-business-intro mt-3 text-sm leading-6 text-slate-300">Your Personal login already exists. Set up this company under the same account. Subscription pricing and promotional codes are reviewed at the end, after company setup.</p>
+        <div className="sw-add-business-account mt-4 flex gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100"><ShieldCheck size={17} className="shrink-0 mt-0.5"/> Personal sign-in: {user?.email||"verified account"}</div>
+        <form onSubmit={submit} className="sw-add-business-form mt-5 space-y-4">
+          <div ref={bodyRef} className="sw-add-business-scroll space-y-4">
         {error?<p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>:null}
-        <form onSubmit={submit} className="mt-5 space-y-4">
           {(!phone||step===0)?<div className="space-y-4">
           {label("Business name","name",{required:true,autoComplete:"organization"})}
           {label("Business contact email","business_email",{type:"email",autoComplete:"off",placeholder:user?.email||"work@company.com"})}
@@ -100,11 +106,12 @@ export default function AddBusiness() {
           {label("Business phone","phone",{type:"tel",autoComplete:"tel"})}
           </div>:null}{(!phone||step===1)?<div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">{label("City","city",{autoComplete:"address-level2"})}{label("State","state",{maxLength:2,upper:true,autoComplete:"address-level1"})}</div>
-          {label("Service ZIP","base_zip",{required:true,autoComplete:"postal-code",maxLength:10})}
+          {label("Service ZIP","base_zip",{required:true,autoComplete:"postal-code",inputMode:"numeric",maxLength:10})}
           <label className="flex items-start gap-2 rounded-xl border border-slate-700 p-3 text-sm"><input type="checkbox" checked={form.accepts_marketplace_tickets} onChange={e=>set("accepts_marketplace_tickets",e.target.checked)} className="mt-1"/> Allow eligible customers in my service area to request jobs (optional; change later in Business Settings → Coverage)</label>
           <p className="text-xs text-slate-400">Coverage, offered services, plan review and verification continue after creation. No subscription payment is collected here.</p></div>:null}
+          </div>
           <div className="sw-add-business-actions">{phone&&step===1?<button type="button" disabled={saving} onClick={()=>{setError("");setStep(0);}} className="min-h-11 rounded-xl border border-white/15 px-3 text-sm font-bold">Back</button>:null}
-          <button type="submit" disabled={saving} className="relative z-10 min-h-14 w-full touch-manipulation rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:opacity-40">{saving?"Creating business…":phone&&step===0?"Next: Coverage":"Create business and continue setup"}</button></div>
+          <button type="submit" disabled={saving} className="relative z-10 min-h-14 w-full touch-manipulation rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:opacity-40">{saving?(phone?"Creating…":"Creating business…"):phone?(step===0?"Next: Coverage":"Create & continue"):"Create business and continue setup"}</button></div>
         </form>
       </div>
     </main>

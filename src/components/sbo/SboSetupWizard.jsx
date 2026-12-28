@@ -5,6 +5,8 @@ import { useAuth } from "../../auth/AuthContext";
 import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../upgrade/approvedModuleCatalog.mjs";
 import "./SboSetupWizardPhone.css";
+import {onboardingPhoneValue} from "./businessOnboardingLayout.mjs";
+import {useBusinessOnboardingFocus} from "./useBusinessOnboardingFocus";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -278,13 +280,14 @@ function Card({ title, subtitle, children }) {
   );
 }
 
-function Input({ label, value, onChange, placeholder = "", type = "text" }) {
+function Input({ label, value, onChange, placeholder = "", type = "text", inputMode }) {
   return (
     <label className="block">
       <div className="mb-1 text-xs text-slate-300">{label}</div>
       <input
         value={value}
         type={type}
+        inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="w-full rounded-2xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-fuchsia-500/50 focus:ring-2 focus:ring-fuchsia-500/10"
@@ -314,6 +317,10 @@ function Select({ label, value, onChange, options = [] }) {
       </select>
     </label>
   );
+}
+
+function OptionalSetupDetails({phone,title,children}){
+ return phone?<details className="sw-setup-optional"><summary>{title}</summary><div>{children}</div></details>:<>{children}</>;
 }
 
 function Toggle({ label, checked, onChange, hint = "" }) {
@@ -377,6 +384,7 @@ export default function SboSetupWizard({
   const [step, setStep] = useState(0);
   const [planChoice,setPlanChoice]=useState("SBO");
   const bodyRef=useRef(null);
+  useBusinessOnboardingFocus(bodyRef,open);
   const progressKey=user?.id&&businessId?`sw_business_setup_progress_v2:${user.id}:${businessId}`:null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -458,7 +466,7 @@ export default function SboSetupWizard({
     setName(business?.name ?? "");
     setBusinessEmail(business?.business_email ?? "");
     setOwnerName(business?.owner_name ?? "");
-    setPhone(business?.phone ?? "");
+    setPhone(onboardingPhoneValue(business?.phone));
     setWebsite(business?.website ?? "");
     setHeadline(business?.headline ?? "");
     setServicesText(business?.services_text ?? "");
@@ -508,7 +516,7 @@ export default function SboSetupWizard({
       contactPreference,
       businessEmail,
       ownerName,
-      phone,
+      phone:onboardingPhoneValue(phone),
       website,
       headline,
       servicesText,
@@ -573,7 +581,7 @@ export default function SboSetupWizard({
       name,
       business_email: businessEmail,
       owner_name: ownerName,
-      phone,
+      phone:onboardingPhoneValue(phone),
       website,
       headline,
       services_text: servicesText,
@@ -672,14 +680,14 @@ export default function SboSetupWizard({
       : true;
 
   return (
-    <ResponsiveWorkspaceDrawer label="Set up your business" variant="side" onDismiss={()=>{if(!saving)onClose?.()}} drawerProps={{"data-sbo-setup-flow":true}} desktopProps={{className:"fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm"}}>{phone=><div data-flow-content={phone?true:undefined} className="sw-sbo-setup-screen max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
+    <ResponsiveWorkspaceDrawer label="Set up your business" variant="side" onDismiss={()=>{if(!saving)onClose?.()}} drawerProps={{"data-sbo-setup-flow":true}} desktopProps={{className:"fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm"}}>{phoneLayout=><div data-flow-content={phoneLayout?true:undefined} className="sw-sbo-setup-screen max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
         <header className="sw-sbo-setup-head sticky top-0 z-10 border-b border-slate-800 bg-[#020617]/95 px-6 py-5 backdrop-blur-xl">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="text-3xl font-black tracking-tight text-white">
                 Set Up Your Business
               </div>
-              <div className="mt-1 text-sm text-slate-400">
+              <div className="sw-sbo-setup-intro mt-1 text-sm text-slate-400">
                 Four guided steps: tell us about your business, where you work, what you offer, and review the setup. We'll explain why each answer matters.
               </div>
             </div>
@@ -694,7 +702,7 @@ export default function SboSetupWizard({
             </button>
           </div>
 
-          <div className="sw-sbo-setup-steps mt-5 flex flex-wrap gap-2">
+          {phoneLayout?<p className="sw-setup-progress" aria-live="polite">Step {step+1} of 4 · {steps[step].label.replace(/^\d+\. /,"")}</p>:<div className="sw-sbo-setup-steps mt-5 flex flex-wrap gap-2">
             {steps.map((x, idx) => (
               <StepPill
                 key={x.key}
@@ -706,7 +714,7 @@ export default function SboSetupWizard({
                 {x.label}
               </StepPill>
             ))}
-          </div>
+          </div>}
         </header>
 
         <div ref={bodyRef} className="sw-sbo-setup-body px-6 py-5 space-y-4">
@@ -733,6 +741,7 @@ export default function SboSetupWizard({
               title="Business Basics"
               subtitle="Start with the core identity customers and SyncWorks use."
             >
+              <OptionalSetupDetails phone={phoneLayout} title={`Customer workflow: ${({service:"Services",lead:"Inquiries",order:"Orders",mixed:"Mixed"})[customerFlow]}`}>
               <div className="mb-5 rounded-2xl border border-sky-400/25 bg-[#0b1c30] p-4">
                 <p className="text-sm font-bold text-white">How do customers interact with your business?</p>
                 <p className="mt-1 text-sm text-slate-300">This helps SyncWorks recommend the right requests, tools and dashboard. You can change it later.</p>
@@ -749,12 +758,13 @@ export default function SboSetupWizard({
                   <p className="mt-1 text-sm font-semibold text-white">{({service:"Request → Schedule → Complete → Invoice",lead:"Lead → Qualify → Consult → Convert",order:"Order → Confirm → Fulfill → Payment",mixed:"Lead, service and order workflows"})[customerFlow]}</p>
                   <p className="mt-1 text-xs text-slate-300">This is a setup preference; advanced routing and order fulfillment need separate activation.</p>
                 </div>
-              </div>
+              </div></OptionalSetupDetails>
+              <OptionalSetupDetails phone={phoneLayout} title="Reuse my profile details">
               <div className="mb-4 flex flex-wrap gap-3">
                 <label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={sameEmail} onChange={e=>{setSameEmail(e.target.checked);if(e.target.checked)setBusinessEmail(user?.email||"");}}/>Use my personal account email for business contact</label>
                 <label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={sameName} onChange={e=>{setSameName(e.target.checked);if(e.target.checked)setOwnerName([user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.name||"");}}/>Use my profile name as business contact</label>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
+              </div></OptionalSetupDetails>
+              <div className="sw-setup-contact-grid grid gap-3 md:grid-cols-2">
                 <Input
                   label="Business Name"
                   value={name}
@@ -774,11 +784,13 @@ export default function SboSetupWizard({
                   placeholder="Jacob Lord"
                 />
                 <Input
-                  label="Phone"
+                  label="Phone (optional)"
+                  type="tel"
                   value={phone}
                   onChange={setPhone}
                   placeholder="334-555-1212"
                 />
+              </div><OptionalSetupDetails phone={phoneLayout} title="Website, headline & service summary"><div className="grid gap-3 md:grid-cols-2">
                 <Input
                   label="Website"
                   value={website}
@@ -804,7 +816,7 @@ export default function SboSetupWizard({
                     className="w-full rounded-2xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-fuchsia-500/50 focus:ring-2 focus:ring-fuchsia-500/10"
                   />
                 </label>
-              </div>
+              </div></OptionalSetupDetails>
             </Card>
           ) : null}
 
@@ -813,7 +825,7 @@ export default function SboSetupWizard({
               title="Service Area"
               subtitle="Where do you operate, and do you want marketplace jobs turned on?"
             >
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="sw-setup-area-grid grid gap-3 md:grid-cols-2">
                 <Input
                   label="Street Address"
                   value={address}
@@ -834,6 +846,7 @@ export default function SboSetupWizard({
                 />
                 <Input
                   label="Base ZIP"
+                  inputMode="numeric"
                   value={baseZip}
                   onChange={setBaseZip}
                   placeholder="36117"
@@ -859,10 +872,10 @@ export default function SboSetupWizard({
                 />
               </div>
 
-              <div className="mb-4 rounded-2xl border border-sky-400/20 bg-sky-500/5 p-4">
+              <OptionalSetupDetails phone={phoneLayout} title="Reuse saved address"><div className="mb-4 rounded-2xl border border-sky-400/20 bg-sky-500/5 p-4">
                 <label className="flex items-center gap-2 text-sm font-semibold text-slate-100"><input type="checkbox" checked={sameAddress} onChange={e=>{setSameAddress(e.target.checked);if(e.target.checked){setAddress(user?.address||user?.street_address||"");setCity(user?.city||"");setState(user?.state||"");setBaseZip(user?.zip||user?.zip_code||"");}}}/>Use my personal profile address</label>
                 <p className="mt-1 text-xs text-slate-300">Only reuse fields already saved in your profile; check them before saving. For online businesses, this address is for account setup and should not automatically be displayed publicly.</p>
-              </div>
+              </div></OptionalSetupDetails>
               {(customerFlow==="order"||customerFlow==="mixed") ? <div className="mb-4 rounded-2xl border border-violet-400/25 bg-violet-400/5 p-4">
                 <p className="text-sm font-bold text-white">How will customers receive orders?</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">{[["pickup","In-store pickup"],["delivery","Local delivery"],["shipping","Shipping"],["arranged","Arrange with customer"]].map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm text-slate-200"><input type="radio" name="orderMethod" checked={orderMethod===key} onChange={()=>setOrderMethod(key)}/>{label}</label>)}</div>
@@ -878,7 +891,8 @@ export default function SboSetupWizard({
                 />
               </div>
 
-              <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+              {phoneLayout&&<p className="sw-setup-marketplace-note">Receive eligible requests only if enabled. Review and accept or decline; public listing and payments are separate.</p>}
+              <OptionalSetupDetails phone={phoneLayout} title="How Marketplace works"><div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
                 <h3 className="text-sm font-bold">How Marketplace works</h3>
                 <ol className="mt-2 grid gap-1 text-xs leading-5 text-slate-300">
                   <li>1. A customer requests work; eligible businesses are matched by service and location.</li>
@@ -887,8 +901,8 @@ export default function SboSetupWizard({
                 </ol>
                 <p className="mt-2 text-xs text-slate-300">Leads Only lets you review eligible requests; Full Business adds CRM and job-management tools. Plan review appears next. Proposed platform transaction fee: 1% (minimum $0.50, maximum $20), subject to verification; no fee is collected during setup.</p>
                 <p className="mt-2 text-xs text-amber-200">Your selection above is permission to receive eligible requests, not permission to publish a public profile. Confirm public visibility and verified offerings in Business Settings before publication. Leave off or change later if you do not want Marketplace requests.</p>
-              </div>
-              <div className="mt-3 rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-xs text-slate-300">
+              </div></OptionalSetupDetails>
+              <div className="sw-setup-state-note mt-3 rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-xs text-slate-300">
                 State names like <span className="font-semibold text-white">Alabama</span> will now automatically save as{" "}
                 <span className="font-semibold text-fuchsia-200">AL</span>.
               </div>
@@ -1058,14 +1072,14 @@ export default function SboSetupWizard({
             </button>
 
             <div className="flex items-center gap-3">
-              <button
+              {!phoneLayout&&<button
                 type="button"
                 onClick={onClose}
                 disabled={saving}
                 className="rounded-2xl border border-slate-800 bg-slate-950/70 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-900 disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </button>}
 
               {step < steps.length - 1 ? (
                 <button
