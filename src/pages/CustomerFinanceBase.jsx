@@ -1,6 +1,7 @@
 // src/pages/CustomerFinance.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {flushSync} from "react-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -207,6 +208,10 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const [householdFinance, setHouseholdFinance] = useState(null);
   const [extraMonthly, setExtraMonthly] = useState("0");
   const [transactions, setTransactions] = useState([]);
+  const [transactionsLoaded,setTransactionsLoaded]=useState(false);
+  const [activityOpen,setActivityOpen]=useState(false);
+  const [connectionsOpen,setConnectionsOpen]=useState(false);
+  const [connectionNotice,setConnectionNotice]=useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
@@ -256,6 +261,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
       if (summaryResult.status !== "fulfilled") throw summaryResult.reason;
       setDashboard(summaryResult.value?.data || {});
       setTransactions(txResult.status === "fulfilled" ? listFrom(txResult.value?.data).slice(0, 10) : []);
+      setTransactionsLoaded(txResult.status === "fulfilled");
       setIntelligence(intelligenceResult.status === "fulfilled" ? intelligenceResult.value?.data || {} : null);
       setPlaidStatus(plaidResult.status === "fulfilled" ? plaidResult.value?.data || null : null);
 
@@ -284,7 +290,9 @@ export default function CustomerFinance({mobilePaymentAction}) {
     setManualOpen(true);
   };
 
-  const connectBank = async () => {
+  const connectBank = async (existingId = null) => {
+    if(syncing)return;
+    setConnectionNotice("");
     setError("");
     if (!bankLinkVerified(plaidStatus)) {
       setError("Automatic bank sync is not available yet. Your manual Finance records, household sharing, cash-flow plan and debt plan still work normally.");
@@ -297,7 +305,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
     try {
       await loadPlaidScript();
       if (!stillCurrent()) return;
-      const tokenResponse = await api.post(`${FINANCE_API}/connections/plaid/link-token/`, {});
+      const tokenResponse = await api.post(existingId ? `${FINANCE_API}/connections/${existingId}/reconnect-token/` : `${FINANCE_API}/connections/plaid/link-token/`, {});
       if (!stillCurrent()) return;
       const token = tokenResponse?.data?.link_token;
       if (!token || !window.Plaid) throw new Error("Automatic bank sync is unavailable right now.");
@@ -306,20 +314,42 @@ export default function CustomerFinance({mobilePaymentAction}) {
         onSuccess: async (publicToken, metadata) => {
           if (!stillCurrent()) return;
           try {
-            await api.post(`${FINANCE_API}/connections/plaid/exchange/`, { public_token: publicToken, institution: metadata?.institution || {} });
+            if(existingId) await api.post(`${FINANCE_API}/connections/${existingId}/sync/`, {});
+            else await api.post(`${FINANCE_API}/connections/plaid/exchange/`, { public_token: publicToken, institution: metadata?.institution || {} });
+            if(!stillCurrent())return;
             await loadFinance();
+            if(stillCurrent())setConnectionNotice("Connection checked and records refreshed.");
           } catch (err) {
-            setError(err?.response?.data?.detail || "The institution connected, but SyncWorks could not finish importing it.");
-          } finally { setSyncing(false); }
+            if(stillCurrent()){await loadFinance();setConnectionNotice(err?.response?.data?.detail || "Connection needs attention; review status before retrying.");}
+          } finally { if(stillCurrent()){setSyncing(false);setConnectionsOpen(true);} }
         },
-        onExit: () => setSyncing(false),
+        onExit: () => {if(stillCurrent()){setSyncing(false);setConnectionsOpen(true);}},
       });
       plaidHandler.current = handler;
-      handler.open();
+      // Native top-layer modal would cover the provider widget. Close it first.
+      flushSync(()=>setConnectionsOpen(false));
+      if(stillCurrent())handler.open();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Automatic bank sync is unavailable right now.");
+      setConnectionNotice(err?.response?.data?.detail || "Automatic bank sync is unavailable right now.");
       setSyncing(false);
     }
+  };
+
+  const connectionAction=async(connection,action)=>{
+    if(syncing||!bankLinkVerified(plaidStatus)||!dashboard?.connections?.some(row=>row.id===connection.id))return;
+    if(action==="disconnect"&&!window.confirm("Disconnect this institution? Future access stops when the provider confirms removal. Previously imported records will remain."))return;
+    const initiatingToken=getToken();
+    const stillCurrent=()=>financeConnectionCurrent(activeRef.current,initiatingToken,getToken());
+    if(!stillCurrent())return;
+    setSyncing(true);setConnectionNotice("");
+    try{
+      await api.post(`${FINANCE_API}/connections/${connection.id}/${action}/`,action==="disconnect"?{confirmed:true}:{});
+      if(!stillCurrent())return;
+      await loadFinance();
+      if(stillCurrent())setConnectionNotice(action==="disconnect"?"Disconnected. Previous financial history was retained.":"Connection checked and records refreshed.");
+    }catch(err){
+      if(stillCurrent()){await loadFinance();setConnectionNotice(err?.response?.data?.detail||"Connection action could not be verified.");}
+    }finally{if(stillCurrent())setSyncing(false);}
   };
 
   const syncAll = async () => {
@@ -660,8 +690,9 @@ export default function CustomerFinance({mobilePaymentAction}) {
           </Section>
 
           <Section title="Connections" subtitle="Manual records stay useful now and can be matched to a bank connection later." right={<Building2 className="h-4 w-4 text-cyan-300" />}>
-            <div className="flex flex-wrap gap-2"><button type="button" onClick={connectBank} disabled={syncing||!bankLinkVerified(plaidStatus)} className="min-h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 text-xs font-black"><Building2 className="mr-1.5 inline h-3.5 w-3.5"/>{bankLinkVerified(plaidStatus)?"Connect bank":"Bank connection unavailable"}</button><button type="button" onClick={openAccountLinker} className="min-h-10 rounded-xl border border-white/10 px-3 text-xs font-black text-slate-300"><Link2 className="mr-1.5 inline h-3.5 w-3.5"/>Match existing</button><button type="button" onClick={() => setBulkOpen(true)} className="min-h-10 rounded-xl border border-violet-400/20 px-3 text-xs font-black text-violet-200">Import debts</button></div>
-            <div className="mt-2 text-[10px] text-slate-500">{dashboard?.connections?.length || 0} institution connection(s). Automatic bank sync may be unavailable during setup; that does not affect manual Finance records or plans.</div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setConnectionsOpen(true)} className="min-h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 text-xs font-black"><Building2 className="mr-1.5 inline h-3.5 w-3.5"/>Manage connections</button><button type="button" onClick={openAccountLinker} className="min-h-10 rounded-xl border border-white/10 px-3 text-xs font-black text-slate-300"><Link2 className="mr-1.5 inline h-3.5 w-3.5"/>Match existing</button><button type="button" onClick={() => setBulkOpen(true)} className="min-h-10 rounded-xl border border-violet-400/20 px-3 text-xs font-black text-violet-200">Import debts</button></div>
+            <div className="mt-2 text-[10px] text-slate-500">{dashboard?.connections?.length || 0} institution connection record(s). {bankLinkVerified(plaidStatus)?"Provider configuration reported available; actual connection is not confirmed until linked.":"Automatic bank connection is not available or unverified. Manual records remain available."}</div>
+            <button type="button" className="mt-2 min-h-11 w-full rounded-xl border border-white/10 text-xs font-black" onClick={()=>setActivityOpen(true)}>Recent transactions</button>
           </Section>
         </> : null}
 
@@ -683,6 +714,20 @@ export default function CustomerFinance({mobilePaymentAction}) {
         {alerts.length && tab === "overview" ? <div className="text-center text-[9px] text-slate-600">{alerts.length} Finance alert(s) available in SYNC.</div> : null}
         </div>
       </main>
+
+      {connectionsOpen?<FinanceFormDrawer label="Bank connections" onDismiss={()=>{if(!syncing)setConnectionsOpen(false)}} desktopOuter="fixed inset-0 z-[91] flex items-end justify-center bg-black/75 sm:items-center sm:p-4" desktopInner="w-full max-w-xl rounded-t-[1.5rem] border border-white/10 bg-slate-950 p-4 sm:rounded-[1.5rem]">
+          <header className="flex items-center justify-between gap-2"><h2 className="text-lg font-black">Bank connections</h2><button type="button" onClick={()=>setConnectionsOpen(false)} disabled={syncing} aria-label="Close bank connections"><X size={20}/></button></header>
+          <p className="text-xs leading-5 text-slate-300">Read-only. SyncWorks never initiates payments or withdrawals. Manual records remain available.</p>
+          {!bankLinkVerified(plaidStatus)?<p role="status" className="text-xs text-amber-200">Bank connection is unavailable or unverified. No institution link can be started.</p>:null}
+          <button type="button" onClick={()=>connectBank()} disabled={syncing||!bankLinkVerified(plaidStatus)} className="min-h-11 w-full rounded-xl border border-white/10 px-3 text-xs font-black">Connect institution</button>
+          {connectionNotice?<p role="status" className="text-xs text-slate-300">{connectionNotice}</p>:null}
+          {(dashboard?.connections||[]).map(connection=><article key={connection.id} className="rounded-xl border border-white/10 p-3"><strong className="text-sm">{connection.institution_name||"Institution"}</strong><p className="text-xs text-slate-300">{connection.status==="ACTIVE"?"Linked":connection.status==="NEEDS_ATTENTION"?"Needs attention":connection.status==="DISCONNECTED"?"Disconnected":"Status unverified"} · Last successful sync: {connection.last_synced_at?new Date(connection.last_synced_at).toLocaleString():"Not verified"}</p>{connection.last_error?<p className="text-xs text-amber-200">Connection needs attention.</p>:null}{connection.status!=="DISCONNECTED"?<div className="mt-2 grid grid-cols-2 gap-2"><button type="button" disabled={syncing||!bankLinkVerified(plaidStatus)} onClick={()=>connectionAction(connection,"sync")} className="min-h-11 rounded-xl border border-white/10 text-xs">Sync</button><button type="button" disabled={syncing||!bankLinkVerified(plaidStatus)} onClick={()=>connectBank(connection.id)} className="min-h-11 rounded-xl border border-white/10 text-xs">Reconnect</button><button type="button" disabled={syncing||!bankLinkVerified(plaidStatus)} onClick={()=>connectionAction(connection,"disconnect")} className="col-span-2 min-h-11 rounded-xl border border-white/10 text-xs">Disconnect</button></div>:null}</article>)}
+        </FinanceFormDrawer>:null}
+      {activityOpen?<FinanceFormDrawer label="Recent transactions" onDismiss={()=>setActivityOpen(false)} desktopOuter="fixed inset-0 z-[91] flex items-end justify-center bg-black/75 sm:items-center sm:p-4" desktopInner="w-full max-w-xl rounded-t-[1.5rem] border border-white/10 bg-slate-950 p-4 sm:rounded-[1.5rem]">
+          <header className="flex items-center justify-between gap-2"><h2 className="text-lg font-black">Recent transactions</h2><button type="button" onClick={()=>setActivityOpen(false)} aria-label="Close recent transactions"><X size={20}/></button></header>
+          <p className="text-xs text-slate-400">Up to ten recent entries from your financial records. Imported history may be stale until a successful sync.</p>
+          {!transactionsLoaded?<p role="status">Transaction history unavailable; no results verified.</p>:!transactions.length?<EmptyState>No recent transactions recorded.</EmptyState>:transactions.map(row=><article key={row.id} className="flex justify-between gap-3 rounded-xl border border-white/10 p-3"><div className="min-w-0"><strong className="block break-words text-xs">{row.merchant_name||row.description||"Transaction"}</strong><small className="text-slate-400">{dateLabel(row.date)}{row.pending?" · Pending":""}</small></div><span className="shrink-0 text-xs">{row.amount==null?"Not verified":money(row.amount)}</span></article>)}
+        </FinanceFormDrawer>:null}
 
       {manualOpen ? <FinanceFormDrawer label="Add finance record" onDismiss={()=>{if(!savingManual)setManualOpen(false)}} desktopOuter="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 sm:items-center sm:p-4" desktopInner="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[1.5rem] border border-cyan-400/20 bg-[#07111f] p-4 sm:rounded-[1.5rem]" error={error}><div className="flex items-start justify-between gap-3"><div><div className="text-[9px] font-black uppercase tracking-[.16em] text-cyan-200">Add Finance record</div><h2 className="mt-1 text-lg font-black">{manual.type === "INCOME" ? "Income" : manual.type === "BILL" ? "Bill / living expense" : manual.type === "DEBT" ? "Debt" : manual.type === "ACCOUNT" ? "Account" : manual.type === "GOAL" ? "Goal" : "Budget"}</h2></div><button type="button" onClick={() => setManualOpen(false)} aria-label="Close add finance record" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10"><X className="h-4 w-4"/></button></div>
         <div className="mt-4 grid gap-2 sm:grid-cols-2"><Field label="Type" wide><select value={manual.type} onChange={(e) => setManual({ ...EMPTY_MANUAL, type: e.target.value })} className={inputClass}><option value="INCOME">Income</option><option value="BILL">Bill / living expense</option><option value="DEBT">Debt</option><option value="ACCOUNT">Cash / account</option><option value="GOAL">Goal</option><option value="BUDGET">Budget</option></select></Field><Field label="Name" wide><input value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder={manual.type === "INCOME" ? "Paycheck / Rental #1" : manual.type === "BILL" ? "Mortgage / Auto insurance / Phone" : "Name"} className={inputClass}/></Field>
