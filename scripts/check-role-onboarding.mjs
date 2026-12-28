@@ -303,3 +303,16 @@ test("Private menu prefetches verified founder access and always shows five lock
  for(const label of ["Onboarding Lab","Blank Personal","Blank Business","Blank Tenant","Signup Alerts"])assert.ok(menu.includes(label));
  assert.match(css,/data-phone-menu=true\] \.sw-global-private-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test("Blank role demos isolate live founder chrome in a native fullscreen dialog and keep one simulated dock",()=>{
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),css=readFileSync("src/pages/OnboardingLab.css","utf8");
+ assert.match(page,/ref=\{frame\} className="sw-onboard-lab sw-blank-preview sw-blank-frame"/);
+ assert.match(page,/node=frame.current[\s\S]*?node.showModal\(\)/);
+ assert.match(page,/Demo Mode<\/span>/);assert.match(page,/sw-blank-demo-description/);
+ assert.equal((page.match(/aria-label="Simulated role navigation"/g)||[]).length,1);
+ assert.match(page,/panel==="Demo screens"\?<\>[\s\S]*?<PreviewLinks\/>/);
+ assert.match(css,/grid-template-rows:44px minmax\(0,1fr\) 62px/);
+ assert.match(css,/padding-top:max\(52px,env\(safe-area-inset-top\)\)/);
+ assert.match(css,/--blank-edge:rgba\(255,255,255,.13\)/);
+ assert.match(css,/sw-blank-frame:not\(\[open\]\)\{display:none\}/);
+});

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
-import { Link } from "react-router-dom";
-import {ArrowLeft,CheckCircle2,RotateCcw,ShieldCheck,Sparkles,Home,CalendarDays,ClipboardCheck,ListChecks,Users,BriefcaseBusiness,Dumbbell,Wallet,CloudSun,Bell,Settings,NotebookText,Activity,Megaphone,Mail,Plus,FileText,X} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import {ArrowLeft,CheckCircle2,RotateCcw,ShieldCheck,Sparkles,Home,CalendarDays,ClipboardCheck,ListChecks,Users,BriefcaseBusiness,Dumbbell,Wallet,CloudSun,Bell,Settings,NotebookText,Activity,Megaphone,Mail,Plus,FileText,X,Menu,ChevronRight} from "lucide-react";
 import {useAuth} from "../auth/AuthContext";
 import api,{getToken} from "../api/client";
 import {freshLab,labNext,labSteps,SAMPLE_PERSON,verifiedLabAccess,BLANK_DASHBOARDS} from "./onboardingLabModel.mjs";
@@ -65,26 +65,32 @@ const PERSONAL_COUNT=labSteps("personal").length;
 function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":"Tenant"} screen</Link>)}</nav>;}
 const previewIcons={tasks:ListChecks,requests:ClipboardCheck,social:Users,business:BriefcaseBusiness,fitness:Dumbbell,finance:Wallet,calendar:CalendarDays,activity:Activity,growth:Megaphone,settings:Settings};
 function BlankDashboard({role}){
- const dashboard=BLANK_DASHBOARDS[role], [panel,setPanel]=useState(null), trigger=useRef(null), close=useRef(null), dialog=useRef(null);
- const choose=(label,event)=>{if(!dashboard.details[label])return;trigger.current=event?.currentTarget||null;setPanel(label)};
+ const dashboard=BLANK_DASHBOARDS[role], [panel,setPanel]=useState(null), trigger=useRef(null), close=useRef(null), dialog=useRef(null), frame=useRef(null), navigate=useNavigate();
+ const choose=(label,event)=>{if(label!=="Demo screens"&&!dashboard.details[label])return;trigger.current=event?.currentTarget||null;setPanel(label)};
  const dismiss=()=>{setPanel(null);requestAnimationFrame(()=>trigger.current?.focus())};
+ // A true top-layer preview makes the underlying live account chrome inert.
+ // It cannot accidentally use the founder's real navigation or alert controls.
+ useEffect(()=>{const node=frame.current;if(!node)return;node.showModal();return()=>{if(node.open)node.close()}},[]);
  useEffect(()=>{if(!panel||!dialog.current)return;const node=dialog.current;node.showModal();close.current?.focus();return()=>{if(node.open)node.close()}},[panel]);
  const btn=(label,Icon=FileText)=> <button type="button" aria-label={label} onClick={e=>choose(label,e)}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>;
  if(!dashboard)return null;
- return <main className="sw-onboard-lab sw-blank-preview" data-blank-role={role}>
-  <header className="sw-lab-head"><Link to="/private"><ArrowLeft size={16}/> Private</Link><Link to="/private?tab=onboarding-lab">Onboarding Lab</Link></header>
-  <aside className="sw-lab-preview-banner"><ShieldCheck size={15}/> Founder simulation · layout approximation · no live data</aside>
-  <section className="sw-lab-panel sw-blank-screen">
-   <header className="sw-blank-heading"><div><small>{dashboard.subtitle}</small><h1>{dashboard.title}</h1><p>{dashboard.description}</p></div>
+ return <dialog ref={frame} className="sw-onboard-lab sw-blank-preview sw-blank-frame" data-blank-role={role} aria-label={role+" dashboard Demo Mode"} aria-describedby="sw-blank-demo-description" onCancel={e=>{e.preventDefault();if(!panel)navigate("/private?tab=onboarding-lab")}}>
+  <header className="sw-blank-mode-bar">
+   <Link to="/private?tab=onboarding-lab" aria-label="Exit Demo Mode to Private Onboarding Lab"><ArrowLeft size={20}/></Link>
+   <span className="sw-blank-mode-pill"><ShieldCheck size={13}/> Demo Mode</span>
+   <button type="button" aria-label="Choose demo screen" onClick={e=>choose("Demo screens",e)}><Menu size={20}/></button>
+  </header>
+  <p className="sw-blank-sr-only" id="sw-blank-demo-description">Founder simulation · layout approximation · no live data. No real actions can be taken.</p>
+  <main className="sw-blank-screen">
+   <header className="sw-blank-heading"><div><small>{dashboard.subtitle}</small><h1>{dashboard.title}</h1>{role==="tenant"&&<p>{dashboard.description}</p>}</div>
     {role==="personal"?btn("Weather",CloudSun):role==="tenant"?btn("Refresh",RotateCcw):btn("Settings",Settings)}
    </header>
    {role==="personal"&&<div className="sw-blank-quick"><span>Quick access</span>{btn("Settings",Settings)}{btn("Daily Brief",NotebookText)}{btn("Notifications",Bell)}</div>}
-   {role==="business"&&<><section className="sw-blank-summary"><strong>Operations pulse</strong><p>Review calls, scheduling and team performance</p><div className="sw-blank-metrics">{dashboard.metrics.map(([label,value])=><div key={label}><strong>{value}</strong><small>{label}</small></div>)}</div></section><div className="sw-blank-summary"><strong>Active tickets</strong><p>No active tickets in the sample records.</p><strong>Team now</strong><p>No schedulable technicians.</p></div></>}
-   {role==="tenant"?<section className="sw-blank-summary"><small>Secure connection required</small><h2>Connect your tenant account</h2><p>Use the invitation sent by your property management company. Sign in with the same email address that received it.</p>{btn("Accept Invitation",Mail)}</section>:<div className="sw-blank-grid">{dashboard.tiles.map(([label,hint,icon])=>{const Icon=previewIcons[icon]||FileText;return <button type="button" key={label} onClick={e=>choose(label,e)}><Icon size={22}/><strong>{label}</strong><small>{hint}</small></button>})}</div>}
-   {role==="personal"&&<section className="sw-blank-summary"><button type="button" onClick={e=>choose("Today's calendar",e)}><CalendarDays size={19}/> Today's calendar <span>Open calendar</span></button><p>No events scheduled today.</p></section>}
-   <nav className="sw-blank-dock" aria-label="Simulated role navigation">{dashboard.dock.map(label=>label==="Home"?<button type="button" key={label} aria-current="page" onClick={dismiss}><Home size={18}/><small>{label}</small></button>:label==="Back"?<Link key={label} to="/private?tab=onboarding-lab"><ArrowLeft size={18}/><small>{label}</small></Link>:<button type="button" key={label} onClick={e=>choose(label,e)}>{React.createElement(({Calendar:CalendarDays,Inbox:Mail,Apps:BriefcaseBusiness,Concierge:Plus,Requests:ClipboardCheck,"New Call":Plus,Messages:Mail,More:Settings,Settings})[label]||FileText,{size:18})}<small>{label}</small></button>)}</nav>
-  </section>
-  <PreviewLinks/>
-  {panel&&<dialog ref={dialog} className="sw-blank-overlay" aria-label={panel} onCancel={e=>{e.preventDefault();dismiss()}} onClick={e=>{if(e.target===e.currentTarget)dismiss()}}><section className="sw-lab-panel"><header className="sw-lab-head"><h2>{panel}</h2><button type="button" ref={close} onClick={dismiss} aria-label="Close preview detail"><X size={18}/></button></header><p>{dashboard.details[panel]}</p><p>Simulated only. Nothing is saved or sent.</p><button type="button" onClick={dismiss}>Done</button></section></dialog>}
- </main>
+   {role==="business"&&<><section className="sw-blank-summary sw-blank-operations"><div><strong>Operations pulse</strong><p>Review calls, scheduling and team performance</p></div><div className="sw-blank-metrics">{dashboard.metrics.map(([label,value])=><div key={label}><strong>{value}</strong><small>{label}</small></div>)}</div></section><div className="sw-blank-summary sw-blank-team"><div><strong>Active tickets</strong><p>No active tickets yet.</p></div><div><strong>Team now</strong><p>No technicians assigned.</p></div></div></>}
+   {role==="tenant"?<section className="sw-blank-summary sw-blank-invite"><small>Secure connection required</small><h2>Connect your tenant account</h2><p>Use the invitation sent by your property management company. Sign in with the same email address that received it.</p>{btn("Accept Invitation",Mail)}</section>:<div className="sw-blank-grid">{dashboard.tiles.map(([label,hint,icon])=>{const Icon=previewIcons[icon]||FileText;return <button type="button" key={label} onClick={e=>choose(label,e)} data-icon-tone={icon}><span className="sw-blank-icon"><Icon size={21}/></span><strong>{label}</strong><small>{hint}</small></button>})}</div>}
+   {role==="personal"&&<section className="sw-blank-summary sw-blank-calendar"><header><strong><CalendarDays size={17}/> Today's calendar</strong><button type="button" onClick={e=>choose("Today's calendar",e)}>Open calendar <ChevronRight size={15}/></button></header><p>No events scheduled today.</p></section>}
+  </main>
+  <nav className="sw-blank-dock" aria-label="Simulated role navigation">{dashboard.dock.map(label=>label==="Home"?<button type="button" key={label} aria-current="page" onClick={dismiss}><Home size={20}/><small>{label}</small></button>:label==="Back"?<Link key={label} to="/private?tab=onboarding-lab"><ArrowLeft size={20}/><small>{label}</small></Link>:<button type="button" key={label} onClick={e=>choose(label,e)}>{["Concierge","New Call"].includes(label)?<img className="sw-blank-center-logo" src="/brands/syncworks new logo.jpg" alt=""/>:React.createElement(({Calendar:CalendarDays,Inbox:Mail,Apps:BriefcaseBusiness,Requests:ClipboardCheck,Messages:Mail,More:Menu,Settings})[label]||FileText,{size:20})}<small>{label}</small></button>)}</nav>
+  {panel&&<dialog ref={dialog} className="sw-blank-overlay sw-blank-detail" aria-label={panel} onCancel={e=>{e.preventDefault();e.stopPropagation();dismiss()}} onClick={e=>{if(e.target===e.currentTarget)dismiss()}}><section className="sw-lab-panel"><header className="sw-lab-head"><h2>{panel}</h2><button type="button" ref={close} onClick={dismiss} aria-label="Close preview detail"><X size={18}/></button></header>{panel==="Demo screens"?<><p>These layouts are examples only. Nothing is connected to real records.</p><PreviewLinks/><Link to="/private?tab=onboarding-lab">Exit to Onboarding Lab</Link></>:<><p>{dashboard.details[panel]}</p><p>Simulated only. Nothing is saved or sent.</p></>}<button type="button" onClick={dismiss}>Done</button></section></dialog>}
+ </dialog>
 }
