@@ -757,6 +757,7 @@ function SyncAssistantContent() {
             </div>
           </div>
 
+          {workspace==="personal"&&<div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400"><button type="button" disabled className="min-h-11 rounded-xl border border-white/15 px-3 opacity-60">Nearby places · Pending</button><span>Separate location search needs verified provider costs; chatting never requests GPS.</span></div>}
           {workspace==="personal"&&status.personalUsage?.warning===true&&<p role="status" className="mt-2 text-xs text-amber-200">Your AI allowance is nearly used. No automatic top-ups.</p>}
           {!voiceSupported || notice ? (
             <div className="mt-3 text-sm text-slate-400">{notice}</div>
