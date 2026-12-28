@@ -82,3 +82,6 @@
 .sw-blank-week>div{font-size:12px;line-height:1.3;color:#e4e4e6;flex-wrap:wrap}
 .sw-blank-week>div small{font-size:11px;color:var(--blank-muted)}.sw-blank-week>div strong{font-size:12px}
 @media(max-height:650px){.sw-blank-frame .sw-blank-week{margin-top:0}}
+
+/* Keep a visible accessible focus indicator; override legacy blue link rings only inside Demo Mode. */
+.sw-blank-frame .sw-blank-mode-bar>a:focus-visible,.sw-blank-frame .sw-blank-mode-bar>button:focus-visible{outline:2px solid var(--blank-accent)!important;outline-offset:2px;box-shadow:none!important}
