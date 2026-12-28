@@ -784,7 +784,8 @@ test("Missing verified city triggers bounded focus refresh only and no fabricate
 
 test("Sydney chat bubbles collapse long saved replies without editing any text or inventing task counts",()=>{
  const short="Hi Jacob. How can I help?";assert.deepEqual(describeSydneyReply(short),{text:short,collapsed:false,label:""});
- const tasks="Tasks:\nTask #14: Review workout\nTask #14: Review workout\nTask #15: Book appointment";assert.deepEqual(describeSydneyReply(tasks),{text:tasks,collapsed:true,label:"Task list · 3 items"});
+ const tasks="Tasks:\nTask #14: Review workout\nTask #14: Review workout\nTask #15: Book appointment";assert.deepEqual(describeSydneyReply(tasks),{text:tasks,collapsed:true,label:"Task list · 3 listed items"});
+ const realStyle="A — OPEN · NORMAL · no saved deadline · task #10\nB — OPEN · NORMAL · no saved deadline · task #11\nB — OPEN · NORMAL · no saved deadline · task #12";assert.equal(describeSydneyReply(realStyle).label,"Task list · 3 listed items");assert.equal(describeSydneyReply(realStyle).text,realStyle);
  const long="x".repeat(400);assert.deepEqual(describeSydneyReply(long),{text:long,collapsed:true,label:"Long reply · See more"});
  const list="1. First\n2. Second\n3. Third";assert.equal(describeSydneyReply(list).collapsed,false);
  const drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),style=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");assert.match(drawer,/sw-sydney-outgoing/);assert.match(drawer,/sw-sydney-incoming/);assert.match(drawer,/<details><summary>/);assert.match(drawer,/scrollTop=body.scrollHeight/);assert.match(style,/overflow-y:auto/);assert.match(drawer,/Draft only · not sent/);
