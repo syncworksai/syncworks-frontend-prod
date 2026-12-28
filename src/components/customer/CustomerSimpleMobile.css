@@ -167,3 +167,24 @@ body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true
 .sw-simple-mobile-home>.sw-simple-home-content{gap:5px;padding-top:4px}
 .sw-simple-home-tools>span{line-height:1.1}
 .sw-simple-home-heading p{margin-top:1px}
+
+/* Phone Home: clear neutral glass rather than doubled gold rings. Keep
+   keyboard focus, semantic badges and the selected navigation state intact. */
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home .sw-simple-update-grid>button{
+ border-color:rgba(255,255,255,.12)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.072),rgba(255,255,255,.014) 60%,rgba(255,255,255,.025))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.065)!important;
+}
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home .sw-simple-update-grid .sw-simple-app-icon{
+ border:0;background:transparent!important;box-shadow:none!important;
+}
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home .sw-simple-update-grid button[data-tone] .sw-simple-app-icon>svg{
+ color:var(--sw-classic-gold)!important;
+}
+[data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-calendar-snapshot{
+ border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.055)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.014))!important;
+}
+[data-customer-mobile-home="true"] .sw-simple-mobile-home>.sw-simple-home-content{padding-top:6px;gap:6px}
+[data-customer-mobile-home="true"] .sw-simple-calendar-snapshot .sw-simple-next-event{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.12);padding-top:6px;margin-top:5px;font-size:.76rem;color:var(--simple-muted)}
+[data-customer-mobile-home="true"] .sw-simple-next-event strong{color:var(--simple-ink);overflow-wrap:anywhere}

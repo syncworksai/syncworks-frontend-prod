@@ -92,3 +92,9 @@ export function homeTodayTaskCount(remote,local,now,status){
  if(status==="partial"&&count>0)return count+"+ to do today";
  return status==="loading"?"Loading…":"Open to check";
 }
+
+export function nextHomeAppointment(rows,now,status){
+ if(!["ready","stale"].includes(status))return null;
+ const today=now.toDateString();
+ return (Array.isArray(rows)?rows:[]).filter(event=>event?.start_at&&String(event.status||"ACTIVE").toUpperCase()==="ACTIVE"&&!["TASK","PROJECT"].includes(String(event.metadata?.entity_type||"").toUpperCase())&&new Date(event.start_at)>now&&new Date(event.start_at).toDateString()!==today).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at))[0]||null;
+}

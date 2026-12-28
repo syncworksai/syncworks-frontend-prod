@@ -8,7 +8,7 @@ import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
-import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance,homeTodayTaskCount} from "./customerMobileLayout.mjs";
+import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance,homeTodayTaskCount,nextHomeAppointment} from "./customerMobileLayout.mjs";
 import {weatherGlanceRain} from "../../api/currentWeatherSnapshot.mjs";
 import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
 import {freeForecastLabel} from "../../api/freeHomeForecast.mjs";
@@ -79,6 +79,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const open = (route) => { returnFocus.current=null;closePanel(); onNavigate(route); };
   const attentionItems=notifications.filter(item=>!archivedNotices.some(row=>row.id===item.id));
   const calendarSnapshot=todayCalendarSnapshot(calendarEvents,now,snapshotStatus.calendar);
+  const nextAppointment=calendarSnapshot.state==="ready"&&calendarSnapshot.events.length>=3?null:nextHomeAppointment(calendarEvents,now,snapshotStatus.calendar);
   const rainSummary=weatherState==="ready"?weatherGlanceRain(weather,now.getTime()):"";
   const freeForecast=weatherState==="forecast"?freeForecastLabel(weather,now.getTime()):null;
   const taskGlance=homeTaskGlance(taskRows,now,snapshotStatus.tasks||snapshotStatus.calendar);
@@ -110,6 +111,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         <header><h2><CalendarDays size={19} aria-hidden="true"/> Today's calendar</h2><button type="button" onClick={()=>open("/calendar")}>Open calendar <ChevronRight size={16}/></button></header>
         {snapshotStatus.calendar==="stale"?<p role="status">Last checked calendar · refreshing when available</p>:null}
         {calendarSnapshot.state==="ready"?<ul>{calendarSnapshot.events.map((event,index)=><li key={event.id||event.start_at+"-"+index}>{event.all_day?<span>All day</span>:<time dateTime={event.start_at}>{new Date(event.start_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time>}<span>{String(event.title||"Untitled event")}</span></li>)}</ul>:<p role="status">{calendarSnapshot.state==="loading"?"Loading your calendar…":calendarSnapshot.state==="unavailable"?"Calendar unavailable. Open calendar to check.":calendarSnapshot.state==="finished"?"No more events today.":"No events scheduled today."}</p>}
+        {nextAppointment?<div className="sw-simple-next-event"><span>Next · {new Date(nextAppointment.start_at).toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</span><strong>{String(nextAppointment.title||"Untitled event")}{nextAppointment.all_day?" · All day":" · "+new Date(nextAppointment.start_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</strong></div>:null}
       </section>
       </div>
       {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={async()=>{if(await verifySydneyAccess())onAskSydney?.();}}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
