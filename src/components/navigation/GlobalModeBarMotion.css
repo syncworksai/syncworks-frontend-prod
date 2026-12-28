@@ -344,3 +344,9 @@
 .sw-global-menu-help .sw-global-menu-item{min-height:44px;padding:6px;gap:5px;min-width:0}
 .sw-global-menu-help .sw-global-menu-text strong{font-size:12px}
 .sw-global-menu-help .sw-global-menu-text small{font-size:10px;line-height:1.15}
+
+/* Mobile dashboard selector keeps controls anchored without decorative theme footer. */
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-drawer{gap:8px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-panel{gap:6px;padding-bottom:2px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-item{min-height:46px;padding-block:6px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-symbol{width:32px;height:32px}
