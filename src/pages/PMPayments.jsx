@@ -10,6 +10,7 @@ import PMBillingPolicyEditor from "../components/pm/PMBillingPolicyEditor";
 import PMDepositReviewCard from "../components/pm/PMDepositReviewCard";
 import PMOwnerPaymentReview from "../components/pm/PMOwnerPaymentReview";
 import PMMonthlyLedger from "../components/pm/PMMonthlyLedger";
+import PMApprovedCharge from "../components/pm/PMApprovedCharge";
 import {temporaryRentAdjustmentIds} from "../components/pm/pmReceiptReviewMath.mjs";
 import {loadTenantLedger,matchesLedgerSearch} from "../components/pm/pmLedgerHistory.mjs";
 
@@ -144,6 +145,7 @@ export default function PMPayments() {
   const [waiveError, setWaiveError] = useState("");
   const [externalForm, setExternalForm] = useState({ category: "HAP_PAID_TO_FORMER_MANAGER", period: today.slice(0, 7), amount: "", evidence_status: "REPORTED", note: "" });
   const [drawer, setDrawer] = useState(params.get("add") === "1" ? "entry" : "");
+  const [approvedCharge, setApprovedCharge] = useState(null);
   const [entry, setEntry] = useState({ ...blankEntry, tenant: params.get("tenant") || "", entry_date: params.get("rent_month") ? "" : today, memo: params.get("rent_month") ? "Owner-selected rent reference month: " + params.get("rent_month") + ". Allocate to oldest eligible charge; use actual receipt date." : "" });
   const [editing, setEditing] = useState(null);
   const payerLoadId=useRef(0);
@@ -631,6 +633,7 @@ export default function PMPayments() {
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
           onAddPayment={openMonthlyPayment}
+          onApprovedCharge={month=>{setApprovedCharge({month,tenantId:selectedTenant.id,workspaceId:workspace.id});setDrawer("approvedCharge");}}
           onEditRent={() => navigate("/pm/rent-correction?tenant=" + filterTenant)}
           onHousingEvidence={(month) => { setExternalForm((old) => ({...old, period: month})); setExternalError(""); setDrawer("external"); }}
           onLateFee={openLateReview}
@@ -824,6 +827,7 @@ export default function PMPayments() {
           </div> : null}
         </div>
       </Drawer> : null}
+      {drawer === "approvedCharge" && approvedCharge && selectedTenant && workspace && approvedCharge.tenantId===selectedTenant.id && approvedCharge.workspaceId===workspace.id ? <Drawer title="Add approved charge" onClose={closeDrawer}><PMApprovedCharge key={workspace.id+":"+selectedTenant.id+":"+approvedCharge.month} tenant={selectedTenant} workspace={workspace} month={approvedCharge.month} onSaved={async duplicate=>{setMessage(duplicate?"Existing approved charge confirmed; no duplicate was posted.":"Approved tenant charge saved. No payment was made.");closeDrawer();await load();await loadPayer(selectedTenant.id);}}/></Drawer>:null}
       {drawer === "entry" ? <Drawer title="Record Payment" onClose={closeDrawer}>{entryForm(entry, setEntry, () => saveEntry(entry))}</Drawer> : null}
       {drawer === "edit" && editing ? <Drawer title="Correct Ledger Entry (audited)" onClose={closeDrawer}>{entryForm(editing, setEditing, () => saveEntry(editing, true))}</Drawer> : null}
       {drawer === "rules" ? <Drawer title="Lease & Billing Rules" width="max-w-4xl" onClose={closeDrawer}><PMBillingPolicyEditor workspace={workspace} tenant={selectedTenant} onRefresh={async () => { await load(); await loadPayer(filterTenant); }}/></Drawer> : null}

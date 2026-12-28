@@ -122,3 +122,27 @@ test("Tenant statement uses explicit assigned sign-in path and complete safe CSV
  assert.match(pm,/Tenant statement · print \/ download \/ share/);
  assert.match(tenant,/View full tenant statement/);
 });
+
+import {monthlyBilledSummary} from "../src/components/pm/pmLedgerCardMath.mjs";
+test("PM distinct additional charges include gross, net, fees and never receipts or escrow",()=>{
+ const row=(id,category,entry_type,amount,reference="")=>({id,category,entry_type,amount,reference});
+ const sum=monthlyBilledSummary([
+ row(1,"RENT_TENANT","CHARGE",1000),row(2,"RENT_HOUSING","CHARGE",300),
+ row(3,"LATE_FEE","CHARGE",50),row(4,"LATE_FEE","CREDIT",50,"LATE-WAIVE-3"),
+ row(5,"UTILITY","CHARGE",75),row(6,"REPAIR","CHARGE",100),row(7,"REPAIR","CREDIT",100,"REVERSAL-6"),
+ row(8,"RENT_TENANT","PAYMENT",500),row(9,"SECURITY_DEPOSIT","CHARGE",200),
+ ]);
+ assert.deepEqual(sum,{tenantGross:1225,housingGross:300,tenantNet:1075,housingNet:300,feesNet:0,otherNet:75});
+ assert.equal(scoped("/pm-hub/billing/tenants/123/approved-charge/","get"),true);
+ assert.equal(scoped("/pm-hub/billing/tenants/123/approved-charge/","post"),false);
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const card=read("src/components/pm/PMMonthlyLedger.jsx"),drawer=read("src/components/pm/PMApprovedCharge.jsx"),page=read("src/pages/PMPayments.jsx");
+ assert.match(card,/\+ Add approved charge/);
+ assert.match(card,/otherTenantOpen\+row\.otherHousingOpen|row\.otherTenantOpen \+ row\.otherHousingOpen/);
+ assert.match(card,/Automatic lease billing not activated/);
+ assert.match(card,/PMMonthWorkOrders/);
+ assert.match(page,/Drawer title="Add approved charge"/);
+ assert.match(drawer,/confirmed:false/);
+ assert.match(drawer,/api\.post\(path,/);
+ assert.match(drawer,/disabled=\{!valid\|\|busy\}/);
+});
