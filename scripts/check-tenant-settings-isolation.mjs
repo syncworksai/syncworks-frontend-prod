@@ -172,3 +172,5 @@ test("weekly resident information uses verified scope and real dates without inv
  assert.equal(residentWeek({...a,next_due_date:"2027-02-30"},p,true,now).rent,"unavailable");
  assert.equal(residentWeek(a,{maintenance_schedule_verified:true,maintenance:[p.maintenance[2]]},true,now).upcoming,null);
 });
+
+test("weekly card follows the rent actions before utility shortcuts",()=>{const page=readFileSync(new URL("../src/pages/TenantDashboard.jsx",import.meta.url),"utf8");assert.ok(page.indexOf("tenant-home-actions")<page.indexOf("tenant-home-week"));assert.ok(page.indexOf("tenant-home-week")<page.indexOf("tenant-home-grid"));});

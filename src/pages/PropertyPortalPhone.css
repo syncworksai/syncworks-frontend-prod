@@ -58,7 +58,7 @@
 
 @media(max-width:767px){
  [data-property-portal=tenant][data-portal-phone=true] .tenant-home-week{display:grid;gap:4px;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px;margin-top:5px;min-width:0}
- .tenant-home-week h2{font-size:13px;font-weight:700;line-height:1.2}
- .tenant-home-week button{display:grid;grid-template-columns:80px minmax(0,1fr);gap:5px;align-items:center;text-align:left;min-height:34px;font-size:11px;border:0!important;box-shadow:none!important;padding:4px}
+ .tenant-home-week h2{font-size:14px;font-weight:700;line-height:1.2}
+ .tenant-home-week button{display:grid;grid-template-columns:80px minmax(0,1fr);gap:5px;align-items:center;text-align:left;min-height:38px;font-size:12px;border:0!important;box-shadow:none!important;padding:4px}
  .tenant-home-week button strong{overflow-wrap:anywhere;line-height:1.2;font-weight:600}
 }
