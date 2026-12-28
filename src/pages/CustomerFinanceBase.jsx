@@ -201,7 +201,8 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const plaidHandler = useRef(null);
   useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;plaidHandler.current?.destroy?.();plaidHandler.current=null;};},[]);
 
-  const [tab, setTab] = useState("overview");
+  const connectionEntry=new URLSearchParams(window.location.search).get("panel")==="connections";
+  const [tab, setTab] = useState(()=>connectionEntry?"accounts":"overview");
   const [overviewDrawerOpen, setOverviewDrawerOpen] = useState(false);
   const [dashboard, setDashboard] = useState(null);
   const [intelligence, setIntelligence] = useState(null);
@@ -210,7 +211,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const [transactions, setTransactions] = useState([]);
   const [transactionsLoaded,setTransactionsLoaded]=useState(false);
   const [activityOpen,setActivityOpen]=useState(false);
-  const [connectionsOpen,setConnectionsOpen]=useState(false);
+  const [connectionsOpen,setConnectionsOpen]=useState(()=>hasFinanceAccess&&connectionEntry);
   const [connectionNotice,setConnectionNotice]=useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);

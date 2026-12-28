@@ -557,3 +557,28 @@ test("Two customizable Home cards are account-scoped, distinct and canonical",()
 test("Phone switcher only lists verified tenant and active employee memberships",()=>{assert.deepEqual(verifiedMobileRoleLinks(null,null),{tenant:false,employees:[]});assert.deepEqual(verifiedMobileRoleLinks({account:{tenant_id:4}},[{business:9,is_active:true},{business:7,is_active:false},{business:9,is_active:true},{business:8}]),{tenant:true,employees:["9"]});const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/visibleRoleLinks.tenant/);assert.match(g,/visibleRoleLinks.employees/);assert.match(g,/getToken\(\)===token/);assert.match(g,/expectedAuthToken:token/);assert.match(g,/setActiveBusinessId\?\.\(id\);setMode\("EMPLOYEE"\)/);assert.match(g,/filter\(item=>!phoneMode\|\|item.to!=="\/tenant"\)/);});
 
 test("Home attention uses one native dialog with bounded pages and separate completion/archive actions",()=>{const h=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),css=readFileSync("src/components/customer/MobileAttentionTopV35.css","utf8");assert.match(h,/attentionDialog.current\?\.close\(\);setActivePanel\(null\)/);assert.match(h,/dialog.showModal\(\)/);assert.match(h,/listItems.slice\(pageIndex\*3,pageIndex\*3\+3\)/);assert.match(h,/finishTask\(item\)/);assert.match(h,/archiveAttention\(item\)/);assert.match(h,/restoreAttention\(item.id\)/);assert.match(h,/Archive all reminders/);assert.match(h,/requestAnimationFrame\(\(\)=>window.dispatchEvent\(new Event\("sync-assistant:open-alerts"\)\)\)/);assert.match(css,/\.sw-home-attention-dialog\[data-attention-theme=light\]/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/\.sw-home-attention-body\{min-height:0;overflow:auto/);});
+
+import {inspectReceiptStatement,compareReceipt,receiptCents,receiptDay} from "../src/components/finance/financialReceiptPreview.mjs";
+test("Financial Connections local CSV review never guesses dates, duplicate IDs or settled receipts",()=>{
+ const csv='\uFEFFAccount statement,\r\nTransaction ID,Datetime,Amount (total),Status,Note\r\n"ABC","2026-12-11 10:00:00",+$510.00,Complete,"contains, comma"\r\nDEF,12/17/2026,-$18.25,Pending,\r\nDUP,2026-12-18,10,Complete,\r\ndup,2026-12-18,10,Complete,\r\nBAD,2026-02-30,10,Complete,';
+ const rows=inspectReceiptStatement(csv,"VENMO");
+ assert.equal(rows.length,5);
+ assert.equal(rows[0].amountCents,51000);
+ assert.equal(rows[1].amountCents,-1825);
+ assert.equal(rows[2].duplicate,true);assert.equal(rows[3].duplicate,true);
+ assert.equal(rows[4].valid,false);
+ assert.equal(compareReceipt(rows,{date:"2026-12-11",amount:"510",reference:"ABC"}).state,"CANDIDATE");
+ assert.equal(compareReceipt(rows,{date:"2026-12-11",amount:"509",reference:"ABC"}).state,"DIFFERENT");
+ assert.equal(compareReceipt(rows,{date:"2026-12-18",amount:"10",reference:"dup"}).state,"AMBIGUOUS");
+ assert.equal(compareReceipt(rows,{date:"2026-12-17",amount:"-18.25",reference:"DEF"}).state,"STATUS_REVIEW");
+ assert.equal(compareReceipt(rows,{date:"2026-12-18",amount:"10",reference:"nope"}).state,"NOT_FOUND");
+ assert.equal(receiptCents("($1,024.50)"),-102450);assert.equal(receiptCents("1,2.00"),null);assert.equal(receiptDay("2026-02-30"),null);
+ assert.throws(()=>inspectReceiptStatement("Date,Amount\n2026-12-01,1","CASH_APP"),/unique/);
+ assert.throws(()=>inspectReceiptStatement('Date,Amount,Transaction ID\n"unclosed',"CASH_APP"),/Unclosed/);
+ const settings=readFileSync("src/pages/CustomerSettings.jsx","utf8"),panel=readFileSync("src/components/finance/FinancialConnectionsPanel.jsx","utf8"),finance=readFileSync("src/pages/CustomerFinanceBase.jsx","utf8");
+ assert.match(settings,/Financial Connections/);assert.match(settings,/FinancialConnectionsPanel key=\{financialAccount/);
+ assert.match(panel,/await file\.text\(\)/);assert.match(panel,/getToken\(\)!==token/);assert.match(panel,/Existing ledger duplicates have not been checked/);
+ assert.doesNotMatch(panel,/api\.post\(|localStorage|sessionStorage|fetch\(|FormData/);
+ assert.match(panel,/No automatic import, payment or connection activation/);
+ assert.match(finance,/hasFinanceAccess&&connectionEntry/);
+});
