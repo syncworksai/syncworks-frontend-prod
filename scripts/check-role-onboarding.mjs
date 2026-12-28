@@ -269,7 +269,7 @@ test("Blank role dashboard previews use exact private tabs and fictional empty s
  for(const invalid of ["blank-admin","blank-personal/","blank-business&owner=1","",null])assert.equal(privatePreviewTab(invalid),null);
  assert.deepEqual(BLANK_DASHBOARDS.personal.tiles.map(x=>x[0]),["Tasks","Requests","Social","Business","SyncFit","Finance"]);
  assert.ok(BLANK_DASHBOARDS.business.metrics.every(x=>x[1]==="—"));
- assert.equal(BLANK_DASHBOARDS.tenant.tiles.length,0);assert.match(BLANK_DASHBOARDS.tenant.details["Accept Invitation"],/No invitation is created or accepted/);
+ assert.equal(BLANK_DASHBOARDS["tenant-invitation"].tiles.length,0);assert.match(BLANK_DASHBOARDS["tenant-invitation"].details["Accept Invitation"],/No invitation is created or accepted/);
  const page=readFileSync("src/pages/OnboardingLab.jsx","utf8");
  assert.match(page,/if\(!allowed\)return[\s\S]*?<BlankDashboard/);
  assert.match(page,/layout approximation · no live data/);
@@ -315,4 +315,19 @@ test("Blank role demos isolate live founder chrome in a native fullscreen dialog
  assert.match(css,/padding-top:max\(52px,env\(safe-area-inset-top\)\)/);
  assert.match(css,/--blank-edge:rgba\(255,255,255,.13\)/);
  assert.match(css,/sw-blank-frame:not\(\[open\]\)\{display:none\}/);
+});
+
+test("Tenant Demo Mode defaults to fictional connected account and separates invitation demonstration",()=>{
+ assert.equal(privatePreviewTab("blank-tenant"),"tenant");assert.equal(privatePreviewTab("blank-tenant-invitation"),"tenant-invitation");assert.equal(privatePreviewTab("blank-tenant-foreign"),null);
+ assert.equal(BLANK_DASHBOARDS.tenant.rent.amount,"$1,200.00");assert.equal(BLANK_DASHBOARDS.tenant.rent.pastDue,"$0.00");
+ for(const label of ["Statements","Lease","Documents","Messages","Requests","Settings"])assert.ok(BLANK_DASHBOARDS.tenant.tiles.some(row=>row[0]===label));
+ assert.match(BLANK_DASHBOARDS.tenant.details["Pay Rent"],/never requests a payment method or opens a provider/);
+ assert.match(BLANK_DASHBOARDS.tenant.details["Create Request"],/No request is submitted here/);
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8");
+ assert.match(page,/role==="tenant"&&<section className="sw-blank-summary sw-blank-rent"/);
+ assert.match(page,/role==="tenant-invitation"\?<section/);
+ assert.match(page,/btn\("Pay Rent",Wallet\)/);assert.match(page,/btn\("Create Request",Wrench\)/);
+ assert.match(page,/Demo payment reviewed. No charge, receipt or balance change occurred/);
+ assert.match(page,/Demo routing reviewed. No maintenance request was created or sent/);
+ assert.doesNotMatch(page,/api\.(?:post|patch|put|delete)\(|localStorage|sessionStorage|window\.open\(/);
 });
