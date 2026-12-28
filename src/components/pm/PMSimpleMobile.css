@@ -110,3 +110,44 @@
 @media(max-width:767px){[data-pm-simple-surface="true"] .pm-home-error{display:flex;gap:5px;align-items:center;font-size:10px;color:var(--pm-scene-muted);margin-top:4px}[data-pm-simple-surface="true"] .pm-home-error span{flex:1}}
 
 @media(max-width:767px){body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-pm-simple-surface=true] .pm-simple-grid>button>svg{color:var(--sw-classic-gold)!important}}
+
+/* Owner phone ledger: one selected month; optional accounting history opens
+   in a bounded panel. Desktop retains its original multiple-card audit view. */
+.pm-month-phone-actions,.pm-rent-mobile-tools,.pm-rent-tools-heading,.pm-rent-tools-totals{display:none}
+.pm-rent-tools,.pm-rent-tools-inner{display:contents}
+@media(max-width:767px){
+ [data-pm-ledger-page="true"] .pm-rent-main{padding:6px 10px!important;display:flex;flex-direction:column;gap:6px;min-height:100%;box-sizing:border-box}
+ [data-pm-ledger-page="true"] .pm-rent-main>*{margin:0!important;flex:none}
+ [data-pm-ledger-page="true"] :is(.pm-rent-title,.pm-rent-picker,.pm-month-toolbar){padding:7px 9px!important}
+ [data-pm-ledger-page="true"] .pm-rent-title h1{font-size:19px}
+ [data-pm-ledger-page="true"] .pm-rent-primary-actions{gap:5px}
+ [data-pm-ledger-page="true"] .pm-rent-primary-actions button{min-height:40px;padding:5px!important}
+ [data-pm-ledger-page="true"] .pm-rent-balances{margin-top:5px!important}
+ [data-pm-ledger-page="true"] .pm-rent-balances>div>div{padding:5px 7px}
+ [data-pm-ledger-page="true"] .pm-rent-balances>div>div>div:last-child{font-size:16px;line-height:1.15;margin-top:2px}
+ [data-pm-ledger-page="true"] :is(.pm-rent-more-totals,.pm-rent-posted-note,.pm-month-page-count){display:none}
+ [data-pm-ledger-page="true"] .pm-rent-statement{min-height:36px;font-size:12px}
+ [data-pm-ledger-page="true"] .pm-month-ledger{min-width:0}
+ [data-pm-ledger-page="true"] .pm-month-toolbar{position:static;box-shadow:none!important}
+ [data-pm-ledger-page="true"] .pm-month-heading{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+ [data-pm-ledger-page="true"] .pm-month-heading h2{font-size:13px}
+ [data-pm-ledger-page="true"] .pm-month-heading p{font-size:10px}
+ [data-pm-ledger-page="true"] .pm-month-select{margin-top:4px}
+ [data-pm-ledger-page="true"] .pm-month-filters{margin-top:2px!important}
+ [data-pm-ledger-page="true"] .pm-month-filters summary{min-height:28px;font-size:10px}
+ [data-pm-ledger-page="true"] .pm-month-filters[open]{max-height:180px;overflow:auto}
+ [data-pm-ledger-page="true"] .pm-month-phone-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+ [data-pm-ledger-page="true"] .pm-month-phone-actions button:last-child{grid-column:1/-1}
+ [data-pm-ledger-page="true"] :is(.pm-month-phone-actions button,.pm-rent-mobile-tools,.pm-rent-tools-heading button){min-height:40px;padding:5px 8px;border:1px solid var(--sw-classic-edge,#605443);background:var(--sw-classic-glass,#080808);color:var(--pm-ui-ink,#f7f7f7);border-radius:10px;font-size:11px;font-weight:700}
+ [data-pm-ledger-page="true"] .pm-rent-mobile-tools{display:block;width:100%}
+ [data-pm-ledger-page="true"] .pm-rent-tools{display:none}
+ [data-pm-ledger-page="true"] .pm-rent-tools[data-tools-open="true"]{display:flex;position:fixed;inset:var(--pm-ledger-top,115px) 0 var(--pm-ledger-bottom,84px);z-index:385;background:#000a;padding:6px;align-items:flex-end}
+ [data-pm-ledger-page="true"] .pm-rent-tools-inner{display:block;width:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--sw-unified-panel,#080808);padding:10px;border:1px solid var(--sw-classic-edge,#605443);border-radius:15px}
+ [data-pm-ledger-page="true"] .pm-rent-tools-inner>*{margin-bottom:8px}
+ [data-pm-ledger-page="true"] .pm-rent-tools-heading{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--sw-unified-panel,#080808);z-index:2}
+ [data-pm-ledger-page="true"] .pm-rent-tools-totals{display:block}
+ [data-pm-ledger-page="true"] .pm-month-dialog{top:var(--pm-ledger-top,115px)!important;bottom:var(--pm-ledger-bottom,84px)!important;align-items:flex-end}
+ [data-pm-ledger-page="true"] .pm-month-detail{max-height:100%!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] :is(button,select,input:not([type=checkbox]):not([type=radio])){border-color:var(--sw-classic-edge,#605443)!important;box-shadow:none!important}
+ body:not([data-sw-office-theme="light"]):not(:has([data-syncworks-global-header][data-menu-theme="light"])) [data-pm-ledger-page="true"] :is(.pm-month-select button,.pm-rent-primary-actions button){background:var(--sw-classic-glass,#080808)!important;color:var(--sw-classic-gold,#dfc18d)!important}
+}
