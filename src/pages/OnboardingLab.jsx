@@ -1,0 +1,90 @@
+import React,{useEffect,useRef,useState} from "react";
+import { Link } from "react-router-dom";
+import {ArrowLeft,CheckCircle2,RotateCcw,ShieldCheck,Sparkles,Home,CalendarDays,ClipboardCheck,ListChecks,Users,BriefcaseBusiness,Dumbbell,Wallet,CloudSun,Bell,Settings,NotebookText,Activity,Megaphone,Mail,Plus,FileText,X} from "lucide-react";
+import {useAuth} from "../auth/AuthContext";
+import api,{getToken} from "../api/client";
+import {freshLab,labNext,labSteps,SAMPLE_PERSON,verifiedLabAccess,BLANK_DASHBOARDS} from "./onboardingLabModel.mjs";
+import "./OnboardingLab.css";
+
+// Founder proof is the existing server-authorized immutable account pilot.
+// No registration, identity update, provider call, chat, email or invite occurs in this component.
+export default function OnboardingLab({preview="lab"}){
+ const {user,isAuthed}=useAuth(),owner=String(user?.id||"");
+ const [proof,setProof]=useState({owner:"",status:"checking"}),[retry,setRetry]=useState(0),verifiedToken=useRef(null);
+ useEffect(()=>{let alive=true;const controller=new AbortController(),token=getToken();verifiedToken.current=null;setProof({owner,status:"checking"});if(!isAuthed||!owner||!token){setProof({owner,status:"denied"});return()=>{alive=false;controller.abort()}};api.get("/sync-ai/freelance/pilot/access/",{signal:controller.signal,timeout:10000,expectedAuthToken:token}).then(({data})=>{if(!alive)return;const allowed=verifiedLabAccess(data,owner,getToken()===token,isAuthed);if(allowed)verifiedToken.current=token;setProof({owner,status:allowed?"ready":"denied"});}).catch(e=>{if(alive)setProof({owner,status:[401,403].includes(e?.response?.status)?"denied":"unavailable"})});return()=>{alive=false;controller.abort();verifiedToken.current=null}},[owner,isAuthed,retry]);
+ useEffect(()=>{const recheck=()=>{if(document.visibilityState!=="hidden")setRetry(n=>n+1)};window.addEventListener("storage",recheck);return()=>window.removeEventListener("storage",recheck)},[]);
+ const allowed=isAuthed&&proof.owner===owner&&proof.status==="ready"&&verifiedToken.current&&verifiedToken.current===getToken();
+ if(!allowed)return <main className="sw-onboard-lab"><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></main>;
+ return preview==="lab"?<LabPreview key={owner}/>:<BlankDashboard key={owner+preview} role={preview}/>;
+}
+function LabPreview(){
+ const [state,setState]=useState(freshLab);
+ const steps=labSteps(state.role),step=steps[state.step];
+ const set=(key,value)=>setState(old=>({...old,[key]:value}));
+ const setBusiness=(key,value)=>setState(old=>({...old,business:{...old.business,[key]:value}}));
+ const reset=()=>setState(freshLab());
+ const move=index=>setState(old=>({...old,step:index,finished:false}));
+ const next=()=>setState(labNext);
+ const field=(label,value)=><div className="sw-lab-field"><small>{label}</small><strong>{value||"Not entered"}</strong></div>;
+ const choice=(label,value,onClick)=><button type="button" aria-pressed={value} onClick={onClick}>{label}</button>;
+ return <main className="sw-onboard-lab" data-onboarding-lab="true">
+   <header className="sw-lab-head"><Link to="/private"><ArrowLeft size={16}/> Private</Link><button type="button" onClick={reset}><RotateCcw size={16}/> Reset</button></header>
+   <section className="sw-lab-panel">
+    <div className="sw-lab-badge"><ShieldCheck size={16}/> Founder preview · fiction only</div><h1>Onboarding Lab</h1>
+    <p>Practice the guided Personal and Business signup without creating a real account. All answers are sample data. Nothing is saved, sent or charged.</p>
+    <PreviewLinks/>
+    {!state.role?<div className="sw-lab-choices"><button type="button" onClick={()=>set("role","personal")}>Preview Personal signup</button><button type="button" onClick={()=>set("role","business")}>Preview Business signup</button></div>:state.finished?<div role="status" className="sw-lab-result"><CheckCircle2 size={30}/><h2>{state.role==="business"?"Sample account & company ready":"Sample account ready"}</h2><p>Preview finished. No account, business, verification email, connection or subscription was created.</p><button type="button" onClick={reset}>Run again</button><Link to="/private">Return to Private</Link></div>:<>
+      <div className="sw-lab-progress" aria-live="polite">{state.role==="business"?"Business":"Personal"} preview · Step {state.step+1} of {steps.length}</div>
+      <div className="sw-lab-progress-line" aria-hidden="true"><span style={{width:((state.step+1)/steps.length*100)+"%"}}/></div>
+      <div className="sw-lab-question"><Sparkles size={20}/><div><small>Sydney · Setup guide (simulated)</small><h2>{step.question}</h2><p>{step.why}</p></div></div>
+      <div className="sw-lab-answers" key={step.id}>
+       {step.id==="email"&&field("Example email",SAMPLE_PERSON.email)}
+       {step.id==="verify"&&<>{field("Simulated code","123456")}{choice(state.verified?"Verification simulated":"Simulate entering the code",state.verified,()=>set("verified",true))}</>}
+       {step.id==="name"&&<>{field("First name",SAMPLE_PERSON.firstName)}{field("Last name",SAMPLE_PERSON.lastName)}</>}
+       {step.id==="username"&&field("Username",SAMPLE_PERSON.username)}
+       {step.id==="password"&&field("Sample password","•••••••• (no real password)")}
+       {step.id==="accountReview"&&<>{field("Simulated verified email",state.verified?SAMPLE_PERSON.email:"Not verified")}{field("Name",SAMPLE_PERSON.firstName+" "+SAMPLE_PERSON.lastName)}{field("Username",SAMPLE_PERSON.username)}<button type="button" onClick={()=>move(2)}>Review sample name again</button></>}
+       {step.id==="contact"&&<>{field("Verified contact",SAMPLE_PERSON.email)}{choice("Use example mobile number",state.phone,()=>set("phone",true))}{choice("Skip optional number",!state.phone,()=>set("phone",false))}</>}
+       {step.id==="home"&&<>{choice("Use example Home",state.home,()=>set("home",true))}{choice("Skip Home",!state.home,()=>set("home",false))}{state.home&&field("Example Home",SAMPLE_PERSON.home)}</>}
+       {step.id==="location"&&<>{choice("Simulate enabling current location",state.location,()=>set("location",true))}{choice("Not now",!state.location,()=>set("location",false))}</>}
+       {step.id==="identityReview"&&<>{field("Contact",SAMPLE_PERSON.email)}{field("Mobile",state.phone?SAMPLE_PERSON.phone:"Not added")}{field("Home",state.home?SAMPLE_PERSON.home:"Not added")}{field("Current location",state.location?"Simulated opt-in":"Not requested")}<button type="button" onClick={()=>move(6)}>Edit sample choices</button></>}
+       {step.id==="business0"&&field("Business name",state.business.name)}
+       {step.id==="business1"&&<>{choice("Use sample business email",!!state.business.business_email,()=>setBusiness("business_email","company@example.invalid"))}{choice("Use sample personal email",!state.business.business_email,()=>setBusiness("business_email",""))}</>}
+       {step.id==="business2"&&<>{choice("Use optional sample phone",!!state.business.phone,()=>setBusiness("phone","555-0100"))}{choice("Skip for now",!state.business.phone,()=>setBusiness("phone",""))}</>}
+       {step.id==="business3"&&<>{field("City / state",state.business.city+", "+state.business.state)}{field("Service ZIP",state.business.base_zip+" (sample)")}</>}
+       {step.id==="business4"&&<>{choice("Yes, receive eligible requests",state.business.accepts_marketplace_tickets,()=>setBusiness("accepts_marketplace_tickets",true))}{choice("Not now",!state.business.accepts_marketplace_tickets,()=>setBusiness("accepts_marketplace_tickets",false))}</>}
+       {step.id==="business5"&&<>{field("Business",state.business.name)}{field("Contact",state.business.business_email||SAMPLE_PERSON.email)}{field("Phone",state.business.phone||"Not added")}{field("Service area",state.business.city+", "+state.business.state+" "+state.business.base_zip)}{field("Marketplace",state.business.accepts_marketplace_tickets?"Allowed (simulated)":"Not now")}<button type="button" onClick={()=>move(PERSONAL_COUNT+4)}>Edit Marketplace answer</button><p>Real services, coverage and plan review come next. They will not be activated here.</p></>}
+      </div>
+      <footer className="sw-lab-actions"><button type="button" onClick={()=>state.step===0?reset():move(state.step-1)}>Back</button><button type="button" onClick={next} disabled={step.id==="verify"&&!state.verified}>{state.step===steps.length-1?"Finish preview":step.id==="accountReview"?"Simulate account creation":"Continue"}</button></footer>
+    </>}
+   </section>
+ </main>;
+}
+const PERSONAL_COUNT=labSteps("personal").length;
+
+function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":"Tenant"} screen</Link>)}</nav>;}
+const previewIcons={tasks:ListChecks,requests:ClipboardCheck,social:Users,business:BriefcaseBusiness,fitness:Dumbbell,finance:Wallet,calendar:CalendarDays,activity:Activity,growth:Megaphone,settings:Settings};
+function BlankDashboard({role}){
+ const dashboard=BLANK_DASHBOARDS[role], [panel,setPanel]=useState(null), trigger=useRef(null), close=useRef(null), dialog=useRef(null);
+ const choose=(label,event)=>{if(!dashboard.details[label])return;trigger.current=event?.currentTarget||null;setPanel(label)};
+ const dismiss=()=>{setPanel(null);requestAnimationFrame(()=>trigger.current?.focus())};
+ useEffect(()=>{if(!panel||!dialog.current)return;const node=dialog.current;node.showModal();close.current?.focus();return()=>{if(node.open)node.close()}},[panel]);
+ const btn=(label,Icon=FileText)=> <button type="button" aria-label={label} onClick={e=>choose(label,e)}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>;
+ if(!dashboard)return null;
+ return <main className="sw-onboard-lab sw-blank-preview" data-blank-role={role}>
+  <header className="sw-lab-head"><Link to="/private"><ArrowLeft size={16}/> Private</Link><Link to="/private?tab=onboarding-lab">Onboarding Lab</Link></header>
+  <aside className="sw-lab-preview-banner"><ShieldCheck size={15}/> Founder simulation · layout approximation · no live data</aside>
+  <section className="sw-lab-panel sw-blank-screen">
+   <header className="sw-blank-heading"><div><small>{dashboard.subtitle}</small><h1>{dashboard.title}</h1><p>{dashboard.description}</p></div>
+    {role==="personal"?btn("Weather",CloudSun):role==="tenant"?btn("Refresh",RotateCcw):btn("Settings",Settings)}
+   </header>
+   {role==="personal"&&<div className="sw-blank-quick"><span>Quick access</span>{btn("Settings",Settings)}{btn("Daily Brief",NotebookText)}{btn("Notifications",Bell)}</div>}
+   {role==="business"&&<><section className="sw-blank-summary"><strong>Operations pulse</strong><p>Review calls, scheduling and team performance</p><div className="sw-blank-metrics">{dashboard.metrics.map(([label,value])=><div key={label}><strong>{value}</strong><small>{label}</small></div>)}</div></section><div className="sw-blank-summary"><strong>Active tickets</strong><p>No active tickets in the sample records.</p><strong>Team now</strong><p>No schedulable technicians.</p></div></>}
+   {role==="tenant"?<section className="sw-blank-summary"><small>Secure connection required</small><h2>Connect your tenant account</h2><p>Use the invitation sent by your property management company. Sign in with the same email address that received it.</p>{btn("Accept Invitation",Mail)}</section>:<div className="sw-blank-grid">{dashboard.tiles.map(([label,hint,icon])=>{const Icon=previewIcons[icon]||FileText;return <button type="button" key={label} onClick={e=>choose(label,e)}><Icon size={22}/><strong>{label}</strong><small>{hint}</small></button>})}</div>}
+   {role==="personal"&&<section className="sw-blank-summary"><button type="button" onClick={e=>choose("Today's calendar",e)}><CalendarDays size={19}/> Today's calendar <span>Open calendar</span></button><p>No events scheduled today.</p></section>}
+   <nav className="sw-blank-dock" aria-label="Simulated role navigation">{dashboard.dock.map(label=>label==="Home"?<button type="button" key={label} aria-current="page" onClick={dismiss}><Home size={18}/><small>{label}</small></button>:label==="Back"?<Link key={label} to="/private?tab=onboarding-lab"><ArrowLeft size={18}/><small>{label}</small></Link>:<button type="button" key={label} onClick={e=>choose(label,e)}>{React.createElement(({Calendar:CalendarDays,Inbox:Mail,Apps:BriefcaseBusiness,Concierge:Plus,Requests:ClipboardCheck,"New Call":Plus,Messages:Mail,More:Settings,Settings})[label]||FileText,{size:18})}<small>{label}</small></button>)}</nav>
+  </section>
+  <PreviewLinks/>
+  {panel&&<dialog ref={dialog} className="sw-blank-overlay" aria-label={panel} onCancel={e=>{e.preventDefault();dismiss()}} onClick={e=>{if(e.target===e.currentTarget)dismiss()}}><section className="sw-lab-panel"><header className="sw-lab-head"><h2>{panel}</h2><button type="button" ref={close} onClick={dismiss} aria-label="Close preview detail"><X size={18}/></button></header><p>{dashboard.details[panel]}</p><p>Simulated only. Nothing is saved or sent.</p><button type="button" onClick={dismiss}>Done</button></section></dialog>}
+ </main>
+}

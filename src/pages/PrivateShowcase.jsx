@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import OnboardingLab from "./OnboardingLab";
+import {privatePreviewTab} from "./onboardingLabModel.mjs";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
@@ -64,6 +66,11 @@ function FounderPilotSimulation(){
 }
 
 export default function PrivateShowcase(){
+ const [searchParams]=useSearchParams();
+ const preview=privatePreviewTab(searchParams.get("tab"));
+ return preview?<OnboardingLab preview={preview}/>:<SterlingShowcase/>;
+}
+function SterlingShowcase(){
  const {isAuthed,user}=useAuth();
  const [appearance]=useWorkspaceAppearance();
  const owner=String(user?.email||"").trim().toLowerCase()===PILOT_EMAIL;
