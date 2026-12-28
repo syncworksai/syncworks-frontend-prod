@@ -350,3 +350,18 @@
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-panel{gap:6px;padding-bottom:2px}
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-item{min-height:46px;padding-block:6px}
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-menu-symbol{width:32px;height:32px}
+
+/* Founder preview navigation: every direct destination has a stable slot while
+   account proof resolves; disabled controls are not links. Desktop list stays intact. */
+.sw-global-private-grid{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sw-global-private-grid .sw-global-menu-item:disabled{opacity:.55;cursor:not-allowed}
+.sw-global-private-note{font-size:11px;line-height:1.35;color:var(--gm-muted,#bbb);margin:0;padding:4px 3px;overflow-wrap:anywhere}
+.sw-global-private-note button{min-height:44px;border:1px solid var(--gm-edge,#ffffff20);border-radius:9px;padding:3px 10px;margin-left:4px;color:var(--gm-accent,#dfc18d);background:var(--gm-tile,#ffffff0b)}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-item{min-height:53px;text-align:left;min-width:0;padding:5px 6px;gap:5px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-symbol{width:27px;height:27px;flex:0 0 27px}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-text{min-width:0}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-text strong{font-size:12px;white-space:normal;line-height:1.15}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-text small{font-size:10px;white-space:normal;line-height:1.15}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-chevron{display:none}
+.sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-item:last-child{grid-column:1/-1}
