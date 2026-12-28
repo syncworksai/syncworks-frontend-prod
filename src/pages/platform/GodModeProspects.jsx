@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2, CheckCircle2, ClipboardList, Mail, Plus, RefreshCw, Send, X,
 } from "lucide-react";
-import api from "../../api/client";
+import api,{getToken} from "../../api/client";
 import PaymentMigrationChecklist from "../../components/payments/PaymentMigrationChecklist";
 
 const STATUSES = [
@@ -89,6 +89,8 @@ export default function GodModeProspects({ pilotOnly = false }) {
   const [rows, setRows] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  const [preparedLink,setPreparedLink]=useState(null),preparedSequence=useRef(0);
+  useEffect(()=>{preparedSequence.current++;setPreparedLink(null);const clear=()=>{preparedSequence.current++;setPreparedLink(null)};window.addEventListener("storage",clear);return()=>{preparedSequence.current++;window.removeEventListener("storage",clear)}},[selectedId]);
   const [showCreate, setShowCreate] = useState(false);
   const [draft, setDraft] = useState(emptyDraft);
   const [search, setSearch] = useState("");
@@ -222,6 +224,17 @@ export default function GodModeProspects({ pilotOnly = false }) {
       setError("Clipboard unavailable. Copy the generic business signup link: "+signupUrl);
     }
   }
+  async function prepareSecureLink(){
+    if(!selected?.email||busy)return;
+    if(!window.confirm(`Prepare a 72-hour recipient-bound signup link for ${selected.email}? No email will be sent. Any prior unused prepared link is revoked.`))return;
+    const token=getToken(),g=++preparedSequence.current;setPreparedLink(null);setBusy("prepare-link");setError("");setMessage("");
+    try{const r=await api.post(`/platform/prospects/${selected.id}/prepare-secure-link/`,{confirm_prepare:true,expected_email:selected.email},{expectedAuthToken:token});if(g!==preparedSequence.current||token!==getToken())return;const url=r.data?.share_url;
+      if(typeof url!=="string"||!/^https:\/\/syncworksapp\.com\/register\?role=business#prepared=[A-Za-z0-9_-]{43}$/.test(url))throw new Error("Prepared link not confirmed.");
+      setPreparedLink({id:selected.id,url,expiresAt:r.data.expires_at,session:token});setMessage("Prepared link ready. Copy it yourself; no email was sent.");
+    }catch(e){if(g===preparedSequence.current&&token===getToken())setError(errorText(e,"Secure link could not be prepared."));}finally{setBusy("")}
+  }
+  async function copyPreparedLink(){if(!preparedLink||preparedLink.id!==selected?.id||preparedLink.session!==getToken())return;try{await navigator.clipboard.writeText(preparedLink.url);setMessage("Recipient-bound link copied. No email sent.");}catch{setError("Clipboard unavailable. Use the visible prepared link.");}}
+  async function revokeSecureLink(){if(!selected||busy||!window.confirm("Revoke unused prepared links for this prospect?"))return;const token=getToken();const g=++preparedSequence.current;setBusy("revoke-link");setError("");try{await api.post(`/platform/prospects/${selected.id}/revoke-secure-link/`,{confirm_revoke:true},{expectedAuthToken:token});if(g===preparedSequence.current&&token===getToken()){setPreparedLink(null);setMessage("Unused prepared links revoked.");}}catch(e){if(g===preparedSequence.current&&token===getToken())setError(errorText(e,"Revocation was not confirmed."));}finally{setBusy("")}}
   function changeDraft(key, value) { setDraft((old) => ({...old, [key]: value})); }
 
   return (
@@ -376,7 +389,7 @@ export default function GodModeProspects({ pilotOnly = false }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={!!busy || !selected.email} onClick={sendInvite} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-3 text-sm font-black text-slate-950 disabled:opacity-40"><Send className="h-4 w-4"/> Send invitation</button>
-                <button type="button" onClick={copyLink} className={btn}><Mail className="h-4 w-4"/> Copy signup link</button>
+                <button type="button" onClick={copyLink} className={btn}><Mail className="h-4 w-4"/> Copy generic signup link</button></div><div className="rounded-xl border border-white/15 p-3 grid gap-2"><p className="text-xs text-slate-300">Prepare a recipient-bound link if you want their company details ready after they verify their own email. Expires in 72 hours. No account or email is created by preparing.</p><div className="flex gap-2 flex-wrap"><button type="button" disabled={!!busy||!selected.email} onClick={prepareSecureLink} className={btn}>Prepare secure link</button><button type="button" disabled={!!busy} onClick={revokeSecureLink} className={btn}>Revoke unused link</button></div>{preparedLink?.id===selected.id&&preparedLink.session===getToken()&&<><input readOnly aria-label="Prepared signup link" value={preparedLink.url} className={inputClass}/><small>Expires {formatDate(preparedLink.expiresAt)} · share only with the intended recipient</small><button type="button" className={btn} onClick={copyPreparedLink}>Copy prepared link</button></>}
               </div>
               <div className="text-xs leading-5 text-slate-400">Signed up: <b className="text-white">{selected.signed_up ? "Yes, verified account" : "Not yet confirmed"}</b> · Last invitation: {formatDate(selected.last_invited_at)}. Email sending records provider acceptance, not inbox delivery or open tracking.</div>
               <div className="border-t border-slate-800 pt-3">

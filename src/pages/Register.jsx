@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
+import api from "../api/client";
 import "./GuidedRegistration.css";
 
 import { useAuth } from "../auth/AuthContext";
@@ -409,6 +410,11 @@ export default function Register() {
     chosenRole === "pm" ? "/onboarding/property-management" :
     chosenRole === "business" ? "/onboarding/business" :
     chosenRole === "retail" || chosenRole === "food" ? `/onboarding/business?vertical=${chosenRole}` : "/customer";
+  const [preparedToken,setPreparedToken]=useState(()=>chosenRole==="business"?(location.hash.match(/^#prepared=([A-Za-z0-9_-]{43})$/)?.[1]||""):"");
+  const [preparedReview,setPreparedReview]=useState(null);
+  const [preparedBusy,setPreparedBusy]=useState(false);
+  const [preparedStatus,setPreparedStatus]=useState("");
+  useEffect(()=>{if(location.hash.startsWith("#prepared="))navigate(location.pathname+location.search,{replace:true});},[location.hash,location.pathname,location.search,navigate]);
   const [stage, setStage] = useState("EMAIL");
   const [accountStep,setAccountStep]=useState(0);
   const [welcomeMail,setWelcomeMail]=useState("");
@@ -428,6 +434,20 @@ export default function Register() {
   const [verificationCode, setVerificationCode] = useState("");
   const [registrationProof, setRegistrationProof] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
+  const acceptedPrepared=chosenRole==="business"&&preparedToken&&preparedReview?.email===email&&preparedReview?.proof===registrationProof&&!!registrationProof;
+  useEffect(()=>{setPreparedReview(null);setPreparedStatus("");},[email,registrationProof,chosenRole,preparedToken]);
+  async function reviewPrepared(){
+    if(!preparedToken||!registrationProof||stage!=="ACCOUNT"||chosenRole!=="business"||preparedBusy)return;
+    setPreparedBusy(true);setPreparedStatus("");
+    try{
+      const result=await api.post("/auth/prepared-business-invite/resolve/",{token:preparedToken,email,registration_proof:registrationProof,consent:true});
+      const data=result.data?.prefill;
+      if(typeof data?.business_name!=="string")throw new Error("Details unavailable");
+      setPreparedReview({email,proof:registrationProof,business_name:data.business_name,business_email:typeof data.business_email==="string"?data.business_email:"",phone:typeof data.phone==="string"?data.phone:""});
+      setPreparedStatus("Review these company details. You can edit them before creating a business.");
+    }catch{setPreparedStatus("Prepared details could not be verified. You can continue with normal signup.");}
+    finally{setPreparedBusy(false);}
+  }
 
   const [account, setAccount] = useState({
     firstName: "",
@@ -681,6 +701,7 @@ export default function Register() {
         password: account.password,
         confirm_password: account.confirmPassword,
         registration_proof: registrationProof,
+        ...(acceptedPrepared?{prepared_invite_token:preparedToken,prepared_invite_consent:true}:{}),
         affiliate_code: affiliateCode,
         promo_code: promoCode,
         registration_source: returnTo.includes("/sports/invite/") ? "SPORTS_INVITATION" : affiliateCode ? "INVITATION" : "WEB",
@@ -698,7 +719,7 @@ export default function Register() {
         return;
       }
       setStage("WELCOME");
-      if (onboardingIntent) navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true,state:{welcomeMail:mailStatus}});
+      if (onboardingIntent) navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true,state:{welcomeMail:mailStatus,preparedInvite:registered?.prepared_invite_claimed===true}});
     } catch (err) {
       setError(getErrorMessage(err, "Unable to create your account."));
     } finally {
@@ -794,7 +815,8 @@ export default function Register() {
               className="mt-5 space-y-4"
             >
               <div>
-                <div className="sw-registration-guide"><small>Sydney · Built-in setup guide</small><h2>What email will you use to sign in?</h2><p>One accurate email keeps your account and workspace links secure. We will send a six-digit verification code.</p></div>
+                {chosenRole==="business"&&preparedToken&&<section className="rounded-xl border border-white/15 p-3 space-y-2"><strong>Prepared business setup</strong><p className="text-sm">Optionally load company details shared for your verified email. Your account and business are created only after your separate confirmation.</p>{acceptedPrepared?<div className="text-sm"><p>{preparedReview.business_name}</p><p>{preparedReview.business_email}</p><p>{preparedReview.phone}</p></div>:<button type="button" className="min-h-11 rounded-xl border border-white/20 px-3" onClick={reviewPrepared} disabled={preparedBusy}>Use prepared company details</button>}{preparedStatus&&<p role="status" className="text-sm">{preparedStatus}</p>}<button type="button" className="min-h-11 underline text-sm" onClick={()=>{setPreparedToken("");setPreparedReview(null);setPreparedStatus("");}}>Continue without prepared link</button></section>}
+              <div className="sw-registration-guide"><small>Sydney · Built-in setup guide</small><h2>What email will you use to sign in?</h2><p>One accurate email keeps your account and workspace links secure. We will send a six-digit verification code.</p></div>
               </div>
 
               {user ? <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 p-3 text-xs text-emerald-100">

@@ -1117,7 +1117,9 @@ export function AuthProvider({ children }) {
           const response = await api.post(
             "/auth/resolve-signup-codes/",
             {
-              affiliate_code:
+              ...(typeof payload.prepared_invite_token==="string"&&/^[A-Za-z0-9_-]{43}$/.test(payload.prepared_invite_token)&&payload.prepared_invite_consent===true?{prepared_invite_token:payload.prepared_invite_token,prepared_invite_consent:true}:{}),
+
+        affiliate_code:
                 affiliateCode ||
                 affiliate_code ||
                 "",

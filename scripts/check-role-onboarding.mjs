@@ -281,3 +281,15 @@ test("Private founder test links and signup alerts are server-gated, registratio
  assert.match(menu,/data\?\.enabled===true&&String\(data.account_id\)===menuOwner/);assert.match(menu,/privateLabAllowed&&/);for(const tab of ["onboarding-lab","blank-personal","blank-business","blank-tenant","signup-alerts"])assert.ok(menu.includes(tab));assert.match(privatePage,/SignupAlertPreferences/);
  assert.match(prefs,/api.get\("\/auth\/signup-alert-preference\/"/);assert.match(prefs,/api.post\("\/auth\/signup-alert-preference\/",\{enabled\}/);assert.match(prefs,/Turn signup alerts on/);assert.match(prefs,/delivery not verified/);assert.match(reg,/registered\?\.welcome_email/);assert.match(reg,/welcome email delivery could not be confirmed/i);assert.match(prospect,/const signupUrl="https:\/\/syncworksapp.com\/register\?role=business"/);assert.doesNotMatch(prospect,/clipboard.writeText\(selected.signup_url\)/);
 });
+
+test("Prepared business invite stays recipient-verified, explicit and separate from creating a company",()=>{
+ const reg=read("src/pages/Register.jsx"),auth=read("src/auth/AuthContext.jsx"),add=read("src/pages/AddBusiness.jsx"),prospect=read("src/pages/platform/GodModeProspects.jsx");
+ for(const content of [reg,auth,prospect])assert.ok(content.includes("[A-Za-z0-9_-]{43}"));
+ assert.ok(reg.includes('location.hash.match'));assert.ok(reg.includes('navigate(location.pathname+location.search,{replace:true})'));
+ assert.ok(reg.includes('stage!=="ACCOUNT"'));assert.ok(reg.includes('registration_proof:registrationProof,consent:true'));assert.ok(reg.includes('preparedReview?.proof===registrationProof'));
+ assert.ok(reg.includes('Continue without prepared link'));assert.ok(reg.includes('preparedInvite:registered?.prepared_invite_claimed===true'));
+ assert.ok(auth.includes('payload.prepared_invite_consent===true'));assert.ok(add.includes('expectedAuthToken:token'));assert.ok(add.includes('name:prev.name||data.business_name'));
+ assert.ok(prospect.includes('confirm_prepare:true,expected_email:selected.email'));assert.ok(prospect.includes('confirm_revoke:true'));assert.ok(prospect.includes('No email will be sent'));
+ assert.equal((reg.match(/await register\(/g)||[]).length,1);
+ assert.equal((add.match(/api.post\("\/businesses\//g)||[]).length,1);
+});
