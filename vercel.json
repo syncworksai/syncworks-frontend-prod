@@ -728,6 +728,30 @@
       "destination": "/discover.html"
     },
     {
+      "source": "/discover/business",
+      "destination": "/discover/business.html"
+    },
+    {
+      "source": "/discover/property-management",
+      "destination": "/discover/property-management.html"
+    },
+    {
+      "source": "/discover/personal",
+      "destination": "/discover/personal.html"
+    },
+    {
+      "source": "/discover/finance",
+      "destination": "/discover/finance.html"
+    },
+    {
+      "source": "/discover/fitness",
+      "destination": "/discover/fitness.html"
+    },
+    {
+      "source": "/discover/sports",
+      "destination": "/discover/sports.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
