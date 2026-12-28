@@ -1,4 +1,5 @@
-import api, { getActiveBusinessId } from "./client";
+import api, { getActiveBusinessId,getToken } from "./client";
+import {quickTaskIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
 
 // Keep SYNC status, commands and voice on the same authenticated Ohio service
 // used by the working multi-mailbox integration. Do not silently retry writes.
@@ -61,7 +62,9 @@ export async function patchSyncAssistantProfile(payload = {}) { const response =
 export async function getSyncRoleAwareBriefing() { try { return dailyStateAsBriefing(await getSyncDailyState()); } catch { const response = await api.get("/sync-ai/briefing/"); return response?.data || {}; } }
 export async function getSyncGodModeBriefing() { const response = await api.get("/sync-ai/briefing/god-mode/"); return response?.data || {}; }
 
-export async function sendSyncAiMessage({ message, workspace = "personal" }) {
+export async function getPersonalSydneyStatus(){const token=getToken();if(!token)throw new Error("Session unavailable");const response=await api.get("/sync-ai/assistant/quick-chat/",{expectedAuthToken:token});if(token!==getToken())throw new Error("Session changed");return response?.data||{};}
+
+export async function sendSyncAiMessage({ message, workspace = "personal", requestId }) {
   const normalizedWorkspace = normalizeWorkspace(workspace);
   requireBusiness(normalizedWorkspace);
   const cleanMessage = String(message || "").trim();
@@ -76,6 +79,12 @@ export async function sendSyncAiMessage({ message, workspace = "personal" }) {
     }
   }
 
+  if(normalizedWorkspace==="personal"){
+    const quick=quickTaskIntent(cleanMessage),token=getToken();
+    if(!quick&&!requestId)throw new Error("Personal chat needs a unique message receipt.");
+    const response=await api.post("/sync-ai/assistant/quick-chat/",{message:cleanMessage,...(quick?{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone}:{request_id:requestId})},{expectedAuthToken:token,timeout:quick?20000:40000});
+    if(token!==getToken())throw new Error("Session changed");return response?.data||{};
+  }
   const response = await api.post(SYNC_OHIO + "/sync-ai/chat/", { workspace: normalizedWorkspace, message: cleanMessage });
   return response?.data || {};
 }

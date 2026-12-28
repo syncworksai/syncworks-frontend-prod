@@ -806,3 +806,10 @@ test("Home partial refresh retains only complete scoped slices until bounded las
  const expired=readHomeSnapshotSlices(partial,1000+HOME_SNAPSHOT_LAST_KNOWN_MS);assert.deepEqual(expired.events,[]);assert.equal(expired.events_complete,false);assert.equal(expired.tasks_complete,true);
  const source=readFileSync("src/api/homeSnapshot.js","utf8"),page=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(source,/cached.token===token&&cached.owner===String\(owner\)&&cached.day===day/);assert.match(source,/expectedAuthToken:token/);assert.match(page,/snapshotProof.session===snapshotSession/);assert.match(page,/attemptMs:7000,retry:true/);
 });
+
+test("Sydney full and compact chat share canonical personal endpoint and retain an ambiguous request receipt",()=>{
+ const api=readFileSync("src/api/syncAi.js","utf8"),full=readFileSync("src/pages/SyncAssistant.jsx","utf8"),drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(api,/getPersonalSydneyStatus/);assert.match(api,/if\(normalizedWorkspace==="personal"\)/);assert.match(api,/api.post\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(api,/request_id:requestId/);assert.match(api,/expectedAuthToken:token/);
+ assert.match(full,/workspace==="personal"\?await getPersonalSydneyStatus\(\)/);assert.match(full,/prior\?\.session===session&&prior\?\.message===message/);assert.match(full,/result.request_id!==requestId/);assert.match(full,/workspace!=="personal"&&\(settings.autoSpeakResponses/);
+ assert.match(drawer,/receipt\?\.message===message/);assert.match(drawer,/r.data\?\.request_id!==requestId/);assert.match(home,/receipt:current\?\.owner===owner/);assert.match(drawer,/recent_text_turns/);assert.match(drawer,/no automatic top-ups/);assert.match(full,/status.personalUsage\?\.warning===true/);
+});
