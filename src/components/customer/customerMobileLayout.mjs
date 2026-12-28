@@ -87,8 +87,8 @@ export function mobileSelectedBusiness(choices,selected,active){if(choices.some(
 export function homeTodayTaskCount(remote,local,now,status){
  const tasks=(remote||[]).filter(row=>String(row?.status||"ACTIVE").toUpperCase()==="ACTIVE"&&String(row?.metadata?.entity_type||"").toUpperCase()==="TASK").map(row=>({raw:row,done:String(row.metadata?.task_status||"OPEN").toUpperCase()==="DONE",archived:String(row.metadata?.task_status||"OPEN").toUpperCase()==="ARCHIVED"}));
  const count=buildTaskViews([...tasks,...(Array.isArray(local)?local:[])],localTaskDay(now)).today.length;
- if(status==="ready")return count+" today";
- if(status==="stale")return count+" today · last check";
- if(status==="partial"&&count>0)return count+"+ today";
+ if(status==="ready")return count+" to do today";
+ if(status==="stale")return count+" to do today · last check";
+ if(status==="partial"&&count>0)return count+"+ to do today";
  return status==="loading"?"Loading…":"Open to check";
 }

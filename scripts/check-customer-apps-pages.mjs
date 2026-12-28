@@ -587,10 +587,10 @@ test("Home today task count uses Tasks due-date views and truthful partial/stale
  const {homeTodayTaskCount}=await import("../src/components/customer/customerMobileLayout.mjs");
  const now=new Date(2026,11,28,12);
  const rows=[{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:"2026-12-27"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"OPEN",task_deadline:"2026-12-28"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_deadline:"2026-12-29"}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_unscheduled:true}},{status:"ACTIVE",metadata:{entity_type:"TASK",task_status:"DONE",task_deadline:"2026-12-28"}}];
- assert.equal(homeTodayTaskCount(rows,[],now,"ready"),"2 today");
- assert.equal(homeTodayTaskCount(rows,[{deadline:"2026-12-28"}],now,"ready"),"3 today");
- assert.equal(homeTodayTaskCount(rows,[],now,"partial"),"2+ today");
- assert.equal(homeTodayTaskCount(rows,[],now,"stale"),"2 today · last check");
+ assert.equal(homeTodayTaskCount(rows,[],now,"ready"),"2 to do today");
+ assert.equal(homeTodayTaskCount(rows,[{deadline:"2026-12-28"}],now,"ready"),"3 to do today");
+ assert.equal(homeTodayTaskCount(rows,[],now,"partial"),"2+ to do today");
+ assert.equal(homeTodayTaskCount(rows,[],now,"stale"),"2 to do today · last check");
  assert.equal(homeTodayTaskCount([],[],now,"unavailable"),"Open to check");
  const api=readFileSync("src/api/homeSnapshot.js","utf8");
  assert.match(api,/token===token|cached.token===token/);assert.match(api,/generation!==gen/);assert.match(api,/cached.day===day/);
