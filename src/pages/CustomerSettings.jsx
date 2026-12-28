@@ -111,7 +111,8 @@ export default function CustomerSettings() {
   const loc = useLocation();
   const directRegistryPanel=registryPanelFromSearch(loc.search);
   const [panel, setPanel] = useState(directRegistryPanel);
-  useEffect(()=>{if(directRegistryPanel)setPanel(directRegistryPanel)},[directRegistryPanel]);
+  const previousDirectPanel=useRef(directRegistryPanel);
+  useEffect(()=>{if(directRegistryPanel)setPanel(directRegistryPanel);else if(previousDirectPanel.current){setPanel(null);setGroup(null)}previousDirectPanel.current=directRegistryPanel},[directRegistryPanel]);
   const phone=useCustomerPhoneMode();
   const settingsHost=useRef(null);
   useEffect(()=>{if(!phone)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const dock=document.querySelector("nav[data-simple-customer-nav]");const top=header?.getBoundingClientRect().bottom||115;const bottom=Math.min(dock?.getBoundingClientRect().top||window.innerHeight-80,window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight);settingsHost.current?.style.setProperty("--personal-settings-top",`${Math.ceil(top)}px`);settingsHost.current?.style.setProperty("--personal-settings-bottom",`${Math.max(0,window.innerHeight-bottom+6)}px`)};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const node of [document.querySelector("[data-syncworks-global-header]"),document.querySelector("nav[data-simple-customer-nav]")])if(node)ro?.observe(node);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure)}},[phone]);

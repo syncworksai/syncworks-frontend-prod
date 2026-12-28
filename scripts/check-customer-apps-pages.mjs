@@ -531,7 +531,8 @@ test("Settings Businesses closes native top layer before all three navigations a
  const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
  assert.match(s,/target\?goFromDrawer\(target\[1\]\):setPanel\(id\)/);
  assert.match(s,/onClick=\{switchWorkspace\}/);
- assert.match(s,/workspaceList:\["Manage connected workspaces","\/settings\?tab=CONNECTIONS/);
+ assert.match(s,/\["workspaceList","Connected workspaces"/);
+ assert.match(s,/REGISTRY_SECTIONS\[panel\]/);
  assert.match(s,/businessAdd:\["Add a Business","\/onboarding\/business"/);
  assert.match(s,/pmAdd:\["Add a PM Company","\/onboarding\/property-management"/);
  assert.match(s,/const switchWorkspace=\(\)=>closeSettingsDrawer/);
@@ -652,6 +653,10 @@ test("Settings registry phone routes open one actionable drawer and use canonica
  assert.doesNotMatch(hub,/\$0\.99|\$2\.99/);
  assert.match(hub,/name="Growth OS" price=\{modulePrice\("GROWTH"\)\}/);
  assert.match(hub,/if\(embeddedSection\)return <div data-embedded-registry="true"/);
+ assert.match(hub,/!registry \? "Not verified"/);
+ assert.match(hub,/provider availability is checked inside Finance/);
+ assert.match(hub,/nav\(tenantConnected \? "\/tenant" : "\/tenant\/accept"\)/);
+ assert.match(settings,/nav\("\/customer\/settings",\{replace:true\}\)/);
  assert.match(css,/dialog\[data-personal-settings-phone=true\] \.sw-registry-action/);
  assert.match(css,/sw-settings-drawer-control:not\(:focus-visible\)/);
 });
