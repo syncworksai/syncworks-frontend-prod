@@ -55,3 +55,10 @@
  body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .tenant-home-actions button:last-child:not(:disabled){border-color:rgba(223,193,141,.45)!important}
  body:is([data-sw-office-theme=light],:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] :is(.tenant-home-due strong,.tenant-home-due small,.tenant-home-help,.tenant-home-grid button span){color:inherit}
 }
+
+@media(max-width:767px){
+ [data-property-portal=tenant][data-portal-phone=true] .tenant-home-week{display:grid;gap:4px;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px;margin-top:5px;min-width:0}
+ .tenant-home-week h2{font-size:13px;font-weight:700;line-height:1.2}
+ .tenant-home-week button{display:grid;grid-template-columns:80px minmax(0,1fr);gap:5px;align-items:center;text-align:left;min-height:34px;font-size:11px;border:0!important;box-shadow:none!important;padding:4px}
+ .tenant-home-week button strong{overflow-wrap:anywhere;line-height:1.2;font-weight:600}
+}
