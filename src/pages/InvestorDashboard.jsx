@@ -1,10 +1,15 @@
 // src/pages/InvestorDashboard.jsx
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api/client";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
 
+import "./PropertyPortalPhone.css";
+import {useAuth} from "../auth/AuthContext";
+import {propertyPortalReturn} from "./propertyPortalReturn.mjs";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
 import InvestorInbox from "../components/investor/InvestorInbox";
 
 function Pill({ children, tone = "slate" }) {
@@ -45,6 +50,10 @@ function Card({ title, subtitle, right, children }) {
 
 export default function InvestorDashboard() {
   const nav = useNavigate();
+  const location=useLocation();const {availableModes,isAuthed}=useAuth();
+  const goBack=()=>nav(propertyPortalReturn(location.state?.returnTo,isAuthed?availableModes:{CUSTOMER:true}));
+  const phone=useCustomerPhoneMode(),screen=useRef(null);
+  useAnchoredPhoneDrawer(screen,phone);
 
   const [view,setView]=useState("overview");
   const [page,setPage]=useState(0);
@@ -56,7 +65,7 @@ export default function InvestorDashboard() {
     setLoading(true);
     setErr("");
     try {
-      const r = await api.get("/investor/dashboard/");
+      const r = await api.get("/investor/dashboard/", phone?{timeout:15000}:undefined);
       setData(r.data);
     } catch (e) {
       setData(null);
@@ -71,7 +80,7 @@ export default function InvestorDashboard() {
   }, []);
 
   return (
-    <div className="sw-investor-workspace text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
+    <div data-property-portal="investor" data-portal-phone={phone?"true":undefined} className="sw-investor-workspace text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
       <ModeBar
         title="Property Owner / Partner"
         subtitle="Your portfolio view • Updates • PM Inbox"
@@ -88,7 +97,7 @@ export default function InvestorDashboard() {
         }
       />
 
-      <main className="max-w-6xl mx-auto px-3 py-2 space-y-2"><style>{`.sw-investor-workspace{min-height:0;color:var(--sw-unified-ink,#edf3f6)}.sw-investor-workspace [hidden]{display:none!important}.sw-investor-workspace .investor-portal-card{background:var(--sw-unified-panel,#151d25);border-color:var(--sw-unified-border,#45525c);padding:12px}.investor-tabs,.investor-pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.investor-pager{justify-content:space-between}.investor-tabs button,.investor-pager button{min-height:44px;border:1px solid var(--sw-unified-border,#45525c);border-radius:9px;padding:6px 10px;background:var(--sw-unified-panel,#151d25);font-size:13px}.investor-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#aac5ce)}.investor-pager button:disabled{opacity:.45}`}</style><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-bold">Owner portfolio</h1><Button tone="slate" onClick={loadDashboard} disabled={loading}>Refresh</Button></div><nav className="investor-tabs" aria-label="Investor workspace">{[["overview","Overview"],["properties","Properties"],["inbox","Messages"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>{setView(id);setPage(0)}}>{label}</button>)}<button type="button" onClick={()=>nav("/investor/properties")}>Payouts &amp; statements</button><button type="button" onClick={()=>nav("/customer")}>Personal</button></nav>
+      <main ref={screen} className="property-portal-screen max-w-6xl mx-auto px-3 py-2 space-y-2"><style>{`.sw-investor-workspace{min-height:0;color:var(--sw-unified-ink,#edf3f6)}.sw-investor-workspace [hidden]{display:none!important}.sw-investor-workspace .investor-portal-card{background:var(--sw-unified-panel,#151d25);border-color:var(--sw-unified-border,#45525c);padding:12px}.investor-tabs,.investor-pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.investor-pager{justify-content:space-between}.investor-tabs button,.investor-pager button{min-height:44px;border:1px solid var(--sw-unified-border,#45525c);border-radius:9px;padding:6px 10px;background:var(--sw-unified-panel,#151d25);font-size:13px}.investor-tabs button[aria-pressed=true]{border-color:var(--sw-unified-accent,#aac5ce)}.investor-pager button:disabled{opacity:.45}`}</style><div className="portal-page-heading flex items-center justify-between gap-2"><h1 className="text-xl font-bold">Owner portfolio</h1><Button tone="slate" onClick={loadDashboard} disabled={loading}>Refresh</Button></div><nav className="investor-tabs" aria-label="Investor workspace">{[["overview","Overview"],["properties","Properties"],["inbox","Messages"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>{setView(id);setPage(0)}}>{label}</button>)}{!(phone&&view==="overview")?<button type="button" onClick={()=>nav("/investor/properties")}>Payouts &amp; statements</button>:null}<button type="button" onClick={phone?goBack:()=>nav("/customer")}>{phone?"Back":"Personal"}</button></nav>
         {err ? (
           <div className="text-sm text-red-300 bg-red-900/20 border border-red-800 rounded-2xl p-3">
             {err}
@@ -98,8 +107,9 @@ export default function InvestorDashboard() {
           </div>
         ) : null}
 
+        {phone&&view==="overview"?<section className="portal-compact-summary" role="status"><strong>{loading?"Loading ownership records…":err?"Ownership records unavailable":Array.isArray(data?.properties)?`${data.properties.length} linked ${data.properties.length===1?"property":"properties"}`:"Ownership records unavailable"}</strong><p>{!loading&&!err&&Array.isArray(data?.properties)&&data.properties.length===0?"Link your portfolio using the invitation from management.":"Explore your authorized properties, statements and messages."}</p><button type="button" onClick={()=>nav("/investor/properties")}>Managed portfolio & statements</button></section>:null}
         {/* quick stats */}
-        <div hidden={view!=="overview"} className="grid grid-cols-2 md:grid-cols-3 gap-2">
+        <div hidden={phone||view!=="overview"} className="grid grid-cols-2 md:grid-cols-3 gap-2">
           <Card title="Properties Linked" subtitle="Properties assigned to you by a PM" right={<Pill tone="cyan">Live</Pill>}>
             <div className="text-3xl font-semibold">
               {data?.properties ? String(data.properties.length) : loading ? "…" : "—"}

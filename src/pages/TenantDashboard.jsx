@@ -1,7 +1,8 @@
+import {PortalInlinePanel} from "../components/pm/PortalPhoneFlow";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import "../components/pm/PortalPhoneFlow.css";
-import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   getTenantPortalAccount,
   getTenantPortalCommunications,
@@ -11,6 +12,11 @@ import {
 } from "../api/pmTenantPortal";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
+import "./PropertyPortalPhone.css";
+import {useAuth} from "../auth/AuthContext";
+import {propertyPortalReturn} from "./propertyPortalReturn.mjs";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
 
 const emptyPortal = { conversations: [], maintenance: [], occupancy: null };
 const emptyMessage = { subject: "", body: "" };
@@ -82,6 +88,10 @@ function requestTenantPortalData() {
 
 export default function TenantDashboard() {
   const nav = useNavigate();
+  const location=useLocation();const {availableModes,isAuthed}=useAuth();
+  const goBack=()=>nav(propertyPortalReturn(location.state?.returnTo,isAuthed?availableModes:{CUSTOMER:true}));
+  const phone=useCustomerPhoneMode(),screen=useRef(null);
+  useAnchoredPhoneDrawer(screen,phone);
   const [loading, setLoading] = useState(true);
   const [view,setView]=useState("rent");
   const [page,setPage]=useState(0);
@@ -89,6 +99,8 @@ export default function TenantDashboard() {
   const pager=(count)=><nav className="portal-pager" aria-label="Record pages"><button disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</button><span>{Math.min(page+1,Math.max(1,count))} / {Math.max(1,count)}</span><button disabled={page+1>=count} onClick={()=>setPage(p=>p+1)}>Next</button></nav>;
   const [accountData, setAccountData] = useState(null);
   const [portal, setPortal] = useState(emptyPortal);
+  const [communicationReady,setCommunicationReady]=useState(false);
+  const [documentReady,setDocumentReady]=useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [messageOpen, setMessageOpen] = useState(false);
@@ -111,8 +123,10 @@ export default function TenantDashboard() {
 
     if (portalResult.status === "fulfilled") {
       setPortal(portalResult.value || emptyPortal);
+      setCommunicationReady(true);
     } else {
       setPortal(emptyPortal);
+      setCommunicationReady(false);
       if (accountResult.status === "fulfilled") {
         setError(apiMessage(portalResult.reason, "Unable to load tenant communications."));
       }
@@ -124,7 +138,7 @@ export default function TenantDashboard() {
     setLoading(true);
     setError("");
     applyPortalResults(await requestTenantPortalData());
-    try { const d=await getTenantDocumentRequests(); setDocumentActions(d.requests || []); } catch { setDocumentActions([]); }
+    try { const d=await getTenantDocumentRequests(); setDocumentActions(d.requests || []); setDocumentReady(Array.isArray(d.requests)); } catch { setDocumentActions([]);setDocumentReady(false); }
   }, [applyPortalResults]);
 
   useEffect(() => {
@@ -137,7 +151,7 @@ export default function TenantDashboard() {
     };
   }, [applyPortalResults]);
 
-  useEffect(() => { let mounted=true; getTenantDocumentRequests().then(d=>{if(mounted)setDocumentActions(d.requests||[]);}).catch(()=>{if(mounted)setDocumentActions([]);}); return ()=>{mounted=false;}; }, []);
+  useEffect(() => { let mounted=true; getTenantDocumentRequests().then(d=>{if(mounted){setDocumentActions(d.requests||[]);setDocumentReady(Array.isArray(d.requests));}}).catch(()=>{if(mounted){setDocumentActions([]);setDocumentReady(false);}}); return ()=>{mounted=false;}; }, []);
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -167,6 +181,7 @@ export default function TenantDashboard() {
     }
   }
 
+  const portalMoney=value=>phone&&(value===null||value===undefined||value===""||!Number.isFinite(Number(value)))?"—":money(value);
   const linked = Boolean(accountData?.tenant || accountData?.account?.tenant_id);
   const account = accountData?.account || {};
   const lease = accountData?.lease || {};
@@ -176,10 +191,10 @@ export default function TenantDashboard() {
   const management = accountData?.management || {};
 
   return (
-    <div className="sw-property-portal text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
+    <div data-property-portal="tenant" data-portal-phone={phone?"true":undefined} className="sw-property-portal text-slate-100" style={{background:"var(--sw-unified-panel, #111820)"}}>
       <ModeBar /><style>{`.sw-property-portal{min-height:0;color:var(--sw-unified-ink,#edf3f6)}.sw-property-portal main{padding:10px 12px 16px!important}.sw-property-portal [hidden]{display:none!important}.sw-property-portal .portal-tabs,.sw-property-portal .portal-pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-block:8px}.sw-property-portal .portal-pager{justify-content:space-between}.sw-property-portal .portal-tabs button,.sw-property-portal .portal-pager button{min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--sw-unified-border,#45525c);background:var(--sw-unified-panel,#151d25);font-size:13px}.sw-property-portal button[aria-pressed=true]{border-color:var(--sw-unified-accent,#aac5ce)}.sw-property-portal button:disabled{opacity:.45}.sw-property-portal .portal-card{background:var(--sw-unified-panel,#151d25)!important;border:1px solid var(--sw-unified-border,#45525c)!important;box-shadow:none!important;padding:12px!important;border-radius:14px!important}.sw-property-portal h1{font-size:22px!important}.sw-property-portal .portal-card h2{font-size:16px}.sw-property-portal .portal-card article{padding:8px!important}.sw-property-portal .portal-card>div:last-child{margin-top:8px}.sw-property-portal .portal-view{margin-top:8px!important}`}</style>
-      <main className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <main ref={screen} className="property-portal-screen mx-auto max-w-6xl overflow-x-hidden px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
+        <div className="portal-page-heading flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.22em] text-blue-400">SYNCWORKS PROPERTY MANAGEMENT</div>
             <h1 className="mt-2 text-3xl font-bold text-white">Welcome Home</h1>
@@ -188,7 +203,7 @@ export default function TenantDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={loadAll} tone="slate" disabled={loading}>Refresh</Button>
             <Button onClick={() => nav("/tenant/settings")} tone="slate">Settings</Button>
-            <Button onClick={() => nav("/customer")} tone="slate">Personal</Button>
+            <Button onClick={phone?goBack:()=>nav("/customer")} tone="slate">{phone?"Back":"Personal"}</Button>
           </div>
         </div>
 
@@ -198,22 +213,22 @@ export default function TenantDashboard() {
         {loading ? <section role="status" aria-live="polite" className="mt-4 rounded-xl border p-4" style={{background:"var(--sw-unified-panel, #151d25)",borderColor:"var(--sw-unified-border, #45525c)"}}>Connecting to your tenant account…</section> : null}
         {!loading && !accountData && error ? <Button onClick={loadAll} tone="slate">Retry connection</Button> : null}
         {!loading && !linked && accountData ? (
-          <div className="mt-6 rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-6">
+          <PortalInlinePanel title="Connect tenant account"><div className="portal-invite mt-6 rounded-[28px] border border-cyan-400/25 bg-[#07111f] p-6">
             <Pill>Secure connection required</Pill>
             <h2 className="mt-4 text-2xl font-black text-white">Connect your tenant account</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Use the invitation sent by your property management company. Sign in with the same email address that received it.</p>
             <Button onClick={() => nav("/tenant/accept")} tone="cyan" className="mt-5">Accept Invitation</Button>
-          </div>
+          </div></PortalInlinePanel>
         ) : null}
 
         {linked ? (
           <><nav className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
             <div className="portal-view" hidden={!["rent","home","messages","maintenance"].includes(view)}>
-              <div hidden={view!=="rent"}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
-                <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
+              <div hidden={view!=="rent"}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{phone&&(account.amount_due==null||account.amount_due===""||!Number.isFinite(Number(account.amount_due)))?"Unavailable":Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
+                <div className="portal-metrics grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Amount due</div>
-                    <div className="mt-1 text-2xl font-black text-white">{money(account.amount_due)}</div>
+                    <div className="mt-1 text-2xl font-black text-white">{portalMoney(account.amount_due)}</div>
                   </div>
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Next due date</div>
@@ -236,12 +251,12 @@ export default function TenantDashboard() {
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Property</span><span className="text-right font-bold text-white">{accountData.property_name || "—"}</span></div>
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Unit</span><span className="text-right font-bold text-white">{accountData.unit_label || "—"}</span></div>
                   <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3"><span className="text-slate-500">Lease term</span><span className="text-right font-bold text-white">{fmtDate(lease.start_date)} – {fmtDate(lease.end_date)}</span></div>
-                  <div className="flex items-start justify-between gap-4"><span className="text-slate-500">Monthly rent</span><span className="text-right font-bold text-white">{money(lease.monthly_rent)}</span></div>
+                  <div className="flex items-start justify-between gap-4"><span className="text-slate-500">Monthly rent</span><span className="text-right font-bold text-white">{portalMoney(lease.monthly_rent)}</span></div>
                   {management.email || management.phone ? <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs text-cyan-100">Management contact: {management.email || management.phone}</div> : null}
                 </div>
               </Card></div>
 
-              <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{portal.conversations?.length || 0}</Pill>}>
+              <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{phone&&!communicationReady?"—":portal.conversations?.length || 0}</Pill>}>
                 <div className="space-y-3">
                   <Button tone="cyan" onClick={() => {setNotice("");setMessageOpen(true)}}>New Message</Button>
                   {portal.conversations?.slice(0, 3).map((thread) => (
@@ -250,11 +265,11 @@ export default function TenantDashboard() {
                       <div className="mt-1 text-xs text-slate-500">{label(thread.status)} · {thread.property_name || "Tenant record"}</div>
                     </article>
                   ))}
-                  {!portal.conversations?.length ? <div className="text-sm text-slate-500">No conversations yet.</div> : null}
+                  {!portal.conversations?.length ? <div className="text-sm text-slate-500">{phone&&!communicationReady?"Messages unavailable. Refresh to retry.":"No conversations yet."}</div> : null}
                 </div>
               </Card></div>
 
-              <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{portal.maintenance?.length || 0}</Pill>}>
+              <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{phone&&!communicationReady?"—":portal.maintenance?.length || 0}</Pill>}>
                 <div className="space-y-3">
                   <Button tone="cyan" onClick={() => {setNotice("");setMaintenanceOpen(true)}} disabled={!portal.occupancy}>New Request</Button>
                   {portal.maintenance?.slice(0, 3).map((item) => (
@@ -263,7 +278,7 @@ export default function TenantDashboard() {
                       <div className="mt-1 text-xs text-slate-500">{label(item.status)} · {label(item.priority)}</div>
                     </article>
                   ))}
-                  {!portal.maintenance?.length ? <div className="text-sm text-slate-500">No maintenance requests.</div> : null}
+                  {!portal.maintenance?.length ? <div className="text-sm text-slate-500">{phone&&!communicationReady?"Maintenance history unavailable. Refresh to retry.":"No maintenance requests."}</div> : null}
                 </div>
               </Card></div>
             </div>
@@ -276,7 +291,7 @@ export default function TenantDashboard() {
               <button type="button" onClick={() => {setMessageForm({subject:"Unsigned lease / onboarding documents",body:"Please send the approved signing link or tell me how to sign my pending documents."});setMessageOpen(true);}}
                 className="mt-3 min-h-10 rounded-lg border border-amber-400/40 px-3 text-xs font-bold text-amber-100">Request signing link</button>
             </section> : null}
-            {documentActions.length ? <Card title="Required Documents & Actions" subtitle="What your property manager needs from you">
+            {phone&&!documentReady?<p role="status" className="text-sm text-slate-400">Document requests not available yet. Refresh to retry.</p>:null}{documentActions.length ? <Card title="Required Documents & Actions" subtitle="What your property manager needs from you">
               <div className="grid gap-2 sm:grid-cols-2">{documentActions.filter(x=>!["VERIFIED","CANCELED"].includes(x.status)).map(action=><article key={action.id} className="rounded-xl border border-cyan-400/20 bg-black/25 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-1"><div className="text-xs font-black text-white">{action.title}</div><Pill tone="blue">{label(action.status)}</Pill></div>
                 <p className="mt-1 text-[11px] text-slate-300">{action.instructions || "Contact management for instructions."}</p>
