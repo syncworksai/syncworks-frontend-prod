@@ -77,10 +77,10 @@ test("public discovery is static and indexable; app routes remain noindex and pr
  assert.match(landing,/<h1>Keep your business and personal life organized/);
  assert.match(landing,/rel="canonical" href="https:\/\/syncworksapp\.com\/discover"/);
  assert.doesNotMatch(landing,/noindex|<script|aggregateRating/);
- for(const link of ["/get-started","/register?role=business","/register?role=pm","/login"])assert.ok(landing.includes('href="'+link+'"'));
+ for(const link of ["/get-started","/register?role=business","/discover/property-management","/login"])assert.ok(landing.includes('href="'+link+'"'));
  assert.match(landing,/not a promise of available customers/);
  assert.equal(robots,"User-agent: *\nAllow: /\nSitemap: https://syncworksapp.com/sitemap.xml\n");
- assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]),["https://syncworksapp.com/discover"]);
+ assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]),["https://syncworksapp.com/discover",...["business","property-management","personal","finance","fitness","sports"].map(slug=>"https://syncworksapp.com/discover/"+slug)]);
  assert.match(shell,/name="robots" content="noindex, nofollow"/);
  assert.match(app,/path="\/" element=\{<ProtectedRoute>/);
  assert.equal(JSON.parse(read("public/manifest.webmanifest")).start_url,"/");
@@ -91,4 +91,25 @@ test("public discovery is static and indexable; app routes remain noindex and pr
   assert.ok(cfg.headers.some(h=>h.source===route&&h.headers.some(x=>x.key==="X-Robots-Tag"&&x.value.includes("noindex"))),route);
  }
  assert.ok(!cfg.headers.some(h=>h.source==="/discover"||h.source==="/discover.html"));
+});
+
+test("public ecosystem pages are unique, truthful and crawlable with canonical internal links",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const home=read("public/discover.html"),cfg=JSON.parse(read("vercel.json"));
+ const slugs=["business","property-management","personal","finance","fitness","sports"];
+ const titles=new Set(),headings=new Set();
+ for(const slug of slugs){
+  const path="/discover/"+slug,html=read("public"+path+".html");
+  assert.ok(home.includes('href="'+path+'"'));
+  assert.ok(html.includes('rel="canonical" href="https://syncworksapp.com'+path+'"'));
+  assert.ok(html.includes('href="/discover"'));
+  assert.doesNotMatch(html,/noindex|<script|aggregateRating/);
+  assert.match(html,/What is available and what still needs verification/);
+  titles.add(html.match(/<title>(.*?)<\/title>/)[1]);headings.add(html.match(/<h1>(.*?)<\/h1>/)[1]);
+  assert.ok(cfg.rewrites.some(r=>r.source===path&&r.destination===path+".html"));
+ }
+ assert.equal(titles.size,6);assert.equal(headings.size,6);
+ assert.match(read("public/discover/finance.html"),/Plaid bank synchronization is deferred/);
+ assert.match(read("public/discover/fitness.html"),/automatic movement detection/);
+ assert.match(read("public/discover/sports.html"),/controlled pilot/);
 });
