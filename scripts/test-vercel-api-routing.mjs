@@ -70,3 +70,25 @@ test('CLI exit status blocks builds without exposing supplied secret', () => {
   assert.doesNotMatch(failure.stderr + failure.stdout, /DO_NOT_LEAK_TEST_SECRET/);
   assert.equal(run({}).status, 1);
 });
+
+test("public discovery is static and indexable; app routes remain noindex and protected",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const landing=read("public/discover.html"),robots=read("public/robots.txt"), sitemap=read("public/sitemap.xml"),app=read("src/App.jsx"),shell=read("index.html");
+ assert.match(landing,/<h1>Keep your business and personal life organized/);
+ assert.match(landing,/rel="canonical" href="https:\/\/syncworksapp\.com\/discover"/);
+ assert.doesNotMatch(landing,/noindex|<script|aggregateRating/);
+ for(const link of ["/get-started","/register?role=business","/register?role=pm","/login"])assert.ok(landing.includes('href="'+link+'"'));
+ assert.match(landing,/not a promise of available customers/);
+ assert.equal(robots,"User-agent: *\nAllow: /\nSitemap: https://syncworksapp.com/sitemap.xml\n");
+ assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]),["https://syncworksapp.com/discover"]);
+ assert.match(shell,/name="robots" content="noindex, nofollow"/);
+ assert.match(app,/path="\/" element=\{<ProtectedRoute>/);
+ assert.equal(JSON.parse(read("public/manifest.webmanifest")).start_url,"/");
+ assert.match(read("src/pages/Login.jsx"),/href="\/discover"/);
+ const cfg=JSON.parse(read("vercel.json"));
+ assert.deepEqual(cfg.rewrites[0],{source:"/discover",destination:"/discover.html"});
+ for(const route of ["/","/customer","/customer/(.*)","/tenant/(.*)","/pm/(.*)","/platform/(.*)","/gamecast/(.*)","/login","/register","/sports/(.*)"]){
+  assert.ok(cfg.headers.some(h=>h.source===route&&h.headers.some(x=>x.key==="X-Robots-Tag"&&x.value.includes("noindex"))),route);
+ }
+ assert.ok(!cfg.headers.some(h=>h.source==="/discover"||h.source==="/discover.html"));
+});

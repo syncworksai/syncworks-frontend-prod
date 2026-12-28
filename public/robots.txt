@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://syncworksapp.com/sitemap.xml
