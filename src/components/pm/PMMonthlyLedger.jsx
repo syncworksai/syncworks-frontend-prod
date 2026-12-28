@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
 import {PMMonthWorkOrders} from "./PMApprovedCharge";
 import {temporaryRentAdjustmentIds, rentReceiptPayer} from "./pmReceiptReviewMath.mjs";
-import {correctedRentCarry,monthlyAuditGroups,monthlyBilledSummary} from "./pmLedgerCardMath.mjs";
+import {correctedRentCarry,monthlyAuditGroups,monthlyBilledSummary,upcomingLeaseMonth,recurringReadinessLabel} from "./pmLedgerCardMath.mjs";
 
 const usd = (v) => Number(v || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const val = (v) => Number(v || 0);
@@ -129,6 +129,8 @@ export default function PMMonthlyLedger({
       row.waiverEntries.push(item);
     }
     ensure(currentMonth());
+    const upcoming=upcomingLeaseMonth(billing?.lease,new Date(),billing?.setup?.due_day||payer?.profile?.rent_due_day);
+    if(upcoming)ensure(upcoming);
     if (allocation) {
       for (const item of allocation.outstanding || []) {
         const row = ensure(String(item.date || "").slice(0,7));
@@ -153,7 +155,8 @@ export default function PMMonthlyLedger({
     return [...rowsByMonth.values()].map((row) => {
       const split = row.scheduled;
       const abated = val(split?.abated ?? (String(split?.source_status || "").includes("ABAT") ? split?.mha : 0));
-      const leaseEstimate = !split && row.month === thisMonth && billing?.lease ? billing.lease : null;
+      const futureDraft=row.month>thisMonth&&!row.transactions.some(item=>rentCategory(item)&&item.entry_type!=="PAYMENT");
+      const leaseEstimate = !split && (row.month === thisMonth || row.month===upcoming) && billing?.lease ? billing.lease : null;
       const grossHousing = split ? val(split.mha) : leaseEstimate ? val(leaseEstimate.housing_portion) : null;
       const suggestedHousing = split ? Math.max(0, val(split.mha)-abated) : val(leaseEstimate?.housing_portion);
       const suggestedTenant = split ? val(split.tenant ?? (val(split.rent)-val(split.mha))) : val(leaseEstimate?.tenant_portion);
@@ -167,13 +170,14 @@ export default function PMMonthlyLedger({
          Math.abs(suggestedHousing - row.rentHousing) > .01);
       let status = { id: "review", label: "Not yet billed" };
       if (fetching || scheduleError || !allocation) status = { id: "review", label: "Verify account" };
+      else if(futureDraft&&!ready)status={id:"review",label:billing?.lease?.section8&&String(billing?.setup?.verified_through||"")<row.month?"Upcoming · verify MHA":"Upcoming draft"};
       else if (!ready || mismatch) status = { id: "pending", label: mismatch ? "Review split" : row.month === thisMonth ? "Rent not posted" : "Not billed" };
       else if (unpaid < .005) status = { id: "full", label: "Month charges cleared" };
       else if (now > dueDate && (row.tenantOpen > .005 || row.feeOpen > .005 || row.otherTenantOpen > .005)) status = { id: "late", label: "Past due" };
       else if (row.housingOpen > .005 && row.tenantOpen < .005) status = { id: "pending", label: "MHA pending" };
       else status = { id: "pending", label: "Partially paid" };
       return {
-        ...row, ...billed, unpaid, status, dueDate, postedRent, ready, abated, grossHousing, carriedRent:carries[row.month]??0, expected, suggestedTenant, suggestedHousing,
+        ...row, ...billed, unpaid, futureDraft, status, dueDate, postedRent, ready, abated, grossHousing, carriedRent:carries[row.month]??0, expected, suggestedTenant, suggestedHousing,
         mismatch, feeBalance: row.feeOpen, rentOutstanding: row.tenantOpen + row.housingOpen,
         payments: row.transactions.filter((item) => rentReceiptPayer(item)!==null).sort((a,b) => String(b.entry_date).localeCompare(String(a.entry_date))),
         cardTransactions:(auditGroups[row.month]||[]).slice().sort((a,b)=>String(a.entry_date).localeCompare(String(b.entry_date))||Number(a.id)-Number(b.id)),
@@ -218,7 +222,7 @@ export default function PMMonthlyLedger({
         <div>
           <h2 className="text-base font-black text-white">Monthly ledger</h2>
           <p className="text-[10px] text-slate-400">Charges cleared ≠ whole account paid.</p>
-          <p className="text-[10px] text-slate-300">{fetching?"Checking automation readiness…":scheduleError||!billing?"Automatic billing status unverified":billingInactive?"Automatic lease billing not activated":housingNotVerified?"Automatic billing active · MHA split verification needed":"Automatic billing setup active · review posted history"}</p>
+          <p className="text-[10px] text-slate-300">{recurringReadinessLabel(billing,fetching,scheduleError)}</p>
         </div>
       </div>
       <nav aria-label="Rent month pagination" className="pm-month-select mt-2 text-xs">
@@ -279,20 +283,21 @@ export default function PMMonthlyLedger({
           </button>
           <div className="mt-2 grid grid-cols-3 gap-1 sm:gap-1.5">
             {[
-              ["Tenant due", r.scheduled || (r.month === currentMonth() && billing?.lease) ? r.suggestedTenant : r.rentTenant, "text-white"],
-              ["Assistance due", r.scheduled || (r.month === currentMonth() && billing?.lease) ? r.suggestedHousing : r.rentHousing, "text-fuchsia-200"],
+              [r.ready?"Tenant due":"Tenant expected", r.scheduled || ((r.month === currentMonth()||r.futureDraft) && billing?.lease) ? r.suggestedTenant : r.rentTenant, "text-white"],
+              [r.ready?"Assistance due":"Assistance expected", r.scheduled || ((r.month === currentMonth()||r.futureDraft) && billing?.lease) ? r.suggestedHousing : r.rentHousing, "text-fuchsia-200"],
               ["Tenant paid", r.tenantReceived, "text-emerald-200"],
               ["MHA paid", r.housingReceived, "text-emerald-200"],
               ["Fee charged / waived", `${usd(r.feeCharged)} / ${usd(r.feeWaived)}`, "text-amber-200"],
               ["Rent carried through month", r.carriedRent, r.carriedRent>0?"text-rose-200":"text-slate-100"],
               ["Additional charges", r.otherNet, "text-amber-200"],
-              ["Month charges open", allocation ? r.unpaid : "Unverified", allocation ? (r.unpaid > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
+              ["Month charges open", r.futureDraft?"Not posted":allocation ? r.unpaid : "Unverified", r.futureDraft?"text-amber-200":allocation ? (r.unpaid > .005 ? "text-rose-200" : "text-emerald-200") : "text-amber-200"],
             ].map(([label, amount, tone]) => <div key={label}
               className="min-w-0 rounded-md border border-slate-700/70 bg-black/20 px-1.5 py-1.5 sm:px-2">
               <div className="min-h-[1.8em] whitespace-normal text-[9px] leading-tight text-slate-400">{label}</div>
               <div className={"mt-0.5 truncate text-[11px] font-black tabular-nums sm:text-xs " + tone}>{typeof amount === "string" ? amount : usd(amount)}</div>
             </div>)}
           </div>
+          {r.futureDraft?<p className="mt-1.5 text-[10px] text-amber-200">Expected lease month only. No new charge or housing receipt is posted. {billing?.lease?.section8&&String(billing?.setup?.verified_through||"")<r.month?"Verify the next MHA determination before billing.":""}</p>:null}
           {r.feeWaived > .005 ? <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] font-semibold text-emerald-200">
             <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5">Late fee waived: {usd(r.feeWaived)}</span>
             <span className="text-slate-400">Fee still due: {usd(r.feeOpen)}</span>
@@ -305,6 +310,7 @@ export default function PMMonthlyLedger({
             <span className="shrink-0 text-slate-500">{r.payments.length} receipt{r.payments.length===1?"":"s"}</span>
           </div>
           {active ? <div className="fixed inset-0 z-[390] flex items-center justify-end bg-black/60 p-2" onMouseDown={e=>{if(e.target===e.currentTarget)setOpened("")}}><section role="dialog" aria-modal="false" aria-label={monthTitle(r.month)+" details"} className="pm-month-detail w-full max-w-xl rounded-2xl border p-3 space-y-2 overflow-auto max-h-[85dvh]"><header className="flex items-center justify-between gap-2"><h3 className="font-bold">{monthTitle(r.month)} details</h3><button type="button" className={textButton} onClick={()=>setOpened("")}>Close ×</button></header>
+            {r.futureDraft?<p className="rounded-lg border border-amber-400/30 p-2 text-xs text-amber-200">Draft month only. Review current lease terms and payer allocation before posting. No amount shown here changes the account balance.</p>:null}
             {!r.ready && allocation && r.month === currentMonth() ? <p className="rounded-lg border border-amber-500/30 p-2 text-[10px] text-amber-200">Estimated from current lease. Charges have not posted; the separate tenant payment shown is still recorded and applies oldest-first.</p> : null}
             {r.mismatch && <p className="rounded-lg border border-amber-500/30 p-2 text-[10px] text-amber-200">The saved monthly split differs from posted rent. Review before correcting it. A rent schedule is not a payment receipt.</p>}
             <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-700/70 p-2 text-[10px]">

@@ -139,10 +139,28 @@ test("PM distinct additional charges include gross, net, fees and never receipts
  const card=read("src/components/pm/PMMonthlyLedger.jsx"),drawer=read("src/components/pm/PMApprovedCharge.jsx"),page=read("src/pages/PMPayments.jsx");
  assert.match(card,/\+ Add approved charge/);
  assert.match(card,/otherTenantOpen\+row\.otherHousingOpen|row\.otherTenantOpen \+ row\.otherHousingOpen/);
- assert.match(card,/Automatic lease billing not activated/);
+ assert.match(card,/recurringReadinessLabel\(billing,fetching,scheduleError\)/);
  assert.match(card,/PMMonthWorkOrders/);
  assert.match(page,/Drawer title="Add approved charge"/);
  assert.match(drawer,/confirmed:false/);
  assert.match(drawer,/api\.post\(path,/);
  assert.match(drawer,/disabled=\{!valid\|\|busy\}/);
+});
+
+import {upcomingLeaseMonth,recurringReadinessLabel} from "../src/components/pm/pmLedgerCardMath.mjs";
+test("PM upcoming continuing lease is an unposted draft and recurring setup status fails closed",()=>{
+ const today=new Date(2026,11,28);
+ const lease={status:"ACTIVE",start_date:"2024-01-01",end_date:"2024-12-31",converts_to_month_to_month:true};
+ assert.equal(upcomingLeaseMonth(lease,today),"2027-01");
+ assert.equal(upcomingLeaseMonth({...lease,converts_to_month_to_month:false},today),"");
+ assert.equal(upcomingLeaseMonth({...lease,status:"ENDED"},today),"");
+ assert.equal(upcomingLeaseMonth({...lease,start_date:"2027-02-01"},today),"");
+ assert.equal(recurringReadinessLabel({setup:{active:false}},false,false),"Automatic lease billing not activated");
+ assert.match(recurringReadinessLabel({setup:{active:true},recurring_readiness:{state:"REVIEW_POSTED_MONTH"}},false,false),/automatic rebalancing blocked/);
+ assert.match(recurringReadinessLabel({setup:{active:true},recurring_readiness:{state:"READY"}},false,false),/scheduler status not verified/);
+ assert.match(recurringReadinessLabel({setup:{active:true}},false,false),/requires review/);
+ const card=readFileSync(new URL("../src/components/pm/PMMonthlyLedger.jsx",import.meta.url),"utf8");
+ assert.match(card,/Upcoming draft/);assert.match(card,/Expected lease month only/);
+ assert.match(card,/Month charges open", r.futureDraft\?"Not posted"/);
+ assert.match(card,/Verify the next MHA determination before billing/);
 });

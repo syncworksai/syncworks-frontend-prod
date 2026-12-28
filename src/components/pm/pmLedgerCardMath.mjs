@@ -60,3 +60,21 @@ export function monthlyBilledSummary(rows){
  }
  return {tenantGross:tenantGross/100,housingGross:housingGross/100,tenantNet:tenantNet/100,housingNet:housingNet/100,feesNet:feesNet/100,otherNet:otherNet/100};
 }
+
+// Next month's card is an expected lease draft only. Never represents a posted obligation.
+export function upcomingLeaseMonth(lease,asOf,dueDay=1){
+ if(!lease||lease.status!=="ACTIVE"||!(asOf instanceof Date)||!Number.isFinite(asOf.getTime()))return "";
+ const y=asOf.getFullYear()+Number(asOf.getMonth()===11),m=(asOf.getMonth()+1)%12;
+ const month=String(y)+"-"+String(m+1).padStart(2,"0");
+ const due=month+"-"+String(Math.max(1,Math.min(28,Number(dueDay)||1))).padStart(2,"0");
+ if(typeof lease.start_date!=="string"||lease.start_date>due)return "";
+ if(lease.end_date&&lease.end_date<due&&lease.converts_to_month_to_month!==true)return "";
+ return month;
+}
+export function recurringReadinessLabel(billing,loading,failed){
+ if(loading)return "Checking automation readiness…";
+ if(failed||!billing)return "Automatic billing status unverified";
+ if(billing.setup?.active!==true)return "Automatic lease billing not activated";
+ const state=billing.recurring_readiness?.state;
+ return ({REVIEW_TERMS:"Review changed or missing standing lease terms before automatic billing",REVIEW_SPLIT:"MHA allocation needs renewal or written verification",REVIEW_POSTED_MONTH:"Existing month requires reviewed correction; automatic rebalancing blocked",LEASE_NOT_CONTINUING:"Lease is not continuing; automatic billing stopped",NOT_DUE:"Standing setup saved; current month not due",READY:"Verified due-month setup ready; scheduler status not verified",ALREADY_POSTED:"Current month already posted; no duplicate recurring charge"})[state]||"Standing billing setup requires review";
+}
