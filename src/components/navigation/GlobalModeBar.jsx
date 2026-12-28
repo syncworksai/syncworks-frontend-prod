@@ -1,7 +1,7 @@
 import "./GlobalModeBarMotion.css";
 import {useAnchoredPhoneDrawer,usePhoneDrawerFocus} from "../shell/useAnchoredPhoneDrawer";
 import {phoneAlertSurface} from "./phoneAlertSurface.mjs";
-import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical} from "lucide-react";
+import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical,LifeBuoy,BookOpen} from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -202,7 +202,7 @@ export default function GlobalModeBar() {
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
-          <div className="sw-global-menu-settings"><Link to={phoneMode?"/customer/settings":"/settings"} onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link>{phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname)&&<Link to="/sbo/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Business Settings</Link>}{!phoneMode&&<button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button>}</div>
+          <div className="sw-global-menu-help"><Link to="/learn" state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/learn")}><MenuGlyph phone={phoneMode} icon={BookOpen} glyph="?" tone="amber"/><span className="sw-global-menu-text"><strong>Help</strong><small>Quick guides</small></span></Link><Link to="/support" state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/support")}><MenuGlyph phone={phoneMode} icon={LifeBuoy} glyph="◎" tone="amber"/><span className="sw-global-menu-text"><strong>Support tickets</strong><small>Contact & track</small></span></Link></div><div className="sw-global-menu-settings"><Link to={phoneMode?"/customer/settings":"/settings"} onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link>{phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname)&&<Link to="/sbo/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Business Settings</Link>}{!phoneMode&&<button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button>}</div>
           <footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>
         </section>
     </div> : null}

@@ -1,9 +1,12 @@
 // src/pages/Support.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate,useLocation } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
-import api from "../api/client";
+import api,{getToken} from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import MobileSupport from "../components/help/MobileSupport";
+import {safeHelpReturn,supportWorkspace} from "../components/help/helpGuides.mjs";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -56,6 +59,7 @@ function statusTone(s) {
 
 function kindLabel(kind) {
   const k = String(kind || "").toUpperCase();
+  if (k === "UNLOCK") return "Account unlock";
   if (k === "BILLING") return "Billing";
   if (k === "BUG") return "Bug / Technical Issue";
   if (k === "ACCOUNT") return "Account / Login";
@@ -63,9 +67,16 @@ function kindLabel(kind) {
   return "Other";
 }
 
-export default function Support() {
+export default function Support(){const auth=useAuth();return <SupportContent key={String(auth.user?.id||"unverified")} auth={auth}/>;}
+function SupportContent({auth}) {
   const nav = useNavigate();
-  const { mode, activeBusinessId, myBusinesses, user } = useAuth();
+  const location=useLocation();
+  const phone=useCustomerPhoneMode();
+  const {mode,activeBusinessId,user}=auth;
+  const back=safeHelpReturn(location.state?.returnTo||new URLSearchParams(location.search).get("return"),mode);
+  const [workspaceProof,setWorkspaceProof]=useState(null);
+  const listSequence=useRef(0);
+  const owner=String(user?.id||"");
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -83,21 +94,22 @@ export default function Support() {
     kind: "BILLING", // BILLING | BUG | ACCOUNT | FEATURE | OTHER (safe)
     title: "",
     body: "",
-    include_business: true,
+    include_business: false,
   });
 
   const refreshTimer = useRef(null);
 
-  const businessName = useMemo(() => {
-    const id = activeBusinessId ? Number(activeBusinessId) : null;
-    if (!id) return "";
-    const arr = Array.isArray(myBusinesses) ? myBusinesses : [];
-    const biz =
-      arr.find((x) => Number(x?.id) === id) ||
-      arr.find((x) => Number(x?.business_id) === id) ||
-      arr.find((x) => Number(x?.business?.id) === id);
-    return (biz?.name || biz?.business?.name || "").trim();
-  }, [activeBusinessId, myBusinesses]);
+  useEffect(()=>{
+    let active=true;const token=getToken();setWorkspaceProof(null);setForm(current=>({...current,include_business:false}));
+    if(owner&&token&&activeBusinessId)api.get("/me/businesses/",{timeout:5000,expectedAuthToken:token}).then(response=>{
+      const rows=Array.isArray(response.data)?response.data:response.data?.results;
+      const workspace=supportWorkspace(rows,activeBusinessId,owner);
+      if(active&&token===getToken()&&workspace)setWorkspaceProof({token,owner,workspace});
+    }).catch(()=>{});
+    return()=>{active=false;};
+  },[owner,activeBusinessId]);
+  const business=workspaceProof?.token===getToken()&&workspaceProof?.owner===owner&&String(workspaceProof?.workspace?.id)===String(activeBusinessId)?workspaceProof.workspace:null;
+  const businessName=business?.name||"";
 
   const roleLabel = useMemo(() => {
     // Prefer explicit mode (UI role), fallback to backend user.role if present
@@ -106,19 +118,8 @@ export default function Support() {
     return String(user?.role || "").toUpperCase() || "CUSTOMER";
   }, [mode, user?.role]);
 
-  const canAttachBusiness = useMemo(() => {
-    // Only attach when there is a selected business id AND role is business-scoped
-    const hasBiz = !!activeBusinessId;
-    const m = String(mode || "").toUpperCase();
-    return hasBiz && ["SBO", "EMPLOYEE", "PM", "PLATFORM"].includes(m);
-  }, [activeBusinessId, mode]);
-
-  const effectiveBusinessId = useMemo(() => {
-    if (!canAttachBusiness) return null;
-    if (!form.include_business) return null;
-    const id = activeBusinessId ? Number(activeBusinessId) : null;
-    return id || null;
-  }, [canAttachBusiness, form.include_business, activeBusinessId]);
+  const canAttachBusiness=!!business;
+  const effectiveBusinessId=canAttachBusiness&&form.include_business?business.id:null;
 
   function clearFlash() {
     setErr("");
@@ -126,6 +127,8 @@ export default function Support() {
   }
 
   async function loadList({ silent = false } = {}) {
+    const token=getToken(),sequence=++listSequence.current;
+    if(!token||!owner){setItems([]);setLoading(false);return;}
     if (!silent) setLoading(true);
     setListErr("");
     try {
@@ -133,20 +136,24 @@ export default function Support() {
       if (filterStatus) params.status = filterStatus;
       if (searchQ.trim()) params.q = searchQ.trim();
 
-      const r = await api.get("/support/requests/", { params });
+      const r = await api.get("/support/requests/", { params,expectedAuthToken:token });
+      if(sequence!==listSequence.current||token!==getToken())return;
       const data = r.data;
       const list = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : data?.value || [];
       setItems(Array.isArray(list) ? list : []);
     } catch (e) {
+      if(sequence!==listSequence.current||token!==getToken())return;
       setItems([]);
       setListErr(e?.response?.data?.detail || e?.message || "Failed to load support requests.");
     } finally {
-      if (!silent) setLoading(false);
+      if(sequence===listSequence.current&&token===getToken())setLoading(false);
     }
   }
 
   async function submit() {
     clearFlash();
+    const token=getToken();if(!token||!owner||submitting)return;
+    if(form.include_business&&!effectiveBusinessId){setErr("Business access changed. Reselect or send without attaching a business.");return;}
     setSubmitting(true);
     try {
       const payload = {
@@ -162,13 +169,15 @@ export default function Support() {
         return;
       }
 
-      const r = await api.post("/support/requests/", payload);
-      setOk("Message sent to SyncWorks Support.");
+      const r = await api.post("/support/requests/", payload,{expectedAuthToken:token});
+      if(token!==getToken())return;
+      setOk("Support request recorded. Check My Support Requests for status.");
       setForm((p) => ({ ...p, title: "", body: "" }));
       setSelected(null);
 
       // refresh list
       await loadList({ silent: true });
+      if(token!==getToken())return;
       // auto-select newly created if present
       if (r?.data?.id) {
         const created = r.data;
@@ -202,12 +211,13 @@ export default function Support() {
 
   const KIND_OPTIONS = [
     { value: "BILLING", label: "Billing / Subscription" },
-    { value: "ACCOUNT", label: "Account / Login" },
+    { value: "UNLOCK", label: "Account unlock / Login" },
     { value: "BUG", label: "Bug / Technical Issue" },
     { value: "FEATURE", label: "Feature Request" },
-    { value: "OTHER", label: "Other" },
+    { value: "OTHER", label: "Account / Other" },
   ];
 
+  if(phone)return <MobileSupport initialView={new URLSearchParams(location.search).get("view")} back={back} nav={nav} items={items} selected={selected} setSelected={setSelected} form={form} setForm={setForm} kindOptions={KIND_OPTIONS} business={business} canAttachBusiness={canAttachBusiness} loading={loading} listErr={listErr} err={err} ok={ok} submitting={submitting} filterStatus={filterStatus} setFilterStatus={setFilterStatus} searchQ={searchQ} setSearchQ={setSearchQ} loadList={loadList} submit={submit} fmtDate={fmtDate} kindLabel={kindLabel}/>;
   return (
     <div data-classic-utility="support" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
@@ -217,16 +227,7 @@ export default function Support() {
           {
             label: "Back",
             tone: "slate",
-            onClick: () => {
-              // sensible back by role
-              const m = String(mode || "").toUpperCase();
-              if (m === "SBO") return nav("/sbo");
-              if (m === "PM") return nav("/pm");
-              if (m === "EMPLOYEE") return nav("/employee");
-              if (m === "SALES") return nav("/sales/dashboard");
-              if (m === "PLATFORM") return nav("/platform");
-              return nav("/customer");
-            },
+            onClick: () => nav(back),
           },
         ]}
       />
@@ -238,8 +239,7 @@ export default function Support() {
             <div>
               <div className="text-lg font-semibold text-slate-100">Contact SyncWorks Support</div>
               <div className="text-xs text-slate-400 mt-1">
-                Use this channel for SyncWorks platform issues (access, billing, bugs, feature requests). A copy may be
-                routed to our support mailbox for tracking.
+                Use this channel for SyncWorks platform issues (access, billing, bugs, feature requests). Submitted tickets are recorded in SyncWorks Support. No external email or response time is guaranteed.
               </div>
               <div className="mt-3 flex items-center gap-2 flex-wrap">
                 <Pill tone="cyan">Role: {roleLabel}</Pill>
@@ -341,7 +341,7 @@ export default function Support() {
                       "w-14 h-8 rounded-full border transition relative shrink-0 mt-1",
                       form.include_business ? "bg-cyan-500/20 border-cyan-500/40" : "bg-slate-950 border-slate-800"
                     )}
-                    title={form.include_business ? "Attached" : "Not attached"}
+                    role="switch" aria-checked={form.include_business} aria-label="Attach active business" title={form.include_business ? "Attached" : "Not attached"}
                   >
                     <span
                       className={cx(
@@ -359,6 +359,7 @@ export default function Support() {
                   value={form.body}
                   onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
                   rows={7}
+                  maxLength={10000}
                   className="mt-1 w-full rounded-2xl bg-slate-950/60 border border-slate-800 px-3 py-2 text-sm text-slate-100"
                   placeholder="Describe what happened, what you expected, and any steps to reproduce (if a bug)."
                 />

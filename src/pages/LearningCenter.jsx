@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
   BookOpen,
   BriefcaseBusiness,
@@ -16,153 +16,26 @@ import {
 } from "lucide-react";
 
 import ModeBar from "../components/ModeBar";
+import {useAuth} from "../auth/AuthContext";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import MobileHelpCenter from "../components/help/MobileHelpCenter";
+import {HELP_GUIDES,searchHelp,guideLinkAllowed,safeHelpReturn,supportWorkspace} from "../components/help/helpGuides.mjs";
 
-const GUIDES = [
-  {
-    key: "personal.start",
-    category: "Getting Started",
-    audience: "Personal",
-    title: "Set up your Personal workspace",
-    summary: "Prepare your profile, location, notifications, calendar, payments, and SYNC preferences.",
-    steps: [
-      "Confirm your name, phone number, email, home location, and preferred service area.",
-      "Choose notification preferences for in-app messages, email, reminders, and future paid SMS.",
-      "Add important calendar events, work hours, family responsibilities, and recurring reminders.",
-      "Save trusted providers and review their digital business cards.",
-      "Open SYNC and ask for a summary of what needs your attention today.",
-    ],
-  },
-  {
-    key: "personal.request",
-    category: "Requests",
-    audience: "Personal",
-    title: "Request and track a service",
-    summary: "Create a service request, communicate with the provider, follow the schedule, and pay from one record.",
-    steps: [
-      "Tap the center Request button from the Personal mobile navigation.",
-      "Describe the problem, choose a category, add photos, and provide the service location.",
-      "Review provider responses, estimates, messages, and appointment updates.",
-      "Use the ticket timeline to follow progress from request through completion.",
-      "Review the final invoice and payment status before closing the request.",
-    ],
-  },
-  {
-    key: "personal.calendar",
-    category: "Calendar",
-    audience: "Personal",
-    title: "Use the calendar as your daily hub",
-    summary: "Combine appointments, service visits, work hours, workouts, bills, and family responsibilities.",
-    steps: [
-      "Add personal events manually while connected business appointment invitations are being built.",
-      "Use Today and Agenda views to see what is happening and where conflicts exist.",
-      "Add locations so SYNC can eventually estimate travel time, weather, and departure time.",
-      "Treat work hours as scheduling context or choose to block those hours later.",
-      "Ask SYNC what you have today and approve any suggested changes before they happen.",
-    ],
-  },
-  {
-    key: "business.setup",
-    category: "Getting Started",
-    audience: "Business",
-    title: "Set up your Business workspace",
-    summary: "Create the business, configure services, choose how work enters SyncWorks, and prepare the team.",
-    steps: [
-      "Create the business from the Personal side of SyncWorks.",
-      "Confirm business name, phone, service area, customer contact information, and marketplace settings.",
-      "Add owners, managers, dispatchers, technicians, accounting users, or other employees.",
-      "Choose services, role permissions, scheduling rules, and customer communication preferences.",
-      "Create one test ticket and move it through scheduling, work, invoicing, payment, and completion.",
-    ],
-  },
-  {
-    key: "business.ticket",
-    category: "Operations",
-    audience: "Business",
-    title: "Run work from the ticket detail page",
-    summary: "Use one command center for customer information, schedule, notes, files, status, invoice, and payment.",
-    steps: [
-      "Open the customer and request summary before assigning the work.",
-      "Assign a dispatcher, technician, crew, resource, or schedule.",
-      "Keep customer-facing communication in the ticket conversation whenever possible.",
-      "Use Call only when the customer provides a number and a live call is necessary.",
-      "Complete notes, photos, invoice, payment confirmation, and customer follow-up before closing.",
-    ],
-  },
-  {
-    key: "business.performance",
-    category: "Reporting",
-    audience: "Business",
-    title: "Use KPIs to improve business performance",
-    summary: "Track response, scheduling, labor, completion, communication, collection, and team performance.",
-    steps: [
-      "Review average first-response time and unanswered-request count.",
-      "Track priority handling, scheduling delay, completion time, reopen rate, and customer follow-up.",
-      "Compare estimated labor, active work time, travel, idle time, and clocked time.",
-      "Surface overdue work, unassigned tickets, missed appointments, unpaid invoices, and weak conversion.",
-      "Give CEOs and dispatchers role-appropriate views without exposing unnecessary financial data.",
-    ],
-  },
-  {
-    key: "payments.invoice",
-    category: "Payments",
-    audience: "Personal + Business",
-    title: "Send, pay, and reconcile an invoice",
-    summary: "Make sure the invoice, Stripe transaction, webhook, receipt, and local payment status agree.",
-    steps: [
-      "Business creates and sends an invoice connected to the correct ticket and customer.",
-      "Customer opens the invoice and completes payment through the configured Stripe flow.",
-      "Stripe confirms the payment and sends the verified webhook to the SyncWorks backend.",
-      "SyncWorks marks the invoice paid, stores the transaction reference and paid timestamp, and displays a receipt.",
-      "Use reconciliation tools when an older completed Stripe payment is not reflected locally.",
-    ],
-  },
-  {
-    key: "communication.sms",
-    category: "Communication",
-    audience: "Business",
-    title: "Plan in-app, email, call, and paid text messaging",
-    summary: "Keep communication inside SyncWorks while offering paid SMS when the business needs external delivery.",
-    steps: [
-      "Use in-app messaging as the default record of customer communication.",
-      "Use email for receipts, formal notices, and messages that need delivery outside the app.",
-      "Use the Call action only when the customer has supplied a valid number.",
-      "For SMS, connect a supported messaging provider or subscribe to a managed SyncWorks messaging plan.",
-      "Show usage, phone-number cost, message cost, limits, consent, opt-out status, and billing clearly.",
-    ],
-  },
-  {
-    key: "sync.daily",
-    category: "SYNC",
-    audience: "All",
-    title: "Ask SYNC for a daily operating briefing",
-    summary: "SYNC should combine schedules, conflicts, payments, tickets, property, health, weather, and travel context.",
-    steps: [
-      "Ask what needs your attention today.",
-      "Review appointments, conflicts, payment obligations, unread messages, tickets, and workout plans.",
-      "Let SYNC suggest actions such as drafting a message, moving a workout, or preparing a notice.",
-      "Confirm any action that communicates externally, changes a schedule, or spends money.",
-      "Use audio controls to hear, stop, mute, or replay the briefing.",
-    ],
-  },
+const GUIDES=HELP_GUIDES;
+const FAQS=[
+ {question:"Where do I find an app?",answer:"Open Apps in the mobile dock, then choose a folder or search. Use the hamburger menu to switch workspaces."},
+ {question:"Can I send text messages from SyncWorks?",answer:"External messages depend on supported, authorized provider connections. Do not assume a delivery occurred without confirmation."},
+ {question:"What happens if an invoice still shows unpaid?",answer:"Check the invoice receipt and status. If they disagree, submit a Billing support request with the invoice reference; do not enter card details."},
+ {question:"How do I unsubscribe?",answer:"Settings → Billing & subscriptions → Current subscription. Amounts and end dates require provider verification; use Billing Support if cancellation is not available. Free access and records are separate."},
+ {question:"Is Quick Help an AI or a live support employee?",answer:"No. Quick Help finds built-in guides instantly. Submit a support ticket if the guides do not answer your question."},
 ];
-
-const FAQS = [
-  { question: "Where do I create a business?", answer: "Create Business appears only while you are in Personal mode. After the business is created, switch into Business mode to configure and operate it." },
-  { question: "Can a doctor, dentist, or service business add an appointment to my calendar?", answer: "The planned workflow is an appointment invitation. A business proposes the date and time, and the customer accepts, declines, or requests another time unless that provider has explicit auto-accept permission." },
-  { question: "Why does a completed Stripe payment still show unpaid?", answer: "The Stripe payment and the SyncWorks invoice record may not have reconciled. Common causes include missing or rejected webhooks, incorrect metadata, test/live key mismatch, or historical payments that were never backfilled." },
-  { question: "Can businesses send text messages from SyncWorks?", answer: "Yes, through a paid messaging provider. A business could connect its own provider account, or use a managed SyncWorks messaging plan that includes a phone number, usage limits, consent controls, and metered billing." },
-  { question: "Can I customize the mobile sticky buttons?", answer: "That is part of the planned navigation settings. The center action remains fixed for New Request, while the other Personal or Business buttons can use role-based defaults and later be reordered by the user." },
-  { question: "Who can see employee performance information?", answer: "Business owners and authorized dispatch or management roles should see operational KPIs. Technician-level users should see only the information needed to complete their assigned work." },
-  { question: "What should stay inside the app?", answer: "Tickets, status changes, appointment details, notes, files, invoices, receipts, and in-app messages should remain connected to the record. Calls, email, and SMS are additional delivery options rather than replacements for the internal history." },
-];
-
 const CAPABILITIES = [
   { icon: UserRound, title: "Personal", description: "Requests, providers, schedule, messages, money, health, tasks, and daily planning." },
   { icon: BriefcaseBusiness, title: "Business", description: "Tickets, dispatch, customers, team, services, leads, finance, reporting, and automation." },
   { icon: CalendarDays, title: "Connected Calendar", description: "Personal events, work schedules, appointments, travel context, conflicts, and reminders." },
-  { icon: Sparkles, title: "SYNC", description: "Voice and text briefings, recommendations, approved actions, and cross-module assistance." },
-  { icon: CircleDollarSign, title: "Payments", description: "Invoices, Stripe payments, receipts, reconciliation, platform fees, and billing history." },
-  { icon: MessageSquareText, title: "Communication", description: "In-app messaging, email, calling, and optional paid text-message delivery." },
+  { icon: Sparkles, title: "SYNC", description: "Free Daily Brief and optional Sydney assistance; advanced voice remains subject to verification." },
+  { icon: CircleDollarSign, title: "Payments", description: "Invoice records, available receipts and payment status; live checkout requires verification." },
+  { icon: MessageSquareText, title: "Communication", description: "In-app messages and authorized connected communication; external delivery depends on provider readiness." },
   { icon: HeartPulse, title: "Health", description: "Workouts, coaching, timers, sleep, goals, nutrition context, and progress." },
   { icon: ShieldCheck, title: "Roles and permissions", description: "Personal, owner, manager, dispatcher, technician, accounting, PM, tenant, and admin access." },
 ];
@@ -181,6 +54,11 @@ function StatusBadge({ children, tone = "cyan" }) {
 
 export default function LearningCenter() {
   const navigate = useNavigate();
+  const location=useLocation();
+  const phone=useCustomerPhoneMode();
+  const auth=useAuth();
+  const permissions={business:!!supportWorkspace(auth.myBusinesses,auth.activeBusinessId,auth.user?.id),property:auth.availableModes?.PM===true};
+  const back=safeHelpReturn(location.state?.returnTo,auth.mode);
   const [searchParams] = useSearchParams();
   const requested = searchParams.get("article") || "";
   const [query, setQuery] = useState("");
@@ -188,20 +66,13 @@ export default function LearningCenter() {
   const [selectedKey, setSelectedKey] = useState(GUIDES.some((guide) => guide.key === requested) ? requested : GUIDES[0].key);
   const [openFaq, setOpenFaq] = useState(0);
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return GUIDES.filter((guide) => {
-      const audienceMatch = audience === "All" || guide.audience === "All" || guide.audience.includes(audience);
-      const searchMatch = !term || [guide.title, guide.summary, guide.category, guide.audience, ...guide.steps].join(" ").toLowerCase().includes(term);
-      return audienceMatch && searchMatch;
-    });
-  }, [audience, query]);
-
+  const filtered = useMemo(() => searchHelp(query,audience),[audience,query]);
   const selected = GUIDES.find((guide) => guide.key === selectedKey) || filtered[0] || GUIDES[0];
+  if(phone)return <MobileHelpCenter requested={requested} navigate={navigate} back={back} permissions={permissions}/>;
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100">
-      <ModeBar title="Help & Learning" subtitle="Capabilities, step-by-step guides, FAQs, and best practices" rightActions={[{ label: "Back", onClick: () => navigate(-1) }]} />
+      <ModeBar title="Help & Learning" subtitle="Capabilities, step-by-step guides, FAQs, and best practices" rightActions={[{ label: "Back", onClick: () => navigate(back) }]} />
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-28 md:py-7">
         <section className="relative overflow-hidden rounded-[2rem] border border-cyan-500/20 bg-gradient-to-br from-cyan-500/12 via-indigo-500/8 to-fuchsia-500/10 p-5 md:p-8">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
@@ -235,7 +106,7 @@ export default function LearningCenter() {
         <section className="grid gap-4 lg:grid-cols-[350px_minmax(0,1fr)]">
           <aside className="rounded-[2rem] border border-slate-800 bg-slate-950/55 p-4">
             <div className="flex flex-wrap gap-2">
-              {["All", "Personal", "Business"].map((item) => <button key={item} type="button" onClick={() => setAudience(item)} className={cx("rounded-full border px-3 py-2 text-xs font-black transition", audience === item ? "border-cyan-300/40 bg-cyan-500/15 text-cyan-100" : "border-slate-800 bg-slate-950/60 text-slate-400")}>{item}</button>)}
+              {["All", "Personal", "Business","Property"].map((item) => <button key={item} type="button" onClick={() => setAudience(item)} className={cx("rounded-full border px-3 py-2 text-xs font-black transition", audience === item ? "border-cyan-300/40 bg-cyan-500/15 text-cyan-100" : "border-slate-800 bg-slate-950/60 text-slate-400")}>{item}</button>)}
             </div>
             <div className="mt-4 space-y-2">
               {filtered.length ? filtered.map((guide) => (
@@ -251,7 +122,8 @@ export default function LearningCenter() {
             <div className="flex flex-wrap items-center gap-2"><StatusBadge tone="fuchsia">{selected.category}</StatusBadge><StatusBadge>{selected.audience}</StatusBadge></div>
             <h2 className="mt-4 text-2xl font-black text-white">{selected.title}</h2><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">{selected.summary}</p>
             <ol className="mt-6 space-y-3">{selected.steps.map((step, index) => <li key={`${selected.key}-${index}`} className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4"><span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-xs font-black text-slate-950">{index + 1}</span><span className="pt-1 text-sm leading-6 text-slate-200">{step}</span></li>)}</ol>
-            <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4"><div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-200"><Sparkles className="h-4 w-4" aria-hidden="true" />SYNC coaching prompt</div><p className="mt-2 text-sm leading-6 text-emerald-50">Ask: “Show me how to do this.” SYNC should explain the workflow, identify missing setup, and take only the actions you approve.</p></div>
+            {guideLinkAllowed(selected,permissions)?<button type="button" className="mt-4 rounded-xl border border-white/20 px-4 py-3" onClick={()=>navigate(selected.route,{state:{returnTo:"/learn"}})}>{selected.action}</button>:<p className="mt-4 text-sm text-slate-400">Switch to an authorized workspace to use this guide.</p>}
+            <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4"><div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-200"><Sparkles className="h-4 w-4" aria-hidden="true" />SYNC coaching prompt</div><p className="mt-2 text-sm leading-6 text-emerald-50">Use your walkthrough first. If Sydney is available to your account, ask for help and approve any consequential action.</p></div>
           </article>
         </section>
 

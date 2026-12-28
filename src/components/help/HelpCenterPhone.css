@@ -1,0 +1,42 @@
+/* Help/Support use the native app shell. Content alone may scroll on short phones. */
+.sw-help-phone,.sw-support-phone{position:fixed;inset:var(--sw-phone-drawer-top,115px) 0 var(--sw-phone-drawer-bottom,84px);display:flex;flex-direction:column;min-height:0;gap:6px;padding:7px 10px;overflow:hidden;background:#000;color:#f5f5f5}
+.sw-help-phone>header,.sw-support-phone>header,.sw-help-guide>header,.sw-support-sheet>header{display:flex;align-items:center;gap:9px;flex:none;min-height:44px}
+.sw-help-phone h1,.sw-support-phone h1{font-size:21px;font-weight:800;margin:0;line-height:1.15}
+.sw-help-phone h2,.sw-support-phone h2,.sw-help-guide h2,.sw-support-sheet h2{font-size:16px;font-weight:750;margin:0}
+.sw-help-phone small,.sw-support-phone small{font-size:11px;color:#bbb}
+.sw-help-phone button,.sw-support-phone button,.sw-help-guide button,.sw-support-sheet button{min-height:44px;color:inherit}
+.sw-help-phone>header>button,.sw-support-phone>header>button,.sw-help-guide>header>button,.sw-support-sheet>header>button{display:grid;place-items:center;min-width:44px;border:1px solid #ffffff20;border-radius:11px;background:#ffffff08}
+.sw-help-search{flex:none;border:1px solid #ffffff20;background:linear-gradient(145deg,#ffffff10,#ffffff03);border-radius:13px;padding:8px;display:grid;gap:5px}
+.sw-help-search p{font-size:11px;line-height:1.3;color:#bbb;margin:0}
+.sw-help-search label{display:flex;align-items:center;gap:7px;border:1px solid #ffffff28;border-radius:10px;padding:0 8px}
+.sw-help-search label svg{flex:none;color:var(--sw-classic-gold,#dfc18d)}
+.sw-help-search input,.sw-help-search select,.sw-support-sheet :is(input,textarea,select),.sw-support-phone select{width:100%;min-height:44px;min-width:0;background:#0c0c0c;color:#f5f5f5;border:1px solid #ffffff25;border-radius:9px;padding:7px;font-size:16px}
+.sw-help-search input{border:0;background:transparent}
+.sw-help-list,.sw-support-list{display:grid;align-content:start;gap:5px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.sw-help-list>p,.sw-support-list>p{font-size:12px;color:#ccc;margin:0}
+.sw-help-list>button,.sw-support-list>button{display:flex;align-items:center;gap:8px;min-height:48px;text-align:left;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(145deg,#ffffff10,#ffffff03);padding:6px 9px}
+.sw-help-list>button span,.sw-support-list>button span{min-width:0;flex:1}
+.sw-help-list>button :is(strong,small),.sw-support-list>button :is(strong,small){display:block;line-height:1.25;overflow-wrap:anywhere}
+.sw-help-list>button strong,.sw-support-list>button strong{font-size:13px}
+.sw-help-list>button svg,.sw-help-actions button svg,.sw-support-actions button svg{color:var(--sw-classic-gold,#dfc18d);flex:none}
+.sw-help-pages,.sw-help-actions,.sw-support-actions{flex:none;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sw-help-pages button,.sw-help-actions button,.sw-support-actions button,.sw-help-guide footer button,.sw-support-sheet footer button{min-height:44px;border:1px solid #ffffff22;border-radius:11px;padding:5px 9px;background:#ffffff09;font-size:12px;font-weight:700}
+.sw-help-pages span{font-size:12px;color:#bdbdbd}
+.sw-help-pages button:disabled{opacity:.4}
+.sw-help-actions button,.sw-support-actions button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1}
+.sw-help-guide,.sw-support-sheet{display:flex;flex-direction:column;height:100%;min-height:0;width:100%;background:#080808;color:#f5f5f5;border:1px solid #ffffff20;border-radius:14px;overflow:hidden}
+.sw-help-guide>header,.sw-support-sheet>header{justify-content:space-between;padding:8px 12px;border-bottom:1px solid #ffffff20}
+.sw-help-guide-body,.sw-support-sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:grid;gap:9px;align-content:start}
+.sw-help-guide-body p,.sw-support-sheet-body p{font-size:13px;color:#ccc;margin:0;line-height:1.4}
+.sw-help-guide-body ol{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.sw-help-guide-body li{display:flex;gap:8px;font-size:13px;line-height:1.4;border:1px solid #ffffff18;border-radius:11px;padding:8px}
+.sw-help-guide-body li b{color:var(--sw-classic-gold,#dfc18d);flex:none}
+.sw-help-guide footer,.sw-support-sheet footer{display:flex;flex:none;gap:6px;padding:8px 12px;border-top:1px solid #ffffff20}
+.sw-help-guide footer button,.sw-support-sheet footer button{flex:1}
+.sw-help-guide footer button:first-child,.sw-support-sheet footer button:last-child{background:var(--sw-classic-gold,#dfc18d);color:#14110c}
+.sw-support-sheet-body label{display:grid;gap:4px;font-size:12px}
+.sw-support-sheet-body textarea{min-height:116px;resize:vertical}
+.sw-support-sheet-body .sw-support-attachment{display:flex;align-items:center;gap:7px;min-height:44px}
+.sw-support-sheet-body .sw-support-attachment input{width:20px;height:20px;min-height:0;accent-color:#dfc18d}
+.sw-support-sheet footer button:disabled{opacity:.4}
+:is(.sw-help-phone,.sw-support-phone,.sw-help-guide,.sw-support-sheet) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--sw-classic-gold,#dfc18d);outline-offset:2px}
