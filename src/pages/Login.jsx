@@ -323,7 +323,7 @@ export default function Login({ backgroundOnly = false }) {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 px-4 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} SyncWorks. One system for the work and life around you. <a href="#story" className="ml-2 underline underline-offset-4 hover:text-cyan-200">About SyncWorks</a> <span className="ml-2">Full company story coming soon.</span></footer>
+      <footer className="border-t border-white/10 px-4 py-8 text-center text-xs text-slate-500">© {new Date().getFullYear()} SyncWorks. One system for the work and life around you. <a href="#story" className="ml-2 underline underline-offset-4 hover:text-cyan-200">About SyncWorks</a> <span className="ml-2">Full company story coming soon.</span> <a href="/discover" className="ml-2 underline underline-offset-4">Explore SyncWorks</a></footer>
 
       {signInOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-label="Sign in to SyncWorks" onMouseDown={(event) => { if (event.target === event.currentTarget) setSignInOpen(false); }}>
