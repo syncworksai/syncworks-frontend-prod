@@ -176,3 +176,13 @@ test("actual Add Business and guided setup use mobile focused steps without enab
  assert.match(settings,/key=\{resolvedBusinessId\}/);
  assert.match(settings,/api.patch\(`\/businesses\/\$\{resolvedBusinessId\}\/`, payload\)/);
 });
+
+test("Marketplace onboarding explains matching, consent and provisional fees without publication",()=>{
+ const wizard=read("src/components/sbo/SboSetupWizard.jsx");
+ assert.match(wizard,/How Marketplace works/);
+ assert.match(wizard,/accept or decline/);
+ assert.match(wizard,/minimum \$0\.50, maximum \$20/);
+ assert.match(wizard,/not permission to publish a public profile/);
+ assert.match(wizard,/Leave off or change later/);
+ assert.match(wizard,/useState\(false\)/);
+});

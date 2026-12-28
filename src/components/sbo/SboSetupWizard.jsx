@@ -874,10 +874,20 @@ export default function SboSetupWizard({
                   label="Accept Marketplace Tickets"
                   checked={acceptsMarketplace}
                   onChange={setAcceptsMarketplace}
-                  hint="If OFF, the business will not receive new open marketplace jobs."
+                  hint="Optional. If OFF, you will not receive new open Marketplace requests. This does not publish your business profile."
                 />
               </div>
 
+              <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                <h3 className="text-sm font-bold">How Marketplace works</h3>
+                <ol className="mt-2 grid gap-1 text-xs leading-5 text-slate-300">
+                  <li>1. A customer requests work; eligible businesses are matched by service and location.</li>
+                  <li>2. Review the details, then accept or decline. Accepting can create a job for scheduling, completion and invoicing.</li>
+                  <li>3. Payments are separate and remain subject to processor and fee verification.</li>
+                </ol>
+                <p className="mt-2 text-xs text-slate-300">Leads Only lets you review eligible requests; Full Business adds CRM and job-management tools. Plan review appears next. Proposed platform transaction fee: 1% (minimum $0.50, maximum $20), subject to verification; no fee is collected during setup.</p>
+                <p className="mt-2 text-xs text-amber-200">Your selection above is permission to receive eligible requests, not permission to publish a public profile. Confirm public visibility and verified offerings in Business Settings before publication. Leave off or change later if you do not want Marketplace requests.</p>
+              </div>
               <div className="mt-3 rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-xs text-slate-300">
                 State names like <span className="font-semibold text-white">Alabama</span> will now automatically save as{" "}
                 <span className="font-semibold text-fuchsia-200">AL</span>.
