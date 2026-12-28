@@ -1,13 +1,13 @@
 import {useEffect,useLayoutEffect} from "react";
 import {mobileAppsBounds} from "../customer/customerMobileLayout.mjs";
 
-export function useAnchoredPhoneDrawer(ref,active) {
+export function useAnchoredPhoneDrawer(ref,active,dockSelector="nav.sw-role-mobile-nav") {
  useLayoutEffect(()=>{
   const layer=ref.current;
   if(!active||!layer)return;
   let frame=0;
   const header=document.querySelector('[data-syncworks-global-header="true"]');
-  const dock=document.querySelector("nav.sw-role-mobile-nav");
+  const dock=document.querySelector(dockSelector);
   const viewport=window.visualViewport;
   const measure=()=>{
    frame=0;
@@ -32,7 +32,7 @@ export function useAnchoredPhoneDrawer(ref,active) {
    delete layer.dataset.phoneDrawerBounds;
    layer.style.removeProperty("--sw-phone-drawer-top");layer.style.removeProperty("--sw-phone-drawer-bottom");
   };
- },[ref,active]);
+ },[ref,active,dockSelector]);
 }
 
 export function usePhoneDrawerFocus(ref,active,selector,restore=false) {
