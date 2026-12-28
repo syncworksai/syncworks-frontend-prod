@@ -65,3 +65,5 @@
  .sw-setup-review p{font-size:12px;line-height:1.35;margin-top:5px!important}
  .sw-setup-review label{padding:8px!important;min-height:44px}
 }
+
+@media(max-width:767px){.sw-setup-guide-message,.sw-setup-saved-summary{display:grid;gap:5px;padding:9px;border:1px solid #ffffff20;border-radius:12px;background:linear-gradient(145deg,#ffffff10,#ffffff03);overflow-wrap:anywhere}.sw-setup-guide-message b{font-size:11px;color:#dfc18d}.sw-setup-guide-message h3{font-size:16px;font-weight:750;margin:0}.sw-setup-guide-message p,.sw-setup-saved-summary span{font-size:12px;color:#ccc;margin:0;line-height:1.3}}

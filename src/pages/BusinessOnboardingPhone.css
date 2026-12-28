@@ -21,3 +21,11 @@
  [data-sw-business-onboarding]:has(.sw-add-business-scroll :is(input:not([type=checkbox]),textarea,select):focus) :is(.sw-add-business-intro,.sw-add-business-account){display:none}
  [data-sw-business-onboarding]:has(.sw-add-business-scroll :is(input:not([type=checkbox]),textarea,select):focus) .sw-add-business-back{min-height:44px;font-size:12px}
 }
+
+@media(max-width:767px){
+ .sw-business-guide{display:grid;gap:12px;align-content:start}
+ .sw-guide-message{display:flex;gap:10px;background:linear-gradient(145deg,#ffffff10,#ffffff03);border:1px solid #ffffff20;border-radius:13px;padding:12px;align-items:flex-start}
+ .sw-guide-message>svg{color:var(--sw-classic-gold,#dfc18d);flex:none}.sw-guide-message small{font-size:11px;color:#dfc18d}.sw-guide-message h2{font-size:18px;line-height:1.2;font-weight:750;margin:4px 0}.sw-business-guide p{font-size:12px;color:#ccc;line-height:1.4;margin:4px 0}
+ .sw-guide-choices,.sw-guide-review{display:grid;gap:5px}.sw-guide-choices>button,.sw-guide-review>button{min-height:44px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff06;text-align:left;font-size:13px}.sw-guide-choices>button[aria-pressed=true]{border-color:#dfc18d;color:#dfc18d;background:#dfc18d12}.sw-guide-review>button span{min-width:0;overflow-wrap:anywhere}.sw-guide-review>button :is(small,strong){display:block}.sw-guide-review>button small{font-size:11px;color:#bbb}.sw-guide-review>button b{color:#dfc18d;flex:none}
+ [data-sw-business-onboarding]:has(.sw-add-business-scroll :is(input,textarea,select):focus) .sw-guide-message{padding:7px}.sw-guide-message h2{overflow-wrap:anywhere}
+}

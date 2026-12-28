@@ -739,6 +739,7 @@ export default function SboSetupWizard({
             </div>
           ) : null}
 
+          {phoneLayout&&<div className="sw-setup-guide-message"><b>Sydney · Setup guide</b><h3>{["Let’s confirm your company details.","Where and how will you serve customers?","What services should customers find?","Which tools fit your business?"][step]}</h3><p>{["Your saved name and contact information are already here. Check them, then tell me how your customers work with you.","Accurate coverage helps match nearby requests. Your address and Marketplace choices remain yours to review.","Choose your actual service groups so requests match what you can do.","Review the selected plan and pricing. Nothing is purchased during setup."][step]}</p></div>}
           {step === 0 ? (
             <Card
               title="Business Basics"
@@ -767,7 +768,8 @@ export default function SboSetupWizard({
                 <label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={sameEmail} onChange={e=>{setSameEmail(e.target.checked);if(e.target.checked)setBusinessEmail(user?.email||"");}}/>Use my personal account email for business contact</label>
                 <label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={sameName} onChange={e=>{setSameName(e.target.checked);if(e.target.checked)setOwnerName([user?.first_name,user?.last_name].filter(Boolean).join(" ")||user?.name||"");}}/>Use my profile name as business contact</label>
               </div></OptionalSetupDetails>
-              <div className="sw-setup-contact-grid grid gap-3 md:grid-cols-2">
+              {phoneLayout&&name&&businessEmail&&<div className="sw-setup-saved-summary"><strong>{name}</strong><span>{businessEmail}</span><span>{ownerName||"Contact name not entered"} · {phone||"Phone not entered"}</span></div>}
+              <OptionalSetupDetails phone={phoneLayout&&!!name&&!!businessEmail} title="Edit saved company contact"><div className="sw-setup-contact-grid grid gap-3 md:grid-cols-2">
                 <Input
                   label="Business Name"
                   value={name}
@@ -793,7 +795,7 @@ export default function SboSetupWizard({
                   onChange={setPhone}
                   placeholder="334-555-1212"
                 />
-              </div><OptionalSetupDetails phone={phoneLayout} title="Website, headline & service summary"><div className="grid gap-3 md:grid-cols-2">
+              </div></OptionalSetupDetails><OptionalSetupDetails phone={phoneLayout} title="Website, headline & service summary"><div className="grid gap-3 md:grid-cols-2">
                 <Input
                   label="Website"
                   value={website}
