@@ -1,4 +1,5 @@
 import api from "./client";
+const notifyIdentity=()=>{if(typeof window!=="undefined")window.dispatchEvent(new Event("sw:identity-updated"));};
 
 export async function getIdentityProfile() {
   const response = await api.get("/identity/profile/");
@@ -8,6 +9,7 @@ export async function getIdentityProfile() {
 export async function patchIdentityProfile(payload = {}) {
   const config = payload instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined;
   const response = await api.patch("/identity/profile/", payload, config);
+  notifyIdentity();
   return response?.data || {};
 }
 
@@ -18,16 +20,19 @@ export async function listIdentityLocations() {
 
 export async function createIdentityLocation(payload = {}) {
   const response = await api.post("/identity/locations/", payload);
+  notifyIdentity();
   return response?.data || {};
 }
 
 export async function patchIdentityLocation(id, payload = {}) {
   const response = await api.patch(`/identity/locations/${id}/`, payload);
+  notifyIdentity();
   return response?.data || {};
 }
 
 export async function deleteIdentityLocation(id) {
   await api.delete(`/identity/locations/${id}/`);
+  notifyIdentity();
 }
 
 export async function validateCurrentLocation(latitude, longitude) {
