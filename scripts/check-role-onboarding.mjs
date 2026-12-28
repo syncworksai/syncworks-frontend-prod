@@ -162,7 +162,8 @@ test("actual Add Business and guided setup use mobile focused steps without enab
  const add=read("src/pages/AddBusiness.jsx"),wizard=read("src/components/sbo/SboSetupWizard.jsx"),settings=read("src/pages/SboSettings.jsx"),app=read("src/App.jsx");
  assert.match(app,/path="\/onboarding\/business" element=\{<ProtectedRoute><AddBusiness/);
  assert.match(add,/if\(phone&&step===0\)\{setStep\(1\);return;\}/);
- assert.match(add,/useAnchoredPhoneDrawer\(layoutRef,phone\)/);
+ assert.match(add,/useMobileDrawerViewport\(layoutRef\)/);
+ assert.match(add,/useBusinessOnboardingFocus\(bodyRef,phone\)/);
  assert.match(add,/api.post\("\/businesses\//);
  assert.match(add,/navigate|nav\("\/sbo\/settings\/general\?setup=1/);
  assert.match(wizard,/ResponsiveWorkspaceDrawer label="Set up your business"/);
@@ -185,4 +186,32 @@ test("Marketplace onboarding explains matching, consent and provisional fees wit
  assert.match(wizard,/not permission to publish a public profile/);
  assert.match(wizard,/Leave off or change later/);
  assert.match(wizard,/useState\(false\)/);
+});
+
+test("Phone onboarding uses viewport-bounded form body, compact actions, no legacy guide flash and real contact value",async()=>{
+ const {onboardingPhoneValue,onboardingFocusScroll}=await import("../src/components/sbo/businessOnboardingLayout.mjs");
+ const {drawerViewport}=await import("../src/components/shell/mobileDrawerViewport.mjs");
+ assert.deepEqual(drawerViewport(844,{offsetTop:0,height:480}),{top:0,bottom:364});
+ assert.deepEqual(drawerViewport(667,{offsetTop:100,height:285}),{top:100,bottom:282});
+ assert.equal(onboardingFocusScroll({top:140,bottom:336},{top:320,bottom:364}),40);
+ assert.equal(onboardingFocusScroll({top:140,bottom:336},{top:150,bottom:194}),-2);
+ assert.equal(onboardingFocusScroll({top:140,bottom:336},{top:180,bottom:224}),0);
+ for(const bad of [true,false,null,42,"true","False","undefined","null"])assert.equal(onboardingPhoneValue(bad),"");
+ assert.equal(onboardingPhoneValue(" 334-555-1212 "),"334-555-1212");
+ const add=read("src/pages/AddBusiness.jsx"),css=read("src/pages/BusinessOnboardingPhone.css"),wizard=read("src/components/sbo/SboSetupWizard.jsx"),settings=read("src/pages/SboSettings.jsx"),guideCss=read("src/components/sbo/SboSetupWizardPhone.css");
+ assert.match(add,/sw-add-business-scroll/);
+ assert.match(add,/Create & continue/);
+ assert.match(add,/setStep\(0\)/);
+ assert.match(css,/\.sw-add-business-actions\{position:static;flex:none/);
+ assert.match(css,/\.sw-add-business-scroll\{flex:1;min-height:0;overflow-y:auto/);
+ assert.match(css,/--sw-drawer-view-bottom/);
+ assert.match(css,/nav\.sw-role-mobile-nav/);
+ assert.match(settings,/if\(phoneMode&&wizardOpen\)/);
+ assert.ok(settings.indexOf("if(phoneMode&&wizardOpen)")<settings.indexOf('data-sbo-standalone-detail="true"'));
+ assert.match(wizard,/>\{phoneLayout=><div/);
+ assert.match(wizard,/label="Phone \(optional\)"\s+type="tel"\s+value=\{phone\}/);
+ assert.match(wizard,/setPhone\(onboardingPhoneValue\(business\?\.phone\)\)/);
+ assert.doesNotMatch(wizard,/>\{phone=><div/);
+ assert.match(wizard,/OptionalSetupDetails phone=\{phoneLayout\}/);
+ assert.match(guideCss,/\.sw-sbo-setup-foot.*padding:6px 10px/);
 });

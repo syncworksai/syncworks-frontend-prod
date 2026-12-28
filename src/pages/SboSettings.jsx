@@ -6,6 +6,9 @@ import { useAuth } from "../auth/AuthContext";
 import ModeBar from "../components/ModeBar";
 import BusinessPicker from "../components/BusinessPicker";
 import SboSetupWizard from "../components/sbo/SboSetupWizard";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {onboardingPhoneValue} from "../components/sbo/businessOnboardingLayout.mjs";
+import "../components/sbo/SboSetupWizardPhone.css";
 import BusinessDigitalCardPreview from "../components/business/BusinessDigitalCardPreview";
 import BusinessServiceAreasEditor, { normalizeServiceAreas } from "../components/business/BusinessServiceAreasEditor";
 import BusinessServiceOfferingsEditor from "../components/business/BusinessServiceOfferingsEditor";
@@ -539,6 +542,7 @@ function ServicesPicker({ categories, selectedServiceIds, setSelectedServiceIds 
 export default function SboSettings() {
   const navigate = useNavigate();
   const location = useLocation();
+  const phoneMode=useCustomerPhoneMode();
   const { activeBusinessId, myBusinesses = [], reloadBusinesses } = useAuth();
   const resolvedBusinessId = activeBusinessId || (myBusinesses.length === 1 ? String(myBusinesses[0]?.business?.id || myBusinesses[0]?.business_id || myBusinesses[0]?.id || "") : "");
   const [wizardOpen, setWizardOpen] = useState(() => new URLSearchParams(location.search).get("setup") === "1");
@@ -714,7 +718,7 @@ export default function SboSettings() {
       setName(biz?.name || "");
       setBusinessEmail(biz?.business_email || "");
       setOwnerName(biz?.owner_name || "");
-      setPhone(biz?.phone || "");
+      setPhone(onboardingPhoneValue(biz?.phone));
       setWebsite(biz?.website || "");
       setHeadline(biz?.headline || "");
       setServicesText(biz?.services_text || "");
@@ -775,7 +779,7 @@ export default function SboSettings() {
       name,
       business_email: businessEmail,
       owner_name: ownerName,
-      phone,
+      phone:onboardingPhoneValue(phone),
       website,
       headline,
       services_text: servicesText,
@@ -898,6 +902,11 @@ export default function SboSettings() {
   }
 }
 
+  if(phoneMode&&wizardOpen){
+    const ready=!loading&&business&&String(business.id)===String(resolvedBusinessId);
+    const close=()=>{setWizardOpen(false);if(new URLSearchParams(location.search).get("setup")==="1")navigate("/sbo",{replace:true});else void loadAll();};
+    return <div data-sbo-guided-only="true"><div className="sw-sbo-guided-loading" role="status">{ready?"Preparing your setup…":loading?"Loading your business…":err||"Select a business to continue."}{!ready&&!loading&&<div><button type="button" onClick={loadAll}>Retry</button><button type="button" onClick={close}>Back</button></div>}</div>{ready&&<SboSetupWizard key={resolvedBusinessId} open={true} onClose={close} businessId={resolvedBusinessId} business={business} categories={categories} onSaveBusiness={saveWizardBusiness} onDone={finishWizard}/>}</div>;
+  }
   return (
     <div data-sbo-standalone-detail="true" className="min-h-screen bg-[#020617] text-slate-100">
       <ModeBar
