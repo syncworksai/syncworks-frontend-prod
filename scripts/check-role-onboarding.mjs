@@ -40,9 +40,8 @@ test("new users create verified personal identity before role, business contact 
   assert.match(signup,/chosenRole === "tenant"/);
   assert.match(signup,/chosenRole === "owner"/);
   assert.match(signup,/onRoleContinue/);
-  assert.match(signup,/businessEmail/);
-  assert.match(signup,/business_email: normalizeEmail\(business\.businessEmail\) \|\| normalizeEmail\(email\)/);
-  assert.match(signup,/\/auth\/upgrade-to-sbo-promo\//);
+  assert.match(signup,/navigate\("\/onboarding\/business\?vertical="/);
+  assert.doesNotMatch(signup,/api.post\("\/businesses\/|\/auth\/upgrade-to-sbo-promo\//);
   assert.doesNotMatch(signup,/\/business-access-codes\/redeem\//);
 });
 
@@ -150,12 +149,10 @@ test("both business creation routes leave Marketplace consent off unless explici
   assert.match(add,/accepts_marketplace_tickets:false,/);
   assert.match(add,/checked=\{form\.accepts_marketplace_tickets\} onChange=\{e=>set\("accepts_marketplace_tickets",e\.target\.checked\)\}/);
   assert.match(add,/accepts_marketplace_tickets:form\.accepts_marketplace_tickets,/);
-  assert.match(register,/acceptsMarketplace: false,/);
-  assert.match(register,/checked=\{form\.acceptsMarketplace\}/);
-  assert.match(register,/update\("acceptsMarketplace", event\.target\.checked\)/);
-  assert.match(register,/accepts_marketplace_tickets: business\.acceptsMarketplace,/);
+  assert.match(register,/navigate\("\/onboarding\/business\?vertical="/);
+  assert.doesNotMatch(register,/accepts_marketplace_tickets:|api.post\("\/businesses\//);
   assert.match(add,/optional; change later in Business Settings/);
-  assert.match(register,/Optional\. Allow nearby customers/);
+  assert.match(add,/Not now \(no Marketplace requests\)/);
 });
 
 test("actual Add Business and guided setup use mobile focused steps without enabling checkout or consent",()=>{
@@ -242,4 +239,10 @@ test("Sydney business guide asks one small question, allows edits, and validates
  const form={name:"Synthetic Business",business_email:"",phone:"",base_zip:"36117",accepts_marketplace_tickets:false};
  assert.equal(businessGuidedError(form,5),"");assert.match(businessGuidedError({...form,name:""},0),/business name/);assert.match(businessGuidedError({...form,business_email:"not-email"},1),/contact email/);assert.match(businessGuidedError({...form,base_zip:"xx"},3),/ZIP/);
  assert.match(add,/Sydney · Setup guide/);assert.match(add,/step===5/);assert.match(add,/setStep\(index\)/);assert.match(add,/businessGuidedError\(form,step\)/);assert.equal((add.match(/api.post\("\/businesses\//g)||[]).length,1);assert.match(add,/Not now \(no Marketplace requests\)/);assert.match(wizard,/Edit saved company contact/);
+});
+
+test("New customer guided signup preserves actual proof and single create, explicit optional profile location, and desktop guided business toggle",()=>{
+ const reg=read("src/pages/Register.jsx"),gate=read("src/components/identity/IdentityOnboardingGate.jsx"),add=read("src/pages/AddBusiness.jsx");
+ assert.match(reg,/setRegistrationProof\(result.registration_proof\)/);assert.match(reg,/if\(accountStep<3\)/);assert.match(reg,/registration_proof: registrationProof/);assert.equal((reg.match(/await register\(/g)||[]).length,1);assert.match(reg,/Password not displayed/);assert.match(reg,/Does everything look right/);assert.doesNotMatch(reg,/api.post\("\/businesses\/|upgrade-to-sbo-promo/);
+ assert.match(gate,/Skip Home/);assert.match(gate,/Skip location/);assert.match(gate,/onClick=\{useCurrentLocation\}/);assert.match(gate,/if\(profile\?\.home_location\)return true/);assert.match(gate,/onboarding_completed: true/);assert.match(add,/const guided=phone\|\|preferGuide/);assert.match(add,/Use form instead/);
 });

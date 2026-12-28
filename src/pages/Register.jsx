@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
+import "./GuidedRegistration.css";
 
-import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import {
   captureAffiliateCodeFromLocation,
@@ -280,149 +280,6 @@ function UpdatesDrawer({ open, onClose }) {
   );
 }
 
-function BusinessDrawer({
-  open,
-  onClose,
-  loading,
-  form,
-  setForm,
-  onSubmit,
-}) {
-  function update(key, value) {
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }));
-  }
-
-  return (
-    <Drawer open={open} onClose={onClose} title="Add your business">
-      <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4">
-        <div className="font-bold text-emerald-100">
-          Your Personal account is already active.
-        </div>
-
-        <div className="mt-1 text-sm leading-5 text-emerald-100/75">
-          This business will be connected to the same verified login.
-        </div>
-      </div>
-
-      <form onSubmit={onSubmit} className="mt-5 space-y-4">
-        <Field
-          label="Business name"
-          value={form.name}
-          onChange={(value) => update("name", value)}
-          required
-          autoComplete="organization"
-        />
-
-        <Field label="Business contact email" value={form.businessEmail}
-          onChange={(value) => update("businessEmail", value)} type="email"
-          placeholder="company@example.com" autoComplete="off" />
-        <p className="-mt-2 text-xs leading-5 text-slate-400">Optional. Leave blank to use your verified Personal email. Your business email is for company contact, not for signing in.</p>
-        <Field
-          label="Business phone"
-          value={form.phone}
-          onChange={(value) => update("phone", value)}
-          inputMode="tel"
-          autoComplete="tel"
-        />
-
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="City"
-            value={form.city}
-            onChange={(value) => update("city", value)}
-            autoComplete="address-level2"
-          />
-
-          <Field
-            label="State"
-            value={form.state}
-            onChange={(value) => update("state", normalizeState(value))}
-            placeholder="AL"
-            maxLength={2}
-            autoComplete="address-level1"
-          />
-        </div>
-
-        <Field
-          label="Base ZIP"
-          value={form.zip}
-          onChange={(value) =>
-            update(
-              "zip",
-              String(value || "")
-                .replace(/\D/g, "")
-                .slice(0, 10)
-            )
-          }
-          required
-          inputMode="numeric"
-          autoComplete="postal-code"
-        />
-
-        <Field
-          label="Business access code"
-          value={form.accessCode}
-          onChange={(value) => update("accessCode", normalizeCode(value))}
-          placeholder="Optional"
-          className="uppercase"
-        />
-
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-          <input
-            type="checkbox"
-            checked={form.acceptsMarketplace}
-            onChange={(event) =>
-              update("acceptsMarketplace", event.target.checked)
-            }
-            className="mt-1"
-          />
-
-          <span>
-            <span className="block font-semibold text-slate-100">
-              Accept Marketplace Tickets
-            </span>
-
-            <span className="mt-1 block text-xs leading-5 text-slate-400">
-              Optional. Allow nearby customers to send service requests. You can change this later in Business Settings → Coverage.
-            </span>
-          </span>
-        </label>
-
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/10 p-4">
-          <input
-            type="checkbox"
-            checked={form.acceptsFee}
-            onChange={(event) => update("acceptsFee", event.target.checked)}
-            className="mt-1"
-          />
-
-          <span>
-            <span className="block font-semibold text-cyan-100">
-              I understand the platform fee
-            </span>
-
-            <span className="mt-1 block text-xs leading-5 text-cyan-100/70">
-              Access codes may waive a subscription but do not waive the
-              platform fee on processed business revenue.
-            </span>
-          </span>
-        </label>
-
-        <button
-          type="submit"
-          disabled={loading || !form.acceptsFee}
-          className="w-full rounded-2xl bg-cyan-400 px-4 py-3 font-black text-black disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {loading ? "Creating Business..." : "Create Business"}
-        </button>
-      </form>
-    </Drawer>
-  );
-}
-
 function Welcome({
   firstName,
   onContinue,
@@ -506,12 +363,12 @@ function Welcome({
 function RegistrationBackdrop() {
   return (
     <>
-      <div className="fixed inset-0 overflow-hidden bg-[#05080f]" aria-hidden="true" inert>
+      <div data-registration-backdrop className="fixed inset-0 overflow-hidden bg-[#05080f]" aria-hidden="true" inert>
         <div className="pointer-events-none h-full opacity-75 blur-[1.5px]">
           <Login backgroundOnly />
         </div>
       </div>
-      <div className="pointer-events-none fixed inset-0 bg-[#020617]/40" aria-hidden="true" />
+      <div data-registration-backdrop className="pointer-events-none fixed inset-0 bg-[#020617]/40" aria-hidden="true" />
     </>
   );
 }
@@ -523,7 +380,6 @@ export default function Register() {
     verifyEmailCode,
     resendEmailCode,
     resolveSignupCodes,
-    reloadBusinesses,
     user,
   } = useAuth();
 
@@ -554,14 +410,13 @@ export default function Register() {
     chosenRole === "business" ? "/onboarding/business" :
     chosenRole === "retail" || chosenRole === "food" ? `/onboarding/business?vertical=${chosenRole}` : "/customer";
   const [stage, setStage] = useState("EMAIL");
+  const [accountStep,setAccountStep]=useState(0);
   const [loading, setLoading] = useState(false);
   const [codeLoading, setCodeLoading] = useState(false);
   const [error, setError] = useState("");
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [updatesOpen, setUpdatesOpen] = useState(false);
-  const [businessOpen, setBusinessOpen] = useState(false);
-  const [createdBusinessId, setCreatedBusinessId] = useState(null);
 
   const [email, setEmail] = useState("");
   const [inviteCode, setInviteCode] = useState(() => String(invitationFromLink).trim());
@@ -584,18 +439,6 @@ export default function Register() {
   });
 
   const [codeResult, setCodeResult] = useState(null);
-
-  const [business, setBusiness] = useState({
-    name: "",
-    businessEmail: "",
-    phone: "",
-    city: "",
-    state: "",
-    zip: "",
-    accessCode: "",
-    acceptsMarketplace: false,
-    acceptsFee: false,
-  });
 
   function updateAccount(key, value) {
     setAccount((current) => ({
@@ -648,7 +491,7 @@ export default function Register() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function handleEscape(event) {
-      if (event.key === "Escape" && !infoOpen && !updatesOpen && !businessOpen && stage !== "WELCOME") {
+      if (event.key === "Escape" && !infoOpen && !updatesOpen && stage !== "WELCOME") {
         navigate("/login");
       }
     }
@@ -657,7 +500,7 @@ export default function Register() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [navigate, infoOpen, updatesOpen, businessOpen, stage]);
+  }, [navigate, infoOpen, updatesOpen, stage]);
 
   async function handleStartVerification(event) {
     event.preventDefault();
@@ -715,6 +558,7 @@ export default function Register() {
       }
 
       setRegistrationProof(result.registration_proof);
+      setAccountStep(0);
       setStage("ACCOUNT");
     } catch (err) {
       setError(getErrorMessage(err, "Unable to verify that code."));
@@ -808,7 +652,14 @@ export default function Register() {
 
   async function handleCreateAccount(event) {
     event.preventDefault();
+    if(loading)return;
     setError("");
+    if(accountStep<3){
+      if(accountStep===0&&(!account.firstName.trim()||!account.lastName.trim())){setError("Enter your first and last name.");return;}
+      if(accountStep===1&&!account.username.trim()){setError("Enter your username.");return;}
+      if(accountStep===2&&(account.password.length<8||account.password!==account.confirmPassword)){setError("Use at least eight characters and enter the same password twice.");return;}
+      setAccountStep(value=>value+1);return;
+    }
     setLoading(true);
 
     try {
@@ -844,101 +695,9 @@ export default function Register() {
         return;
       }
       setStage("WELCOME");
-      if (onboardingIntent) setBusinessOpen(true);
+      if (onboardingIntent) navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true});
     } catch (err) {
       setError(getErrorMessage(err, "Unable to create your account."));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function redeemBusinessCode(businessId, code) {
-    const cleanCode = normalizeCode(code);
-
-    if (!businessId || !cleanCode) return;
-
-    // The authenticated, business-specific promo endpoint confirms the waiver
-    // (including SWFF26) instead of treating an unverified local code as applied.
-    const response = await api.post("/auth/upgrade-to-sbo-promo/", {
-      business_id: businessId,
-      code: cleanCode,
-    });
-    if (!response?.data?.subscriptions_exempt && cleanCode === "SWFF26") {
-      throw new Error("Business created but the SWFF26 subscription waiver was not confirmed.");
-    }
-    return response?.data;
-  }
-
-  async function handleCreateBusiness(event) {
-    event.preventDefault();
-    setError("");
-    setLoading(true);
-
-    try {
-      if (!business.name.trim()) {
-        throw new Error("Business name is required.");
-      }
-
-      if (!business.zip.trim()) {
-        throw new Error("Business ZIP is required.");
-      }
-
-      if (!business.acceptsFee) {
-        throw new Error("Confirm the platform fee.");
-      }
-
-      const affiliateCode = normalizeAffiliateCode(account.affiliateCode);
-
-      const response = await api.post("/businesses/", {
-        name: business.name.trim(),
-        business_email: normalizeEmail(business.businessEmail) || normalizeEmail(email),
-        owner_name: `${account.firstName} ${account.lastName}`.trim(),
-        phone: business.phone.trim(),
-        city: business.city.trim(),
-        state: normalizeState(business.state),
-        base_zip: business.zip.trim(),
-        accepts_marketplace_tickets: business.acceptsMarketplace,
-        service_radius_miles: 25,
-        business_presence_mode: ["retail","food"].includes(chosenRole) ? "in_person" : "on_site",
-        signup_source: chosenRole === "retail" ? "post_registration_retail" : chosenRole === "food" ? "post_registration_food" : "post_registration_business",
-        platform_fee_bps: 100,
-        understands_platform_fee: true,
-        affiliate_code: affiliateCode || undefined,
-        referral_code: affiliateCode || undefined,
-      });
-
-      const businessId = response?.data?.id || response?.data?.pk;
-      if (!businessId) throw new Error("Business creation could not be confirmed. Review your Business list before retrying.");
-      setCreatedBusinessId(businessId);
-      try { localStorage.setItem("sw_active_business_id", String(businessId)); } catch {}
-      try { await Promise.resolve(reloadBusinesses?.()); } catch {}
-      try {
-        await redeemBusinessCode(businessId, business.accessCode || account.promoCode);
-      } catch (promoError) {
-        // Creation succeeded. Do not let a second submit create a duplicate company.
-        setBusinessOpen(false);
-        setError("Business created, but the promotional code was not confirmed. Check it with SyncWorks support before relying on a lifetime waiver. " +
-          getErrorMessage(promoError, "Promotion could not be applied."));
-        return;
-      }
-
-      if (businessId) {
-        localStorage.setItem("sw_active_business_id", String(businessId));
-      }
-
-      try {
-        await Promise.resolve(reloadBusinesses?.());
-      } catch {
-        // Business creation succeeded; refresh can happen later.
-      }
-
-      setBusinessOpen(false);
-
-      navigate("/sbo/settings/general?setup=1&return=%2Fsbo", {
-        replace: true,
-      });
-    } catch (err) {
-      setError(getErrorMessage(err, "Unable to create the business."));
     } finally {
       setLoading(false);
     }
@@ -953,7 +712,7 @@ export default function Register() {
           <Welcome
             firstName={account.firstName}
             onContinue={() => navigate(returnTo, { replace: true })}
-            onBusiness={() => chosenRole === "pm" ? navigate("/onboarding/property-management", { replace:true }) : createdBusinessId ? navigate("/sbo/settings/general?setup=1&return=%2Fsbo", { replace:true }) : setBusinessOpen(true)}
+            onBusiness={() => chosenRole === "pm" ? navigate("/onboarding/property-management", { replace:true }) : navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true})}
             chosenRole={chosenRole}
             onRoleContinue={() => navigate(claimPath(inviteCode), { replace: true })}
             businessFirst={onboardingIntent || chosenRole === "pm"}
@@ -972,20 +731,13 @@ export default function Register() {
           onClose={() => setUpdatesOpen(false)}
         />
 
-        <BusinessDrawer
-          open={businessOpen}
-          onClose={() => setBusinessOpen(false)}
-          loading={loading}
-          form={business}
-          setForm={setBusiness}
-          onSubmit={handleCreateBusiness}
-        />
+
       </div>
     );
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-3 py-3 text-slate-100 sm:px-6 sm:py-6">
+    <div data-guided-registration="true" className="relative flex min-h-dvh items-center justify-center px-3 py-3 text-slate-100 sm:px-6 sm:py-6">
       <RegistrationBackdrop />
       <div role="dialog" aria-modal="true" aria-labelledby="sw-registration-heading" className="relative z-10 max-h-[calc(100dvh-24px)] w-full max-w-[540px] overflow-y-auto rounded-[28px] border border-cyan-400/25 bg-[#07111f]/95 p-4 shadow-[0_24px_90px_rgba(0,0,0,.72)] sm:max-h-[calc(100dvh-48px)] sm:p-6">
         <header className="mb-4">
@@ -1008,13 +760,13 @@ export default function Register() {
                 : chosenRole === "pm" ? "Create a verified Personal login and a separate Property Management workspace."
                 : "One free Personal login for Service Business, Property Management, Retail, Food and more."}
           </p>
-          <nav aria-label="Select signup type" className="mt-4 grid grid-cols-5 gap-1">
+          {stage==="EMAIL"&&<nav aria-label="Select signup type" className="mt-4 grid grid-cols-5 gap-1">
             {[["personal","Personal"],["business","Service"],["pm","Property"],["retail","Retail"],["food","Food"]].map(([role,label]) => (
               <Link key={role} to={roleSignupUrl(role)} aria-current={(role==="pm" ? isPM : chosenRole===role) ? "page" : undefined}
                 className={`rounded-lg border px-1 py-2.5 text-center text-[10px] font-semibold ${(role==="pm" ? isPM : chosenRole===role) ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-slate-700/75 bg-slate-950/50 text-slate-400 hover:border-cyan-400/40 hover:text-white"}`}>{label}</Link>
             ))}
-          </nav>
-          {isPM ? <div className="mt-2 grid grid-cols-3 gap-1.5" aria-label="Property Management role">
+          </nav>}
+          {stage==="EMAIL"&&isPM ? <div className="mt-2 grid grid-cols-3 gap-1.5" aria-label="Property Management role">
             {[["pm","PM company"],["tenant","Tenant"],["owner","Owner / Partner"]].map(([role,label])=><Link key={role} to={roleSignupUrl(role)}
               aria-current={chosenRole===role ? "page":undefined} className={`rounded-lg border px-1 py-2 text-center text-[10px] font-semibold ${chosenRole===role ? "border-violet-400/60 bg-violet-400/15 text-violet-100" : "border-slate-700 text-slate-400"}`}>{label}</Link>)}
           </div> : null}
@@ -1038,10 +790,7 @@ export default function Register() {
               className="mt-5 space-y-4"
             >
               <div>
-                <h2 className="text-lg font-semibold">Verify your personal email</h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  We will send a six-digit verification code.
-                </p>
+                <div className="sw-registration-guide"><small>Sydney · Built-in setup guide</small><h2>What email will you use to sign in?</h2><p>One accurate email keeps your account and workspace links secure. We will send a six-digit verification code.</p></div>
               </div>
 
               {user ? <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 p-3 text-xs text-emerald-100">
@@ -1078,10 +827,7 @@ export default function Register() {
           {stage === "VERIFY" ? (
             <form onSubmit={handleVerifyCode} className="mt-6 space-y-4">
               <div>
-                <h2 className="text-lg font-semibold">Check your email</h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  Enter the code sent to {email}.
-                </p>
+                <div className="sw-registration-guide"><small>Sydney · Setup guide</small><h2>Can you confirm your email?</h2><p>Enter the code sent to {email}. This verifies you can access that address.</p></div>
               </div>
 
               <Field
@@ -1146,6 +892,8 @@ export default function Register() {
                 ✓ {email} verified
               </div>
 
+              <div className="sw-registration-guide"><small>Sydney · Setup guide · Profile {accountStep+1} of 4</small><h2>{["What should I call you?","Choose a username.","Secure your account.","Does everything look right?"][accountStep]}</h2><p>{["Use your real first and last name so your profile and future workspace records match.","You can use the suggested username or choose another.","Choose a strong password. It is never shown in the review.","Review your verified email, name and username before creating your free account. You can edit any item."][accountStep]}</p></div>
+              {accountStep===0&&<>
               <div className="grid grid-cols-2 gap-3">
                 <Field
                   label="First name"
@@ -1164,6 +912,8 @@ export default function Register() {
                 />
               </div>
 
+</>}
+              {accountStep===1&&<>
               <Field
                 label="Username"
                 value={account.username}
@@ -1172,6 +922,8 @@ export default function Register() {
                 autoComplete="username"
               />
 
+</>}
+              {accountStep===2&&<>
               <Field
                 label="Password"
                 value={account.password}
@@ -1193,6 +945,8 @@ export default function Register() {
                 autoComplete="new-password"
               />
 
+</>}
+              {accountStep===3&&<><div className="sw-registration-review"><p><small>Verified email</small><strong>{email}</strong></p><button type="button" onClick={()=>setAccountStep(0)}><span>{account.firstName} {account.lastName}</span><b>Edit name</b></button><button type="button" onClick={()=>setAccountStep(1)}><span>{account.username}</span><b>Edit username</b></button><button type="button" onClick={()=>setAccountStep(2)}><span>Password not displayed</span><b>Edit</b></button></div>
               <details className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
                 <summary className="cursor-pointer text-sm font-bold text-slate-200">
                   Referral or promo code
@@ -1251,15 +1005,8 @@ export default function Register() {
                     </div>
                   ) : null}
                 </div>
-              </details>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-2xl bg-cyan-400 px-4 py-3 font-black text-black disabled:opacity-50"
-              >
-                {loading ? "Creating Account..." : onboardingIntent ? "Create Account & Continue" : "Create Free Personal Account"}
-              </button>
+              </details></>}
+              <div className="flex gap-2">{accountStep>0&&<button type="button" disabled={loading} onClick={()=>{setError("");setAccountStep(value=>value-1)}} className="min-h-11 rounded-xl border border-white/20 px-3">Back</button>}<button type="submit" disabled={loading} className="flex-1 rounded-2xl bg-cyan-400 px-4 py-3 font-black text-black disabled:opacity-50">{loading?"Creating Account...":accountStep<3?"Continue":onboardingIntent?"Create Account & Continue":"Create Free Personal Account"}</button></div>
             </form>
           ) : null}
 

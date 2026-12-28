@@ -21,6 +21,8 @@ export default function AddBusiness() {
   const layoutRef=useRef(null);
   const bodyRef=useRef(null);
   const [phone,setPhone]=useState(()=>window.matchMedia("(max-width:767px)").matches);
+  const [preferGuide,setPreferGuide]=useState(true);
+  const guided=phone||preferGuide;
   useEffect(()=>{const m=window.matchMedia("(max-width:767px)");const update=()=>setPhone(m.matches);m.addEventListener("change",update);return()=>m.removeEventListener("change",update);},[]);
   useMobileDrawerViewport(layoutRef);
   useBusinessOnboardingFocus(bodyRef,phone);
@@ -48,7 +50,7 @@ export default function AddBusiness() {
     setError("");
     if(saving||createdId)return;
     if(!form.name.trim()){setError("Enter your business name.");setStep(0);return;}
-    if(phone){const issue=businessGuidedError(form,step);if(issue){setError(issue);return;}if(step<BUSINESS_GUIDED_STEPS.length-1){setStep(step+1);return;}}
+    if(guided){const issue=businessGuidedError(form,step);if(issue){setError(issue);return;}if(step<BUSINESS_GUIDED_STEPS.length-1){setStep(step+1);return;}}
     const personalEmail = String(user?.email||"").trim().toLowerCase();
     const companyEmail = String(form.business_email||"").trim().toLowerCase() || personalEmail;
     if (!/^\d{5}(?:-?\d{4})?$/.test(form.base_zip.trim())) { setError("Enter a valid five-digit US ZIP code."); return; }
@@ -93,13 +95,14 @@ export default function AddBusiness() {
     <main ref={layoutRef} className="sw-add-business-main mx-auto max-w-xl">
       <Link to="/get-started" className="sw-add-business-back text-sm font-bold text-cyan-300">← All onboarding options</Link>
       <div className="sw-add-business-card mt-6 rounded-3xl border border-cyan-400/25 bg-[#081525]/90 p-5 shadow-2xl sm:p-7">
-        <div className="flex items-center gap-3"><Building2 size={28} className="text-cyan-200"/><div><p className="text-xs uppercase tracking-widest text-cyan-300">{phone?`Sydney guided setup · ${step+1} of ${BUSINESS_GUIDED_STEPS.length}`:"Step 2 · Business"}</p><h1 className="text-2xl font-black">{phone?"Set up your business":`Add your ${verticalLabel} business`}</h1></div></div>
-        <p className="sw-add-business-intro mt-3 text-sm leading-6 text-slate-300">{phone?"I’ll help you set up your company under your existing account. This free guided setup does not use paid AI.":"Your Personal login already exists. Set up this company under the same account. Subscription pricing and promotional codes are reviewed at the end, after company setup."}</p>
+        <div className="flex items-center gap-3"><Building2 size={28} className="text-cyan-200"/><div><p className="text-xs uppercase tracking-widest text-cyan-300">{guided?`Sydney guided setup · ${step+1} of ${BUSINESS_GUIDED_STEPS.length}`:"Step 2 · Business"}</p><h1 className="text-2xl font-black">{guided?"Set up your business":`Add your ${verticalLabel} business`}</h1></div></div>
+        <p className="sw-add-business-intro mt-3 text-sm leading-6 text-slate-300">{guided?"I’ll help you set up your company under your existing account. This free guided setup does not use paid AI.":"Your Personal login already exists. Set up this company under the same account. Subscription pricing and promotional codes are reviewed at the end, after company setup."}</p>
         <div className="sw-add-business-account mt-4 flex gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100"><ShieldCheck size={17} className="shrink-0 mt-0.5"/> Personal sign-in: {user?.email||"verified account"}</div>
+        {!phone&&<button type="button" className="mt-3 rounded-xl border border-white/20 px-3 py-2 text-sm" disabled={saving} onClick={()=>{setPreferGuide(value=>!value);setStep(0);setError("")}}>{guided?"Use form instead":"Use Sydney guide"}</button>}
         <form onSubmit={submit} className="sw-add-business-form mt-5 space-y-4">
           <div ref={bodyRef} className="sw-add-business-scroll space-y-4">
         {error?<p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>:null}
-          {phone?<div className="sw-business-guide">
+          {guided?<div className="sw-business-guide">
             <div className="sw-guide-message"><Sparkles size={20} aria-hidden="true"/><div><small>Sydney · Setup guide</small><h2>{BUSINESS_GUIDED_STEPS[step].question}</h2><p>{BUSINESS_GUIDED_STEPS[step].why}</p></div></div>
             {step===0&&label("Business name","name",{required:true,autoComplete:"organization"})}
             {step===1&&<>{label("Business contact email","business_email",{type:"email",autoComplete:"off",placeholder:"work@company.com"})}<p>Leave blank to use your Personal login email: {user?.email||"not available"}. Your sign-in stays the same.</p></>}
@@ -119,8 +122,8 @@ export default function AddBusiness() {
           <p className="text-xs text-slate-400">Coverage, offered services, plan review and verification continue after creation. No subscription payment is collected here.</p></div>:null}
 </>}
           </div>
-          <div className="sw-add-business-actions">{phone&&step>0?<button type="button" disabled={saving} onClick={()=>{setError("");setStep(previous=>Math.max(0,previous-1));}} className="min-h-11 rounded-xl border border-white/15 px-3 text-sm font-bold">Back</button>:null}
-          <button type="submit" disabled={saving} className="relative z-10 min-h-14 w-full touch-manipulation rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:opacity-40">{saving?(phone?"Creating…":"Creating business…"):phone?(step===BUSINESS_GUIDED_STEPS.length-1?"Create & continue":step===1&&!form.business_email.trim()?"Use personal email":step===2&&!form.phone.trim()?"Skip for now":"Continue"):"Create business and continue setup"}</button></div>
+          <div className="sw-add-business-actions">{guided&&step>0?<button type="button" disabled={saving} onClick={()=>{setError("");setStep(previous=>Math.max(0,previous-1));}} className="min-h-11 rounded-xl border border-white/15 px-3 text-sm font-bold">Back</button>:null}
+          <button type="submit" disabled={saving} className="relative z-10 min-h-14 w-full touch-manipulation rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:opacity-40">{saving?(phone?"Creating…":"Creating business…"):guided?(step===BUSINESS_GUIDED_STEPS.length-1?"Create & continue":step===1&&!form.business_email.trim()?"Use personal email":step===2&&!form.phone.trim()?"Skip for now":"Continue"):"Create business and continue setup"}</button></div>
         </form>
       </div>
     </main>
