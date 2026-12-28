@@ -21,3 +21,22 @@
 @keyframes sw-plans-rise{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:350px){.sw-plans-grid{grid-template-rows:repeat(4,minmax(66px,1fr))}.sw-plans-tile{padding:6px;column-gap:4px;grid-template-columns:18px minmax(0,1fr)}.sw-plans-tile>strong{font-size:15px}.sw-plans-title h1{font-size:19px}}
 @media(prefers-reduced-motion:reduce){.sw-plans-mobile *{animation:none!important;transition:none!important}}
+
+.sw-plans-bottom-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:7px;flex:none}
+.sw-plans-more,.sw-plans-review-open{min-height:44px}
+.sw-plans-review-open{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;padding:6px 8px;min-width:0;background:var(--plans-glass);border:1px solid var(--plans-edge);border-radius:12px;color:var(--plans-accent);font-size:12px;font-weight:750}
+.sw-plans-tile[data-estimate-selected=true]{border-color:var(--plans-accent)}
+.sw-estimate-review{display:grid;gap:7px;font-size:12px;line-height:1.4}
+.sw-estimate-review h3{font-size:14px;color:inherit;margin:0}
+.sw-estimate-notice{font-size:11px;color:var(--plans-muted);margin:0}
+.sw-estimate-line,.sw-estimate-total{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px 0;border-bottom:1px solid var(--plans-edge)}
+.sw-estimate-line>span{flex:1;min-width:0}
+.sw-estimate-line strong,.sw-estimate-total strong{white-space:nowrap;color:var(--plans-accent)}
+.sw-estimate-line button{min-height:44px;border:1px solid var(--plans-edge);border-radius:9px;padding:5px 8px;font-size:11px;color:var(--plans-accent)}
+.sw-estimate-review details{border:1px solid var(--plans-edge);border-radius:10px;padding:0 8px 5px}
+.sw-estimate-review summary{min-height:44px;padding:11px 0;cursor:pointer;font-weight:700}
+.sw-estimate-review details p{margin:4px 0}
+.sw-estimate-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;border-top:1px solid var(--plans-edge);text-align:left;padding:5px 0}
+.sw-estimate-choice b{color:var(--plans-accent)}
+.sw-estimate-review input{display:block;width:100%;min-height:44px;font-size:16px;border:1px solid var(--plans-edge);border-radius:8px;background:var(--plans-glass);color:inherit;padding:6px}
+.sw-plans-review-open:focus-visible,.sw-estimate-review :is(button,summary):focus-visible{outline:2px solid var(--plans-accent);outline-offset:2px}

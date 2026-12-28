@@ -43,3 +43,25 @@
  dialog.sw-flow-drawer[data-sbo-setup-flow] :is(div,label,button)[class*="bg-slate-"],dialog.sw-flow-drawer[data-sbo-setup-flow] :is(div,label,button)[class*="bg-gradient-"]{background:var(--sw-classic-glass),#090909!important;border-color:var(--sw-classic-edge,#605443)!important;box-shadow:none!important}
  dialog.sw-flow-drawer[data-sbo-setup-flow] .sw-sbo-setup-foot button[class*="bg-cyan-"],dialog.sw-flow-drawer[data-sbo-setup-flow] .sw-sbo-setup-foot button[class*="from-fuchsia-"]{background:var(--sw-classic-gold,#dfc18d)!important;color:#14110c!important}
 }
+
+@media(max-width:767px){
+ .sw-service-picker{display:grid;gap:6px}
+ .sw-service-picker>label{display:grid;gap:3px;font-size:11px}
+ .sw-service-picker :is(input,select){border:1px solid #ffffff25;border-radius:10px;background:#101010;color:#fff;padding:7px 9px}
+ .sw-service-picker>p,.sw-service-result-status{font-size:12px;color:#d5d5d5}
+ .sw-service-results{display:grid;gap:5px}
+ .sw-service-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:5px 8px;text-align:left;border:1px solid #ffffff24;border-radius:10px;background:linear-gradient(145deg,#ffffff10,#ffffff03);font-size:12px}
+ .sw-service-row span{min-width:0;flex:1;overflow-wrap:anywhere}
+ .sw-service-row :is(strong,small){display:block;font-size:12px;line-height:1.25}
+ .sw-service-row small{font-size:10px;color:#bdbdbd}
+ .sw-service-row b{font-size:11px;color:var(--sw-classic-gold,#dfc18d);flex:none}
+ .sw-service-row[aria-pressed=true]{border-color:#dfc18d88;background:#dfc18d16}
+ .sw-service-pages{display:flex;justify-content:space-between;gap:6px}
+ .sw-service-pages button{min-height:44px;border:1px solid #ffffff25;border-radius:9px;padding:6px 10px}
+ .sw-service-pages button:disabled{opacity:.4}
+ .sw-setup-review{gap:6px!important}
+ .sw-setup-review>div{padding:9px!important;border-radius:12px!important}
+ .sw-setup-review h3{font-size:15px!important}
+ .sw-setup-review p{font-size:12px;line-height:1.35;margin-top:5px!important}
+ .sw-setup-review label{padding:8px!important;min-height:44px}
+}
