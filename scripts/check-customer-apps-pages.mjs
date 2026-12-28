@@ -202,7 +202,7 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.match(mobile,/now\.toLocaleTimeString/);
  assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
  assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile\?panel=location&return=%2Fcustomer":"\/customer\/weather"\)\}/);
- assert.match(mobile,/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
+ assert.match(readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8"),/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
  assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
  assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
  assert.match(responsive,/weatherProof\.owner===snapshotOwner/);
@@ -348,7 +348,7 @@ test("Free Home forecast shows NWS forecast not current observations, with hones
  assert.equal(normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,precipitation_probability:null}},now).forecast.precipitation_probability,null);
  const source=readFileSync("src/api/homeForecast.js","utf8"),home=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
  assert.match(source,/api.get\("\/identity\/home-forecast\/",\{timeout:12000\}\)/);assert.match(source,/entry\?\.scope===scope/);assert.match(source,/scope!==getToken\(\)/);assert.match(source,/inFlight\?\.scope===scope/);assert.doesNotMatch(source,/localStorage|navigator\.geolocation|getLiveWeather/);
- assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/\{freeForecast.locationLabel\} · NWS · \{freeForecast.freshness\}/);assert.match(mobile,/Set Home in Profile/);
+ assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/homeWeatherGlance\(weatherState,weather,now.getTime\(\)\)/);const glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(glance,/forecast.locationLabel\+" · NWS"/);assert.match(glance,/Set Home in Profile/);
 });
 
 test("Identity phone settings retain all seven categories and use honest trust/photo fallback",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");assert.match(page,/data-identity-mobile/);assert.match(page,/sw-identity-category-grid/);assert.match(page,/onError=\{\(\)=>setPhotoFailed\(true\)\}/);assert.match(page,/compact=\{phone\}/);assert.match(page,/location_required|Your location book/);});
@@ -681,4 +681,29 @@ test("Mobile checkout estimate uses canonical selections without promo or checko
  assert.match(p,/Promotion code unavailable until billing verification" type="text" disabled/);
  assert.doesNotMatch(p,/api\.(post|get)|upgrade-to-sbo-promo|billing\/preview/);
  assert.match(p,/Not applied to this estimate/);
+});
+
+test("Compact phone weather retains truthful forecast period source freshness and stale states",async()=>{
+ const {normalizeFreeHomeForecast}=await import("../src/api/freeHomeForecast.mjs"),{weatherDisplaySnapshot,WEATHER_SNAPSHOT_MAX_AGE_MS}=await import("../src/api/currentWeatherSnapshot.mjs");
+ const {homeWeatherGlance}=await import("../src/components/customer/homeWeatherGlance.mjs");
+ const now=Date.UTC(2026,11,28,19),base={available:true,kind:"FORECAST",source:"NWS",location_type:"SAVED_HOME_CITY",fetched_at:new Date(now-11*60000).toISOString(),forecast:{name:"This Afternoon",description:"Sunny",temp_f:54,precipitation_probability:0,start:new Date(now-3600000).toISOString(),end:new Date(now+3600000).toISOString()}};
+ const forecast=normalizeFreeHomeForecast(base,now),card=homeWeatherGlance("forecast",forecast,now);
+ assert.equal(card.kind,"forecast");assert.equal(card.temperature,"54°");assert.equal(card.condition,"Sunny");assert.equal(card.period,"Afternoon");assert.equal(card.precip,"0% precip");assert.equal(card.source,"Home city · NWS");assert.equal(card.freshness,"11m");assert.equal(card.icon,"sun");assert.match(card.label,/NWS forecast for Home city: This Afternoon, 54 degrees Fahrenheit/);assert.match(card.label,/fetched 11m ago/);
+ const cold=normalizeFreeHomeForecast({...base,location_type:"SAVED_PROFILE_CITY",forecast:{...base.forecast,temp_f:-15,description:"Partly Cloudy With Patchy Freezing Fog",precipitation_probability:null}},now);
+ const coldCard=homeWeatherGlance("forecast",cold,now);assert.equal(coldCard.temperature,"-15°");assert.equal(coldCard.condition,"Partly Cloudy With Patchy Freezing Fog");assert.equal(coldCard.precip,"Precip. unavailable");assert.equal(coldCard.source,"Profile city · NWS");
+ assert.equal(homeWeatherGlance("forecast",forecast,now+7200000).kind,"expired");assert.equal(homeWeatherGlance("forecast",forecast,now+7200000).temperature,undefined);
+ const missing=normalizeFreeHomeForecast({...base,forecast:{...base.forecast,temp_f:null}},now);assert.equal(homeWeatherGlance("forecast",missing,now).temperature,"—");
+ const recent=weatherDisplaySnapshot({current:{temp_f:0,description:"Cloudy"}},now);
+ const current=homeWeatherGlance("ready",recent,now);assert.equal(current.temperature,"0°");assert.equal(current.period,"Recent conditions");assert.equal(current.kind,"recent");assert.equal(current.source,"Last checked");
+ assert.equal(homeWeatherGlance("ready",recent,now+WEATHER_SNAPSHOT_MAX_AGE_MS+1).temperature,undefined);
+ for(const kind of ["disabled","location_required","us_only","loading","unavailable"]){const unavailable=homeWeatherGlance(kind,null,now);assert.equal(unavailable.kind,kind);assert.equal(unavailable.temperature,undefined);assert.ok(unavailable.condition);}
+ const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(css,/\.sw-simple-mobile-home \.sw-simple-weather\{[^}]*width:clamp\(126px,40vw,170px\);height:56px;min-height:56px/);
+ assert.match(css,/\.sw-weather-condition\{[^}]*-webkit-line-clamp:2/);
+ assert.match(css,/\.sw-weather-sub>span[^}]*text-overflow:ellipsis/);
+ assert.match(css,/\.sw-simple-weather:focus-visible/);
+ assert.match(mobile,/aria-label=\{weatherCard.label\} title=\{weatherCard.label\}/);
+ // Verify the CSS contract leaves room for the greeting/clock at representative
+ // phone widths. This is a sizing regression check, not a screenshot assertion.
+ for(const width of [320,390,430]){const cardWidth=Math.min(170,Math.max(126,width*.4));const remaining=width-(width<=360?16:20)-8-cardWidth;assert.ok(cardWidth>=126&&cardWidth<=170);assert.ok(remaining>=168);}
 });

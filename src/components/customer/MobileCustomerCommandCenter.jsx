@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, Moon, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser } from "../sync/JarvisAvatar";
 import "./MobileCustomerCommandCenter.css";
@@ -9,9 +9,9 @@ import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
 import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance,homeTodayTaskCount,nextHomeAppointment} from "./customerMobileLayout.mjs";
-import {weatherGlanceRain} from "../../api/currentWeatherSnapshot.mjs";
+import {homeWeatherGlance} from "./homeWeatherGlance.mjs";
 import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
-import {freeForecastLabel} from "../../api/freeHomeForecast.mjs";
+
 
 
 export default function MobileCustomerCommandCenter({ name, brief, attentionCount, todayEvents, calendarEvents = [], openTickets, weather, weatherState, notifications = [], workout, minimums, businessConnected, pmConnected, tenantConnected, onNavigate, onOpenWorkspace, theme, attentionUserKey = "local", taskRows = [], founderPilot = false, snapshotStatus={}, onAskSydney, onRefresh }) {
@@ -80,8 +80,8 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const attentionItems=notifications.filter(item=>!archivedNotices.some(row=>row.id===item.id));
   const calendarSnapshot=todayCalendarSnapshot(calendarEvents,now,snapshotStatus.calendar);
   const nextAppointment=calendarSnapshot.state==="ready"&&calendarSnapshot.events.length>=3?null:nextHomeAppointment(calendarEvents,now,snapshotStatus.calendar);
-  const rainSummary=weatherState==="ready"?weatherGlanceRain(weather,now.getTime()):"";
-  const freeForecast=weatherState==="forecast"?freeForecastLabel(weather,now.getTime()):null;
+  const weatherCard=homeWeatherGlance(weatherState,weather,now.getTime());
+  const WeatherIcon=({sun:Sun,cloud:Cloud,rain:CloudRain,snow:CloudSnow,storm:CloudLightning,fog:CloudFog,moon:Moon,mixed:CloudSun})[weatherCard.icon]||CloudSun;
   const taskGlance=homeTaskGlance(taskRows,now,snapshotStatus.tasks||snapshotStatus.calendar);
   let localTasks=[];try{if(cardsOwner){const value=JSON.parse(localStorage.getItem("syncworks.personal.tasks.v2."+encodeURIComponent(cardsOwner))||"[]");if(Array.isArray(value))localTasks=value;}}catch{}
   const tasksDetail=homeTodayTaskCount(taskRows,localTasks,now,snapshotStatus.tasks||snapshotStatus.calendar);
@@ -102,7 +102,10 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
-        <button type="button" className="sw-simple-weather" onClick={()=>open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={freeForecast?`Open weather; ${freeForecast.period} NWS Home forecast ${freeForecast.temperature}, ${freeForecast.condition}${freeForecast.rain?", "+freeForecast.rain:""}; fetched ${freeForecast.freshness}`:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`Open weather, recent conditions ${Math.round(weather.current.temp_f)} degrees Fahrenheit`:weatherState==="location_required"?"Set a saved Home location in Profile for forecast":weatherState==="disabled"?"Open weather; automatic display off":"Open weather forecast"}><CloudSun size={19} aria-hidden="true"/><span>{freeForecast?freeForecast.temperature:weatherState==="ready"&&Number.isFinite(weather?.current?.temp_f)?`${Math.round(weather.current.temp_f)}°`:"Weather"}<small>{freeForecast?`${freeForecast.period} · ${freeForecast.condition}`:weatherState==="ready"?(weather?.current?.description||"Recent conditions"):weatherState==="disabled"?"Display off":weatherState==="location_required"?"Set Home in Profile":weatherState==="us_only"?"US forecast only":weatherState==="loading"?"Loading forecast…":"Forecast unavailable"}</small>{freeForecast?<><small className="sw-simple-weather-rain">{freeForecast.rain||"Precip. unavailable"}</small><small className="sw-simple-weather-source">{freeForecast.locationLabel} · NWS · {freeForecast.freshness}</small></>:rainSummary?<small className="sw-simple-weather-rain">{rainSummary}</small>:null}</span></button>
+        <button type="button" className="sw-simple-weather" data-weather-kind={weatherCard.kind} onClick={()=>open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={weatherCard.label} title={weatherCard.label}>
+          <span className="sw-weather-main"><WeatherIcon size={19} strokeWidth={1.8} aria-hidden="true"/>{weatherCard.temperature?<><strong className="sw-weather-temperature">{weatherCard.temperature}</strong><span className="sw-weather-condition">{weatherCard.condition}</span></>:<strong className="sw-weather-status">Weather</strong>}</span>
+          {weatherCard.temperature?<><span className="sw-weather-sub"><span>{weatherCard.period}</span>{weatherCard.precip&&<b>{weatherCard.precip}</b>}</span><span className="sw-weather-meta"><span>{weatherCard.source}</span><span>{weatherCard.freshness}</span></span></>:<><span className="sw-weather-sub sw-weather-status-line"><span>{weatherCard.condition}</span></span><span className="sw-weather-meta"><span>{weatherCard.period}</span></span></>}
+        </button>
         </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>open("/customer/settings")} aria-label="Settings"><Settings size={18}/></button><button type="button" className="sw-simple-icon" onClick={()=>showPanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button><button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>showPanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><span className="sw-simple-app-icon"><Icon aria-hidden="true" size={22} strokeWidth={1.9}/></span><strong>{label}</strong><small>{detail}</small></button>)}</div>

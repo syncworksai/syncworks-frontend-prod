@@ -103,22 +103,23 @@ body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"]))
 .sw-simple-home-title .sw-simple-greeting{margin:2px 0 0}
 .sw-simple-home-title .sw-simple-local-clock{font-size:.75rem;line-height:1.25;margin:2px 0 0;color:var(--simple-muted);font-variant-numeric:tabular-nums}
 .sw-simple-home-actions{display:flex;align-items:center;gap:7px;flex:none}
-.sw-simple-weather{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:66px;max-width:105px;padding:4px 7px;border:1px solid var(--simple-line);border-radius:12px;background:var(--simple-glass)!important;color:var(--simple-ink);text-align:left;font-size:.75rem;font-weight:800}
-.sw-simple-weather>svg{flex:none;color:var(--simple-accent)}
-.sw-simple-weather>span{max-width:66px;min-width:0;overflow:hidden}
-.sw-simple-weather small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.64rem;font-weight:500;color:var(--simple-muted);line-height:1.2}
-@media(max-width:360px){.sw-simple-home-actions{gap:5px}.sw-simple-weather{padding:4px 5px;min-width:60px;max-width:80px}.sw-simple-weather>svg{width:15px}.sw-simple-home-title .sw-simple-local-clock{font-size:.7rem}}
-
-/* Recent weather stays readable without opening the full forecast. */
-.sw-simple-weather{min-width:92px;max-width:125px;justify-content:flex-start;min-height:47px}
-.sw-simple-weather>span{max-width:94px;min-width:0}
-.sw-simple-weather small{white-space:normal;overflow-wrap:anywhere;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.sw-simple-weather .sw-simple-weather-rain{color:var(--simple-ink);font-weight:650;font-size:.61rem}
-@media(max-width:360px){.sw-simple-weather{min-width:78px;max-width:100px}.sw-simple-weather>span{max-width:70px}.sw-simple-weather small{font-size:.58rem}}
-
-.sw-simple-weather .sw-simple-weather-source{font-size:.58rem;line-height:1.1;color:var(--simple-muted)}
-.sw-simple-weather:has(.sw-simple-weather-source){max-width:132px;min-height:56px}
-@media(max-width:360px){.sw-simple-weather:has(.sw-simple-weather-source){max-width:103px;min-width:78px}}
+/* Phone weather is a fixed-height, compact visual hierarchy.  The full
+   provider, saved locality, period and freshness stay in its accessible name. */
+.sw-simple-mobile-home .sw-simple-weather{display:grid;grid-template-rows:24px 11px 10px;gap:1px;align-content:center;width:clamp(126px,40vw,170px);height:56px;min-height:56px;flex:none;padding:3px 7px;border:1px solid var(--simple-line);border-radius:12px;background:var(--simple-glass)!important;color:var(--simple-ink);text-align:left;box-sizing:border-box;overflow:hidden;touch-action:manipulation}
+.sw-simple-mobile-home .sw-weather-main,.sw-simple-mobile-home .sw-weather-sub,.sw-simple-mobile-home .sw-weather-meta{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.sw-simple-mobile-home .sw-weather-main>svg{flex:none;color:var(--simple-accent)}
+.sw-simple-mobile-home .sw-weather-temperature{font-size:24px;line-height:1;font-weight:850;letter-spacing:-.045em;font-variant-numeric:tabular-nums;flex:none}
+.sw-simple-mobile-home .sw-weather-condition{min-width:0;flex:1;font-size:.68rem;line-height:1.05;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.sw-simple-mobile-home .sw-weather-sub,.sw-simple-mobile-home .sw-weather-meta{justify-content:space-between;font-size:.62rem;line-height:1;color:var(--simple-muted)}
+.sw-simple-mobile-home .sw-weather-sub>span,.sw-simple-mobile-home .sw-weather-meta>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-simple-mobile-home .sw-weather-sub>b{color:var(--simple-ink);font-size:.61rem;line-height:1;flex:none;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-simple-mobile-home .sw-weather-meta{font-size:.57rem}
+.sw-simple-mobile-home .sw-weather-meta>span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.sw-simple-mobile-home .sw-weather-status{font-size:15px;line-height:1}
+.sw-simple-mobile-home .sw-weather-status-line{font-weight:700;color:var(--simple-ink)}
+[data-customer-mobile-home=true]:not([data-workspace-theme=light]) .sw-simple-mobile-home .sw-simple-weather{border-color:rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(255,255,255,.072),rgba(255,255,255,.014) 60%,rgba(255,255,255,.025))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.065)}
+.sw-simple-mobile-home .sw-simple-weather:focus-visible{outline:2px solid var(--simple-accent);outline-offset:2px}
+@media(max-width:360px){.sw-simple-home-actions{gap:5px}.sw-simple-home-title .sw-simple-local-clock{font-size:.7rem}.sw-simple-mobile-home .sw-simple-weather{padding-inline:5px}.sw-simple-mobile-home .sw-weather-main>svg{width:16px;height:16px}.sw-simple-mobile-home .sw-weather-temperature{font-size:22px}.sw-simple-mobile-home .sw-weather-condition{font-size:.63rem}}
 
 [data-customer-mobile-home=true]:not([data-workspace-theme=light]) .sw-simple-mobile-home{--simple-accent:var(--sw-classic-gold)}
 [data-customer-mobile-home=true]:not([data-workspace-theme=light]) .sw-simple-update-grid button[data-tone]>svg{color:var(--sw-classic-gold)}
