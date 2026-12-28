@@ -191,3 +191,18 @@
 .sw-app-folder-pagination button{min-height:44px;padding:6px 10px;border:1px solid var(--app-catalog-edge);border-radius:10px;background:var(--app-catalog-glass);color:var(--app-catalog-ink)}
 .sw-app-folder-pagination button:disabled{opacity:.4}
 @media(max-width:360px){.sw-simple-app-groups button{font-size:.62rem}.sw-app-folder-grid>button{min-height:91px;padding:8px}}
+
+/* Neutral, clear phone glass; preserve desktop and light appearance.
+   Selected filters and focus outlines remain intentional affordances. */
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"]:not([data-office-drawer-theme="light"]) :is(.sw-workspace-app-grid button,.sw-app-folder-grid>button){
+ border-color:rgba(255,255,255,.12)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.068),rgba(255,255,255,.014) 65%,rgba(255,255,255,.025))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"]:not([data-office-drawer-theme="light"]) .sw-app-folder-icon{
+ border:0;background:transparent!important;box-shadow:none!important;color:var(--sw-classic-gold);
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] :is(.sw-workspace-app-grid button,.sw-app-folder-grid>button):focus-visible{
+ outline:2px solid var(--app-catalog-active);outline-offset:2px;
+}
+.sw-workspace-overlay-themed[data-simple-apps="true"][data-motion-layout="phone"] .sw-office-theme-drawer{gap:6px}

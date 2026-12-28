@@ -613,3 +613,20 @@ test("desktop customer cockpit never mounts mobile Home or redundant wrapper rea
  assert.doesNotMatch(responsive,/loadDesktopSnapshot|fetchPersonalCalendarEvents/);
  assert.equal((responsive.match(/<MobileCustomerCommandCenter/g)||[]).length,1);
 });
+
+test("Phone Home and Apps clear glass has thin neutral edges, no inner icon rings and retains focus",async()=>{
+ const home=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8"),apps=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8"),component=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(home,/\[data-customer-mobile-home="true"\]:not\(\[data-workspace-theme="light"\]\) \.sw-simple-mobile-home \.sw-simple-update-grid>button\{\s*border-color:rgba\(255,255,255,\.12\)!important/);
+ assert.match(home,/\.sw-simple-app-icon\{\s*border:0;background:transparent!important;box-shadow:none!important/);
+ assert.match(home,/:focus-visible\{outline:2px solid var\(--simple-accent\)/);
+ assert.match(apps,/\[data-simple-apps="true"\]\[data-motion-layout="phone"\]:not\(\[data-office-drawer-theme="light"\]\) :is\(\.sw-workspace-app-grid button,\.sw-app-folder-grid>button\)/);
+ assert.match(apps,/\.sw-app-folder-icon\{\s*border:0;background:transparent!important/);
+ assert.match(apps,/:focus-visible\{\s*outline:2px solid var\(--app-catalog-active\)/);
+ const {nextHomeAppointment}=await import("../src/components/customer/customerMobileLayout.mjs");
+ const now=new Date(2026,11,28,12),tomorrow=new Date(2026,11,29,9).toISOString(),later=new Date(2026,11,30,9).toISOString();
+ const data=[{id:1,start_at:tomorrow,metadata:{entity_type:"TASK"}},{id:2,start_at:later,status:"ACTIVE"},{id:3,start_at:tomorrow,status:"CANCELLED"},{id:4,start_at:tomorrow,status:"ACTIVE"}];
+ assert.equal(nextHomeAppointment(data,now,"ready").id,4);
+ assert.equal(nextHomeAppointment(data,now,"unavailable"),null);
+ assert.equal(nextHomeAppointment([],now,"ready"),null);
+ assert.match(component,/className="sw-simple-next-event"/);
+});
