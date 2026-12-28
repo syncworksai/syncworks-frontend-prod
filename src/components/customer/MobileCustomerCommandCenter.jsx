@@ -25,7 +25,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const quickSession=getToken();
   const quickCurrent=sydneyQuick?.owner===cardsOwner&&sydneyQuick?.session===quickSession?sydneyQuick:null;
   useEffect(()=>{setSydneyQuick(null)},[cardsOwner,quickSession]);
-  function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!sydneyLauncherVisible||!owner||!session||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>current?.open&&current.owner===owner&&current.session===session?current:{owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:""});}
+  function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!sydneyLauncherVisible||!owner||!session||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>current?.open&&current.owner===owner&&current.session===session?current:{owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:"",receipt:current?.owner===owner&&current?.session===session?current.receipt:null});}
   const closeSydneyQuick=()=>setSydneyQuick(current=>current?{...current,open:false}:null);
   const [cardSelection,setCardSelection]=useState(()=>readHomeCards(cardsOwner,window.localStorage));
   useEffect(()=>{const update=()=>setCardSelection(readHomeCards(cardsOwner,window.localStorage));update();const changed=e=>{if(String(e.detail?.owner)===cardsOwner)update()};window.addEventListener("sw:home-cards-change",changed);window.addEventListener("storage",update);return()=>{window.removeEventListener("sw:home-cards-change",changed);window.removeEventListener("storage",update)}},[cardsOwner]);
@@ -159,7 +159,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
         </div>
       </dialog>,document.body)}
 
-      {quickCurrent?.open&&<SydneyQuickChat key={cardsOwner} owner={cardsOwner} session={quickCurrent.session} portrait={sydneyPhotoFailed?sydneyFallback:sydneyPhoto} draft={quickCurrent.draft} setDraft={draft=>setSydneyQuick(current=>current?.owner===cardsOwner&&current?.session===getToken()?{...current,draft}:current)} onDismiss={closeSydneyQuick} onExpand={draft=>{closeSydneyQuick();onAskSydney?.(draft)}}/>}
+      {quickCurrent?.open&&<SydneyQuickChat key={cardsOwner} owner={cardsOwner} session={quickCurrent.session} portrait={sydneyPhotoFailed?sydneyFallback:sydneyPhoto} draft={quickCurrent.draft} receipt={quickCurrent.receipt} setReceipt={receipt=>setSydneyQuick(current=>current?.owner===cardsOwner&&current?.session===getToken()?{...current,receipt}:current)} setDraft={draft=>setSydneyQuick(current=>current?.owner===cardsOwner&&current?.session===getToken()?{...current,draft}:current)} onDismiss={closeSydneyQuick} onExpand={draft=>{closeSydneyQuick();onAskSydney?.(draft)}}/>}
     </section>
   );
 }

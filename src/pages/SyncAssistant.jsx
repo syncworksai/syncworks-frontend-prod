@@ -1,3 +1,4 @@
+import {quickTaskIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -36,6 +37,7 @@ import {AVATARS, JarvisAvatar, JarvisAvatarPicker, useJarvisAvatar, getAvatarPho
 import {
   getSyncAiErrorMessage,
   getSyncAiStatus,
+  getPersonalSydneyStatus,
   getSyncVoiceStatus,
   synthesizeSyncSpeech,
   SYNC_VOICE_ROLES,
@@ -93,11 +95,13 @@ function SyncAssistantContent() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const account=String(user?.id||"");
+  const sessionNow=getToken();
   const settingsKey=account?SETTINGS_KEY+":"+account:null,historyKey=account?HISTORY_KEY+":"+account:null;
   const [appearance] = useWorkspaceAppearance();
   const pilotAccess = String(user?.email || "").trim().toLowerCase() === "jacoblord7@outlook.com";
   const location = useLocation();
   const recognitionRef = useRef(null);
+  const personalReceiptRef=useRef(null);
   const audioRef = useRef(null);
   const playbackUrlRef = useRef(null);
   const playbackGenerationRef = useRef(0);
@@ -200,7 +204,9 @@ function SyncAssistantContent() {
 
   const suggestions = workspace === "pm" ? PM_SUGGESTIONS : workspace === "business" ? BUSINESS_SUGGESTIONS : PERSONAL_SUGGESTIONS;
   const businessAvailable = Boolean(getActiveBusinessId());
-  const aiReady = status.enabled && status.configured && !status.loading;
+  const statusMatches=status.workspace===workspace&&status.session===getToken()&&status.owner===account;
+  const aiReady = statusMatches&&status.enabled && status.configured && !status.loading;
+  const personalQuick=workspace==="personal"&&statusMatches&&status.quickTasks===true&&quickTaskIntent(input);
 
   useEffect(() => {
     if(settingsKey)saveJson(settingsKey,settings);
@@ -218,14 +224,12 @@ function SyncAssistantContent() {
       if (!active || checking || document.hidden) return;
       checking = true;
       try {
-        const data = await getSyncAiStatus();
-        if (!active) return;
-        setStatus({
-          loading: false,
-          enabled: Boolean(data.enabled),
-          configured: Boolean(data.configured),
-          model: data.model || "",
-        });
+        const session=getToken();
+        const data = workspace==="personal"?await getPersonalSydneyStatus():await getSyncAiStatus();
+        if (!active||session!==getToken()) return;
+        const personal=workspace==="personal",access=personal&&data.access===true&&String(data.user_id)===account;
+        setStatus({loading:false,workspace,owner:account,session,enabled:personal?access&&data.chat_ready===true:Boolean(data.enabled),configured:personal?access&&data.provider_ready===true:Boolean(data.configured),quickTasks:access&&data.quick_tasks_ready===true,personalUsage:access?data.personal_usage:null,model:data.model||""});
+        if(access&&Array.isArray(data.recent_text_turns)){const rows=data.recent_text_turns.filter(row=>typeof row.request_id==="string"&&typeof row.question==="string"&&typeof row.answer==="string"&&row.completed_at).map(row=>({id:row.request_id,request:row.question,message:row.answer,workspace:"personal",createdAt:row.completed_at}));setHistory(current=>{const ids=new Set(rows.map(row=>row.id));return [...rows.slice().reverse(),...current.filter(row=>!ids.has(row.id))].slice(0,20)});}
         if (lastConnectionError) {
           const staleError = lastConnectionError;
           setNotice((message) => message === staleError ? "" : message);
@@ -233,7 +237,7 @@ function SyncAssistantContent() {
         }
       } catch (error) {
         if (!active) return;
-        setStatus({ loading: false, enabled: false, configured: false, model: "" });
+        setStatus({ loading: false, workspace,owner:account,session:getToken(),enabled: false, configured: false, model: "" });
         const message = getSyncAiErrorMessage(error);
         lastConnectionError = message;
         setNotice((current) => current && current !== lastConnectionError ? current : message);
@@ -252,7 +256,7 @@ function SyncAssistantContent() {
       window.removeEventListener("focus", checkOnReturn);
       document.removeEventListener("visibilitychange", checkOnReturn);
     };
-  }, []);
+  }, [workspace,account,sessionNow]);
 
   useEffect(() => {
     getSyncVoiceStatus().then((voice) => {
@@ -380,32 +384,36 @@ function SyncAssistantContent() {
     }
 
     const session=getToken();if(!account||!session)return;
+    const quick=workspace==="personal"&&statusMatches&&status.quickTasks===true&&quickTaskIntent(message);
+    if(workspace==="personal"&&!aiReady&&!quick){setNotice("AI chat is paused. You can ask “What are my tasks today?” when quick answers are available.");return;}
+    let requestId;
+    if(workspace==="personal"&&!quick){const prior=personalReceiptRef.current;if(prior?.session===session&&prior?.message===message)requestId=prior.id;else{if(!window.crypto?.randomUUID){setNotice("Secure message receipt unavailable.");return;}requestId=window.crypto.randomUUID();personalReceiptRef.current={session,message,id:requestId};}}
     setSending(true);
     setNotice(`SYNC is preparing your ${workspace} briefing...`);
 
     try {
-      const result = await sendSyncAiMessage({ message, workspace });
+      const result = await sendSyncAiMessage({ message, workspace,requestId });
       if(session!==getToken())return;
+      if(typeof result?.message!=="string"||!result.message.trim()||(workspace==="personal"&&["METERED_PERSONAL","QUICK_TASKS"].includes(result.reply_kind)&&String(result.user_id)!==account)||(workspace==="personal"&&result.reply_kind==="METERED_PERSONAL"&&result.request_id!==requestId)){setNotice("No message receipt was verified. Draft retained.");return;}
+      if(workspace==="personal"&&result.reply_kind==="METERED_PERSONAL"){personalReceiptRef.current=null;setStatus(current=>({...current,personalUsage:result.personal_usage||current.personalUsage}));}
       const item = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        id: result.request_id||`${Date.now()}-${Math.random().toString(16).slice(2)}`,
         request: message,
-        message: result.message || "SYNC returned no text.",
+        message: result.message,
         workspace: result.workspace || workspace,
         model: result.model || status.model,
         usage: result.usage || null,
-        createdAt: new Date().toISOString(),
+        createdAt: result.completed_at||new Date().toISOString(),
       };
 
       setAnswer(item);
-      setHistory((current) => [item, ...current].slice(0, 20));
+      setHistory((current) => [item, ...current.filter(row=>row.id!==item.id)].slice(0, 20));
       setInput("");
       setNotice(
-        options.profileBriefing
-          ? "Full spoken profile briefing prepared."
-          : "SYNC response prepared."
+        workspace==="personal"?(result.reply_kind==="QUICK_TASKS"?"Saved tasks checked.":"Reply received."):(options.profileBriefing?"Full spoken profile briefing prepared.":"SYNC response prepared.")
       );
 
-      if (settings.autoSpeakResponses || options.forceSpeak) {
+      if (workspace!=="personal"&&(settings.autoSpeakResponses || options.forceSpeak)) {
         speak(item.message, { force: options.forceSpeak });
       }
     } catch (error) {
@@ -550,7 +558,7 @@ function SyncAssistantContent() {
                 ? "Checking AI"
                 : aiReady
                 ? `Online${status.model ? ` · ${status.model}` : ""}`
-                : "AI unavailable"}
+                : workspace==="personal"&&status.quickTasks?"Quick answers · AI paused":"AI unavailable"}
             </div>
           </div>
           <div className="mt-2 flex justify-end">
@@ -734,7 +742,7 @@ function SyncAssistantContent() {
               <button
                 type="button"
                 onClick={() => sendMessage()}
-                disabled={sending || !aiReady}
+                disabled={sending || (!aiReady&&!personalQuick)}
                 aria-label={sending?"SYNC processing":"Send message"}
                 title="Send to SYNC"
                 className="sw-sync-send-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-black text-white disabled:opacity-45"
@@ -749,6 +757,8 @@ function SyncAssistantContent() {
             </div>
           </div>
 
+          {workspace==="personal"&&<div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400"><button type="button" disabled className="min-h-11 rounded-xl border border-white/15 px-3 opacity-60">Nearby places · Pending</button><span>Separate location search needs verified provider costs; chatting never requests GPS.</span></div>}
+          {workspace==="personal"&&status.personalUsage?.warning===true&&<p role="status" className="mt-2 text-xs text-amber-200">Your AI allowance is nearly used. No automatic top-ups.</p>}
           {!voiceSupported || notice ? (
             <div className="mt-3 text-sm text-slate-400">{notice}</div>
           ) : null}

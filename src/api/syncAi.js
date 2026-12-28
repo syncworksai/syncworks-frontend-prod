@@ -1,4 +1,5 @@
-import api, { getActiveBusinessId } from "./client";
+import api, { getActiveBusinessId,getToken } from "./client";
+import {quickTaskIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
 
 // Keep SYNC status, commands and voice on the same authenticated Ohio service
 // used by the working multi-mailbox integration. Do not silently retry writes.
@@ -33,24 +34,6 @@ function dailyStateAsBriefing(payload = {}) {
   return { ...payload, sections, total_updates: Number(payload?.total_updates ?? sections.length), high_priority_count: Number(payload?.high_priority_count ?? attention.filter((item) => ["urgent", "high"].includes(item?.priority)).length) };
 }
 
-const LOCAL_PHRASES = ["near me", "nearby", "around here", "closest", "find somewhere", "where can i", "restaurant", "food", "lunch", "dinner", "coffee", "sushi", "buy", "store", "shop", "sporting goods", "barber", "salon", "mechanic", "things to do", "playground", "museum"];
-
-function looksLocal(message) {
-  const text = String(message || "").toLowerCase();
-  return LOCAL_PHRASES.some((phrase) => text.includes(phrase));
-}
-
-function browserCoordinates() {
-  return new Promise((resolve) => {
-    if (!navigator?.geolocation) return resolve({});
-    navigator.geolocation.getCurrentPosition(
-      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude, current_label: "Current location" }),
-      () => resolve({}),
-      { enableHighAccuracy: false, timeout: 5000, maximumAge: 120000 }
-    );
-  });
-}
-
 export async function getSyncAiStatus() {
   const response = await api.get(SYNC_OHIO + "/sync-ai/status/");
   return response?.data || {};
@@ -61,21 +44,19 @@ export async function patchSyncAssistantProfile(payload = {}) { const response =
 export async function getSyncRoleAwareBriefing() { try { return dailyStateAsBriefing(await getSyncDailyState()); } catch { const response = await api.get("/sync-ai/briefing/"); return response?.data || {}; } }
 export async function getSyncGodModeBriefing() { const response = await api.get("/sync-ai/briefing/god-mode/"); return response?.data || {}; }
 
-export async function sendSyncAiMessage({ message, workspace = "personal" }) {
+export async function getPersonalSydneyStatus(){const token=getToken();if(!token)throw new Error("Session unavailable");const response=await api.get("/sync-ai/assistant/quick-chat/",{expectedAuthToken:token});if(token!==getToken())throw new Error("Session changed");return response?.data||{};}
+
+export async function sendSyncAiMessage({ message, workspace = "personal", requestId }) {
   const normalizedWorkspace = normalizeWorkspace(workspace);
   requireBusiness(normalizedWorkspace);
   const cleanMessage = String(message || "").trim();
 
-  if (normalizedWorkspace === "personal" && looksLocal(cleanMessage)) {
-    const coordinates = await browserCoordinates();
-    try {
-      const localResponse = await api.post("/sync-ai/local-intelligence/", { message: cleanMessage, workspace: normalizedWorkspace, ...coordinates });
-      if (localResponse?.data?.handled) return { ...localResponse.data, workspace: normalizedWorkspace, model: "SYNC Local" };
-    } catch (error) {
-      if (![404, 405].includes(Number(error?.response?.status || 0))) throw error;
-    }
+  if(normalizedWorkspace==="personal"){
+    const quick=quickTaskIntent(cleanMessage),token=getToken();
+    if(!quick&&!requestId)throw new Error("Personal chat needs a unique message receipt.");
+    const response=await api.post("/sync-ai/assistant/quick-chat/",{message:cleanMessage,...(quick?{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone}:{request_id:requestId})},{expectedAuthToken:token,timeout:quick?20000:40000});
+    if(token!==getToken())throw new Error("Session changed");return response?.data||{};
   }
-
   const response = await api.post(SYNC_OHIO + "/sync-ai/chat/", { workspace: normalizedWorkspace, message: cleanMessage });
   return response?.data || {};
 }
