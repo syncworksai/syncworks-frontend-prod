@@ -143,6 +143,7 @@ import PMPayments from "./pages/PMPayments";
 import EmployeeInvite from "./pages/EmployeeInvite";
 import EmployeeRoleDashboard from "./pages/EmployeeRoleDashboard";
 import TenantDashboard from "./pages/TenantDashboard";
+import TenantStatementPage from "./pages/TenantStatementPage";
 import TenantAcceptInvite from "./pages/TenantAcceptInvite";
 import TenantSettings from "./pages/TenantSettings";
 import InvestorDashboard from "./pages/InvestorDashboard";
@@ -340,10 +341,12 @@ export default function App() {
         <Route path="/pm/add-ons" element={<ProtectedRoute><PMLeadAddons /></ProtectedRoute>} />
         <Route path="/pm/apply" element={<ProtectedRoute><PMApplicationForm /></ProtectedRoute>} />
         <Route path="/pm/payments" element={<ProtectedRoute><PMPayments /></ProtectedRoute>} />
+        <Route path="/pm/tenant-statement/:tenantId" element={<ProtectedRoute><TenantStatementPage owner /></ProtectedRoute>} />
         <Route path="/pm/payment-setup" element={<ProtectedRoute><PMCollectionSetup /></ProtectedRoute>} />
         <Route path="/pm/tenants" element={<ProtectedRoute><PMTenantsIndex /></ProtectedRoute>} />
         <Route path="/pm/properties/:propertyId" element={<ProtectedRoute><PMPropertyDetail /></ProtectedRoute>} />
         <Route path="/tenant" element={<ProtectedRoute><TenantDashboard /></ProtectedRoute>} />
+        <Route path="/tenant/statement/:tenantId" element={<ProtectedRoute><TenantStatementPage /></ProtectedRoute>} />
         <Route path="/tenant/accept" element={<ProtectedRoute><TenantAcceptInvite /></ProtectedRoute>} />
         <Route path="/tenant/invite" element={<ProtectedRoute><TenantAcceptInvite /></ProtectedRoute>} />
         <Route path="/investor" element={<ProtectedRoute><InvestorDashboard /></ProtectedRoute>} />

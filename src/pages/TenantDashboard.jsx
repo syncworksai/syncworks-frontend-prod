@@ -209,7 +209,7 @@ export default function TenantDashboard() {
         {linked ? (
           <><nav className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
             <div className="portal-view" hidden={!["rent","home","messages","maintenance"].includes(view)}>
-              <div hidden={view!=="rent"}><Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
+              <div hidden={view!=="rent"}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
                 <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
                   <div className="rounded-2xl border border-slate-800 bg-black/25 p-4">
                     <div className="text-xs text-slate-500">Amount due</div>
@@ -287,6 +287,7 @@ export default function TenantDashboard() {
               <p className="mt-3 text-[10px] text-slate-500">For an official signature, request the approved secure signing method from property management. The portal does not yet capture electronic signatures.</p>
             </Card> : null}
             </div><div className="portal-view" hidden={!["ledger","documents"].includes(view)}><div hidden={view!=="ledger"}>
+              {linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View full tenant statement</button>:null}
               <Card title="Tenant Ledger" subtitle="Charges, payments, credits, and adjustments recorded by management" right={<Pill>{ledger.length} entries</Pill>}>
                 {ledger.length ? <div className="space-y-3">{ledger.slice(Math.min(page,Math.max(0,ledger.length-1)),Math.min(page,Math.max(0,ledger.length-1))+1).map((entry) => {
                   const reducesBalance = ["PAYMENT", "CREDIT"].includes(String(entry.entry_type).toUpperCase());

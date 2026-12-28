@@ -626,6 +626,7 @@ export default function PMPayments() {
         {!filterTenant && !ledgerLoading && !error && tenantRows.length===0 ? <p role="status">No residents are linked to the selected property.</p> : null}
         {filterTenant && ledgerLoading ? <p role="status">Loading complete monthly ledger…</p> : null}
         {error ? <button type="button" onClick={load} className="min-h-11 rounded-lg border px-3">Retry ledger</button> : null}
+        {filterTenant && workspace && selectedTenant?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 px-3 text-sm font-bold" onClick={()=>navigate(`/pm/tenant-statement/${selectedTenant.id}?workspace=${workspace.id}`)}>Tenant statement · print / download / share</button>:null}
         {filterTenant && workspace && selectedTenant && ledgerComplete ? <PMMonthlyLedger
           key={selectedTenant.id} tenant={selectedTenant} workspace={workspace} entries={tenantEntries}
           allocation={allocation} payer={payer}
