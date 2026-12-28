@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Building2, ShieldCheck, Sparkles } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -18,6 +18,7 @@ const errText = e => {
 
 export default function AddBusiness() {
   const nav = useNavigate();
+  const welcomeMail=useLocation().state?.welcomeMail;
   const layoutRef=useRef(null);
   const bodyRef=useRef(null);
   const [phone,setPhone]=useState(()=>window.matchMedia("(max-width:767px)").matches);
@@ -98,6 +99,7 @@ export default function AddBusiness() {
         <div className="flex items-center gap-3"><Building2 size={28} className="text-cyan-200"/><div><p className="text-xs uppercase tracking-widest text-cyan-300">{guided?`Sydney guided setup · ${step+1} of ${BUSINESS_GUIDED_STEPS.length}`:"Step 2 · Business"}</p><h1 className="text-2xl font-black">{guided?"Set up your business":`Add your ${verticalLabel} business`}</h1></div></div>
         <p className="sw-add-business-intro mt-3 text-sm leading-6 text-slate-300">{guided?"I’ll help you set up your company under your existing account. This free guided setup does not use paid AI.":"Your Personal login already exists. Set up this company under the same account. Subscription pricing and promotional codes are reviewed at the end, after company setup."}</p>
         <div className="sw-add-business-account mt-4 flex gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100"><ShieldCheck size={17} className="shrink-0 mt-0.5"/> Personal sign-in: {user?.email||"verified account"}</div>
+        {step===0&&["ACCEPTED","QUEUED","FAILED","UNKNOWN","UNAVAILABLE","ATTEMPTED"].includes(welcomeMail)&&<p role="status" className="mt-2 text-xs text-slate-300">{welcomeMail==="ACCEPTED"?"Account created. Welcome email accepted for sending.":welcomeMail==="QUEUED"||welcomeMail==="ATTEMPTED"?"Account created. Welcome email queued; delivery unconfirmed.":"Account created. Welcome email delivery could not be confirmed."}</p>}
         {!phone&&<button type="button" className="mt-3 rounded-xl border border-white/20 px-3 py-2 text-sm" disabled={saving} onClick={()=>{setPreferGuide(value=>!value);setStep(0);setError("")}}>{guided?"Use form instead":"Use Sydney guide"}</button>}
         <form onSubmit={submit} className="sw-add-business-form mt-5 space-y-4">
           <div ref={bodyRef} className="sw-add-business-scroll space-y-4">
