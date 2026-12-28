@@ -813,3 +813,22 @@ test("Sydney full and compact chat share canonical personal endpoint and retain 
  assert.match(full,/workspace==="personal"\?await getPersonalSydneyStatus\(\)/);assert.match(full,/prior\?\.session===session&&prior\?\.message===message/);assert.match(full,/result.request_id!==requestId/);assert.match(full,/workspace!=="personal"&&\(settings.autoSpeakResponses/);
  assert.match(drawer,/receipt\?\.message===message/);assert.match(drawer,/r.data\?\.request_id!==requestId/);assert.match(home,/receipt:current\?\.owner===owner/);assert.match(drawer,/recent_text_turns/);assert.match(drawer,/no automatic top-ups/);assert.match(full,/status.personalUsage\?\.warning===true/);assert.doesNotMatch(api,/navigator\?\.geolocation|navigator\.geolocation|local-intelligence/);assert.match(full,/Nearby places · Pending/);assert.match(full,/chatting never requests GPS/);
 });
+
+test("Beginner guide PDF uses only role-appropriate public Help content and has valid byte offsets",async()=>{
+ const {buildQuickStartPdf,printableHelpGuides,quickStartFilename}=await import("../src/components/help/quickStartPdf.mjs");
+ const decode=new TextDecoder();
+ assert.ok(printableHelpGuides("All",{}).some(g=>g.key==="account.start"));
+ assert.ok(printableHelpGuides("Personal",{}).some(g=>g.key==="finance.personal"));
+ assert.ok(!printableHelpGuides("All",{}).some(g=>["business.ticket","property.management"].includes(g.key)));
+ assert.ok(printableHelpGuides("All",{business:true,property:true}).some(g=>g.key==="property.management"));
+ const publicPdf=decode.decode(buildQuickStartPdf("All",{})),founderPdf=decode.decode(buildQuickStartPdf("All",{business:true,property:true}));
+ assert.match(publicPdf,/^%PDF-1\.4/);assert.match(publicPdf,/SyncWorks \| Quick Start/);assert.match(publicPdf,/Create your first account/);assert.match(publicPdf,/https:\/\/syncworksapp\.com\/get-started/);
+ assert.doesNotMatch(publicPdf,/Manage rentals and tenant records|Run a job from a request|\/private\?|jacoblord7|God Mode|API_KEY/);
+ assert.match(founderPdf,/Manage rentals and tenant records/);assert.match(founderPdf,/Run a job from a request/);assert.doesNotMatch(founderPdf,/\/private\?|jacoblord7|God Mode|API_KEY/);
+ const match=publicPdf.match(/startxref\n(\d+)\n%%EOF\n$/);assert.ok(match);assert.equal(publicPdf.slice(Number(match[1]),Number(match[1])+4),"xref");
+ const listing=publicPdf.slice(Number(match[1])).split("\n");const count=Number(listing[1].split(" ")[1]);for(let i=1;i<count;i++){const offset=Number(listing[i+2].slice(0,10));assert.ok(publicPdf.slice(offset).startsWith(i+" 0 obj\n"))}
+ for(const stream of publicPdf.matchAll(/<< \/Length (\d+) >>\nstream\n([\s\S]*?)endstream/g))assert.equal(stream[2].length,Number(stream[1]));
+ assert.equal(quickStartFilename("Business"),"SyncWorks-Quick-Start-business.pdf");
+ const button=readFileSync("src/components/help/DownloadGuideButton.jsx","utf8"),phone=readFileSync("src/components/help/MobileHelpCenter.jsx","utf8"),desktop=readFileSync("src/pages/LearningCenter.jsx","utf8");
+ assert.match(button,/type:"application\/pdf"/);assert.match(button,/anchor.download=quickStartFilename/);assert.match(button,/URL.revokeObjectURL/);assert.doesNotMatch(button,/api\.post|fetch\(/);assert.match(phone,/<DownloadGuideButton compact/);assert.match(desktop,/<DownloadGuideButton audience/);
+});
