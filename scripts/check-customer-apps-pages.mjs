@@ -660,3 +660,25 @@ test("Settings registry phone routes open one actionable drawer and use canonica
  assert.match(css,/dialog\[data-personal-settings-phone=true\] \.sw-registry-action/);
  assert.match(css,/sw-settings-drawer-control:not\(:focus-visible\)/);
 });
+
+test("Mobile checkout estimate uses canonical selections without promo or checkout activation",async()=>{
+ const {toggleEstimateModule,estimatePlanModules,estimateMoney,CHECKOUT_RELEASED}=await import("../src/components/upgrade/approvedModuleCatalog.mjs");
+ assert.deepEqual(toggleEstimateModule(["LEADS","FITNESS"],"SBO"),["FITNESS","SBO"]);
+ assert.deepEqual(toggleEstimateModule(["SBO","FITNESS"],"LEADS"),["FITNESS","LEADS"]);
+ assert.deepEqual(toggleEstimateModule(["SBO"],"SBO"),[]);
+ assert.deepEqual(toggleEstimateModule([],"FAKE"),[]);
+ assert.equal(estimatePlanModules(["SBO","LEADS"]).totalCents,2999);
+ assert.equal(estimatePlanModules(["SBO","SBO","FITNESS","FINANCE"]).totalCents,3997);
+ assert.equal(estimatePlanModules(["SBO","GROWTH"]).totalCents,6994);
+ assert.equal(estimatePlanModules(["SBO","GROWTH"]).possibleBundle,true);
+ assert.equal(estimatePlanModules(["LEADS","GROWTH"]).possibleBundle,false);
+ assert.equal(estimateMoney(3997),"$39.97");
+ assert.equal(CHECKOUT_RELEASED,false);
+ const p=readFileSync("src/pages/CustomerPlans.jsx","utf8");
+ assert.match(p,/location.state\?\.businessPlanReview/);
+ assert.match(p,/toggleEstimateModule\(current,key\)/);
+ assert.match(p,/disabled type="button">Checkout pending verification/);
+ assert.match(p,/Promotion code unavailable until billing verification" type="text" disabled/);
+ assert.doesNotMatch(p,/api\.(post|get)|upgrade-to-sbo-promo|billing\/preview/);
+ assert.match(p,/Not applied to this estimate/);
+});

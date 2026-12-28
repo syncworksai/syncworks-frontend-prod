@@ -5,7 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../upgrade/approvedModuleCatalog.mjs";
 import "./SboSetupWizardPhone.css";
-import {onboardingPhoneValue} from "./businessOnboardingLayout.mjs";
+import {onboardingPhoneValue,serviceSelectionPage} from "./businessOnboardingLayout.mjs";
 import {useBusinessOnboardingFocus} from "./useBusinessOnboardingFocus";
 
 function cx(...parts) {
@@ -409,6 +409,8 @@ export default function SboSetupWizard({
 
   const [selectedServiceIds, setSelectedServiceIds] = useState([]);
   const [serviceQuery, setServiceQuery] = useState("");
+  const [serviceGroup,setServiceGroup]=useState("");
+  const [servicePage,setServicePage]=useState(0);
 
 
   const serviceRows = useMemo(
@@ -460,7 +462,7 @@ export default function SboSetupWizard({
     setCustomerFlow(local.customerFlow || "service");
     setSameEmail(!!local.sameEmail);
     setSameName(!!local.sameName);
-    setSameAddress(!!local.sameAddress);
+    setSameAddress(false);
     setOrderMethod(local.orderMethod || "pickup");
     setContactPreference(local.contactPreference || "inbox");
     setName(business?.name ?? "");
@@ -497,6 +499,7 @@ export default function SboSetupWizard({
 
   }, [open, businessId, progressKey]);
   useEffect(()=>{bodyRef.current?.scrollTo({top:0,behavior:"instant"});},[step]);
+  useEffect(()=>{setServicePage(0)},[serviceQuery,serviceGroup]);
 
   if (!open) return null;
 
@@ -667,7 +670,7 @@ export default function SboSetupWizard({
     }
 
     onClose?.();
-    navigate("/customer/plans");
+    navigate("/customer/plans",{state:{businessPlanReview:planChoice}});
   }
 
   const canNext =
@@ -781,7 +784,7 @@ export default function SboSetupWizard({
                   label="Owner / Contact Name"
                   value={ownerName}
                   onChange={setOwnerName}
-                  placeholder="Jacob Lord"
+                  placeholder="Business contact"
                 />
                 <Input
                   label="Phone (optional)"
@@ -830,26 +833,26 @@ export default function SboSetupWizard({
                   label="Street Address"
                   value={address}
                   onChange={setAddress}
-                  placeholder="9073 Chastain Park Dr"
+                  placeholder="123 Main St"
                 />
                 <Input
                   label="City"
                   value={city}
                   onChange={setCity}
-                  placeholder="Montgomery"
+                  placeholder="City"
                 />
                 <Input
                   label="State"
                   value={state}
                   onChange={setState}
-                  placeholder="AL or Alabama"
+                  placeholder="AL"
                 />
                 <Input
                   label="Base ZIP"
                   inputMode="numeric"
                   value={baseZip}
                   onChange={setBaseZip}
-                  placeholder="36117"
+                  placeholder="ZIP code"
                 />
                 <Input
                   label="Radius (miles)"
@@ -910,7 +913,21 @@ export default function SboSetupWizard({
           ) : null}
 
           {step === 2 ? (
-            <Card
+            phoneLayout?<Card title="What you offer" subtitle="Choose broad service groups, not every individual task.">
+              <div className="sw-service-picker">
+                <label><span>Browse category</span><select value={serviceGroup} onChange={e=>{setServiceGroup(e.target.value);setServiceQuery("");}} aria-label="Browse service category"><option value="">Choose a category</option>{[...new Set(serviceRows.map(row=>row.parentName||"Other services"))].sort().map(group=><option key={group} value={group}>{group}</option>)}</select></label>
+                <label><span>Or search all services</span><input type="search" value={serviceQuery} onChange={e=>setServiceQuery(e.target.value)} placeholder="Search services" aria-label="Search service groups"/></label>
+                <details className="sw-setup-optional"><summary>{selectedServiceIds.length} selected · Review selections</summary><div>{serviceRows.filter(row=>selectedServiceSet.has(row.id)).map(row=><button type="button" key={row.id} className="sw-service-row" onClick={()=>toggleService(row.id)}><span>{row.name}</span><b>Remove</b></button>)}{selectedServiceIds.length===0&&<p>No service groups selected.</p>}{selectedServiceIds.some(id=>!serviceRows.some(row=>row.id===Number(id)))&&<p>Existing selections not listed here are retained.</p>}</div></details>
+                {(()=>{const result=serviceSelectionPage(serviceRows,serviceQuery,serviceGroup,servicePage);return <>
+                  {!serviceRows.length?<p role="status">Service directory unavailable. Matching remains inactive until offerings are selected.</p>:!result.active?<p role="status">Choose a category or enter a service name to browse.</p>:<>
+                    <div className="sw-service-result-status" role="status">{result.total} {serviceQuery.trim()?"matches":"service groups"}{result.total? ` · Page ${result.page+1} of ${result.pages}`:""}</div>
+                    <div className="sw-service-results">{result.rows.map(row=><button type="button" key={row.id} aria-pressed={selectedServiceSet.has(row.id)} className="sw-service-row" onClick={()=>toggleService(row.id)}><span><strong>{row.name}</strong><small>{row.parentName||"Service group"}{row.childCount?` · ${row.childCount} sub-services`:""}</small></span><b>{selectedServiceSet.has(row.id)?"✓ Selected":"Select"}</b></button>)}</div>
+                    {!result.total&&<p>No groups matched. Try a different search.</p>}
+                    {result.pages>1&&<div className="sw-service-pages"><button type="button" disabled={result.page===0} onClick={()=>setServicePage(result.page-1)}>Previous</button><button type="button" disabled={result.page>=result.pages-1} onClick={()=>setServicePage(result.page+1)}>Next results</button></div>}
+                  </>}
+                </>})()}
+              </div>
+            </Card>:            <Card
               title="What you offer"
               subtitle="Search and select categories customers should find you under. These are used for marketplace discovery."
             >
@@ -1038,8 +1055,8 @@ export default function SboSetupWizard({
           ) : null}
 
           {step === 3 ? (
-            <Card title="Review your business plan" subtitle="Review an estimate, confirm your setup, then activate your subscription through secure billing. No charge is made on this screen.">
-              <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Review your business plan" subtitle="Confirm your setup and review a plan estimate. Nothing is purchased here.">
+              <div className="sw-setup-review grid gap-4 lg:grid-cols-2">
                 <div className="rounded-2xl border border-sky-400/25 bg-slate-950/70 p-4">
                   <h3 className="text-lg font-bold text-white">Your business</h3>
                   <p className="mt-2 text-sm text-slate-200">{name}</p>
@@ -1053,7 +1070,7 @@ export default function SboSetupWizard({
                   <p className="mt-2 text-xs text-slate-300">Planning preference only. Paid checkout and trial eligibility are pending verification.</p>
                   <div className="grid gap-2 mt-3">{[["LEADS","Leads Only","Receive and review eligible customer requests."],["SBO","Full Business","CRM, scheduling, assignments, invoices and business tools."]].map(([key,label,detail])=><label key={key} className="rounded-xl border border-slate-700 p-3 flex items-start gap-2"><input type="radio" name="business-plan-review" checked={planChoice===key} onChange={()=>setPlanChoice(key)}/><span><strong>{label} · {modulePrice(key)}</strong><small className="block text-slate-400">{detail}</small></span></label>)}</div>
                   <p className="mt-3 text-xs text-amber-200">No subscription, trial, payment or Marketplace publication occurs here. Payment processing and business contact verification are separate. Review available plans after saving.</p>
-                  <p className="mt-2 text-xs text-slate-300">Business hours and additional settings remain available in Business Settings. Promotional codes are handled only in the final verified billing flow.</p>
+                  <OptionalSetupDetails phone={phoneLayout} title="Business settings & billing details"><p className="mt-2 text-xs text-slate-300">Business hours and additional settings remain available in Business Settings. Promotional codes are handled only in the final verified billing flow.</p></OptionalSetupDetails>
                 </div>
               </div>
             </Card>
@@ -1097,7 +1114,7 @@ export default function SboSetupWizard({
                   disabled={saving}
                   className="rounded-2xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500 to-cyan-400 px-5 py-3 text-sm font-black text-black transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {saving ? "Saving…" : "Save & review plans"}
+                  {saving ? "Saving…" : phoneLayout?"See plans":"Save & review plans"}
                 </button>
               )}
             </div>

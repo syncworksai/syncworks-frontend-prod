@@ -1017,7 +1017,7 @@ export default function SboSettings() {
                 <div className="grid gap-3 md:grid-cols-2">
                   <Input label="Business Name" value={name} onChange={setName} placeholder="Acme Plumbing" />
                   <Input label="Business Email" value={businessEmail} onChange={setBusinessEmail} placeholder="office@acme.com" />
-                  <Input label="Owner / Contact Name" value={ownerName} onChange={setOwnerName} placeholder="Jacob Lord" />
+                  <Input label="Owner / Contact Name" value={ownerName} onChange={setOwnerName} placeholder="Business contact" />
                   <Input label="Phone" value={phone} onChange={setPhone} placeholder="334-555-1212" inputMode="tel" />
                   <Input label="Website" value={website} onChange={setWebsite} placeholder="https://acme.com" />
                   <Input label="Headline" value={headline} onChange={setHeadline} placeholder="Fast, reliable service" />

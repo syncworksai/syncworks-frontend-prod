@@ -172,7 +172,7 @@ test("actual Add Business and guided setup use mobile focused steps without enab
  assert.match(wizard,/disabled=\{saving\|\|idx>step\}/);
  assert.match(wizard,/modulePrice\(key\)/);
  assert.match(wizard,/\["LEADS","Leads Only"/);
- assert.match(wizard,/navigate\("\/customer\/plans"\)/);
+ assert.match(wizard,/navigate\("\/customer\/plans",\{state:\{businessPlanReview:planChoice\}\}\)/);
  assert.match(wizard,/No subscription, trial, payment or Marketplace publication occurs here/);
  assert.match(settings,/key=\{resolvedBusinessId\}/);
  assert.match(settings,/api.patch\(`\/businesses\/\$\{resolvedBusinessId\}\/`, payload\)/);
@@ -214,4 +214,24 @@ test("Phone onboarding uses viewport-bounded form body, compact actions, no lega
  assert.doesNotMatch(wizard,/>\{phone=><div/);
  assert.match(wizard,/OptionalSetupDetails phone=\{phoneLayout\}/);
  assert.match(guideCss,/\.sw-sbo-setup-foot.*padding:6px 10px/);
+});
+
+test("Phone onboarding service browser never guesses matches and retains chosen plan for display review",async()=>{
+ const {serviceSelectionPage}=await import("../src/components/sbo/businessOnboardingLayout.mjs");
+ const rows=[{id:1,name:"Automotive",parentName:"Vehicle"},{id:2,name:"Plumbing",parentName:"Home"},{id:3,name:"Heating",parentName:"Home"}];
+ assert.deepEqual(serviceSelectionPage(rows,"","",0).rows,[]);
+ assert.equal(serviceSelectionPage(rows,"","",0).active,false);
+ assert.deepEqual(serviceSelectionPage(rows,"","Home",0,1).rows.map(row=>row.id),[2]);
+ assert.deepEqual(serviceSelectionPage(rows,"","Home",1,1).rows.map(row=>row.id),[3]);
+ assert.deepEqual(serviceSelectionPage(rows,"plumb","Vehicle",0).rows.map(row=>row.id),[2]);
+ assert.equal(serviceSelectionPage(rows,"nonsense","",0).total,0);
+ const wizard=read("src/components/sbo/SboSetupWizard.jsx"),settings=read("src/pages/SboSettings.jsx");
+ assert.match(wizard,/phoneLayout\?<Card title="What you offer"/);
+ assert.match(wizard,/aria-pressed=\{selectedServiceSet.has\(row.id\)\}/);
+ assert.match(wizard,/serviceSelectionPage\(serviceRows,serviceQuery,serviceGroup,servicePage\)/);
+ assert.match(wizard,/setSameAddress\(false\)/);
+ assert.match(wizard,/placeholder="123 Main St"/);
+ assert.doesNotMatch(wizard,/9073 Chastain|placeholder="Jacob Lord"/);
+ assert.doesNotMatch(settings,/placeholder="Jacob Lord"/);
+ assert.match(wizard,/navigate\("\/customer\/plans",\{state:\{businessPlanReview:planChoice\}\}\)/);
 });
