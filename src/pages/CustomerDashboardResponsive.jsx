@@ -9,8 +9,6 @@ import CustomerNewRequest from "./CustomerNewRequest";
 import api, {getToken} from "../api/client";
 import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeReads.mjs";
 import {peekHomeSnapshot,fetchHomeSnapshot} from "../api/homeSnapshot";
-import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
-import { getIdentityProfile } from "../api/identity";
 import { readCurrentWeatherSnapshot } from "../api/liveContext";
 import { getFreeHomeForecast } from "../api/homeForecast";
 import { homeWeatherDisplayAllowed } from "../api/currentWeatherSnapshot.mjs";
@@ -47,7 +45,6 @@ export default function CustomerDashboardResponsive() {
   const [workspaceAppearance, updateWorkspaceAppearance] = useWorkspaceAppearance();
   const [tickets, setTickets] = useState([]);
   const [invoices, setInvoices] = useState([]);
-  const [identity, setIdentity] = useState(null);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [weatherProof,setWeatherProof]=useState({owner:"",weather:null,forecast:null});
   const [loading, setLoading] = useState(true);
@@ -106,23 +103,6 @@ export default function CustomerDashboardResponsive() {
     };
   }, [phoneMode,workspaceAppearance.theme]);
 
-  async function loadDesktopSnapshot() {
-    const generation=++snapshotGeneration.current;
-    setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents([]);setSnapshotProof({owner:snapshotOwner,calendar:"loading",tickets:"loading",invoices:"loading"});
-    const update=(key,status)=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,[key]:status}));};
-    const read=async(key,promise,save)=>{
-      try{const value=await promise;if(generation!==snapshotGeneration.current)return;const status=save(value)||"ready";update(key,status);}
-      catch{if(generation!==snapshotGeneration.current)return;save(null);update(key,"unavailable");}
-    };
-    await Promise.all([
-      read("tickets",api.get("/tickets/"),value=>{setTickets(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
-      read("invoices",api.get("/sync-ai/customer/invoices/"),value=>{setInvoices(safeList(value?.data));return value?.data?.next?"partial":"ready"}),
-      read("identity",getIdentityProfile(),setIdentity),
-      read("calendar",fetchPersonalCalendarEvents(),value=>setCalendarEvents(safeList(value))),
-    ]);
-    if(generation===snapshotGeneration.current)setLoading(false);
-  }
-
   async function loadMobileSnapshot(){
     const token=getToken();
     if(!phoneMode||!isAuthed||!snapshotOwner||!token){
@@ -158,8 +138,7 @@ export default function CustomerDashboardResponsive() {
     ]).finally(()=>{if(current())setLoading(false);if(mobileReadRef.current===scope)mobileReadRef.current=null;});
     return scope.promise;
   }
-  const load=()=>phoneMode?loadMobileSnapshot():loadDesktopSnapshot();
-  useEffect(() => { if(phoneMode)return;loadDesktopSnapshot();return()=>{snapshotGeneration.current++}; }, [phoneMode,user?.id]);
+  const load=()=>phoneMode?loadMobileSnapshot():Promise.resolve();
   useEffect(()=>{
     if(!phoneMode)return;
     void loadMobileSnapshot();
@@ -192,13 +171,6 @@ export default function CustomerDashboardResponsive() {
     const timer=window.setInterval(prepare,15*60*1000);
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
   }, [user?.email,phoneMode]);
-  useEffect(() => {
-    if(phoneMode)return;
-    const refreshCalendar = () => { const generation=snapshotGeneration.current;fetchPersonalCalendarEvents().then(rows=>{if(generation===snapshotGeneration.current){setCalendarEvents(rows);setSnapshotProof(old=>({...old,calendar:"ready"}));}}).catch(()=>{if(generation===snapshotGeneration.current)setSnapshotProof(old=>({...old,calendar:"unavailable"}));}); };
-    window.addEventListener("focus", refreshCalendar);
-    window.addEventListener("syncworks:tasks-changed",refreshCalendar);
-    return () => {window.removeEventListener("focus", refreshCalendar);window.removeEventListener("syncworks:tasks-changed",refreshCalendar);};
-  }, [user?.id,phoneMode]);
   useEffect(()=>{
     if(!phoneMode)return;
     // Free NWS Home forecast uses existing authenticated saved coordinates on
@@ -222,7 +194,6 @@ export default function CustomerDashboardResponsive() {
   const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
   const dueInvoices = useMemo(() => invoices.filter((item) => !["PAID", "VOID"].includes(String(item?.derived_state || item?.status || "").toUpperCase())), [invoices]);
   const totalDue = useMemo(() => dueInvoices.reduce((sum, item) => sum + Number(item?.balance_due ?? item?.total ?? 0), 0), [dueInvoices]);
-  const profilePhotoUrl = String(identity?.identity?.profile_photo_url || "").trim();
   const todayEvents = calendarEvents.filter(item => String(item?.status||"ACTIVE").toUpperCase()!=="CANCELLED" && !["TASK","PROJECT"].includes(String(item?.metadata?.entity_type || "").toUpperCase()) && item?.start_at && new Date(item.start_at).toDateString() === new Date().toDateString());
   const overdueCount = dueInvoices.filter(item => ["OVERDUE", "PAST_DUE"].includes(String(item?.derived_state || item?.status || "").toUpperCase())).length;
   const weatherAlerts = weatherState!=="disabled"&&Array.isArray(liveWeather?.alerts) ? liveWeather.alerts : [];

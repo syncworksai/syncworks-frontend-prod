@@ -596,3 +596,20 @@ test("Home today task count uses Tasks due-date views and truthful partial/stale
  assert.match(api,/token===token|cached.token===token/);assert.match(api,/generation!==gen/);assert.match(api,/cached.day===day/);
  assert.match(api,/5\*60\*1000/);assert.doesNotMatch(api,/localStorage|api.post/);
 });
+
+test("desktop customer cockpit never mounts mobile Home or redundant wrapper reads",()=>{
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ const desktop=readFileSync("src/pages/CustomerDashboard.jsx","utf8");
+ const desktopBranch=responsive.slice(responsive.indexOf("  if (!phoneMode) {"),responsive.indexOf("  return (\n    <div className=\"sw-workspace-root sw-customer-mobile-viewport"));
+ assert.equal(isCustomerPhoneViewport(1890,962),false);
+ assert.equal(isCustomerPhoneViewport(1440,900),false);
+ assert.equal(isCustomerPhoneViewport(390,844,true,true),true);
+ assert.match(desktopBranch,/<CustomerDashboard workspaceTheme/);
+ assert.doesNotMatch(desktopBranch,/<MobileCustomerCommandCenter/);
+ assert.doesNotMatch(desktop,/<MobileCustomerCommandCenter/);
+ assert.match(desktop,/<ImmersiveWorkspaceHome/);
+ assert.match(desktop,/<DesktopActionAlerts/);
+ assert.match(desktop,/<OfficeAgentDock/);
+ assert.doesNotMatch(responsive,/loadDesktopSnapshot|fetchPersonalCalendarEvents/);
+ assert.equal((responsive.match(/<MobileCustomerCommandCenter/g)||[]).length,1);
+});
