@@ -106,3 +106,31 @@ test("Property Owner return path is internal and editor remount/cross-tab sessio
   assert.ok(source.includes('await api.post("/pm-hub/access/investors/accept/", { code })'));
   assert.ok(!source.includes('localStorage.getItem("sw_investor_settings")'));
 });
+
+import {isCustomerPhoneViewport} from "../src/components/customer/customerMobileLayout.mjs";
+test("owner and tenant portal phone views retain scoped native records, actions and measured chrome",()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
+ for(const width of [320,390,430])assert.equal(isCustomerPhoneViewport(width,800),true);
+ assert.equal(isCustomerPhoneViewport(1440,900),false);
+ const owner=read("../src/pages/PMInvestorPortfolio.jsx"),investor=read("../src/pages/InvestorDashboard.jsx"),tenant=read("../src/pages/TenantDashboard.jsx"),css=read("../src/pages/PropertyPortalPhone.css");
+ for(const c of [owner,investor,tenant]){assert.ok(c.includes("useAnchoredPhoneDrawer(screen,phone)"));assert.ok(c.includes("data-portal-phone={phone?"));}
+ assert.ok(owner.includes('PortalInlinePanel title="Connect to a management company"'));
+ assert.ok(owner.includes('portfolioReady?n:"—"'));
+ assert.ok(owner.includes('view!=="statements"'));
+ assert.ok(owner.includes('portfolio.documents?.length'));
+ assert.ok(owner.includes('/pm-hub/access/investors/portfolio/'));
+ assert.ok(tenant.includes('getTenantPortalAccount()'));
+ assert.ok(tenant.includes('sendTenantMaintenanceRequest(maintenanceForm)'));
+ assert.ok(tenant.includes('No connected tenant account was found.'));
+ assert.ok(tenant.includes('portalMoney(account.amount_due)'));
+ assert.ok(css.includes("@media(max-width:767px)"));
+ assert.ok(css.includes("overflow-y:auto"));
+ assert.ok(css.includes("focus-visible"));
+});
+
+import {propertyPortalReturn} from "../src/pages/propertyPortalReturn.mjs";
+test("portal back respects verified role availability and rejects external origins",()=>{
+ assert.equal(propertyPortalReturn("/pm",{CUSTOMER:true,PM:true}),"/pm");
+ assert.equal(propertyPortalReturn("/sbo?tab=home",{CUSTOMER:true,SBO:true}),"/sbo?tab=home");
+ for(const path of ["/pm","//outside.invalid","/investor","/tenant","https://outside.invalid","/platform","/pm/../sbo"])assert.equal(propertyPortalReturn(path,{CUSTOMER:true}),"/customer");
+});
