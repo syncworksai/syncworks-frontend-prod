@@ -120,7 +120,7 @@ test("owner and tenant portal phone views retain scoped native records, actions 
  assert.ok(owner.includes('portfolio.documents?.length'));
  assert.ok(owner.includes('/pm-hub/access/investors/portfolio/'));
  assert.ok(tenant.includes('getTenantPortalAccount()'));
- assert.ok(tenant.includes('sendTenantMaintenanceRequest(maintenanceForm)'));
+ assert.ok(tenant.includes('sendTenantMaintenanceRequest({...maintenanceForm,tenant_id:tenantId,occupancy_id:scopedPortal.occupancy.id})'));
  assert.ok(tenant.includes('No connected tenant account was found.'));
  assert.ok(tenant.includes('portalMoney(account.amount_due)'));
  assert.ok(css.includes("@media(max-width:767px)"));
@@ -133,4 +133,23 @@ test("portal back respects verified role availability and rejects external origi
  assert.equal(propertyPortalReturn("/pm",{CUSTOMER:true,PM:true}),"/pm");
  assert.equal(propertyPortalReturn("/sbo?tab=home",{CUSTOMER:true,SBO:true}),"/sbo?tab=home");
  for(const path of ["/pm","//outside.invalid","/investor","/tenant","https://outside.invalid","/platform","/pm/../sbo"])assert.equal(propertyPortalReturn(path,{CUSTOMER:true}),"/customer");
+});
+
+test("linked resident phone home exposes only verified personal balance and existing safe actions",()=>{
+ const source=readFileSync(new URL("../src/pages/TenantDashboard.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/pages/PropertyPortalPhone.css",import.meta.url),"utf8");
+ assert.ok(source.includes('account.balance_scope==="TENANT_ONLY"'));
+ assert.ok(source.includes('tenantBalanceVerified?account.current_balance:null'));
+ assert.ok(source.includes('portalMoney(verifiedCurrent)'));
+ assert.ok(source.includes('disabled aria-describedby="tenant-payment-help">Pay Rent'));
+ assert.ok(source.includes('communicationMatches&&scopedPortal.occupancy?.id'));
+ assert.ok(source.includes('String(portal.tenant.id)===String(tenantId)'));
+ assert.ok(source.includes('tenant_id:tenantId,occupancy_id:scopedPortal.occupancy.id'));
+ assert.ok(source.includes('sendTenantMaintenanceRequest({...maintenanceForm,tenant_id:tenantId,occupancy_id:scopedPortal.occupancy.id})'));
+ assert.ok(source.includes('TenantDashboardBody key={accountId}'));
+ assert.ok(source.includes('sessionMatches()'));
+ assert.ok(source.includes('nav(phone?"/customer/settings":"/tenant/settings")'));
+ assert.ok(source.includes('hidden={phone} className="portal-tabs"'));
+ assert.ok(css.includes('.tenant-home-grid'));
+ assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
