@@ -157,3 +157,22 @@ test("both business creation routes leave Marketplace consent off unless explici
   assert.match(add,/optional; change later in Business Settings/);
   assert.match(register,/Optional\. Allow nearby customers/);
 });
+
+test("actual Add Business and guided setup use mobile focused steps without enabling checkout or consent",()=>{
+ const add=read("src/pages/AddBusiness.jsx"),wizard=read("src/components/sbo/SboSetupWizard.jsx"),settings=read("src/pages/SboSettings.jsx"),app=read("src/App.jsx");
+ assert.match(app,/path="\/onboarding\/business" element=\{<ProtectedRoute><AddBusiness/);
+ assert.match(add,/if\(phone&&step===0\)\{setStep\(1\);return;\}/);
+ assert.match(add,/useAnchoredPhoneDrawer\(layoutRef,phone\)/);
+ assert.match(add,/api.post\("\/businesses\//);
+ assert.match(add,/navigate|nav\("\/sbo\/settings\/general\?setup=1/);
+ assert.match(wizard,/ResponsiveWorkspaceDrawer label="Set up your business"/);
+ assert.match(wizard,/sw_business_setup_progress_v2:\$\{user.id\}:\$\{businessId\}/);
+ assert.match(wizard,/setAcceptsMarketplace\(\s*!!business\?\.accepts_marketplace_tickets/);
+ assert.match(wizard,/disabled=\{saving\|\|idx>step\}/);
+ assert.match(wizard,/modulePrice\(key\)/);
+ assert.match(wizard,/\["LEADS","Leads Only"/);
+ assert.match(wizard,/navigate\("\/customer\/plans"\)/);
+ assert.match(wizard,/No subscription, trial, payment or Marketplace publication occurs here/);
+ assert.match(settings,/key=\{resolvedBusinessId\}/);
+ assert.match(settings,/api.patch\(`\/businesses\/\$\{resolvedBusinessId\}\/`, payload\)/);
+});
