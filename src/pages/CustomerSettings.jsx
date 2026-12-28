@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/client";
+import {useAuth} from "../auth/AuthContext";
+import FinancialConnectionsPanel from "../components/finance/FinancialConnectionsPanel";
 import SydneySchedulingSettings from "../components/customer/SydneySchedulingSettings";
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
@@ -102,6 +104,9 @@ function coercePrefix(v) {
 
 export default function CustomerSettings() {
   const nav = useNavigate();
+  const auth=useAuth();
+  const financialAccount=auth.isAuthed&&Number.isSafeInteger(Number(auth.user?.id))&&Number(auth.user?.id)>0?String(auth.user.id):null;
+  const canManagePM=Boolean(auth.moduleAccess?.pm||Object.keys(auth.profiles||{}).some(k=>k.toLowerCase()==="pm")||auth.user?.is_platform_admin===true||auth.user?.is_superuser===true);
   const [panel, setPanel] = useState(null);
   const phone=useCustomerPhoneMode();
   const settingsHost=useRef(null);
@@ -296,13 +301,14 @@ export default function CustomerSettings() {
     ["sydneySchedule","Sydney Scheduling","Routine and time allocation",CalendarDays],
     ["payments","Personal Payments","Invoice and payment options",WalletCards],
     ["connections","Connections","Connected services",Network],
+    ["financialConnections","Financial Connections","Read-only bank and receipt review",WalletCards],
     ["employees","AI Employees","Manage your team",Users],
     ["plans","Plans & subscriptions","View approved plan prices",CreditCard],
     ["subscriptions","Current subscription","Review billing status",CreditCard],
     ["businesspayments","Business Payments","Stripe and payouts",Building2],
     ["navigation","Navigation","App preferences",LayoutDashboard],
   ];
-  const groups=[["Account & profile",UserRound,["profile","defaults","identity"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd"]]];
+  const groups=[["Account & profile",UserRound,["profile","defaults","identity"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd"]]];
   const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help & support","/support"],workspaceList:["Manage connected workspaces","/settings?tab=CONNECTIONS&return=%2Fcustomer%2Fsettings"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
   const chooseGroup=(entry)=>{setGroup(entry);setPanel("group")};
   const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null)},next);
@@ -554,6 +560,7 @@ export default function CustomerSettings() {
               </ul>
             </div>
           </div>)}
+            {panel==="financialConnections" && <FinancialConnectionsPanel key={financialAccount||"unverified"} accountId={financialAccount} canManagePM={canManagePM} onNavigate={goFromDrawer}/>}
             {panel==="connections" && <div className="space-y-3"><p>Manage external services and workspace access in the connection registry.</p><Button tone="cyan" onClick={()=>goFromDrawer("/settings?tab=CONNECTIONS&registry=1&return=%2Fcustomer%2Fsettings")}>Manage connections</Button><Button tone="slate" onClick={()=>setPanel("navigation")}>Navigation preferences</Button></div>}
             {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
