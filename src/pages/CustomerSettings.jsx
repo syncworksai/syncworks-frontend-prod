@@ -14,6 +14,7 @@ import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import "./PersonalSettingsGroups.css";
 import {leaveSettingsDialog} from "./settingsNavigationFlow.mjs";
 import SettingsHub,{ AIUsagePanel } from "./SettingsHub.jsx";
+import WorkspaceVisibilityPanel from "../components/help/WorkspaceVisibilityPanel";
 import { REGISTRY_SECTIONS,registryPanelFromSearch } from "./settingsRegistryNavigation.mjs";
 import HomeCardSettings from "../components/customer/HomeCardSettings";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
@@ -303,6 +304,7 @@ export default function CustomerSettings() {
     ["payments","Personal Payments","Invoice and payment options",WalletCards],
     ["connections","External services","Inbox, devices and social connections",Network],
     ["workspaceList","Connected workspaces","Business, property and invite access",Building2],
+    ["workspaceVisibility","Manage test workspaces","Hide or restore eligible owned test entries",Building2],
     ["registryAccount","Account overview","Access and billing status",UserRound],
     ["registryFees","Fee schedule","Approved display prices",CreditCard],
     ["registryAccess","Invite access","Tenant, employee and investor",Users],
@@ -314,7 +316,7 @@ export default function CustomerSettings() {
     ["businesspayments","Business Payments","Stripe and payouts",Building2],
     ["navigation","Navigation","App preferences",LayoutDashboard],
   ];
-  const groups=[["Account & profile",UserRound,["profile","defaults","identity","registryAccount"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments","registryFees"]],["Privacy & support",Gauge,["privacy","security","support","supportTickets"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd","registryAccess"]]];
+  const groups=[["Account & profile",UserRound,["profile","defaults","identity","registryAccount"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments","registryFees"]],["Privacy & support",Gauge,["privacy","security","support","supportTickets"]],["Businesses",Building2,["workspaceList","workspaceVisibility","businessAdd","pmAdd","registryAccess"]]];
   const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help center","/learn"],supportTickets:["Support tickets","/support"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
   const chooseGroup=(entry)=>{setGroup(entry);setPanel("group")};
   const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null);if(directRegistryPanel&&!next)nav("/customer/settings",{replace:true});},next);
@@ -567,6 +569,7 @@ export default function CustomerSettings() {
             </div>
           </div>)}
             {panel==="financialConnections" && <FinancialConnectionsPanel key={financialAccount||"unverified"} accountId={financialAccount} canManagePM={canManagePM} onNavigate={goFromDrawer}/>}
+            {panel==="workspaceVisibility"&&<WorkspaceVisibilityPanel key={financialAccount||"unverified"}/>}
             {REGISTRY_SECTIONS[panel] && <SettingsHub embeddedSection={REGISTRY_SECTIONS[panel]} onNavigate={goFromDrawer}/>}
             {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}

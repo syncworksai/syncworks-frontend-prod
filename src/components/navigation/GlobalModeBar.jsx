@@ -78,7 +78,7 @@ export default function GlobalModeBar() {
   usePhoneDrawerFocus(menuRef,open&&phoneMode,".sw-global-menu-drawer");
   const businessWorkspaces = useMemo(() => {
     const seen = new Set();
-    return (Array.isArray(myBusinesses) ? myBusinesses : []).map(member => {
+    return (Array.isArray(myBusinesses) ? myBusinesses : []).filter(member=>member?.workspace_hidden!==true).map(member => {
       const business = member?.business && typeof member.business === "object" ? member.business : member;
       const id = business?.id ?? member?.business_id;
       const name = business?.name || business?.business_name || member?.business_name;
