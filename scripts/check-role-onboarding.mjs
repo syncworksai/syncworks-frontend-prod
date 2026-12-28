@@ -161,7 +161,7 @@ test("both business creation routes leave Marketplace consent off unless explici
 test("actual Add Business and guided setup use mobile focused steps without enabling checkout or consent",()=>{
  const add=read("src/pages/AddBusiness.jsx"),wizard=read("src/components/sbo/SboSetupWizard.jsx"),settings=read("src/pages/SboSettings.jsx"),app=read("src/App.jsx");
  assert.match(app,/path="\/onboarding\/business" element=\{<ProtectedRoute><AddBusiness/);
- assert.match(add,/if\(phone&&step===0\)\{setStep\(1\);return;\}/);
+ assert.match(add,/if\(step<BUSINESS_GUIDED_STEPS.length-1\)\{setStep\(step\+1\);return;\}/);
  assert.match(add,/useMobileDrawerViewport\(layoutRef\)/);
  assert.match(add,/useBusinessOnboardingFocus\(bodyRef,phone\)/);
  assert.match(add,/api.post\("\/businesses\//);
@@ -234,4 +234,12 @@ test("Phone onboarding service browser never guesses matches and retains chosen 
  assert.doesNotMatch(wizard,/9073 Chastain|placeholder="Jacob Lord"/);
  assert.doesNotMatch(settings,/placeholder="Jacob Lord"/);
  assert.match(wizard,/navigate\("\/customer\/plans",\{state:\{businessPlanReview:planChoice\}\}\)/);
+});
+
+test("Sydney business guide asks one small question, allows edits, and validates final review before create",async()=>{
+ const {BUSINESS_GUIDED_STEPS,businessGuidedError}=await import("../src/components/sbo/businessOnboardingLayout.mjs");const add=read("src/pages/AddBusiness.jsx"),wizard=read("src/components/sbo/SboSetupWizard.jsx");
+ assert.equal(BUSINESS_GUIDED_STEPS.length,6);assert.ok(BUSINESS_GUIDED_STEPS.every(row=>row.question&&row.why));
+ const form={name:"Synthetic Business",business_email:"",phone:"",base_zip:"36117",accepts_marketplace_tickets:false};
+ assert.equal(businessGuidedError(form,5),"");assert.match(businessGuidedError({...form,name:""},0),/business name/);assert.match(businessGuidedError({...form,business_email:"not-email"},1),/contact email/);assert.match(businessGuidedError({...form,base_zip:"xx"},3),/ZIP/);
+ assert.match(add,/Sydney · Setup guide/);assert.match(add,/step===5/);assert.match(add,/setStep\(index\)/);assert.match(add,/businessGuidedError\(form,step\)/);assert.equal((add.match(/api.post\("\/businesses\//g)||[]).length,1);assert.match(add,/Not now \(no Marketplace requests\)/);assert.match(wizard,/Edit saved company contact/);
 });
