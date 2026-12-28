@@ -78,3 +78,21 @@ test('separate account-scoped refs never reuse a key', () => {
 test('unavailable UUID support preserves existing guarded request behavior', () => {
   assert.equal(requestSubmissionHeaders({current:null},{title:'A'},()=>undefined),undefined);
 });
+
+test("phone Concierge keeps native modal and compact black glass with keyboard-safe composer",()=>{
+ const source=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx");
+ const css=read("src/components/requests/new-request/UniversalTicketImmersive.css");
+ assert.match(source,/data-concierge-stage=/);
+ assert.match(source,/viewport.addEventListener\("resize",update\)/);
+ assert.match(source,/viewport.removeEventListener\("resize",update\)/);
+ assert.match(source,/aria-label="Close Concierge"/);
+ assert.match(source,/sw-concierge-destinations/);
+ assert.match(source,/onConciergeSavedProvider\(row\)/);
+ assert.match(source,/onClick=\{closeConciergeForHandoff\}/);
+ assert.ok(css.includes("@media(max-width:767px)"));
+ assert.ok(css.includes("rgba(0,0,0,.94)"));
+ assert.ok(css.includes("--sw-concierge-vv-bottom"));
+ assert.ok(css.includes("data-concierge-stage=welcome"));
+ assert.ok(css.includes("focus-visible"));
+ assert.ok(css.includes("overflow-y:auto;overflow-x:hidden"));
+});
