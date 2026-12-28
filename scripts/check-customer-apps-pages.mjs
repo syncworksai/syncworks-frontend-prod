@@ -469,7 +469,7 @@ test("personal Settings exposes one canonical Plans destination and retains curr
  assert.match(s,/\["Billing & subscriptions",CreditCard,\["plans","subscriptions","payments","businesspayments","registryFees"\]\]/);
  assert.match(s,/plans:\["Plans & subscriptions","\/customer\/plans\?return=%2Fcustomer%2Fsettings"\]/);
  assert.match(s,/destinations\[id\]\?nav\(destinations\[id\]\[1\]\):setPanel\(id\)/);
- assert.match(s,/Current subscription/);assert.match(s,/billing\/subscription\/status/);
+ assert.match(s,/Current subscription/);assert.match(s,/SubscriptionManagementPanel/);assert.match(readFileSync("src/components/finance/SubscriptionManagementPanel.jsx","utf8"),/billing\/subscription\/status/);
  assert.doesNotMatch(s,/View plans and subscription options/);
 });
 
@@ -706,4 +706,47 @@ test("Compact phone weather retains truthful forecast period source freshness an
  // Verify the CSS contract leaves room for the greeting/clock at representative
  // phone widths. This is a sizing regression check, not a screenshot assertion.
  for(const width of [320,390,430]){const cardWidth=Math.min(170,Math.max(126,width*.4));const remaining=width-(width<=360?16:20)-8-cardWidth;assert.ok(cardWidth>=126&&cardWidth<=170);assert.ok(remaining>=168);}
+});
+
+test("Help center uses actual role-aware routes and deterministic suggestions without paid AI",async()=>{
+ const {HELP_GUIDES,searchHelp,safeHelpReturn,guideLinkAllowed,supportWorkspace}=await import("../src/components/help/helpGuides.mjs");
+ for(const key of ["personal.start","personal.request","personal.calendar","business.setup","business.ticket","business.performance","payments.invoice","communication.sms","sync.daily"])assert.ok(HELP_GUIDES.some(row=>row.key===key),key);
+ assert.equal(searchHelp("how do I unsubscribe?")[0].key,"plans.manage");
+ assert.equal(searchHelp("zzunknown").length,0);
+ assert.equal(safeHelpReturn("//evil.example","SBO"),"/sbo");
+ assert.equal(safeHelpReturn("/customer/tasks","PM"),"/customer/tasks");
+ assert.equal(guideLinkAllowed(HELP_GUIDES.find(row=>row.key==="business.ticket"),{}),false);
+ assert.equal(guideLinkAllowed(HELP_GUIDES.find(row=>row.key==="business.ticket"),{business:true}),true);
+ assert.equal(guideLinkAllowed(HELP_GUIDES.find(row=>row.key==="property.management"),{}),false);
+ const rows=[{business_id:2,business:{id:2,name:"Synthetic",owner:7}}];
+ assert.equal(supportWorkspace(rows,2,7).owner,true);
+ assert.equal(supportWorkspace(rows,2,9).owner,false);
+ assert.equal(supportWorkspace(rows,3,7),null);
+ assert.equal(supportWorkspace([{business_id:2,business:{id:3}}],2,7),null);
+ const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),help=readFileSync("src/components/help/MobileHelpCenter.jsx","utf8"),support=readFileSync("src/pages/Support.jsx","utf8"),mobile=readFileSync("src/components/help/MobileSupport.jsx","utf8");
+ assert.match(header,/to="\/learn" state=\{\{returnTo:location.pathname\+location.search\}\}/);
+ assert.match(header,/to="\/support" state=\{\{returnTo:location.pathname\+location.search\}\}/);
+ assert.match(help,/Instant built-in guide suggestions, not live chat or paid AI/);
+ assert.match(help,/ResponsiveWorkspaceDrawer/);
+ assert.doesNotMatch(help,/api\.(post|get)|sync-ai\//);
+ assert.match(support,/include_business: false/);
+ assert.match(support,/api.get\("\/me\/businesses\/",\{timeout:5000,expectedAuthToken:token\}/);
+ assert.match(support,/api.post\("\/support\/requests\/", payload,\{expectedAuthToken:token\}\)/);
+ assert.match(mobile,/Review ticket/);assert.match(mobile,/Send ticket/);
+ assert.match(mobile,/checked=\{form.include_business\}/);
+});
+test("Unsubscribe review is read-only and honest about missing module and next bill confirmation",async()=>{
+ const {registryPanelFromSearch}=await import("../src/pages/settingsRegistryNavigation.mjs");
+ assert.equal(registryPanelFromSearch("?registryPanel=subscriptions"),"subscriptions");
+ const settings=readFileSync("src/pages/CustomerSettings.jsx","utf8"),panel=readFileSync("src/components/finance/SubscriptionManagementPanel.jsx","utf8");
+ assert.match(settings,/SubscriptionManagementPanel key=\{financialAccount\|\|"unverified"\}/);
+ assert.match(panel,/api.get\("\/billing\/subscription\/status\/",\{params,expectedAuthToken:token/);
+ assert.match(panel,/scope:safeScope/);
+ assert.match(panel,/status_source/);
+ assert.match(panel,/Invoice amount<\/span><b>Not verified/);
+ assert.match(panel,/Invoice date<\/span><b>Not verified/);
+ assert.match(panel,/No cancellation has been requested/);
+ assert.match(panel,/<button type="button" disabled>Confirm cancellation unavailable/);
+ assert.doesNotMatch(panel,/api.post|stripe.Subscription.modify|subscription\/cancel\//);
+ assert.match(panel,/\/support\?view=new&topic=billing/);
 });

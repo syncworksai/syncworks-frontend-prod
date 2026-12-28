@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/client";
 import {useAuth} from "../auth/AuthContext";
 import FinancialConnectionsPanel from "../components/finance/FinancialConnectionsPanel";
+import SubscriptionManagementPanel from "../components/finance/SubscriptionManagementPanel";
 import SydneySchedulingSettings from "../components/customer/SydneySchedulingSettings";
 import ModeBar from "../components/ModeBar";
 import { WorkspaceAppearancePanel, useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
@@ -46,7 +47,7 @@ function employeePresentation(row) {
 function AccountStatusDrawer({kind}) {
   const nav=useNavigate();
   const [data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
-  const endpoint={employees:"/sync-ai/assist/pilot/team/",subscriptions:"/billing/subscription/status/",businesspayments:"/connect/express/status/"}[kind];
+  const endpoint={employees:"/sync-ai/assist/pilot/team/",businesspayments:"/connect/express/status/"}[kind];
   const [attempt,setAttempt]=useState(0),[verifiedAt,setVerifiedAt]=useState(null);
   useEffect(()=>{let alive=true;const controller=new AbortController();setError("");setLoading(true);api.get(endpoint,{timeout:25000,signal:controller.signal}).then(r=>{if(alive){setData(r.data);setVerifiedAt(new Date());}}).catch(e=>{if(alive){if([401,403].includes(e?.response?.status)){setData(null);setVerifiedAt(null);setError("This account does not have access to this status.");}else setError("The connection is temporarily unavailable. Try again.");}}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;controller.abort();};},[endpoint,attempt]);
   const status=(value)=>value===true?"Active":value===false?"Inactive":"Unavailable";
@@ -61,10 +62,6 @@ function AccountStatusDrawer({kind}) {
       {Array.isArray(data?.employees)&&data.employees.map(row=>{const employee=employeePresentation(row);return <div key={row.id} className={card}><button type="button" className="flex w-full items-center gap-3 text-left" onClick={()=>setSelected(v=>v===row.id?null:row.id)} aria-expanded={selected===row.id}>{employee.photo&&<img src={employee.photo} alt="" className="h-10 w-10 rounded-full object-cover object-top" onError={e=>{e.currentTarget.style.display="none";}}/>}<span className="flex-1"><strong className="block">{employee.name}</strong><small>{String(row.role||"").replaceAll("_"," ")}</small></span><span className={employee.label==="Active"?"text-emerald-200":"text-slate-400"}>{employee.label}</span><ChevronRight size={15} className={selected===row.id?"rotate-90":""}/></button>{selected===row.id&&<div className="space-y-2 border-t border-white/10 pt-3 text-sm text-slate-300"><strong className="block text-white">How I help</strong><p>{employee.details[0]}</p><strong className="block text-white">{employee.scope}</strong><p>{employee.details[1]}</p></div>}</div>})}
       <p className="text-xs text-slate-400">Active means a supported internal worker or specialized tool is available, not a paid subscription or unrestricted autonomy.</p>
       <Button tone="cyan" onClick={()=>nav("/sync/assist/employees")}>Manage names, portraits and explore employees</Button><p className="text-xs text-slate-400">Employee purchases and individual subscription activation are not enabled in this pilot.</p>
-    </>}
-    {kind==="subscriptions"&&<>
-      {data&&<div className={card}><div className="flex justify-between"><strong>Current subscription</strong><span>{status(data.subscription_active)}</span></div><p className="text-sm">Billing status: {data.subscription_status||"Unavailable"}</p>{data.current_period_end&&<p className="text-sm">Period ends: {new Date(data.current_period_end).toLocaleString()}</p>}{data.cancel_at_period_end===true&&<p>Scheduled to cancel at period end.</p>}</div>}
-      <p className="text-xs text-slate-400">Individual module billing details are not yet returned by this status view.</p>
     </>}
     {kind==="businesspayments"&&<>
       {data&&<div className={card}><div className="flex justify-between"><strong>Stripe Connect</strong><span>{data.onboarding_completed===true&&data.charges_enabled===true&&data.payouts_enabled===true?"Active":data.connected===false?"Not connected":data.connected===true?"Setup required":"Unavailable"}</span></div><p className="text-sm">Customer payments: {status(data.charges_enabled)}</p><p className="text-sm">Payouts: {status(data.payouts_enabled)}</p><p className="text-sm">Linked account: {typeof data.stripe_connect_account_id==="string"&&data.stripe_connect_account_id.startsWith("acct_")?"•••• "+data.stripe_connect_account_id.slice(-4):"Account identifier not returned"}</p></div>}
@@ -313,12 +310,12 @@ export default function CustomerSettings() {
     ["financialConnections","Financial Connections","Read-only bank and receipt review",WalletCards],
     ["employees","AI Employees","Manage your team",Users],
     ["plans","Plans & subscriptions","View approved plan prices",CreditCard],
-    ["subscriptions","Current subscription","Review billing status",CreditCard],
+    ["subscriptions","Current subscription","Manage / unsubscribe",CreditCard],
     ["businesspayments","Business Payments","Stripe and payouts",Building2],
     ["navigation","Navigation","App preferences",LayoutDashboard],
   ];
-  const groups=[["Account & profile",UserRound,["profile","defaults","identity","registryAccount"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments","registryFees"]],["Privacy & support",Gauge,["privacy","security","support"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd","registryAccess"]]];
-  const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help & support","/support"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
+  const groups=[["Account & profile",UserRound,["profile","defaults","identity","registryAccount"]],["Navigation & preferences",Palette,["navigation","appearance"]],["Sydney & AI workforce",Users,["usage","sydneySchedule","employees"]],["Connections",Network,["financialConnections","connections","calendar"]],["Notifications",Bell,["notifications"]],["Billing & subscriptions",CreditCard,["plans","subscriptions","payments","businesspayments","registryFees"]],["Privacy & support",Gauge,["privacy","security","support","supportTickets"]],["Businesses",Building2,["workspaceList","businessAdd","pmAdd","registryAccess"]]];
+  const destinations={plans:["Plans & subscriptions","/customer/plans?return=%2Fcustomer%2Fsettings"],identity:["Identity & locations","/profile?return=%2Fcustomer%2Fsettings"],privacy:["Privacy & visibility","/profile?return=%2Fcustomer%2Fsettings&panel=privacy"],security:["Account security","/profile/legacy"],support:["Help center","/learn"],supportTickets:["Support tickets","/support"],businessAdd:["Add a Business","/onboarding/business"],pmAdd:["Add a PM Company","/onboarding/property-management"]};
   const chooseGroup=(entry)=>{setGroup(entry);setPanel("group")};
   const closeSettingsDrawer=(next)=>leaveSettingsDialog(dialogRef.current,()=>{setPanel(null);setGroup(null);if(directRegistryPanel&&!next)nav("/customer/settings",{replace:true});},next);
   const goFromDrawer=(route)=>closeSettingsDrawer(()=>nav(route));
@@ -573,7 +570,7 @@ export default function CustomerSettings() {
             {REGISTRY_SECTIONS[panel] && <SettingsHub embeddedSection={REGISTRY_SECTIONS[panel]} onNavigate={goFromDrawer}/>}
             {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
-            {panel==="subscriptions" && <AccountStatusDrawer key="subscriptions" kind="subscriptions" />}
+            {panel==="subscriptions" && <SubscriptionManagementPanel key={financialAccount||"unverified"} onNavigate={goFromDrawer}/> }
             {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}
           </div>
           {editable && <footer className="flex shrink-0 gap-2 border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button tone="cyan" onClick={save} disabled={saving||loading||!preferencesVerified}>{saving?"Saving…":"Save Settings"}</Button><Button tone="slate" onClick={load} disabled={loading||saving}>Reset</Button></footer>}

@@ -13,5 +13,5 @@ export function registryPhonePanel(search){
 }
 export function registryPanelFromSearch(search){
  const panel=new URLSearchParams(search||"").get("registryPanel");
- return Object.hasOwn(REGISTRY_SECTIONS,panel)||panel==="navigation"||panel==="usage"?panel:null;
+ return Object.hasOwn(REGISTRY_SECTIONS,panel)||panel==="navigation"||panel==="usage"||panel==="subscriptions"?panel:null;
 }

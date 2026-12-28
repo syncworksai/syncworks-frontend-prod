@@ -339,3 +339,8 @@
 .sw-global-menu-layer[data-phone-menu=true][data-phone-drawer-bounds=true] .sw-global-menu-panel{
  min-height:0;overflow:auto;overscroll-behavior:contain;
 }
+
+.sw-global-menu-help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none;padding:4px 0}
+.sw-global-menu-help .sw-global-menu-item{min-height:44px;padding:6px;gap:5px;min-width:0}
+.sw-global-menu-help .sw-global-menu-text strong{font-size:12px}
+.sw-global-menu-help .sw-global-menu-text small{font-size:10px;line-height:1.15}
