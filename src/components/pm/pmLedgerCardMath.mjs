@@ -38,3 +38,25 @@ export function monthlyAuditGroups(entries) {
  }
  return groups;
 }
+
+// Additional tenant/agency charges and credits are not rent receipts. Use the
+// original month's audit grouping for linked reversals/waivers, never payments.
+export function monthlyBilledSummary(rows){
+ let tenantGross=0,housingGross=0,tenantNet=0,housingNet=0,feesNet=0,otherNet=0;
+ for(const row of rows||[]){
+  const category=String(row.category||"").toUpperCase();
+  if(category.replaceAll(" ","_")==="SECURITY_DEPOSIT"||row.entry_type==="PAYMENT")continue;
+  const debit=["CHARGE","ADJUSTMENT"].includes(row.entry_type),credit=row.entry_type==="CREDIT";
+  if(!debit&&!credit)continue;
+  const cents=Math.round(Number(row.amount)*100);
+  if(!Number.isSafeInteger(cents)||cents<0)continue;
+  const effect=debit?cents:-cents;
+  const housing=category==="RENT_HOUSING"||row.payment_method==="HOUSING_AUTHORITY";
+  const reversal=/^REVERSAL-\d+$/.test(String(row.reference||""));
+  if(housing){housingNet+=effect;if(debit&&!reversal)housingGross+=cents}
+  else{tenantNet+=effect;if(debit&&!reversal)tenantGross+=cents}
+  if(category==="LATE_FEE")feesNet+=effect;
+  else if(!["RENT","RENT_TENANT","RENT_HOUSING"].includes(category))otherNet+=effect;
+ }
+ return {tenantGross:tenantGross/100,housingGross:housingGross/100,tenantNet:tenantNet/100,housingNet:housingNet/100,feesNet:feesNet/100,otherNet:otherNet/100};
+}
