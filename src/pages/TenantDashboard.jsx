@@ -166,10 +166,10 @@ function TenantDashboardBody() {
 
   async function sendMessage(event) {
     event.preventDefault();
-    if(!sessionMatches()){setNotice("Your account changed. Reload before submitting.");return;}
+    if(!sessionMatches()||!communicationMatches){setNotice("Your linked tenant changed. Reload before submitting.");return;}
     setNotice("");
     try {
-      await sendTenantPortalMessage(messageForm);
+      await sendTenantPortalMessage({...messageForm,tenant_id:tenantId});
       setNotice("Message sent to property management.");
       setMessageOpen(false);
       setMessageForm(emptyMessage);
@@ -183,7 +183,8 @@ function TenantDashboardBody() {
     event.preventDefault();
     setNotice("");
     try {
-      await sendTenantMaintenanceRequest(maintenanceForm);
+      if(!scopedPortal.occupancy?.id){setNotice("Your linked occupancy is unavailable. Refresh before submitting.");return;}
+      await sendTenantMaintenanceRequest({...maintenanceForm,tenant_id:tenantId,occupancy_id:scopedPortal.occupancy.id});
       setNotice("Maintenance request submitted.");
       setMaintenanceOpen(false);
       setMaintenanceForm(emptyMaintenance);
@@ -196,11 +197,13 @@ function TenantDashboardBody() {
   const portalMoney=value=>phone&&(value===null||value===undefined||value===""||!Number.isFinite(Number(value)))?"—":money(value);
   const tenantId=accountData?.tenant?.id||accountData?.account?.tenant_id;
   const linked=Boolean(tenantId);
+  const communicationMatches=Boolean(linked&&communicationReady&&portal.tenant?.id&&String(portal.tenant.id)===String(tenantId));
+  const scopedPortal=communicationMatches?portal:emptyPortal;
 
   const account = accountData?.account || {};
   const tenantBalanceVerified=account.balance_scope==="TENANT_ONLY";
-    const verifiedCurrent=tenantBalanceVerified?account.current_balance:null;
-  const openRequest=()=>{if(sessionMatches()&&linked&&communicationReady&&portal.occupancy){setNotice("");setMaintenanceOpen(true)}};
+  const verifiedCurrent=tenantBalanceVerified?account.current_balance:null;
+  const openRequest=()=>{if(sessionMatches()&&communicationMatches&&scopedPortal.occupancy?.id){setNotice("");setMaintenanceOpen(true)}};
   const lease = accountData?.lease || {};
   const ledger = accountData?.ledger || [];
   const documents = accountData?.documents || [];
@@ -244,9 +247,9 @@ function TenantDashboardBody() {
             <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.next_due_date):"—"}</strong></div></div>
             {!loading&&!tenantBalanceVerified?<p role="status">Your tenant balance is unavailable. Open your statement or refresh.</p>:null}
             {!loading&&tenantBalanceVerified&&verifiedCurrent!==null&&Number(verifiedCurrent)<0?<p>Account credit · no rent currently due.</p>:null}
-            <div className="tenant-home-actions"><button type="button" disabled aria-describedby="tenant-payment-help">Pay Rent</button><button type="button" onClick={openRequest} disabled={loading||!communicationReady||!portal.occupancy}>Create Request</button></div>
+            <div className="tenant-home-actions"><button type="button" disabled aria-describedby="tenant-payment-help">Pay Rent</button><button type="button" onClick={openRequest} disabled={loading||!communicationMatches||!scopedPortal.occupancy?.id}>Create Request</button></div>
             <p id="tenant-payment-help" className="tenant-home-help">Online payments are not enabled. Contact management to confirm how to pay.</p>
-            {!loading&&(!communicationReady||!portal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
+            {!loading&&(!communicationMatches||!scopedPortal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
           </section>:null}
           {phone&&view==="rent"?<div className="tenant-home-grid" aria-label="Tenant quick links">
             <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}>Statement<span>Rent & receipts</span></button>
@@ -291,29 +294,29 @@ function TenantDashboardBody() {
                 </div>
               </Card></div>
 
-              <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{phone&&!communicationReady?"—":portal.conversations?.length || 0}</Pill>}>
+              <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{phone&&!communicationMatches?"—":scopedPortal.conversations?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => {setNotice("");setMessageOpen(true)}}>New Message</Button>
-                  {portal.conversations?.slice(0, 3).map((thread) => (
+                  <Button tone="cyan" onClick={() => {setNotice("");setMessageOpen(true)}} disabled={!communicationMatches}>New Message</Button>
+                  {scopedPortal.conversations?.slice(0, 3).map((thread) => (
                     <article key={thread.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{thread.subject}</div>
                       <div className="mt-1 text-xs text-slate-500">{label(thread.status)} · {thread.property_name || "Tenant record"}</div>
                     </article>
                   ))}
-                  {!portal.conversations?.length ? <div className="text-sm text-slate-500">{phone&&!communicationReady?"Messages unavailable. Refresh to retry.":"No conversations yet."}</div> : null}
+                  {!scopedPortal.conversations?.length ? <div className="text-sm text-slate-500">{phone&&!communicationMatches?"Messages unavailable. Refresh to retry.":"No conversations yet."}</div> : null}
                 </div>
               </Card></div>
 
-              <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={portal.occupancy ? `${portal.occupancy.property_name}${portal.occupancy.unit_label ? ` · ${portal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{phone&&!communicationReady?"—":portal.maintenance?.length || 0}</Pill>}>
+              <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={scopedPortal.occupancy ? `${scopedPortal.occupancy.property_name}${scopedPortal.occupancy.unit_label ? ` · ${scopedPortal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{phone&&!communicationMatches?"—":scopedPortal.maintenance?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => {setNotice("");setMaintenanceOpen(true)}} disabled={!portal.occupancy}>New Request</Button>
-                  {portal.maintenance?.slice(0, 3).map((item) => (
+                  <Button tone="cyan" onClick={() => {setNotice("");setMaintenanceOpen(true)}} disabled={!communicationMatches||!scopedPortal.occupancy?.id}>New Request</Button>
+                  {scopedPortal.maintenance?.slice(0, 3).map((item) => (
                     <article key={item.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{item.title}</div>
                       <div className="mt-1 text-xs text-slate-500">{label(item.status)} · {label(item.priority)}</div>
                     </article>
                   ))}
-                  {!portal.maintenance?.length ? <div className="text-sm text-slate-500">{phone&&!communicationReady?"Maintenance history unavailable. Refresh to retry.":"No maintenance requests."}</div> : null}
+                  {!scopedPortal.maintenance?.length ? <div className="text-sm text-slate-500">{phone&&!communicationMatches?"Maintenance history unavailable. Refresh to retry.":"No maintenance requests."}</div> : null}
                 </div>
               </Card></div>
             </div>
