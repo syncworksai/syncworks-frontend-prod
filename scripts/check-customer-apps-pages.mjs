@@ -466,7 +466,7 @@ test("assistant setup shows only free and approved Sydney Premium with no legacy
 
 test("personal Settings exposes one canonical Plans destination and retains current subscription details",()=>{
  const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
- assert.match(s,/\["Billing & subscriptions",CreditCard,\["plans","subscriptions","payments","businesspayments"\]\]/);
+ assert.match(s,/\["Billing & subscriptions",CreditCard,\["plans","subscriptions","payments","businesspayments","registryFees"\]\]/);
  assert.match(s,/plans:\["Plans & subscriptions","\/customer\/plans\?return=%2Fcustomer%2Fsettings"\]/);
  assert.match(s,/destinations\[id\]\?nav\(destinations\[id\]\[1\]\):setPanel\(id\)/);
  assert.match(s,/Current subscription/);assert.match(s,/billing\/subscription\/status/);
@@ -531,7 +531,8 @@ test("Settings Businesses closes native top layer before all three navigations a
  const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");
  assert.match(s,/target\?goFromDrawer\(target\[1\]\):setPanel\(id\)/);
  assert.match(s,/onClick=\{switchWorkspace\}/);
- assert.match(s,/workspaceList:\["Manage connected workspaces","\/settings\?tab=CONNECTIONS/);
+ assert.match(s,/\["workspaceList","Connected workspaces"/);
+ assert.match(s,/REGISTRY_SECTIONS\[panel\]/);
  assert.match(s,/businessAdd:\["Add a Business","\/onboarding\/business"/);
  assert.match(s,/pmAdd:\["Add a PM Company","\/onboarding\/property-management"/);
  assert.match(s,/const switchWorkspace=\(\)=>closeSettingsDrawer/);
@@ -629,4 +630,33 @@ test("Phone Home and Apps clear glass has thin neutral edges, no inner icon ring
  assert.equal(nextHomeAppointment(data,now,"unavailable"),null);
  assert.equal(nextHomeAppointment([],now,"ready"),null);
  assert.match(component,/className="sw-simple-next-event"/);
+});
+
+test("Settings registry phone routes open one actionable drawer and use canonical display prices",async()=>{
+ const {registryPhonePanel,registryPanelFromSearch,REGISTRY_SECTIONS}=await import("../src/pages/settingsRegistryNavigation.mjs");
+ assert.equal(registryPhonePanel("?tab=CONNECTIONS&registry=1"),"connections");
+ assert.equal(registryPhonePanel("?tab=CONNECTIONS&section=workspaces"),"workspaceList");
+ assert.equal(registryPhonePanel("?tab=FEES"),"registryFees");
+ assert.equal(registryPhonePanel("?tab=ACCESS"),"registryAccess");
+ assert.equal(registryPhonePanel("?tab=unknown"),"registryAll");
+ assert.equal(registryPanelFromSearch("?registryPanel=workspaceList"),"workspaceList");
+ assert.equal(registryPanelFromSearch("?registryPanel=__proto__"),null);
+ assert.equal(REGISTRY_SECTIONS.connections,"services");
+ const hub=readFileSync("src/pages/SettingsHub.jsx","utf8"),settings=readFileSync("src/pages/CustomerSettings.jsx","utf8"),css=readFileSync("src/pages/PersonalSettingsGroups.css","utf8");
+ assert.match(settings,/SettingsHub embeddedSection=\{REGISTRY_SECTIONS\[panel\]\} onNavigate=\{goFromDrawer\}/);
+ assert.match(settings,/goFromDrawer=\(route\)=>closeSettingsDrawer\(\(\)=>nav\(route\)\)/);
+ assert.doesNotMatch(settings,/>Manage connections<\/Button>/);
+ assert.match(settings,/aria-label="Back to category"/);
+ assert.match(settings,/aria-label="Close settings drawer"/);
+ assert.match(hub,/if\(phone&&!embeddedSection\)return <Navigate replace/);
+ assert.match(hub,/title="Finance"[^\n]+price=\{modulePrice\("FINANCE"\)\}/);
+ assert.doesNotMatch(hub,/\$0\.99|\$2\.99/);
+ assert.match(hub,/name="Growth OS" price=\{modulePrice\("GROWTH"\)\}/);
+ assert.match(hub,/if\(embeddedSection\)return <div data-embedded-registry="true"/);
+ assert.match(hub,/!registry \? "Not verified"/);
+ assert.match(hub,/provider availability is checked inside Finance/);
+ assert.match(hub,/nav\(tenantConnected \? "\/tenant" : "\/tenant\/accept"\)/);
+ assert.match(settings,/nav\("\/customer\/settings",\{replace:true\}\)/);
+ assert.match(css,/dialog\[data-personal-settings-phone=true\] \.sw-registry-action/);
+ assert.match(css,/sw-settings-drawer-control:not\(:focus-visible\)/);
 });
