@@ -14,20 +14,19 @@ export default function useSydneyLauncherAccess(){
  const verify=useCallback(async()=>{
   const current=++generation.current;
   controller.current?.abort();
-  verifiedToken.current=null;
-  setProof({owner,access:false});
   const token=getToken();
+  if(verifiedToken.current!==token){verifiedToken.current=null;setProof({owner,access:false});}
   if(!isAuthed||!owner||!token)return false;
   const request=new AbortController();controller.current=request;
   try{
    const response=await boundedHomeRead(options=>api.get("/sync-ai/assistant/launcher-access/",options),{signal:request.signal,attemptMs:10000});
    if(current!==generation.current)return false;
    const access=verifiedSydneyAccess(response.data,owner,getToken()===token,isAuthed);
-   if(access)verifiedToken.current=token;
+   verifiedToken.current=access?token:null;
    setProof({owner,access});
    return access;
   }catch{
-   if(current===generation.current)setProof({owner,access:false});
+   if(current===generation.current){verifiedToken.current=null;setProof({owner,access:false});}
    return false;
   }
  },[owner,isAuthed]);

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {describeSydneyReply} from "../src/components/customer/sydneyQuickChatPresentation.mjs";
+import {quickTaskIntent} from "../src/components/customer/sydneyQuickTaskIntent.mjs";
+import {mergeHomeSnapshotSlices,readHomeSnapshotSlices,HOME_SNAPSHOT_LAST_KNOWN_MS} from "../src/api/homeSnapshotCache.mjs";
 import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
@@ -60,7 +62,7 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.doesNotMatch(mobile,/label:"Sydney",detail:"Talk to Sydney"/);
  assert.match(mobile,/aria-label="Settings"/);
  assert.match(mobile,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);
- assert.match(mobile,/!await verifySydneyAccess\(\)/);assert.match(mobile,/onClick=\{openSydneyQuick\}/);
+ assert.match(mobile,/if\(!sydneyLauncherVisible\|\|!owner\|\|!session/);assert.match(mobile,/onClick=\{openSydneyQuick\}/);
  assert.match(style,/\.sw-simple-mobile-home>\.sw-simple-home-content\{flex:1 1 auto;min-height:0/);
  assert.match(style,/\.sw-simple-sydney-footer\{display:flex;flex:none/);
  assert.match(ui,/\["Sydney plans","\/upgrade\?product=assistant"/);
@@ -364,7 +366,7 @@ test("Five personal sticky buttons preserve fixed actions and validate two optio
 
 test("Classic mobile uses shared translucent gold tokens inside scoped dark route markers",()=>{const token=readFileSync("src/styles/ClassicMobileGlass.css","utf8");assert.match(token,/--sw-classic-gold:#dfc18d/);assert.match(token,/--sw-classic-glass:linear-gradient/);assert.match(token,/rgba\(231,203,154,\.085\)/);for(const path of ["src/components/customer/CustomerSimpleMobile.css","src/components/customer/CustomerAppsPaged.css","src/components/navigation/SimpleCustomerModuleShell.css","src/pages/CalendarSimpleMobile.css","src/components/pm/PMSimpleMobile.css","src/components/dashboard/DashboardShell.css","src/pages/SboSettingsMobile.css"]){const css=readFileSync(path,"utf8");assert.match(css,/var\(--sw-classic-glass\)/,path);assert.match(css,/light/,path);}});
 
-test("Home uses existing account-scoped Sydney portrait behind unchanged access gate and native tile badges",()=>{const m=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(m,/getAvatarPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/getAvatarFallbackPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);assert.match(m,/!await verifySydneyAccess\(\)/);assert.match(m,/onClick=\{openSydneyQuick\}/);assert.match(m,/className="sw-simple-sydney-portrait"/);assert.match(m,/className="sw-simple-app-icon"/);assert.doesNotMatch(m,/<Sparkles size=\{25\} aria-hidden="true"\/><span>Sydney/);});
+test("Home uses existing account-scoped Sydney portrait behind unchanged access gate and native tile badges",()=>{const m=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(m,/getAvatarPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/getAvatarFallbackPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);assert.match(m,/if\(!sydneyLauncherVisible\|\|!owner\|\|!session/);assert.match(m,/onClick=\{openSydneyQuick\}/);assert.match(m,/className="sw-simple-sydney-portrait"/);assert.match(m,/className="sw-simple-app-icon"/);assert.doesNotMatch(m,/<Sparkles size=\{25\} aria-hidden="true"\/><span>Sydney/);});
 
 test("Sydney portrait is a single full-bleed circle and free Daily Brief stays locally derived",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");const parent=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(home,/title="Sydney" onClick=\{openSydneyQuick\}/);assert.doesNotMatch(home,/<span>Sydney<\/span>/);assert.match(css,/\.sw-simple-sydney-portrait\{display:block;width:100%;height:100%/);assert.match(home,/onClick=\{\(\)=>showPanel\("brief"\)\} aria-label="Daily Brief"/);assert.match(parent,/Brief is rules-based: do not call AI/);});
 
@@ -596,7 +598,7 @@ test("Home today task count uses Tasks due-date views and truthful partial/stale
  assert.equal(homeTodayTaskCount([],[],now,"unavailable"),"Open to check");
  const api=readFileSync("src/api/homeSnapshot.js","utf8");
  assert.match(api,/token===token|cached.token===token/);assert.match(api,/generation!==gen/);assert.match(api,/cached.day===day/);
- assert.match(api,/5\*60\*1000/);assert.doesNotMatch(api,/localStorage|api.post/);
+ assert.match(readFileSync("src/api/homeSnapshotCache.mjs","utf8"),/5\*60\*1000/);assert.doesNotMatch(api,/localStorage|api.post/);
 });
 
 test("desktop customer cockpit never mounts mobile Home or redundant wrapper reads",()=>{
@@ -777,7 +779,7 @@ test("Phone main Dashboards shows role-verified owner and tenant, no duplicate Q
 
 test("Sydney Home bubble opens native account-scoped text drawer with verified metering gate and no auto calls",()=>{
  const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),full=readFileSync("src/pages/SyncAssistant.jsx","utf8"),css=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");
- assert.match(home,/onClick=\{openSydneyQuick\}/);assert.match(home,/owner!==quickOwnerRef.current\|\|session!==getToken\(\)/);assert.match(home,/quickCurrent\?\.open&&<SydneyQuickChat/);assert.match(drawer,/WorkspaceDrawer label="Sydney conversation" variant="sheet"/);assert.match(drawer,/api.get\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(drawer,/data.history_available===true/);assert.match(drawer,/data.chat_ready===true/);assert.match(drawer,/status\?\.chat_ready===true/);assert.match(drawer,/if\(!ready\|\|busy/);assert.match(drawer,/Messaging is paused until usage limits are verified/);assert.doesNotMatch(drawer,/localStorage|synthesizeSyncSpeech|sendSyncAiMessage|geolocation/);assert.match(full,/HISTORY_KEY\+":"\+account/);assert.doesNotMatch(full,/loadJson\(HISTORY_KEY|saveJson\(HISTORY_KEY/);assert.match(css,/height:min\(58dvh,440px\)/);
+ assert.match(home,/onClick=\{openSydneyQuick\}/);assert.match(home,/owner!==quickOwnerRef.current\|\|session!==getToken\(\)/);assert.match(home,/quickCurrent\?\.open&&<SydneyQuickChat/);assert.match(drawer,/WorkspaceDrawer label="Sydney conversation" variant="sheet"/);assert.match(drawer,/api.get\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(drawer,/data.history_available===true/);assert.match(drawer,/data.chat_ready===true/);assert.match(drawer,/status\?\.chat_ready===true/);assert.match(drawer,/if\(\(!ready&&!quick\)\|\|busy/);assert.match(drawer,/Messaging is paused until usage limits are verified/);assert.doesNotMatch(drawer,/localStorage|synthesizeSyncSpeech|sendSyncAiMessage|geolocation/);assert.match(full,/HISTORY_KEY\+":"\+account/);assert.doesNotMatch(full,/loadJson\(HISTORY_KEY|saveJson\(HISTORY_KEY/);assert.match(css,/height:min\(58dvh,440px\)/);
 });
 
 test("Missing verified city triggers bounded focus refresh only and no fabricated name",()=>{const src=readFileSync("src/api/homeForecast.js","utf8"),glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(src,/cityRetryScope!==scope/);assert.match(src,/Date.now\(\)-entry.checkedAt>=60000/);assert.doesNotMatch(src,/setInterval|geolocation/);assert.match(glance,/NWS · City unverified/);});
@@ -788,5 +790,19 @@ test("Sydney chat bubbles collapse long saved replies without editing any text o
  const realStyle="A — OPEN · NORMAL · no saved deadline · task #10\nB — OPEN · NORMAL · no saved deadline · task #11\nB — OPEN · NORMAL · no saved deadline · task #12";assert.equal(describeSydneyReply(realStyle).label,"Task list · 3 listed items");assert.equal(describeSydneyReply(realStyle).text,realStyle);
  const long="x".repeat(400);assert.deepEqual(describeSydneyReply(long),{text:long,collapsed:true,label:"Long reply · See more"});
  const list="1. First\n2. Second\n3. Third";assert.equal(describeSydneyReply(list).collapsed,false);
- const drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),style=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");assert.match(drawer,/sw-sydney-outgoing/);assert.match(drawer,/sw-sydney-incoming/);assert.match(drawer,/<details><summary>/);assert.match(drawer,/scrollTop=body.scrollHeight/);assert.match(style,/overflow-y:auto/);assert.match(drawer,/Draft only · not sent/);
+ const drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),style=readFileSync("src/components/customer/SydneyQuickChat.css","utf8");assert.match(drawer,/sw-sydney-outgoing/);assert.match(drawer,/sw-sydney-incoming/);assert.match(drawer,/<details><summary>/);assert.match(drawer,/scrollTop=body.scrollHeight/);assert.match(style,/overflow-y:auto/);assert.match(drawer,/Draft only · AI chat paused/);
+});
+
+test("Sydney opens immediately, aborts read on close, and gates all history/composer behind per-open access",()=>{
+ const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),drawer=readFileSync("src/components/customer/SydneyQuickChat.jsx","utf8"),style=readFileSync("src/components/customer/SydneyQuickChat.css","utf8"),hook=readFileSync("src/components/customer/useSydneyLauncherAccess.js","utf8");
+ assert.match(home,/function openSydneyQuick\(\)/);assert.doesNotMatch(home,/await verifySydneyAccess/);assert.match(home,/sydneyLauncherVisible\|\|!owner/);
+ assert.match(drawer,/if\(requestRef.current\)return/);assert.match(drawer,/requestRef.current\?\.abort\(\)/);assert.match(drawer,/verified&&history.length/);assert.match(drawer,/verified&&<form/);assert.match(drawer,/checking\?<div className="sw-sydney-opening"/);assert.match(style,/prefers-reduced-motion:reduce/);assert.match(hook,/if\(verifiedToken.current!==token\)/);
+ assert.equal(quickTaskIntent("What’s today’s tasks?"),true);assert.equal(quickTaskIntent("What are my tasks today?"),true);assert.equal(quickTaskIntent("What’s today’s tasks? Also delete them."),false);assert.equal(quickTaskIntent("send my tasks to other person"),false);assert.match(drawer,/r.data\?\.reply_kind!=="QUICK_TASKS"/);
+});
+test("Home partial refresh retains only complete scoped slices until bounded last-known expiry",()=>{
+ const base=mergeHomeSnapshotSlices(null,{events:[{id:1}],tasks:[{id:2}],events_complete:true,tasks_complete:true},1000);
+ const partial=mergeHomeSnapshotSlices(base,{events:[],tasks:[{id:3}],events_complete:false,tasks_complete:true},2000);
+ const value=readHomeSnapshotSlices(partial,2000);assert.deepEqual(value.events,[{id:1}]);assert.equal(value.events_stale,true);assert.deepEqual(value.tasks,[{id:3}]);assert.equal(value.tasks_stale,false);assert.equal(value.freshComplete,false);
+ const expired=readHomeSnapshotSlices(partial,1000+HOME_SNAPSHOT_LAST_KNOWN_MS);assert.deepEqual(expired.events,[]);assert.equal(expired.events_complete,false);assert.equal(expired.tasks_complete,true);
+ const source=readFileSync("src/api/homeSnapshot.js","utf8"),page=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(source,/cached.token===token&&cached.owner===String\(owner\)&&cached.day===day/);assert.match(source,/expectedAuthToken:token/);assert.match(page,/snapshotProof.session===snapshotSession/);assert.match(page,/attemptMs:7000,retry:true/);
 });
