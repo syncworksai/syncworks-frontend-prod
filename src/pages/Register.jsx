@@ -411,6 +411,7 @@ export default function Register() {
     chosenRole === "retail" || chosenRole === "food" ? `/onboarding/business?vertical=${chosenRole}` : "/customer";
   const [stage, setStage] = useState("EMAIL");
   const [accountStep,setAccountStep]=useState(0);
+  const [welcomeMail,setWelcomeMail]=useState("");
   const [loading, setLoading] = useState(false);
   const [codeLoading, setCodeLoading] = useState(false);
   const [error, setError] = useState("");
@@ -672,7 +673,7 @@ export default function Register() {
         storeAffiliateCode(affiliateCode);
       }
 
-      await register({
+      const registered=await register({
         email,
         username: account.username.trim(),
         first_name: account.firstName.trim(),
@@ -685,6 +686,8 @@ export default function Register() {
         registration_source: returnTo.includes("/sports/invite/") ? "SPORTS_INVITATION" : affiliateCode ? "INVITATION" : "WEB",
       });
 
+      const mailStatus=["ACCEPTED","QUEUED","FAILED","UNKNOWN","UNAVAILABLE","ATTEMPTED"].includes(registered?.welcome_email)?registered.welcome_email:"";
+      setWelcomeMail(mailStatus);
       if (returnTo !== "/customer") {
         navigate(returnTo, { replace: true });
         return;
@@ -695,7 +698,7 @@ export default function Register() {
         return;
       }
       setStage("WELCOME");
-      if (onboardingIntent) navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true});
+      if (onboardingIntent) navigate("/onboarding/business?vertical="+(["retail","food"].includes(chosenRole)?chosenRole:"service"),{replace:true,state:{welcomeMail:mailStatus}});
     } catch (err) {
       setError(getErrorMessage(err, "Unable to create your account."));
     } finally {
@@ -709,6 +712,7 @@ export default function Register() {
         <RegistrationBackdrop />
         <div className="relative z-10 mx-auto max-h-[calc(100dvh-40px)] w-full max-w-md overflow-y-auto rounded-3xl border border-cyan-400/20 bg-[#07111f]/95 p-4 shadow-2xl">
           {error ? <p role="alert" className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{error}</p> : null}
+          {welcomeMail&&<p role="status" className="mb-3 rounded-xl border border-white/15 p-2 text-sm">{welcomeMail==="ACCEPTED"?"Your welcome email was accepted for sending. Check your inbox.":welcomeMail==="QUEUED"||welcomeMail==="ATTEMPTED"?"Your welcome email is queued; delivery is not confirmed.":"Your account is created, but welcome email delivery could not be confirmed. Sign in directly whenever you need to."}</p>}
           <Welcome
             firstName={account.firstName}
             onContinue={() => navigate(returnTo, { replace: true })}

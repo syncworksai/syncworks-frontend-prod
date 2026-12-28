@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import OnboardingLab from "./OnboardingLab";
+import SignupAlertPreferences from "../components/help/SignupAlertPreferences";
 import {privatePreviewTab} from "./onboardingLabModel.mjs";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -67,6 +68,7 @@ function FounderPilotSimulation(){
 
 export default function PrivateShowcase(){
  const [searchParams]=useSearchParams();
+ if(searchParams.get("tab")==="signup-alerts")return <SignupAlertPreferences/>;
  const preview=privatePreviewTab(searchParams.get("tab"));
  return preview?<OnboardingLab preview={preview}/>:<SterlingShowcase/>;
 }

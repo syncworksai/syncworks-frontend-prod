@@ -275,3 +275,9 @@ test("Blank role dashboard previews use exact private tabs and fictional empty s
  assert.match(page,/layout approximation · no live data/);
  assert.doesNotMatch(page,/CustomerDashboardResponsive|SboCompactOffice|TenantDashboard|useSydneyLauncherAccess|api\.(?:post|patch|put|delete)\(/);
 });
+
+test("Private founder test links and signup alerts are server-gated, registration receipt is honest",()=>{
+ const menu=read("src/components/navigation/GlobalModeBar.jsx"),privatePage=read("src/pages/PrivateShowcase.jsx"),prefs=read("src/components/help/SignupAlertPreferences.jsx"),reg=read("src/pages/Register.jsx"),prospect=read("src/pages/platform/GodModeProspects.jsx");
+ assert.match(menu,/data\?\.enabled===true&&String\(data.account_id\)===menuOwner/);assert.match(menu,/privateLabAllowed&&/);for(const tab of ["onboarding-lab","blank-personal","blank-business","blank-tenant","signup-alerts"])assert.ok(menu.includes(tab));assert.match(privatePage,/SignupAlertPreferences/);
+ assert.match(prefs,/api.get\("\/auth\/signup-alert-preference\/"/);assert.match(prefs,/api.post\("\/auth\/signup-alert-preference\/",\{enabled\}/);assert.match(prefs,/Turn signup alerts on/);assert.match(prefs,/delivery not verified/);assert.match(reg,/registered\?\.welcome_email/);assert.match(reg,/welcome email delivery could not be confirmed/i);assert.match(prospect,/const signupUrl="https:\/\/syncworksapp.com\/register\?role=business"/);assert.doesNotMatch(prospect,/clipboard.writeText\(selected.signup_url\)/);
+});

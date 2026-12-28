@@ -212,13 +212,14 @@ export default function GodModeProspects({ pilotOnly = false }) {
     finally { setBusy(""); }
   }
   async function copyLink() {
-    if (!selected?.signup_url) return;
+    if(!selected)return;
+    const signupUrl="https://syncworksapp.com/register?role=business";
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard not available");
-      await navigator.clipboard.writeText(selected.signup_url);
-      setMessage("Signup link copied. No invitation has been sent.");
+      await navigator.clipboard.writeText(signupUrl);
+      setMessage("Generic business signup link copied. No personal information or invitation sent.");
     } catch {
-      setError("Clipboard unavailable. Use the Send invitation action or copy the URL from the prospect ticket.");
+      setError("Clipboard unavailable. Copy the generic business signup link: "+signupUrl);
     }
   }
   function changeDraft(key, value) { setDraft((old) => ({...old, [key]: value})); }
@@ -375,7 +376,7 @@ export default function GodModeProspects({ pilotOnly = false }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={!!busy || !selected.email} onClick={sendInvite} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-3 text-sm font-black text-slate-950 disabled:opacity-40"><Send className="h-4 w-4"/> Send invitation</button>
-                <button type="button" onClick={copyLink} disabled={!selected.email} className={btn}><Mail className="h-4 w-4"/> Copy link</button>
+                <button type="button" onClick={copyLink} className={btn}><Mail className="h-4 w-4"/> Copy signup link</button>
               </div>
               <div className="text-xs leading-5 text-slate-400">Signed up: <b className="text-white">{selected.signed_up ? "Yes, verified account" : "Not yet confirmed"}</b> · Last invitation: {formatDate(selected.last_invited_at)}. Email sending records provider acceptance, not inbox delivery or open tracking.</div>
               <div className="border-t border-slate-800 pt-3">
