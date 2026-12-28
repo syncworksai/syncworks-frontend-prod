@@ -246,3 +246,32 @@ test("New customer guided signup preserves actual proof and single create, expli
  assert.match(reg,/setRegistrationProof\(result.registration_proof\)/);assert.match(reg,/if\(accountStep<3\)/);assert.match(reg,/registration_proof: registrationProof/);assert.equal((reg.match(/await register\(/g)||[]).length,1);assert.match(reg,/Password not displayed/);assert.match(reg,/Does everything look right/);assert.doesNotMatch(reg,/api.post\("\/businesses\/|upgrade-to-sbo-promo/);
  assert.match(gate,/Skip Home/);assert.match(gate,/Skip location/);assert.match(gate,/onClick=\{useCurrentLocation\}/);assert.match(gate,/if\(profile\?\.home_location\)return true/);assert.match(gate,/onboarding_completed: true/);assert.match(add,/const guided=phone\|\|preferGuide/);assert.match(add,/Use form instead/);
 });
+
+import {freshLab,labNext,labSteps,verifiedLabAccess} from "../src/pages/onboardingLabModel.mjs";
+test("Private Onboarding Lab is a server-verified founder-only synthetic preview",()=>{
+ assert.equal(verifiedLabAccess({enabled:true,account_id:5},"5",true,true),true);
+ for(const [p,owner,token,auth] of [[{enabled:true,account_id:6},"5",true,true],[{enabled:false,account_id:5},"5",true,true],[{enabled:true,account_id:5},"5",false,true],[{enabled:true,account_id:5},"5",true,false],[null,"5",true,true]])assert.equal(verifiedLabAccess(p,owner,token,auth),false);
+ let s={...freshLab(),role:"personal"};s=labNext(s);assert.equal(labSteps(s.role)[s.step].id,"verify");assert.equal(labNext(s),s);s={...s,verified:true};while(!s.finished)s=labNext(s);assert.equal(s.finished,true);
+ s={...freshLab(),role:"business",verified:true};for(let i=0;i<labSteps(s.role).length;i++)s=labNext(s);assert.equal(s.finished,true);assert.equal(labSteps("business").length,labSteps("personal").length+6);assert.equal(freshLab().verified,false);
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),route=readFileSync("src/pages/PrivateShowcase.jsx","utf8");
+ assert.match(route,/privatePreviewTab\(searchParams.get\("tab"\)\)/);assert.match(route,/preview\?<OnboardingLab preview=\{preview\}\/>:<SterlingShowcase\/>/);
+ assert.match(page,/api.get\("\/sync-ai\/freelance\/pilot\/access\/"[\s\S]*?expectedAuthToken:token/);
+ assert.match(page,/verifiedLabAccess\(data,owner,getToken\(\)===token,isAuthed\)/);
+ assert.match(page,/if\(!allowed\)return/);
+ assert.doesNotMatch(page,/api\.(?:post|patch|put|delete)\(|localStorage|sessionStorage|navigator\.geolocation|fetch\(/);
+ assert.match(page,/No account, business, verification email, connection or subscription was created/);
+});
+
+import {BLANK_DASHBOARDS,privatePreviewTab} from "../src/pages/onboardingLabModel.mjs";
+test("Blank role dashboard previews use exact private tabs and fictional empty state only",()=>{
+ assert.equal(privatePreviewTab("onboarding-lab"),"lab");
+ for(const role of ["personal","business","tenant"])assert.equal(privatePreviewTab("blank-"+role),role);
+ for(const invalid of ["blank-admin","blank-personal/","blank-business&owner=1","",null])assert.equal(privatePreviewTab(invalid),null);
+ assert.deepEqual(BLANK_DASHBOARDS.personal.tiles.map(x=>x[0]),["Tasks","Requests","Social","Business","SyncFit","Finance"]);
+ assert.ok(BLANK_DASHBOARDS.business.metrics.every(x=>x[1]==="—"));
+ assert.equal(BLANK_DASHBOARDS.tenant.tiles.length,0);assert.match(BLANK_DASHBOARDS.tenant.details["Accept Invitation"],/No invitation is created or accepted/);
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8");
+ assert.match(page,/if\(!allowed\)return[\s\S]*?<BlankDashboard/);
+ assert.match(page,/layout approximation · no live data/);
+ assert.doesNotMatch(page,/CustomerDashboardResponsive|SboCompactOffice|TenantDashboard|useSydneyLauncherAccess|api\.(?:post|patch|put|delete)\(/);
+});

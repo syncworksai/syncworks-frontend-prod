@@ -10,6 +10,8 @@ import "./SterlingSboParity.css";
 import {useSterlingHR,WorkforceDemo,ExecutiveBotsDemo,rosterSnapshot} from "./SterlingWorkforceDemo";
 import SterlingSboOverview from "./SterlingSboOverview";
 import SterlingCustomerLab from "./SterlingCustomerLab";
+import OnboardingLab from "./OnboardingLab";
+import {privatePreviewTab} from "./onboardingLabModel.mjs";
 import "./SterlingWorkforceDemo.css";
 
 const PILOT_EMAIL="jacoblord7@outlook.com";
@@ -64,6 +66,11 @@ function FounderPilotSimulation(){
 }
 
 export default function PrivateShowcase(){
+ const [searchParams]=useSearchParams();
+ const preview=privatePreviewTab(searchParams.get("tab"));
+ return preview?<OnboardingLab preview={preview}/>:<SterlingShowcase/>;
+}
+function SterlingShowcase(){
  const {isAuthed,user}=useAuth();
  const [appearance]=useWorkspaceAppearance();
  const owner=String(user?.email||"").trim().toLowerCase()===PILOT_EMAIL;
@@ -92,7 +99,8 @@ export default function PrivateShowcase(){
    activeReport==="Payments & Receivables"?[["Invoice","Customer","Total","Paid","Outstanding","Status"],...demoInvoices.map(i=>[i.id,i.customer,i.total,i.paid,i.total-i.paid,i.status])]:
    activeReport==="Technician Productivity"?[["Employee","Trade","Completed jobs","Travel minutes","On-site minutes","SLA %"],...demoPeople.map(t=>[t.name,t.trade,t.completed,t.travel,t.onSite,t.sla])]:
    [["Property","Units","Occupied","Rent roll","Open maintenance"],...demoProperties.map(p=>[p.name,p.units,p.occupied,p.rent,p.open])];
-  const csv=rows.map(row=>row.map(safeCsv).join(",")).join("\r\n");
+  const csv=rows.map(row=>row.map(safeCsv).join(",")).join("\r
+");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="sterling-"+activeReport.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   setNotice("Downloaded a CSV of fictional Sterling records. Accounting and tax integrations are not active.");
  };
