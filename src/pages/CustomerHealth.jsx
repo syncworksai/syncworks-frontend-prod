@@ -3935,6 +3935,7 @@ function OwnedCustomerHealth({owner}) {
           />
 
           <WorkoutStudioDrawer
+            phoneMode={phoneMode}
             open={
               drawer === "workout"
             }

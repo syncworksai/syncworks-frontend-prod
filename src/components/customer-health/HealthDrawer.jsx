@@ -14,11 +14,12 @@ export default function HealthDrawer({
   navigation,
   footer,
   viewport = false,
+  surfaceClassName = "",
 }) {
   if (!open) return null;
 
   const content = (
-    <div className={cx("syncfit-drawer sw-health-drawer-layer fixed inset-0 z-[1300]", viewport && "syncfit-measurement-viewport")}>
+    <div className={cx("syncfit-drawer sw-health-drawer-layer fixed inset-0 z-[1300]", viewport && "syncfit-measurement-viewport", surfaceClassName)}>
       <button
         type="button"
         aria-label="Back to previous Health screen"
