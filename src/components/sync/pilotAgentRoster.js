@@ -1,8 +1,9 @@
 import {employeeDisplayTitle} from "../../config/employeeDisplayTitles";
+import {SYDNEY_PORTRAIT} from "./sydneyPortrait.mjs";
 // Founder-only presentation mapping. Backend worker permissions and dispatch remain authoritative.
 export const PILOT_EMAIL = "jacoblord7@outlook.com";
 export const PILOT_AGENTS = Object.freeze([
-  { id: "executive-female", name: "Sydney", role: "Chief of Staff", workerRole: "chief_of_staff", voiceName: "Terri - Conversational Australian", voiceId: "3F0Z2rlB8b72i7fhQVJ1", photo: "/jarvis-avatars/newvictoria.png", fallbackPhoto: "/jarvis-avatars/Victoria.png" },
+  { id: "executive-female", name: "Sydney", role: "Chief of Staff", workerRole: "chief_of_staff", voiceName: "Terri - Conversational Australian", voiceId: "3F0Z2rlB8b72i7fhQVJ1", photo: SYDNEY_PORTRAIT, fallbackPhoto: SYDNEY_PORTRAIT },
   { id: "technology-research", name: "Yasmine", role: "Technology & Competitive Research", workerRole: "technology_research", voiceName: "Monika Sogam", voiceId: "C3aqZfd4M0h7Ys5tWGIS", photo: "/jarvis-avatars/yasmine.png" },
   { id: "future-female", name: "Naomi", role: "Marketing Manager", workerRole: "social_media_marketing", voiceName: "Laura", voiceId: "FGY2WhTYpPnrIDTdsKH5", photo: "/jarvis-avatars/naomi.png", fallbackPhoto: "/jarvis-avatars/Elizabeth.png" },
   { id: "executive-assistant", name: "Christy", role: "Executive Assistant", workerRole: "executive_assistant", voiceName: "Huda", voiceId: "HHJcozd8AgLT2VmACyDV", photo: "/jarvis-avatars/christy2.png" },

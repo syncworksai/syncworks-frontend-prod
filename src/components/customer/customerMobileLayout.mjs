@@ -3,6 +3,8 @@ import {buildTaskViews,localTaskDay} from "../../pages/taskViews.mjs";
 export function isCustomerPhoneViewport(width,height,phoneUa=false,coarse=false){
   return width<768 || ((phoneUa||coarse)&&width<900&&height>=width);
 }
+export const APPROVED_PERSONAL_DOCK=["home","brief","concierge","tasks","apps"];
+export function homeGreeting(now){const hour=now.getHours();return hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";}
 export const SIMPLE_CUSTOMER_TABS=["home","concierge","apps"];
 export const SIMPLE_CONTEXT_CHOICES=["schedule","inbox","requests","tasks","settings"];
 export function simpleCustomerTabs(saved){const valid=Array.isArray(saved)&&saved.length===2&&saved.every(id=>SIMPLE_CONTEXT_CHOICES.includes(id))&&saved[0]!==saved[1];const [left,right]=valid?saved:["schedule","inbox"];return [SIMPLE_CUSTOMER_TABS[0],left,SIMPLE_CUSTOMER_TABS[1],right,SIMPLE_CUSTOMER_TABS[2]];}

@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent} from "../src/pages/ticketDetailRead.mjs";
+import {boundedHomeRead} from "../src/components/customer/mobileHomeReads.mjs";
+const permissions={is_customer:true,is_business_actor:false,can_manage:false,can_field_work:false};
+const verified={id:19,customer:1,status:"SCHEDULED",workflow:{permissions}};
+test("customer detail fails closed on other ticket, other account, malformed or provider receipt",()=>{
+ assert.equal(verifiedTicketReceipt(verified,19,1,true),true);
+ for(const row of [{...verified,id:20},{...verified,customer:2},{...verified,status:null},{...verified,workflow:null},{...verified,workflow:{permissions:{...permissions,is_business_actor:true}}}])assert.equal(verifiedTicketReceipt(row,19,1,true),false);
+ assert.equal(verifiedTicketReceipt(verified,19,2,true),false);
+ assert.equal(verifiedTicketReceipt({id:19,status:"NEW"},19,2,false),true);
+});
+test("last recorded event uses only valid existing lifecycle timestamps",()=>{
+ assert.equal(latestRecordedTicketEvent({created_at:"2026-12-01T00:00:00Z",accepted_at:"2026-12-03T00:00:00Z",updated_at:"2026-12-29T00:00:00Z",scheduled_at:"bad"}),"2026-12-03T00:00:00Z");
+ assert.equal(latestRecordedTicketEvent({}),null);
+});
+test("bounded ticket read rejects a nonsettling request and does not retry denied access",async()=>{
+ let calls=0;await assert.rejects(boundedHomeRead(()=>{calls++;return new Promise(()=>{})},{attemptMs:5,retry:false}),/took too long/);assert.equal(calls,1);
+ calls=0;await assert.rejects(boundedHomeRead(()=>{calls++;throw {response:{status:403}};},{attemptMs:20,retry:false}));assert.equal(calls,1);
+ assert.match(ticketReadError({response:{status:404}}),/not available/);
+});
+test("detail and list use personal scope and token guard; unverified ticket does not mount panels",()=>{
+ const file=readFileSync("src/pages/TicketDetail.jsx","utf8"),list=readFileSync("src/pages/CustomerTickets.jsx","utf8"),client=readFileSync("src/api/client.js","utf8"),css=readFileSync("src/pages/TicketDetailCockpit.css","utf8");
+ assert.match(file,/params=isCustomer\?\{scope:"customer"\}/);
+ assert.match(file,/expectedAuthToken:token/);
+ assert.match(file,/verifiedTicketReceipt\(t.data,id,owner,isCustomer\)/);
+ assert.match(file,/readController.current\?\.abort\(\)/);
+ assert.match(file,/!ticket \? \(/);
+ assert.match(file,/ticket&&!phone&&<TicketCommandCenter/);
+ assert.match(file,/!isCustomer&&workflowDrawerOpen/);
+ assert.match(list,/title = "My Requests"/);
+ assert.ok(client.includes('^\\/tickets(?:\\/\\d+)?\\/?$'));
+ assert.match(css,/inset:var\(--ticket-top,115px\) 0 var\(--ticket-bottom,84px\)/);
+});
+
+import {customerTicketProgress} from "../src/components/tickets/customerTicketProgress.mjs";
+test("canonical quote, closed, payment and unknown phases never imply false milestones",()=>{
+ for(const [status,label] of [["NEEDS_QUOTE","Quote needed"],["QUOTED","Quote ready"],["QUOTE_REJECTED","Quote revision needed"],["APPROVED","Quote approved"]]){
+   const progress=customerTicketProgress({status,created_at:"2026-12-01T00:00:00Z",workflow:{status,phase_label:label}});
+   assert.equal(progress.phase,label);
+   assert.equal(progress.stages.some(row=>row.state==="current"),false);
+   assert.equal(progress.stages.find(row=>row.key==="REQUESTED").state,"complete");
+ }
+ const closed=customerTicketProgress({status:"CLOSED",closed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(closed.phase,"Request closed");
+ assert.equal(closed.stages.find(row=>row.key==="PAID").state,"upcoming");
+ assert.equal(closed.stages.find(row=>row.key==="PAID").time,"");
+ const paidBeforeClose=customerTicketProgress({status:"CLOSED",paid_at:"2026-10-01T00:00:00Z",closed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(paidBeforeClose.stages.find(row=>row.key==="PAID").state,"complete");
+ const unknown=customerTicketProgress({status:"SURPRISE",workflow:{status:"SURPRISE",phase_label:"Paid"},created_at:"bad"});
+ assert.equal(unknown.phase,"Status not recognized");
+ assert.equal(unknown.stages.some(row=>row.state==="current"||row.state==="complete"),false);
+ const paid=customerTicketProgress({status:"PAID",workflow:{status:"PAID",phase_label:"Payment received"}});
+ assert.equal(paid.phase,"Payment received");
+ assert.equal(paid.stages.find(row=>row.key==="PAID").state,"current");
+ const payable=customerTicketProgress({status:"COMPLETED",completed_at:"2026-12-01T00:00:00Z",workflow:{status:"COMPLETED",phase:"PAYMENT",phase_label:"Payment due"}});
+ assert.equal(payable.phase,"Payment due");
+ assert.equal(payable.stages.find(row=>row.key==="INVOICED").state,"current");
+ assert.equal(payable.stages.find(row=>row.key==="PAID").state,"upcoming");
+});
