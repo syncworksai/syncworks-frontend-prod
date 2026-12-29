@@ -3524,7 +3524,7 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   async function submitAskSync(rawQuestion, useAI = true) {
-    if(guidedEnabled){setVoiceError("Local guided mode is active. Use its exact commands or turn it off before using Sarah chat.");return;}
+    if(guidedEnabled){setVoiceError("Local guided mode is active. Use its exact commands or turn it off before using Sophie chat.");return;}
     const question = String(rawQuestion || "").trim();
     if (!question) return;
     if (conversationView && /^(done|next|ready|start|start set|warmup done|warm-up done|warm up done|finish workout)[.!]?$/i.test(question)) {
@@ -3831,7 +3831,7 @@ export default function ActiveWorkoutSessionDrawer({
   }
 
   function startVoiceListening() {
-    if(guidedEnabled){setVoiceError("Use the local guided microphone, or turn guided mode off for Sarah chat.");return;}
+    if(guidedEnabled){setVoiceError("Use the local guided microphone, or turn guided mode off for Sophie chat.");return;}
     if (typeof window === "undefined" || !open || getToken() !== authToken) return;
 
     const SpeechRecognition =
