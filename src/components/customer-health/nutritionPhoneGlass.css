@@ -2,8 +2,9 @@
    semantic macro colors, data, callbacks or desktop rendering. */
 @media(max-width:1023px){
 body:has(>.syncfit-fuel-phone-glass){overflow:hidden!important;overscroll-behavior:none}
-body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass{animation:none!important;isolation:isolate}
-body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass>section{border:0!important;box-shadow:none!important;min-width:0!important}
+body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;align-items:stretch!important;justify-content:center!important;overflow:hidden!important;animation:none!important;isolation:isolate}
+body>.syncfit-fuel-phone-glass>button[aria-label="Close Nutrition Dashboard"]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important;z-index:0!important}
+body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass>section{position:relative!important;z-index:1!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;height:100%!important;margin:0!important;border:0!important;box-shadow:none!important;min-width:0!important}
 body>.syncfit-fuel-phone-glass .syncfit-fuel-header{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;padding:calc(env(safe-area-inset-top) + 8px) 14px 6px!important;background:rgba(16,13,11,.55)!important;border:0!important;box-shadow:none!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);min-width:0}
 body>.syncfit-fuel-phone-glass .syncfit-fuel-header:after{display:none!important}
 body>.syncfit-fuel-phone-glass .syncfit-fuel-header>div{min-width:0;flex:1}
