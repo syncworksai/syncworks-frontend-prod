@@ -1,0 +1,19 @@
+name: Saved weather mobile route
+on:
+  pull_request:
+    paths:
+      - 'src/pages/CustomerWeather.jsx'
+      - 'src/pages/CustomerWeatherSaved.css'
+      - 'src/api/homeForecast.js'
+      - 'src/components/customer/customerMobileLayout.mjs'
+      - 'scripts/check-saved-weather-route.mjs'
+      - '.github/workflows/saved-weather-route.yml'
+jobs:
+  weather-route:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-saved-weather-route.mjs
