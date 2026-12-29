@@ -722,7 +722,7 @@ test("Compact phone weather retains truthful forecast period source freshness an
  assert.match(css,/\.sw-simple-mobile-home \.sw-simple-weather\{[^}]*width:clamp\(126px,40vw,170px\);height:56px;min-height:56px/);
  assert.match(css,/\.sw-simple-weather\[data-weather-moisture=true\]\{[^}]*height:68px;min-height:68px/);
  assert.match(mobile,/weatherCard\.moisture&&<span className="sw-weather-moisture"/);
- assert.match(mobile,/Hr humidity \{weatherCard.moisture.humidity\}/);
+ assert.match(mobile,/Humidity \{weatherCard.moisture.humidity\}/);
  assert.match(css,/\.sw-weather-condition\{[^}]*-webkit-line-clamp:2/);
  assert.match(css,/\.sw-weather-sub>span[^}]*text-overflow:ellipsis/);
  assert.match(css,/\.sw-simple-weather:focus-visible/);

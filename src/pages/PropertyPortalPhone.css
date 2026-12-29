@@ -72,3 +72,7 @@
  body:is([data-sw-office-theme=light],:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .tenant-home-week button[data-week-tone=maintenance]{--week-tone:#075e50;--week-fill:rgba(7,94,80,.075)}
  [data-property-portal=tenant][data-portal-phone=true] .tenant-home-week button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 }
+
+@media(max-width:767px){
+ body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .property-portal-screen .tenant-home-week button[data-week-tone]{border-inline-start:3px solid var(--week-tone)!important;background:var(--week-fill)!important;border-radius:6px}
+}
