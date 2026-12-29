@@ -914,3 +914,17 @@ test("desktop command home respects proven membership, absent metrics, and dated
  assert.equal(logo.toString("ascii",0,4),"RIFF");assert.equal(logo.toString("ascii",8,12),"WEBP");
  const {createHash}=await import("node:crypto");assert.equal(createHash("sha256").update(logo).digest("hex"),"f976b96c186acd9db91519ed50adbed10cd0a2d691283a38ec0d9a5e331eb1e3");
 });
+
+test("desktop Home anchors normal viewport, deduplicates pinned shortcuts and expands verified details",async()=>{
+ const {desktopExtraPinnedIds,desktopWeekRows}=await import("../src/components/customer/desktopHomeReferenceModel.mjs");
+ assert.deepEqual(desktopExtraPinnedIds(["fitness","finance"]),[]);
+ assert.deepEqual(desktopExtraPinnedIds(["contacts","weather","contacts"]),["contacts","weather"]);
+ const now=new Date(2026,11,28,10),tomorrow=new Date(2026,11,29,14).toISOString();
+ const rows=Array.from({length:9},(_,id)=>({id,title:"Synthetic task "+id,status:"ACTIVE",metadata:{entity_type:"TASK",task_deadline:tomorrow}}));
+ assert.equal(desktopWeekRows([],rows,now,{calendar:"ready",tasks:"ready"}).length,9);
+ const home=readFileSync("src/components/customer/DesktopCustomerHome.jsx","utf8"),css=readFileSync("src/components/customer/DesktopCustomerHome.css","utf8"),responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
+ assert.match(home,/desktopExtraPinnedIds\(cards\)/);assert.match(home,/quickPreview\.map/);assert.match(home,/today\.slice\(0,2\)/);assert.match(home,/week\.slice\(0,2\)/);assert.match(home,/detail==="week"[\s\S]*?week\.map/);
+ assert.match(home,/<WorkspaceDrawer label=/);assert.match(home,/label="More tools"/);assert.match(home,/Full brief & alerts/);
+ assert.match(css,/sw-desktop-app-root\[data-desktop-home=true\]/);assert.match(css,/sw-desktop-home-sidebar,\.sw-desktop-home-main,\.sw-desktop-home-side\{min-height:0;overflow:visible/);assert.match(css,/\.sw-desktop-home-detail-body\{min-height:0;overflow-y:auto/);
+ assert.match(css,/@media\(min-width:941px\) and \(max-height:760px\)/);assert.match(responsive,/if\(!desktopOffice\)return[\s\S]*?<DesktopCustomerHome/);
+});

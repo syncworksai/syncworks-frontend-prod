@@ -43,7 +43,7 @@ export function desktopWeekRows(events,tasks,now,status){
  if(["ready","stale"].includes(status?.calendar))for(const row of Array.isArray(events)?events:[]){
   if(String(row?.status||"").toUpperCase()==="ACTIVE"&&!["TASK","PROJECT"].includes(String(row.metadata?.entity_type||"").toUpperCase())&&within(row.start_at)&&new Date(row.start_at).toDateString()!==now.toDateString())out.push({id:"event:"+String(row.id),title:text(row.title)||"Untitled event",kind:"event",date:row.start_at,route:"/calendar"});
  }
- return out.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(0,5);
+ return out.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
 }
 export const DESKTOP_TOOL_ROUTES=Object.freeze([
  ["Home","/customer"],["Tasks / To-do","/customer/tasks"],["Calendar / Schedule","/calendar"],["Inbox / Messages","/customer/inbox"],["Requests","/customer/tickets"],["Concierge / Need Someone?","/customer?concierge=1"],["Apps","/customer?workspace=apps"],["Personal","/customer?workspace=personal"],["Business workspace","/customer?workspace=business"],["Property Management","/pm"],["Finance","/customer/finance"],["SYNCFIT / Health","/customer/health"],["SyncSports","/connect/sports"],["Projects","/customer/projects?scope=personal"],["Contacts / Rolodex","/customer/rolodex"],["Social / Groups","/connect"],["Settings","/settings"],["Profile","/profile"],["Help","/learn"],["Plans","/customer/plans"]
@@ -53,3 +53,6 @@ export function desktopToolMatches(query){
  if(!value)return [];
  return DESKTOP_TOOL_ROUTES.filter(([label,route])=>value.split(/\s+/).every(word=>(label+" "+route).toLowerCase().includes(word))).slice(0,7);
 }
+
+// The desktop built-in shortcuts already cover these saved pin IDs.
+export function desktopExtraPinnedIds(cards){const builtIn=new Set(["fitness","finance","sports","projects"]);return [...new Set(Array.isArray(cards)?cards:[])].filter(id=>!builtIn.has(id));}
