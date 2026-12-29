@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {useLocation,useNavigate} from "react-router-dom";
+import {AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser} from "../sync/JarvisAvatar";
 import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, CloudSun, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, Moon, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound, Utensils } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 
@@ -33,8 +34,9 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   useEffect(()=>{setSydneyQuick(null);setFreeGuide(null)},[cardsOwner,quickSession]);
   function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!sydneyLauncherVisible||!owner||!session||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>current?.open&&current.owner===owner&&current.session===session?current:{owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:"",receipt:current?.owner===owner&&current?.session===session?current.receipt:null});}
   const closeSydneyQuick=()=>setSydneyQuick(current=>current?{...current,open:false}:null);
-  const sydneyPhoto=SYDNEY_PORTRAIT;
-  const sydneyFallback="";
+  const chiefPortrait=AVATARS.find(avatar=>avatar.id==="executive-female");
+  const sydneyPhoto=getAvatarPhotoForUser(chiefPortrait,user)||SYDNEY_PORTRAIT;
+  const sydneyFallback=getAvatarFallbackPhotoForUser(chiefPortrait,user)||SYDNEY_PORTRAIT;
   const [sydneyPhotoFailed,setSydneyPhotoFailed]=useState(false);
   useEffect(()=>setSydneyPhotoFailed(false),[sydneyPhoto,user?.id]);
   const [now, setNow] = useState(() => new Date());
@@ -145,7 +147,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       </div>
       {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={openSydneyQuick}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
       {sydneyFreeVerified&&<div className="sw-simple-sydney-footer sw-simple-sydney-free"><button type="button" aria-label="Meet Sydney, free SyncWorks guide" onClick={()=>{if(cardsOwner&&quickSession&&quickSession===getToken())setFreeGuide({owner:cardsOwner,session:quickSession})}}><Sparkles size={19}/><span><strong>Meet Sydney</strong><small>Free setup &amp; navigation help</small></span><ChevronRight size={16}/></button></div>}
-      {sydneyFreeVerified&&freeGuide?.owner===cardsOwner&&freeGuide?.session===quickSession&&<SydneyFreeGuide key={`${cardsOwner}:${freeGuide.session}`} portrait={sydneyPhoto} onDismiss={()=>setFreeGuide(null)} onViewPlans={()=>{setFreeGuide(null);open("/upgrade?product=assistant")}}/>}
+      {sydneyFreeVerified&&freeGuide?.owner===cardsOwner&&freeGuide?.session===quickSession&&<SydneyFreeGuide key={cardsOwner} portrait={SYDNEY_PORTRAIT} onDismiss={()=>setFreeGuide(null)} onViewPlans={()=>{setFreeGuide(null);open("/upgrade?product=assistant")}}/>}
       {activePanel && createPortal(<dialog ref={attentionDialog} data-attention-theme={theme} className="sw-home-attention-dialog" aria-labelledby="sw-home-attention-title" onCancel={e=>{e.preventDefault();closePanel()}} onClick={e=>{if(e.target===e.currentTarget)closePanel()}}>
         <div className="sw-home-attention-inner">
           <header className="sw-home-attention-head"><div>{!["updates","brief","businesses"].includes(activePanel)&&<button type="button" aria-label="Back to attention" onClick={()=>showPanel("updates")}>‹</button>}<h2 id="sw-home-attention-title">{panelTitle}</h2></div><button ref={attentionClose} type="button" onClick={closePanel} aria-label={activePanel==="businesses"?"Close businesses":activePanel==="brief"?"Close Daily Brief":"Close notifications"}><X size={19}/></button></header>
