@@ -4,10 +4,10 @@ import {knownMoney,readableDate,debtReviewReason,knownAmount} from "./financeOve
 import "./FinanceOverviewCompact.css";
 
 const amountKnown=value=>knownAmount(value)!==null;
-function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop){
- const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<880?phoneCompact:phone):(window.innerHeight<850?desktopCompact:desktop);
+function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop,desktopShort=desktopCompact){
+ const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<880?phoneCompact:phone):(window.innerHeight<760?desktopShort:window.innerHeight<850?desktopCompact:desktop);
  const [size,setSize]=useState(read);
- useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact]);
+ useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact,desktopShort]);
  return size;
 }
 function usePage(rows,size,view){
@@ -34,7 +34,7 @@ export function FinanceOverviewCategories({model,onCategory}){
 function SchedulePanel({model,onEdit}){
  const [view,setView]=useState(()=>model.review.length?"review":"scheduled");
  const lists={scheduled:model.scheduled,review:model.review,paid:model.paidRows};
- const rows=lists[view]||[],pageSize=useRowsPerPage(2,4,1,2),page=usePage(rows,pageSize,view);
+ const rows=lists[view]||[],pageSize=useRowsPerPage(2,3,1,2,1),page=usePage(rows,pageSize,view);
  return <section className="sw-finance-panel sw-finance-scheduled">
    <header><h2>Payment dates & review</h2><span>Recorded only</span></header>
    <div className="sw-finance-segment" aria-label="Payment date filters">{[["review","Review"],["scheduled","Scheduled"],["paid","Marked paid"]].map(([key,label])=><button type="button" key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label} ({lists[key].length})</button>)}</div>
