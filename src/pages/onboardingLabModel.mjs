@@ -12,7 +12,7 @@ export const PERSONAL_LAB_STEPS=Object.freeze([
  {id:"accountReview",question:"Does everything look right?",why:"Review the verified email, name and username before the real account-create step."},
  {id:"contact",question:"Confirm your contact details",why:"Your name and verified email are already saved in the real flow; a mobile number is optional."},
  {id:"home",question:"Where is Home?",why:"Home is used for service requests and supported location features. Travelling does not change it automatically."},
- {id:"location",question:"Would you like current location?",why:"Optional. This Lab will never request device location."},
+ {id:"location",question:"Would you like to use your current location?",why:"Current location helps tools such as nearby food and services, full Weather and traffic when you are away from Home. Your saved Home still supplies your dashboard forecast and default service address. In real setup, tapping the location button checks your location once and may use Google Maps to identify your area. You can skip and use saved Home where supported, or enter a Home address manually later. This Lab only simulates the choice; it never requests or saves your device location."},
  {id:"identityReview",question:"Does everything look right?",why:"Review saved contact and location choices. Finishing does not enable new permissions."},
 ]);
 export function labSteps(role){return [...PERSONAL_LAB_STEPS,...(role==="business"?BUSINESS_GUIDED_STEPS.map((row,index)=>({...row,id:"business"+index,index})):[])];}
