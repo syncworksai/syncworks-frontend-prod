@@ -118,14 +118,14 @@ export default function DayTradingFutures() {
   if (!allowed) return <Navigate to="/customer" replace />;
 
   return (
-    <div className="min-h-dvh bg-[#020617] text-slate-100 lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:overflow-hidden">
+    <div className="min-h-dvh bg-[#020617] text-slate-100 lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:overflow-hidden" data-personal-desktop-trading="true">
       <div className="mx-auto flex w-full max-w-[1700px] flex-col px-3 pb-24 pt-2 sm:px-4 lg:h-full lg:min-h-0 lg:pb-2 lg:pt-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={() => nav("/customer")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-xs font-black text-slate-300"><ArrowLeft className="h-4 w-4" />Personal</button>
           <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[10px] font-black uppercase tracking-[.16em] ${status === "live" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : status === "connecting" ? "border-amber-400/30 bg-amber-500/10 text-amber-200" : "border-slate-700 bg-slate-900/70 text-slate-400"}`}><Radio className="h-3.5 w-3.5" />{status === "live" ? "Live feed" : status === "connecting" ? "Connecting" : "Feed offline"}</div>
         </div>
 
-        <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2">
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2" data-trading-workspace-tabs="true">
           <div><div className="text-[10px] font-black uppercase text-cyan-200">SyncWorks Trading OS</div><div className="text-xs text-slate-400">MNQ · Simulated training · Broker disconnected</div></div>
           <div className="flex gap-2">
             <button type="button" aria-pressed={workspaceMode==="academy"} onClick={()=>setWorkspaceMode("academy")} className={workspaceMode==="academy"?"rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-bold text-violet-100":"rounded-lg border border-white/15 px-3 py-2 text-xs"}>Academy</button>
