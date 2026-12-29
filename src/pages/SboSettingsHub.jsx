@@ -161,7 +161,7 @@ export default function SboSettingsHub() {
           ))}
         </div>
 
-        <section className="rounded-[1.5rem] border border-emerald-400/15 bg-emerald-500/[.04] p-4 sm:p-5">
+        <section data-sbo-finance-promo="true" className="rounded-[1.5rem] border border-emerald-400/15 bg-emerald-500/[.04] p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-200">
               <BadgeDollarSign className="h-5 w-5" />

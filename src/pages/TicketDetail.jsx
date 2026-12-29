@@ -1203,7 +1203,7 @@ export default function TicketDetail() {
   }, [currentMember, isOwner, mode]);
 
   return (
-    <div className="sw-ticket-cockpit min-h-screen bg-[#020617] text-slate-100 pb-44 lg:pb-10">
+    <div data-sbo-desktop-ticket={mode==="SBO"?"true":undefined} className="sw-ticket-cockpit min-h-screen bg-[#020617] text-slate-100 pb-44 lg:pb-10">
       <ModeBar
         title={
           <div className="leading-tight">

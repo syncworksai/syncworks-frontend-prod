@@ -17,6 +17,7 @@ import SboActionGrid from "../components/sbo/SboActionGrid";
 import SboUtilityCards from "../components/sbo/SboUtilityCards";
 import SboMobileCommandCenter from "../components/sbo/SboMobileCommandCenter";
 import SboCompactOffice from "../components/sbo/SboCompactOffice";
+import "../components/sbo/SboDesktopWorkspace.css";
 
 function safeList(data) {
   if (!data) return [];
@@ -462,6 +463,7 @@ export default function SboDashboard() {
   const [kpiRows, setKpiRows] = useState([]);
   const [kpiProof,setKpiProof]=useState({business:"",ready:false});
   const [ticketRows, setTicketRows] = useState([]);
+  const [ticketProof,setTicketProof]=useState({business:"",ready:false});
   const [billingStatus, setBillingStatus] = useState(null);
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
   const [connectStatus, setConnectStatus] = useState(null);
@@ -485,7 +487,7 @@ export default function SboDashboard() {
     }
 
     setLoading(true);
-    setErr("");setKpiProof({business:String(activeBusinessId),ready:false});
+    setErr("");setKpiProof({business:String(activeBusinessId),ready:false});setTicketProof({business:String(activeBusinessId),ready:false});
 
     try {
       const [kpiRes, ticketsRes, billingRes, catalogRes, subscriptionRes, connectRes] =
@@ -502,6 +504,8 @@ export default function SboDashboard() {
       const scopeHeader=kpiRes.status==="fulfilled"?(kpiRes.value?.config?.headers?.get?.("X-Business-Id")??kpiRes.value?.config?.headers?.["X-Business-Id"]):null;
       setKpiProof({business:String(activeBusinessId),ready:kpiRes.status==="fulfilled"&&String(scopeHeader||"")===String(activeBusinessId)});
       setTicketRows(ticketsRes.status === "fulfilled" ? safeList(ticketsRes.value?.data) : []);
+      const ticketScopeHeader=ticketsRes.status==="fulfilled"?(ticketsRes.value?.config?.headers?.get?.("X-Business-Id")??ticketsRes.value?.config?.headers?.["X-Business-Id"]):null;
+      setTicketProof({business:String(activeBusinessId),ready:ticketsRes.status==="fulfilled"&&String(ticketScopeHeader||"")===String(activeBusinessId)});
       setBillingStatus(
         billingRes.status === "fulfilled"
           ? billingRes.value?.data || null
@@ -663,6 +667,7 @@ export default function SboDashboard() {
       loading={loading}
       err={err}
       ticketRows={ticketRows}
+      ticketProof={ticketProof}
       kpiRows={kpiRows}
       activeBusinessId={activeBusinessId}
       openTickets={openTickets}
