@@ -279,7 +279,7 @@ function writeSmsConsent(v) {
 }
 
 export default function CustomerTickets({
-  title = "My Orders",
+  title = "My Requests",
   embedded = false,
   onOpenTicket = null,
 }) {

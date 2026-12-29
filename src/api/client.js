@@ -258,7 +258,7 @@ function isMeScopedRequest(config) {
     path === "/sync-ai/assistant/launcher-access" ||
     path === "/sync-ai/assistant/launcher-access/" ||
     (methodOf(config)==="get" && (path==="/sync-ai/customer/invoices/" || path==="/sync-ai/customer/invoices")) ||
-    (methodOf(config)==="get" && (path==="/tickets/" || path==="/tickets") && customerTicketListScope(config))
+    (methodOf(config)==="get" && /^\/tickets(?:\/\d+)?\/?$/.test(path) && customerTicketListScope(config))
   );
 }
 
