@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import OnboardingLab from "./OnboardingLab";
+import HouseholdFinanceReviewLab from "./HouseholdFinanceReviewLab";
 import SignupAlertPreferences from "../components/help/SignupAlertPreferences";
 import {privatePreviewTab} from "./onboardingLabModel.mjs";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -20,7 +21,7 @@ const STORAGE="sw-private-sterling-jobs-v2";
 const sections=[
  ["overview","Overview",LayoutDashboard],["pilot","Pilot test",ClipboardList],["tickets","Tickets",ClipboardList],["dispatch","Dispatch",Truck],
  ["team","Team",Users],["hr","HR & Timeclock",Clock3],["schedule","Schedule",CalendarDays],["leads","Leads",TrendingUp],
- ["finance","Finance",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
+ ["finance","Finance",Wallet],["household-finance-lab","Household Finance Lab",Wallet],["property","Property Management",Building2],["ceo","CEO Office",BarChart3],
  ["reports","Reports",FileText],["ai","AI Employees",Sparkles],["customer-lab","Customer Experience Lab",LayoutDashboard]
 ];
 const dateLabel=(offset,hour,minute)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+offset);d.setHours(hour,minute,0,0);return d.toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"});};
@@ -69,6 +70,7 @@ function FounderPilotSimulation(){
 export default function PrivateShowcase(){
  const [searchParams]=useSearchParams();
  if(searchParams.get("tab")==="signup-alerts")return <SignupAlertPreferences/>;
+ if(searchParams.get("tab")==="household-finance-lab")return <HouseholdFinanceReviewLab/>;
  const preview=privatePreviewTab(searchParams.get("tab"));
  return preview?<OnboardingLab preview={preview}/>:<SterlingShowcase/>;
 }

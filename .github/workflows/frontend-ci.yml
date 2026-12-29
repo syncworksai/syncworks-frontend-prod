@@ -34,6 +34,8 @@ jobs:
         run: node scripts/check-workout-studio-phone-viewport.mjs
       - name: Synthetic Nutrition HQ glass viewport and actions (existing runner browser)
         run: node scripts/check-nutrition-phone-glass-viewport.mjs
+      - name: Synthetic Household Finance invite route, controls and viewport (existing runner browser)
+        run: node scripts/check-household-finance-invite-browser.mjs
       - name: Build
         shell: bash
         run: |
