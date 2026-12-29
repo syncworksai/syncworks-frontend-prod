@@ -308,7 +308,7 @@ export default function HealthMobileHome({
         <div className="syncfit-arena-light" aria-hidden="true" />
         <img className="syncfit-arena-mark" src="/health/brand/syncfit-mark.svg" alt=""/>
         <div className="syncfit-arena-copy"><small>DAILY MISSION</small><h1>{resumePreviousWorkout ? resumePreviousWorkout.workout_name : workoutName}</h1><span>{nextWorkout ? `${workoutExercises || "—"} exercises${workoutMinutes ? ` · ${workoutMinutes} min` : ""}` : snapshot?.workout_completed_today ? "Today’s training is logged. Add another session if you’re ready." : "Build your personalized training plan"}</span></div>
-        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label={sarahAllowed?"Talk to Sarah, SYNCFIT coach":coachAccessPending?"Open SYNCFIT coach (checking access)":"Open SYNCFIT free coach chat"}>{sarahAllowed?<img src={SYNCFIT_SARAH_AVATAR} alt=""/>:<span className="syncfit-arena-neutral" aria-hidden="true"><BrainCircuit size={25}/></span>}<span>{sarahAllowed?"Sarah":"Coach"}</span></button>
+        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label={sarahAllowed?"Talk to Sophie, SYNCFIT coach":coachAccessPending?"Open SYNCFIT coach (checking access)":"Open SYNCFIT free coach chat"}>{sarahAllowed?<img src={SYNCFIT_SARAH_AVATAR} alt=""/>:<span className="syncfit-arena-neutral" aria-hidden="true"><BrainCircuit size={25}/></span>}<span>{sarahAllowed?"Sophie":"Coach"}</span></button>
       </div>
       <div className="syncfit-mission-grid" aria-label="Training zones">
         <button type="button" onClick={openTodayMission}><Dumbbell/><strong>TRAIN</strong><small>{snapshot?.workout_completed_today ? "Complete" : "Today"}</small></button>
@@ -355,7 +355,7 @@ export default function HealthMobileHome({
                 { label: "Body Metrics", detail: "Measurements and health profile", icon: Scale, action: () => onOpen?.("profile-intake") },
                 { label: "Performance", detail: "Trends, progress and records", icon: BarChart3, action: () => onOpen?.("progress") },
                 { label: "Strength Progression", detail: "Personal weights, reps and improvement", icon: BarChart3, action: () => setProgressionOpen(true) },
-                { label: sarahAllowed ? "Sarah" : coachAccessPending ? "Coach" : "Free coach chat", detail: sarahAllowed ? "Ask questions, build or adjust your plan" : coachAccessPending ? "Checking coach access…" : "Rules-based workout guidance and planning", icon: BrainCircuit, action: () => onOpen?.("coach-chat") },
+                { label: sarahAllowed ? "Sophie" : coachAccessPending ? "Coach" : "Free coach chat", detail: sarahAllowed ? "Ask questions, build or adjust your plan" : coachAccessPending ? "Checking coach access…" : "Rules-based workout guidance and planning", icon: BrainCircuit, action: () => onOpen?.("coach-chat") },
               ].map(({label,detail,icon:Icon,action}) => (
                 <button key={label} type="button" className="sw-health-tool-item"
                   onClick={() => { setToolsOpen(false); action(); }}>
