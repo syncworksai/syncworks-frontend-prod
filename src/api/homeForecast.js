@@ -5,6 +5,11 @@ const SUCCESS_TTL=20*60*1000, FAILURE_TTL=5*60*1000;
 let entry=null, inFlight=null, version=0,cityRetryScope=null;
 const missingVerifiedCity=value=>value?.available&&["SAVED_HOME_CITY","SAVED_PROFILE_CITY"].includes(value.locationType)&&!value.locationCity;
 if(typeof window!=="undefined"){window.addEventListener("sw:identity-updated",()=>{version++;entry=null;inFlight=null;cityRetryScope=null;});window.addEventListener("storage",e=>{if(e.key==="sw_token"||e.key===null){version++;entry=null;inFlight=null;cityRetryScope=null;}});}
+// Read the existing session-scoped cache without initiating a provider request.
+export function peekFreeHomeForecast(){
+ const scope=getToken();
+ return scope&&entry?.scope===scope&&Date.now()-entry.checkedAt<entry.ttl?entry.value:null;
+}
 export async function getFreeHomeForecast(){
  const scope=getToken(),generation=version;
  if(!scope){entry=null;inFlight=null;cityRetryScope=null;return null;}

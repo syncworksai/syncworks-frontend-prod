@@ -12,7 +12,7 @@ const list = (data) => Array.isArray(data?.results) ? data.results : Array.isArr
  * or enable tenant-only write endpoints.
  */
 export default function PMTenantPilotPreview({ property, tenant, workspace, summary, navigate }) {
-  const [data, setData] = useState(null);
+  const [receipt, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const safePilot = authorizedResidentPreviewTenants(summary,property,workspace,[tenant]).length===1;
@@ -20,6 +20,8 @@ export default function PMTenantPilotPreview({ property, tenant, workspace, summ
   const propertyId=String(property?.id||"");
   const tenantPath=encodeURIComponent(tenantId);
   const propertyPath=encodeURIComponent(propertyId);
+  const scopeKey=JSON.stringify([String(workspace?.id||""),propertyId,tenantId]);
+  const data=receipt?.scopeKey===scopeKey?receipt:null;
 
   useEffect(() => {
     if (!workspace?.id || !safePilot) { setLoading(false); return; }
@@ -38,13 +40,13 @@ export default function PMTenantPilotPreview({ property, tenant, workspace, summ
         return;
       }
       setData({
-        billing: bill.value.data, allocation: allocation.value.data,
+        scopeKey, billing: bill.value.data, allocation: allocation.value.data,
         ledger: list(ledger.value.data).filter(e => String(e.tenant??e.tenant_id) === tenantId),
         work: maintenance.status === "fulfilled" ? list(maintenance.value.data).filter(e => String(e.property??e.property_id) === propertyId && String(e.tenant) === tenantId) : null,
       });
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [safePilot, workspace?.id, tenantId, propertyId, tenantPath]);
+  }, [safePilot, workspace?.id, tenantId, propertyId, tenantPath, scopeKey]);
 
   const payments = useMemo(() => (data?.ledger || []).filter(e => e.entry_type === "PAYMENT")
     .sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date))), [data]);

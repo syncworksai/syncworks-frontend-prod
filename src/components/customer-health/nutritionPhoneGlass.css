@@ -1,0 +1,54 @@
+/* Nutrition HQ only: mobile glass surfaces, without changing artwork,
+   semantic macro colors, data, callbacks or desktop rendering. */
+@media(max-width:1023px){
+body:has(>.syncfit-fuel-phone-glass){overflow:hidden!important;overscroll-behavior:none}
+body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;align-items:stretch!important;justify-content:center!important;overflow:hidden!important;animation:none!important;isolation:isolate}
+body>.syncfit-fuel-phone-glass>button[aria-label="Close Nutrition Dashboard"]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important;z-index:0!important}
+body>.syncfit-fuel-sheet.syncfit-fuel-phone-glass>section{position:relative!important;z-index:1!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;height:100%!important;margin:0!important;border:0!important;box-shadow:none!important;min-width:0!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-header{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;padding:calc(env(safe-area-inset-top) + 8px) 14px 6px!important;background:rgba(16,13,11,.55)!important;border:0!important;box-shadow:none!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);min-width:0}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-header:after{display:none!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-header>div{min-width:0;flex:1}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-header h2{margin:2px 0 0!important;font-size:21px!important;line-height:1.15!important;font-weight:800}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-header p{margin:3px 0 0!important;font-size:11px!important;line-height:1.3!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-close{display:grid!important;place-items:center!important;align-self:flex-start!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:none!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:#e2b5a0!important;line-height:1!important;touch-action:manipulation}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-close svg{width:22px;height:22px;display:block}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));flex:none!important;gap:3px!important;margin:5px 12px 4px!important;padding:3px!important;border:0!important;border-radius:15px!important;background:rgba(255,255,255,.055)!important;box-shadow:none!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0!important;min-height:44px!important;height:44px!important;padding:4px!important;border:0!important;border-radius:11px!important;background:transparent!important;box-shadow:none!important;font-size:11px!important;line-height:1.15!important;font-weight:700!important;white-space:nowrap;touch-action:manipulation}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button svg{flex:none;display:block;height:16px;width:16px}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button:hover,body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button[aria-expanded=true]{background:rgba(197,143,119,.14)!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;flex:none!important;margin:2px 12px 4px!important;padding:3px!important;background:rgba(16,13,11,.32)!important;border:0!important;border-radius:14px!important;box-shadow:none!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-tabs button{position:relative;min-width:0!important;min-height:44px!important;padding:4px 3px!important;border:0!important;border-radius:11px!important;background:transparent!important;box-shadow:none!important;color:#c5b6ad!important;font-weight:700!important;font-size:11px!important;line-height:1.15;touch-action:manipulation}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-tabs button[aria-pressed=true]{background:rgba(197,143,119,.13)!important;color:#e2b5a0!important;font-weight:800!important;border:0!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-tabs button[aria-pressed=true]:after{content:"";position:absolute;left:30%;right:30%;height:2px;bottom:4px;pointer-events:none;border-radius:4px;background:#c58f77}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content{min-width:0!important;overflow-x:hidden!important;padding:8px 12px max(10px,env(safe-area-inset-bottom))!important;overscroll-behavior:contain;animation:none!important}
+body>.syncfit-fuel-phone-glass .syncfit-macro-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0!important;min-width:0}
+body>.syncfit-fuel-phone-glass .syncfit-macro-card{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:10px!important;border:0!important;border-radius:16px!important;background:rgba(23,19,16,.62)!important;box-shadow:none!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body>.syncfit-fuel-phone-glass .syncfit-macro-heading{display:flex;align-items:center;justify-content:space-between;gap:4px!important;min-width:0;flex-wrap:wrap}
+body>.syncfit-fuel-phone-glass .syncfit-macro-label{font-size:9px;line-height:1.3;letter-spacing:.10em;font-weight:800;text-transform:uppercase}
+body>.syncfit-fuel-phone-glass .syncfit-macro-status{max-width:100%;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;font-size:8px!important;line-height:1.2;font-weight:700;white-space:normal!important;text-align:right}
+body>.syncfit-fuel-phone-glass .syncfit-macro-reading{display:flex;justify-content:space-between;align-items:flex-end;gap:4px;margin-top:4px!important}
+body>.syncfit-fuel-phone-glass .syncfit-macro-reading>div:first-child{min-width:0}
+body>.syncfit-fuel-phone-glass .syncfit-macro-value{font-size:22px!important;line-height:1.1!important;font-weight:800}
+body>.syncfit-fuel-phone-glass .syncfit-macro-detail,body>.syncfit-fuel-phone-glass .syncfit-macro-target{font-size:10px!important;line-height:1.25;font-weight:650}
+body>.syncfit-fuel-phone-glass .syncfit-macro-progress{height:4px!important;border-radius:4px!important;overflow:hidden;margin-top:6px!important;background:rgba(197,143,119,.20)!important}
+body>.syncfit-fuel-phone-glass .syncfit-macro-progress>div{height:100%;border-radius:4px}
+body>.syncfit-fuel-phone-glass .syncfit-macro-percent{margin-top:3px!important;font-size:8px!important;line-height:1.2;text-align:right;font-weight:650}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-jump{display:flex!important;justify-content:center;align-items:center;gap:6px;width:100%;min-height:44px!important;margin-top:6px!important;padding:5px 8px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#e2b5a0!important;box-shadow:none!important;font-size:12px;font-weight:700}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-jump:hover{background:rgba(197,143,119,.10)!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content:not([data-fuel-view=today]) :is(div,button)[class*="border-"]{border-color:transparent!important;box-shadow:none!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content:not([data-fuel-view=today]) div[class*="rounded-"][class*="border-"]{background:rgba(23,19,16,.52)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content:not([data-fuel-view=today]) button[class*="border-"]{border:0!important;border-radius:11px!important;background:rgba(255,255,255,.055)!important;min-height:44px}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content[data-fuel-view=goals] button[class*="border-lime"]{background:rgba(197,143,119,.20)!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content :is(input,select,textarea){max-width:100%;min-width:0;color-scheme:dark}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-content :is(input,select,textarea)[class*="border-"]{border-color:rgba(197,143,119,.22)!important;background:rgba(16,13,11,.62)!important}
+body>.syncfit-fuel-phone-glass :is(button,input,select,textarea):focus-visible{outline:2px solid #e2b5a0!important;outline-offset:2px}
+}
+@media(max-width:350px){
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button{font-size:10px!important;gap:3px!important}
+body>.syncfit-fuel-phone-glass .syncfit-fuel-actions button svg{height:14px;width:14px}
+body>.syncfit-fuel-phone-glass .syncfit-macro-card{padding:8px!important}
+body>.syncfit-fuel-phone-glass .syncfit-macro-value{font-size:20px!important}
+}
+@media(prefers-reduced-transparency:reduce){
+body>.syncfit-fuel-phone-glass :is(.syncfit-fuel-actions,.syncfit-fuel-tabs,.syncfit-macro-card){background:#171310!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}

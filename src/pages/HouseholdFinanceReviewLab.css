@@ -11,7 +11,7 @@ body:has([data-household-finance-lab]) #root{background:#000!important}
 .sw-hflab-controls{display:grid;grid-template-columns:1fr 1.4fr .8fr;gap:5px;flex:none}
 .sw-hflab-controls label{min-width:0;color:#bfb2a0;font-size:10px}
 .sw-hflab-controls select{display:block;min-width:0;width:100%;height:42px;border-radius:10px;border:1px solid #594833;background:#14110e;color:#f0e5d5;margin-top:3px;padding:2px 5px;font-size:12px}
-.sw-hflab-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none}
+.sw-hflab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:none}
 .sw-hflab-tabs button{min-width:0;padding:5px 3px;font-size:11px;min-height:42px}
 .sw-hflab-tabs button[aria-current="page"]{background:#2b2115;border-color:#a98858;color:#ffdfab}
 .sw-hflab-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#746044 transparent;padding-bottom:10px;display:flex;flex-direction:column;gap:10px}
@@ -39,3 +39,5 @@ body:has([data-household-finance-lab]) #root{background:#000!important}
 .sw-hflab-error{padding:12px;border:1px solid #925b4e;border-radius:14px;background:#271414;color:#f2c4bf;display:grid;gap:8px}
 @media(min-width:800px){[data-household-finance-lab]{padding:14px 22px 0}.sw-hflab-scroll{max-width:none}.sw-hflab-card{padding:18px}.sw-hflab-scope-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:359px){[data-household-finance-lab]{padding:6px 7px 0;gap:6px}.sw-hflab-header h1{font-size:15px}.sw-hflab-header :is(a,button){padding:6px}.sw-hflab-controls select{font-size:11px}.sw-hflab-tabs button{font-size:10px}}
+
+.sw-hflab-steps{padding-left:20px;display:grid;gap:6px;color:#c5b8a4;list-style:decimal}.sw-hflab-copylabel{display:block;color:#e2cba8;font-size:11px;margin:8px 0}.sw-hflab-copylabel input{display:block;width:100%;min-width:0;padding:9px;border:1px solid #594833;border-radius:8px;background:#14110e;color:#f0e5d5;margin:4px 0;box-sizing:border-box}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
 import api from "../api/client";
@@ -194,44 +194,36 @@ function Progress({ stage }) {
   );
 }
 
-function InfoDrawer({ open, onClose }) {
-  const modules = [
-    ["Personal", "Your free account for requests, planning, activity, and connections."],
-    ["Business", "Tickets, customers, scheduling, teams, invoices, and reporting."],
-    ["Finance", "Budgets, transactions, debt planning, and financial guidance."],
-    ["Health", "Workouts, fitness coaching, sleep, nutrition, and progress."],
-    ["Property Management", "Properties, tenants, work orders, rent, and investor portals."],
-    ["Social Media", "Content planning, leads, follow-up, and channel automation."],
+function InfoDrawer({ open, onClose, chosenRole }) {
+  const modal=useRef(null), close=useRef(null), opener=useRef(null);
+  useEffect(()=>{
+    if(!open||!modal.current)return;
+    const dialog=modal.current;
+    opener.current=document.activeElement;
+    dialog.showModal();close.current?.focus();
+    return()=>{if(dialog.open)dialog.close();requestAnimationFrame(()=>opener.current?.focus())};
+  },[open]);
+  if(!open)return null;
+  const tenant=chosenRole==="tenant";
+  const steps=tenant?[
+    ["Use your invitation","Open the invitation from property management. Use the exact email address that received it. If you already have a SyncWorks account with that email, sign in instead of creating another."],
+    ["Verify your email","New users request the verification code, check their inbox (and spam), then enter the code on this screen. Never share the code."],
+    ["Create your login","Enter your name, username and a password you choose. Existing users keep their current login."],
+    ["Connect your tenant account","Use the invitation code if requested. Accept the invitation while signed in with the invited email. Your property, unit and lease are linked by management, not selected publicly."],
+    ["Review your portal","Once connected, review your rent statement, lease, shared documents, messages and maintenance. Online payment is not guaranteed; confirm payment instructions with management."]
+  ]:[
+    ["One account","If you already have a SyncWorks account, sign in. You can add a business or accept a tenant invitation under the same verified login."],
+    ["Verify your email","Enter your email and request a verification code. Check your inbox and spam, then enter the code here. Never share it."],
+    ["Create your login","Enter your name, username and a password you choose. Continue to your Personal account or your selected setup."],
+    ["Tenant invitation?","Use the invitation from your property manager and sign in with its email. New users create and verify that same account first. Only an authorized invitation connects your property, unit and lease."]
   ];
-
-  return (
-    <Drawer open={open} onClose={onClose} title="How SyncWorks works">
-      <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/10 p-4">
-        <div className="font-bold text-cyan-100">
-          One account. Add tools when needed.
-        </div>
-
-        <p className="mt-2 text-sm leading-6 text-slate-300">
-          Every user starts with a free Personal account. Other modules are
-          added under that same verified login.
-        </p>
-      </div>
-
-      <div className="mt-4 space-y-3">
-        {modules.map(([title, description]) => (
-          <div
-            key={title}
-            className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4"
-          >
-            <div className="font-bold text-slate-100">{title}</div>
-            <div className="mt-1 text-sm leading-5 text-slate-400">
-              {description}
-            </div>
-          </div>
-        ))}
-      </div>
-    </Drawer>
-  );
+  return <dialog ref={modal} className="sw-signup-howto" aria-labelledby="sw-signup-howto-title" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
+    <section>
+      <header><div><small>SyncWorks · Getting started</small><h2 id="sw-signup-howto-title">How to sign up{tenant?" as a tenant":""}</h2></div><button ref={close} type="button" onClick={onClose} aria-label="Close signup instructions">×</button></header>
+      <div className="sw-signup-howto-body"><ol>{steps.map(([title,description],i)=><li key={title}><span>{i+1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol><aside><strong>Need help?</strong><p>{tenant?"Contact your property manager if the invitation is missing, expired or addressed to the wrong email.":"Use the Support option after signing in, or contact your property manager for invitation help."} Never send your password or verification code.</p></aside></div>
+      <footer><button type="button" onClick={onClose}>Back to signup</button></footer>
+    </section>
+  </dialog>;
 }
 
 function UpdatesDrawer({ open, onClose }) {
@@ -748,7 +740,7 @@ export default function Register() {
         </div>
 
         <InfoDrawer
-          open={infoOpen}
+          open={infoOpen} chosenRole={chosenRole}
           onClose={() => setInfoOpen(false)}
         />
 
@@ -1054,7 +1046,7 @@ export default function Register() {
             onClick={() => setInfoOpen(true)}
             className="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm font-semibold text-slate-300"
           >
-            How It Works
+            How to sign up
           </button>
 
           <button
@@ -1068,7 +1060,7 @@ export default function Register() {
       </div>
 
       <InfoDrawer
-        open={infoOpen}
+        open={infoOpen} chosenRole={chosenRole}
         onClose={() => setInfoOpen(false)}
       />
 

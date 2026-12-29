@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal, RefreshCw, ChevronRight } from "lucide-react
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
 import "./CustomerRequestsMobile.css";
+import {requestPageSize,requestPage} from "./customerRequestPagination.mjs";
 import { useNavigate } from "react-router-dom";
 import api,{getToken} from "../api/client";
 import {useAuth} from "../auth/AuthContext";
@@ -295,10 +296,15 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [mobilePage,setMobilePage]=useState(0);
+  const [pageSize,setPageSize]=useState(1);
+  const listRef=useRef(null);
+  useEffect(()=>{if(!phone||embedded||!listRef.current)return;const node=listRef.current;const update=()=>{const available=node.clientHeight;setPageSize(requestPageSize(available));};update();const observer=new ResizeObserver(update);observer.observe(node);return()=>observer.disconnect();},[phone,embedded]);
+  useEffect(()=>{setMobilePage(0);},[owner,q,status,pageSize]);
 
   async function load() {
     const sequence=++generation.current,token=getToken();
-    setTickets([]);setTicketOwner("");setPartial(false);setErr("");
+    setTickets([]);setTicketOwner("");setPartial(false);setErr("");setMobilePage(0);
     if(!owner||!isAuthed||!token){setLoading(false);setErr("Requests are not verified yet. Retry when connected.");return;}
     setLoading(true);
     try {
@@ -347,15 +353,17 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
     return base;
   }, [visibleTickets]);
 
+  const {pageCount,currentPage,first,rows:currentRows}=requestPage(filtered,mobilePage,pageSize);
   if(phone&&!embedded)return <section data-mobile-requests="true" className="sw-mobile-requests" style={{"--requests-top":bounds.top+"px","--requests-bottom":bounds.bottom+"px"}}>
-    <header><div><h1>{title}</h1><p role="status">{ticketVerified?`${filtered.length} request${filtered.length===1?"":"s"}${partial?" on this page":""}`:loading?"Loading requests…":"Requests not verified"}</p></div><button type="button" aria-label="Refresh requests" onClick={load} disabled={loading}><RefreshCw size={19}/></button></header>
+    <header><div><h1>{title}</h1><p role="status">{ticketVerified?`${filtered.length} request${filtered.length===1?"":"s"}${partial?" loaded (more may exist)":""}`:loading?"Loading requests…":"Requests not verified"}</p></div><button type="button" aria-label="Refresh requests" onClick={load} disabled={loading}><RefreshCw size={19}/></button></header>
     <div className="sw-mobile-request-controls"><label><Search size={18}/><input aria-label="Search requests, address, ZIP or ticket number" placeholder="Search requests" value={q} onChange={e=>setQ(e.target.value)}/></label><label className="sw-mobile-request-filter"><SlidersHorizontal size={18}/><select aria-label="Filter requests" value={status} onChange={e=>setStatus(e.target.value)}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}{ticketVerified?` (${counts[f.key]||0})`:""}</option>)}</select></label></div>
-    <div className="sw-mobile-request-list" aria-label="Requests list">
+    <div ref={listRef} className="sw-mobile-request-list" aria-label="Requests list">
       {err&&<p role="alert" className="sw-mobile-request-error">{err} <button type="button" onClick={load}>Retry</button></p>}
       {loading&&<p role="status">Loading…</p>}
       {ticketVerified&&!loading&&!err&&!filtered.length&&<p>No matching requests. Try another filter or clear your search.</p>}
-      {filtered.map(t=><button className="sw-mobile-request-row" type="button" key={t.id} onClick={()=>nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}><div className="sw-mobile-request-main"><strong>{resolveCustomerFriendlyTitle(t)}</strong><small>Ticket #{t.id} · {t.created_at?new Date(t.created_at).toLocaleDateString():"Date unavailable"}</small><small>{t.service_address||(t.service_zip?`ZIP ${t.service_zip}`:"Location pending")}</small><div className="sw-mobile-request-pills"><span data-status={String(t.status||"NEW").toUpperCase()}>{statusLabel(t.status)}</span><span>{requestSource(t).label}</span></div></div><ChevronRight size={18} aria-hidden="true"/></button>)}
+      {currentRows.map(t=><button className="sw-mobile-request-row" type="button" key={t.id} onClick={()=>nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}><div className="sw-mobile-request-main"><strong title={resolveCustomerFriendlyTitle(t)}>{resolveCustomerFriendlyTitle(t)}</strong><small>Ticket #{t.id} · {t.created_at?new Date(t.created_at).toLocaleDateString():"Date unavailable"}</small><small className="sw-mobile-request-location" title={t.service_address||undefined}>{t.service_address||(t.service_zip?`ZIP ${t.service_zip}`:"Location pending")}</small><div className="sw-mobile-request-pills"><span data-status={String(t.status||"NEW").toUpperCase()}>{statusLabel(t.status)}</span><span>{requestSource(t).label}</span></div></div><ChevronRight size={18} aria-hidden="true"/></button>)}
     </div>
+    {ticketVerified&&filtered.length>0&&<div className="sw-mobile-request-pages" aria-label="Request pages"><button type="button" disabled={currentPage===0} onClick={()=>setMobilePage(currentPage-1)}>Previous</button><span role="status">{first+1}–{first+currentRows.length} of {filtered.length}{partial?" loaded":""}</span><button type="button" disabled={currentPage>=pageCount-1} onClick={()=>setMobilePage(currentPage+1)}>Next</button></div>}
   </section>;
   const wrapperClass = embedded ? "" : "min-h-screen bg-[#020617] text-slate-100";
 

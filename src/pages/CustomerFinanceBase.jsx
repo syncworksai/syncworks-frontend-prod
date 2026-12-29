@@ -34,6 +34,7 @@ import ModeBar from "../components/ModeBar";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FinanceOneScreenV36.css";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
+import HouseholdFinanceInviteEntry from "./HouseholdFinanceInviteEntry";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
 import {financeAccess,bankLinkVerified,financeConnectionCurrent} from "./financeEntrySafety.mjs";
@@ -201,8 +202,9 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const plaidHandler = useRef(null);
   useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;plaidHandler.current?.destroy?.();plaidHandler.current=null;};},[]);
 
-  const connectionEntry=new URLSearchParams(window.location.search).get("panel")==="connections";
-  const [tab, setTab] = useState(()=>connectionEntry?"accounts":"overview");
+  const initialPanel=new URLSearchParams(window.location.search).get("panel");
+  const connectionEntry=initialPanel==="connections";
+  const [tab, setTab] = useState(()=>connectionEntry?"accounts":initialPanel==="household"?"household":"overview");
   const [overviewDrawerOpen, setOverviewDrawerOpen] = useState(false);
   const [dashboard, setDashboard] = useState(null);
   const [intelligence, setIntelligence] = useState(null);
@@ -705,6 +707,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
               {householdPlan?.first_target ? <div className="mt-3 rounded-xl border border-violet-400/20 bg-violet-500/[.05] p-3"><div className="text-[9px] font-black uppercase text-violet-200">Household Plan 1 target</div><div className="mt-1 flex justify-between"><b className="text-sm">{householdPlan.first_target.owner_name ? `${householdPlan.first_target.owner_name} · ` : ""}{householdPlan.first_target.name}</b><b className="text-sm text-rose-100">{money(householdPlan.first_target.balance)}</b></div></div> : null}
             </> : <EmptyState>Create or join a Family workspace to combine selected financial summaries while keeping individual accounts private by default.</EmptyState>}
             <button type="button" onClick={() => nav("/customer/family")} className="mt-3 min-h-10 w-full rounded-xl border border-emerald-400/20 bg-emerald-500/[.06] px-3 text-xs font-black text-emerald-100">Manage family & sharing</button>
+            <HouseholdFinanceInviteEntry auth={auth}/>
           </Section>
 
           <Section title="How household Finance works" subtitle="Connection is not permission.">

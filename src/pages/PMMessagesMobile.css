@@ -377,3 +377,47 @@
  [data-sw-pm-messages="true"] :is([class*="border-cyan-"],[class*="border-fuchsia-"]){border-color:#756044!important}
  [data-sw-pm-messages="true"] :is([class*="text-cyan-"],[class*="text-fuchsia-"],[class*="text-slate-950"]){color:#e6d1ad!important}
 }
+
+/* Explicit mobile-only PM inbox palette. The route shell may supply a different
+   office scene theme, so do not depend on inherited legacy color variables. */
+.sw-pm-category-mobile{display:none}
+@media(max-width:767px){
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root[data-sw-pm-messages="true"]{background:#000!important;background-image:none!important;color:#f6f2ec!important;--pm-scene-glass:#191611;--pm-scene-line:#65543d;--pm-scene-accent:#e6d1ad;--sw-unified-panel:#191611!important;--sw-unified-border:#65543d!important;--sw-unified-ink:#f6f2ec!important;--sw-unified-accent:#dfc18d!important;--pm-ui-surface:#191611!important;--pm-ui-border:#65543d!important;--pm-ui-ink:#f6f2ec!important;--pm-ui-accent:#dfc18d!important;--sw-classic-glass:#171511!important;--sw-classic-edge:#65543d!important;--sw-classic-selected:#2b2318!important;--sw-classic-gold:#e6d1ad!important;gap:7px}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root[data-sw-pm-messages="true"] > :not([hidden]) ~ :not([hidden]){margin-top:0!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is(.sw-pm-message-filters,.sw-pm-thread-list,.sw-pm-conversation,.sw-pm-records section,.sw-pm-message-dialog,.sw-pm-action-drawer){background:#191611!important;background-image:none!important;border-color:#65543d!important;color:#f6f2ec!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is(.sw-pm-views button,.sw-pm-messages-mobile-actions button,.sw-pm-message-search button,.sw-pm-category-mobile select,.sw-pm-message-search input){background:#100f0d!important;background-image:none!important;border-color:#65543d!important;color:#ebe1d2!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is(.sw-pm-views button[aria-pressed=true],.sw-pm-thread-row[aria-pressed=true]){background:#2b2318!important;border-color:#ad8d5b!important;color:#f2d8b0!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root .sw-pm-thread-row:not([aria-pressed=true]){background:#171511!important;border-color:#544937!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is(.sw-pm-message-state,.sw-pm-messages-mobile-header small){color:#c8bca9!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is([class*="border-cyan"],[class*="border-fuchsia"]){border-color:#756044!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is([class*="bg-cyan"],[class*="bg-fuchsia"]):not(.sw-pm-message-filters,.sw-pm-thread-list,.sw-pm-conversation,.sw-pm-records section){background:#292116!important;color:#e6d1ad!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is([class*="text-cyan"],[class*="text-fuchsia"]){color:#e6d1ad!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .sw-pm-messages-root :is(button,input,select,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ [data-sw-pm-messages="true"] .sw-pm-messages-mobile-header span{color:#e6d1ad!important}
+ [data-sw-pm-messages="true"] .sw-pm-category-desktop{display:none!important}
+ [data-sw-pm-messages="true"] .sw-pm-category-mobile{display:flex;align-items:center;gap:8px;width:100%;min-width:0;color:#c8bca9;font-size:12px;font-weight:800}
+ [data-sw-pm-messages="true"] .sw-pm-category-mobile select{flex:1;min-width:0;width:100%;min-height:44px;border:1px solid #65543d;border-radius:11px;padding:0 10px;font-size:16px}
+ [data-sw-pm-messages="true"] .sw-pm-category-mobile option{background:#171511;color:#f6f2ec}
+ [data-sw-pm-messages="true"] .sw-pm-message-search{margin-top:6px!important;min-width:0}
+ [data-sw-pm-messages="true"] .sw-pm-message-search input{flex:1;min-width:0;width:0}
+ [data-sw-pm-messages="true"] .sw-pm-message-search button{flex:none;min-height:44px;padding:0 12px}
+ body:has([data-sw-pm-messages="true"]) dialog.sw-flow-drawer :is(.sw-pm-message-dialog,.sw-pm-action-drawer){background:#191611!important;border-color:#65543d!important;color:#f6f2ec!important}
+ body:has([data-sw-pm-messages="true"]) dialog.sw-flow-drawer :is(.sw-pm-message-dialog,.sw-pm-action-drawer) :is(input,select,textarea,button){background:#171511!important;border-color:#65543d!important;color:#e6d1ad!important}
+ body:has([data-sw-pm-messages="true"]) dialog.sw-flow-drawer .sw-pm-message-dialog [data-flow-primary]{background:#dfc18d!important;border-color:#dfc18d!important;color:#171511!important}
+}
+
+@media(max-width:767px) and (max-height:650px){
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-message-filters{display:grid;grid-template-columns:minmax(94px,.9fr) minmax(0,1.3fr);align-items:center;gap:5px;padding:6px!important}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-category-mobile span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-category-mobile select{padding:0 4px;font-size:16px}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-message-search{margin:0!important;gap:4px}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-message-search button{padding:0 7px;font-size:12px}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-message-search input{padding:0 5px}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-thread-row{padding:8px!important;margin-bottom:5px}
+ [data-pm-command-shell] .sw-pm-messages-root .sw-pm-thread-list{padding:6px!important}
+}
+
+@media(max-width:767px){
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .pm-command-content .sw-pm-messages-root[data-sw-pm-messages="true"] :is(.sw-pm-category-mobile select,.sw-pm-message-search input){background:#100f0d!important;border-color:#65543d!important;color:#ebe1d2!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell] .pm-command-content .sw-pm-messages-root[data-sw-pm-messages="true"] .sw-pm-views button[aria-pressed=true]{background:#2b2318!important;border-color:#ad8d5b!important;color:#f2d8b0!important}
+}

@@ -391,3 +391,18 @@ test("desktop public authentication presentation is scoped and leaves signup gat
  assert.match(privateCss,/\.sterling-workspace\[data-theme="light"\]/);assert.match(privateCss,/\.sterling-workspace\[data-theme="classic"\]/);
  assert.match(privatePage,/Private Sterling business simulator/);assert.match(lab,/\.sw-onboard-lab\{[^}]+background:#000/);
 });
+
+test("signup help uses contextual native top-layer instructions, no signup actions",()=>{
+ const signup=readFileSync("src/pages/Register.jsx","utf8"),css=readFileSync("src/pages/GuidedRegistration.css","utf8");
+ const guide=signup.slice(signup.indexOf("function InfoDrawer"),signup.indexOf("function UpdatesDrawer"));
+ assert.match(guide,/dialog.showModal\(\)/);assert.match(guide,/chosenRole==="tenant"/);assert.match(guide,/sign in instead of creating another/);
+ assert.match(guide,/invited email/);assert.match(guide,/linked by management/);assert.doesNotMatch(guide,/api\.|register\(|sendVerification/);
+ assert.match(css,/sw-signup-howto-body\{min-height:0;overflow:auto/);
+});
+test("fictional resident details use structured read-only drawer panels",()=>{
+ const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),css=readFileSync("src/pages/OnboardingLab.css","utf8");
+ const detail=page.slice(page.indexOf("function TenantSampleDetail"),page.indexOf("function BlankDashboard"));
+ for(const label of ["Statements","Lease","Documents","Messages","Requests","Settings","Pay Rent","Create Request"])assert.ok(detail.includes(label));
+ assert.match(detail,/disabled>Pay online/);assert.match(detail,/No message was sent/);assert.doesNotMatch(detail,/api\.|localStorage|fetch\(/);
+ assert.match(css,/sw-blank-detail-body\{min-height:0;overflow:auto/);
+});
