@@ -187,8 +187,8 @@ test("Coach Pick filters the current Home equipment checklist before showing or 
 
 test("Sophie only replaces SYNCFIT coach display; other employee identities and old asset/keys remain",()=>{
  const files=["src/components/customer-health/CoachChatDrawer.jsx","src/components/customer-health/HealthMobileHome.jsx","src/components/customer-health/WorkoutFocusCompactPanel.jsx","src/components/customer-health/GuidedRepPanel.jsx","src/components/customer-health/healthLocalWorkoutListener.mjs","src/components/customer-health/ActiveWorkoutSessionDrawer.jsx","src/pages/CustomerHealth.jsx"];
- for(const path of files){const page=readFileSync(path,"utf8");assert.match(page,/Sophie|SOPHIE/,path);assert.doesNotMatch(page,/\bSarah\b|\bSARAH\b/,path);}
- const roster=readFileSync("src/components/sync/pilotAgentRoster.js","utf8");
+ for(const path of files){const page=readAthleteFile(path,"utf8");assert.match(page,/Sophie|SOPHIE/,path);assert.doesNotMatch(page,/\bSarah\b|\bSARAH\b/,path);}
+ const roster=readAthleteFile("src/components/sync/pilotAgentRoster.js","utf8");
  assert.match(roster,/name: "Sydney", role: "Chief of Staff"/);
  assert.match(roster,/name: "Sarah", role: "Property Assistant"/);
  assert.match(roster,/name: "Sophia", role: "Strategic Research"/);
