@@ -175,3 +175,8 @@ test("weekly resident information uses verified scope and real dates without inv
 });
 
 test("weekly card follows the rent actions before utility shortcuts",()=>{const page=readFileSync(new URL("../src/pages/TenantDashboard.jsx",import.meta.url),"utf8");assert.ok(page.indexOf("tenant-home-actions")<page.indexOf("tenant-home-week"));assert.ok(page.indexOf("tenant-home-week")<page.indexOf("tenant-home-grid"));});
+
+test("Live resident weekly card uses conditional accents without changing status or navigation",()=>{
+ const page=readFileSync(new URL("../src/pages/TenantDashboard.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../src/pages/PropertyPortalPhone.css",import.meta.url),"utf8");
+ assert.match(page,/data-week-tone=\{!loading&&week.rent==="due"\?"rent":undefined\}/);assert.match(page,/data-week-tone=\{!loading&&\(week.upcoming\|\|week.active\)\?"maintenance":undefined\}/);assert.match(css,/tenant-home-week button\[data-week-tone=rent\]/);assert.match(css,/tenant-home-week button\[data-week-tone=maintenance\]/);assert.match(css,/tenant-home-week button:focus-visible/);
+});

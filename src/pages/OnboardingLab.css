@@ -85,3 +85,9 @@
 
 /* Keep a visible accessible focus indicator; override legacy blue link rings only inside Demo Mode. */
 .sw-blank-frame .sw-blank-mode-bar>a:focus-visible,.sw-blank-frame .sw-blank-mode-bar>button:focus-visible{outline:2px solid var(--blank-accent)!important;outline-offset:2px;box-shadow:none!important}
+
+/* Rent due and scheduled maintenance remain distinguishable without relying on color alone. */
+.sw-blank-week>div[data-week-tone]{border-inline-start:3px solid var(--week-tone);background:var(--week-fill);border-radius:5px;padding:3px 6px}
+.sw-blank-week>div[data-week-tone=rent]{--week-tone:#f2c982;--week-fill:rgba(242,201,130,.08)}
+.sw-blank-week>div[data-week-tone=maintenance]{--week-tone:#92d8c8;--week-fill:rgba(146,216,200,.07)}
+.sw-blank-week>div[data-week-tone]>span,.sw-blank-week>div[data-week-tone]>strong{color:var(--week-tone);font-weight:650}

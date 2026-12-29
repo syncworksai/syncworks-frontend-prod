@@ -359,7 +359,7 @@ test("Free Home forecast shows NWS forecast not current observations, with hones
  assert.equal(normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,precipitation_probability:null}},now).forecast.precipitation_probability,null);
  const source=readFileSync("src/api/homeForecast.js","utf8"),home=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
  assert.match(source,/api.get\("\/identity\/home-forecast\/",\{timeout:12000,expectedAuthToken:scope\}\)/);assert.match(source,/entry\?\.scope===scope/);assert.match(source,/scope!==getToken\(\)/);assert.match(source,/inFlight\?\.scope===scope/);assert.doesNotMatch(source,/localStorage|navigator\.geolocation|getLiveWeather/);
- assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/homeWeatherGlance\(weatherState,weather,now.getTime\(\)\)/);const glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(glance,/forecast.locationLabel\+" · NWS"/);assert.match(glance,/Set Home in Profile/);
+ assert.doesNotMatch(home,/getBrowserCurrentLocation|getLiveWeather\(/);assert.match(home,/cacheOnly=window.setInterval/);assert.match(mobile,/homeWeatherGlance\(weatherState,weather,now.getTime\(\)\)/);const glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(glance,/source:weather\?\.locationCity\?forecast.locationLabel:"City unverified"/);assert.match(glance,/Set Home in Profile/);
 });
 
 test("Identity phone settings retain all seven categories and use honest trust/photo fallback",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");assert.match(page,/data-identity-mobile/);assert.match(page,/sw-identity-category-grid/);assert.match(page,/onError=\{\(\)=>setPhotoFailed\(true\)\}/);assert.match(page,/compact=\{phone\}/);assert.match(page,/location_required|Your location book/);});
@@ -699,11 +699,19 @@ test("Compact phone weather retains truthful forecast period source freshness an
  const {homeWeatherGlance}=await import("../src/components/customer/homeWeatherGlance.mjs");
  const now=Date.UTC(2026,11,28,19),base={available:true,kind:"FORECAST",source:"NWS",location_type:"SAVED_HOME_CITY",fetched_at:new Date(now-11*60000).toISOString(),forecast:{name:"This Afternoon",description:"Sunny",temp_f:54,precipitation_probability:0,start:new Date(now-3600000).toISOString(),end:new Date(now+3600000).toISOString()}};
  const forecast=normalizeFreeHomeForecast({...base,location_city:"Montgomery"},now),card=homeWeatherGlance("forecast",forecast,now);
- assert.equal(card.kind,"forecast");assert.equal(card.temperature,"54°");assert.equal(card.condition,"Sunny");assert.equal(card.period,"Afternoon");assert.equal(card.precip,"0% precip");assert.equal(card.source,"Montgomery · NWS");assert.equal(card.freshness,"11m");assert.equal(card.icon,"sun");assert.match(card.label,/NWS forecast for Montgomery: This Afternoon, 54 degrees Fahrenheit/);assert.match(card.label,/fetched 11m ago/);
- const longCity="Very Long City Name With Many Words";const longCard=homeWeatherGlance("forecast",normalizeFreeHomeForecast({...base,location_city:longCity},now),now);assert.equal(longCard.source,longCity+" · NWS");assert.ok(longCard.label.includes(longCity));
- assert.equal(homeWeatherGlance("forecast",normalizeFreeHomeForecast({...base,location_city:"123 Main St"},now),now).source,"NWS · City unverified");
+ assert.equal(card.kind,"forecast");assert.equal(card.temperature,"54°");assert.equal(card.condition,"Sunny");assert.equal(card.period,"Afternoon");assert.equal(card.precip,"0% precip");assert.equal(card.source,"Montgomery");assert.equal(card.freshness,"11m");assert.equal(card.icon,"sun");assert.match(card.label,/NWS forecast for Montgomery: This Afternoon, 54 degrees Fahrenheit/);assert.match(card.label,/fetched 11m ago/);
+ const withMoisture={...base,location_city:"Montgomery",hourly_moisture:{fetched_at:new Date(now-60000).toISOString(),start:new Date(now-300000).toISOString(),end:new Date(now+3300000).toISOString(),humidity_percent:0,dew_point_f:-5}};
+ const moistureForecast=normalizeFreeHomeForecast(withMoisture,now);
+ const moistureCard=homeWeatherGlance("forecast",moistureForecast,now);assert.deepEqual(moistureCard.moisture,{humidity:"0%",dewPoint:"-5°"});assert.match(moistureCard.label,/hourly forecast: humidity 0%, dew point -5 degrees Fahrenheit/);
+ assert.equal(homeWeatherGlance("forecast",moistureForecast,now+3300000).moisture,null);
+ const partial={...withMoisture,hourly_moisture:{...withMoisture.hourly_moisture,humidity_percent:101,dew_point_f:0}};
+ assert.deepEqual(homeWeatherGlance("forecast",normalizeFreeHomeForecast(partial,now),now).moisture,{humidity:"",dewPoint:"0°"});
+ for(const patch of [{start:new Date(now+300000).toISOString()},{end:new Date(now).toISOString()},{humidity_percent:"50",dew_point_f:null},{fetched_at:new Date(now-3*3600000).toISOString()}])assert.equal(homeWeatherGlance("forecast",normalizeFreeHomeForecast({...withMoisture,hourly_moisture:{...withMoisture.hourly_moisture,...patch}},now),now).moisture,null);
+ assert.equal(card.moisture,null);
+ const longCity="Very Long City Name With Many Words";const longCard=homeWeatherGlance("forecast",normalizeFreeHomeForecast({...base,location_city:longCity},now),now);assert.equal(longCard.source,longCity);assert.ok(longCard.label.includes(longCity));
+ assert.equal(homeWeatherGlance("forecast",normalizeFreeHomeForecast({...base,location_city:"123 Main St"},now),now).source,"City unverified");
  const cold=normalizeFreeHomeForecast({...base,location_type:"SAVED_PROFILE_CITY",forecast:{...base.forecast,temp_f:-15,description:"Partly Cloudy With Patchy Freezing Fog",precipitation_probability:null}},now);
- const coldCard=homeWeatherGlance("forecast",cold,now);assert.equal(coldCard.temperature,"-15°");assert.equal(coldCard.condition,"Partly Cloudy With Patchy Freezing Fog");assert.equal(coldCard.precip,"Precip. unavailable");assert.equal(coldCard.source,"NWS · City unverified");
+ const coldCard=homeWeatherGlance("forecast",cold,now);assert.equal(coldCard.temperature,"-15°");assert.equal(coldCard.condition,"Partly Cloudy With Patchy Freezing Fog");assert.equal(coldCard.precip,"Precip. unavailable");assert.equal(coldCard.source,"City unverified");
  assert.equal(homeWeatherGlance("forecast",forecast,now+7200000).kind,"expired");assert.equal(homeWeatherGlance("forecast",forecast,now+7200000).temperature,undefined);
  const missing=normalizeFreeHomeForecast({...base,forecast:{...base.forecast,temp_f:null}},now);assert.equal(homeWeatherGlance("forecast",missing,now).temperature,"—");
  const recent=weatherDisplaySnapshot({current:{temp_f:0,description:"Cloudy"}},now);
@@ -712,6 +720,9 @@ test("Compact phone weather retains truthful forecast period source freshness an
  for(const kind of ["disabled","location_required","us_only","loading","unavailable"]){const unavailable=homeWeatherGlance(kind,null,now);assert.equal(unavailable.kind,kind);assert.equal(unavailable.temperature,undefined);assert.ok(unavailable.condition);}
  const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
  assert.match(css,/\.sw-simple-mobile-home \.sw-simple-weather\{[^}]*width:clamp\(126px,40vw,170px\);height:56px;min-height:56px/);
+ assert.match(css,/\.sw-simple-weather\[data-weather-moisture=true\]\{[^}]*height:68px;min-height:68px/);
+ assert.match(mobile,/weatherCard\.moisture&&<span className="sw-weather-moisture"/);
+ assert.match(mobile,/Hr humidity \{weatherCard.moisture.humidity\}/);
  assert.match(css,/\.sw-weather-condition\{[^}]*-webkit-line-clamp:2/);
  assert.match(css,/\.sw-weather-sub>span[^}]*text-overflow:ellipsis/);
  assert.match(css,/\.sw-simple-weather:focus-visible/);
@@ -790,7 +801,7 @@ test("Sydney Home bubble opens native account-scoped text drawer with verified m
  assert.match(home,/onClick=\{openSydneyQuick\}/);assert.match(home,/owner!==quickOwnerRef.current\|\|session!==getToken\(\)/);assert.match(home,/quickCurrent\?\.open&&<SydneyQuickChat/);assert.match(drawer,/WorkspaceDrawer label="Sydney conversation" variant="sheet"/);assert.match(drawer,/api.get\("\/sync-ai\/assistant\/quick-chat\/"/);assert.match(drawer,/data.history_available===true/);assert.match(drawer,/data.chat_ready===true/);assert.match(drawer,/status\?\.chat_ready===true/);assert.match(drawer,/if\(\(!ready&&!quick\)\|\|busy/);assert.match(drawer,/Messaging is paused until usage limits are verified/);assert.doesNotMatch(drawer,/localStorage|synthesizeSyncSpeech|sendSyncAiMessage|geolocation/);assert.match(full,/HISTORY_KEY\+":"\+account/);assert.doesNotMatch(full,/loadJson\(HISTORY_KEY|saveJson\(HISTORY_KEY/);assert.match(css,/height:min\(58dvh,440px\)/);
 });
 
-test("Missing verified city triggers bounded focus refresh only and no fabricated name",()=>{const src=readFileSync("src/api/homeForecast.js","utf8"),glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(src,/cityRetryScope!==scope/);assert.match(src,/Date.now\(\)-entry.checkedAt>=60000/);assert.doesNotMatch(src,/setInterval|geolocation/);assert.match(glance,/NWS · City unverified/);});
+test("Missing verified city triggers bounded focus refresh only and no fabricated name",()=>{const src=readFileSync("src/api/homeForecast.js","utf8"),glance=readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8");assert.match(src,/cityRetryScope!==scope/);assert.match(src,/Date.now\(\)-entry.checkedAt>=60000/);assert.doesNotMatch(src,/setInterval|geolocation/);assert.match(glance,/City unverified/);});
 
 test("Sydney chat bubbles collapse long saved replies without editing any text or inventing task counts",()=>{
  const short="Hi Jacob. How can I help?";assert.deepEqual(describeSydneyReply(short),{text:short,collapsed:false,label:""});

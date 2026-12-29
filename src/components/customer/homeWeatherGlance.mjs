@@ -19,9 +19,10 @@ export function homeWeatherGlance(weatherState,weather,now=Date.now()){
   if(forecast){
    const temperature=forecast.temperature==="Weather"?"—":forecast.temperature;
    const precip=forecast.rain||"Precip. unavailable";
-   return {kind:"forecast",temperature,condition:forecast.condition,period:forecast.period.replace(/^This\s+/i,""),precip,
-    source:weather?.locationCity?forecast.locationLabel+" · NWS":"NWS · City unverified",freshness:shortAge(forecast.freshness),icon:conditionIcon(forecast.condition,forecast.period),
-    label:`Open weather; NWS forecast for ${forecast.locationLabel}${weather?.locationCity?"":" (city unverified)"}: ${forecast.period}, ${degreeText(temperature)}, ${forecast.condition}, ${precip}; fetched ${forecast.freshness}`};
+   const moisture=forecast.moisture,moistureLabel=moisture?[moisture.humidity?`humidity ${moisture.humidity}`:"",moisture.dewPoint?`dew point ${degreeText(moisture.dewPoint)}`:""].filter(Boolean).join(", "):"";
+   return {kind:"forecast",temperature,condition:forecast.condition,period:forecast.period.replace(/^This\s+/i,""),precip,moisture,
+    source:weather?.locationCity?forecast.locationLabel:"City unverified",freshness:shortAge(forecast.freshness),icon:conditionIcon(forecast.condition,forecast.period),
+    label:`Open weather; NWS forecast for ${forecast.locationLabel}${weather?.locationCity?"":" (city unverified)"}: ${forecast.period}, ${degreeText(temperature)}, ${forecast.condition}, ${precip}${moistureLabel?`; hourly forecast: ${moistureLabel}`:""}; fetched ${forecast.freshness}`};
   }
   return {kind:"expired",condition:"Forecast expired",period:"Refresh in weather",label:"Open weather; previous forecast expired or unavailable",icon:"mixed"};
  }

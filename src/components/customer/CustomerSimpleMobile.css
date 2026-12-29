@@ -197,3 +197,8 @@ body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true
 [data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot .sw-home-header-attention{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--sw-header-border);border-radius:12px;color:var(--sw-header-accent);background:var(--sw-header-action);flex:none;box-sizing:border-box}
 [data-syncworks-global-header][data-phone-menu=true]:not([data-menu-theme=light]) .sw-home-attention-slot .sw-home-header-attention{background:var(--sw-classic-glass)!important;color:var(--sw-classic-gold)!important;border-color:var(--sw-classic-edge)!important}
 [data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot .sw-home-header-attention:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+
+/* Optional same-source hourly moisture; never grow the card when unavailable. */
+.sw-simple-mobile-home .sw-simple-weather[data-weather-moisture=true]{grid-template-rows:24px 11px 10px 11px;height:68px;min-height:68px}
+.sw-simple-mobile-home .sw-weather-moisture{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;white-space:nowrap;font-size:.56rem;line-height:1;color:var(--simple-muted);font-variant-numeric:tabular-nums}
+@media(max-width:360px){.sw-simple-mobile-home .sw-weather-moisture{font-size:.53rem;gap:2px}}
