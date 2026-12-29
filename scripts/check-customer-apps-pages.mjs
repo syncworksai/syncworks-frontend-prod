@@ -157,9 +157,9 @@ test("mobile Home mount is read-only with private, bounded and account-matched r
  const client=readFileSync("src/api/client.js","utf8");
  const requests=readFileSync("src/pages/CustomerTickets.jsx","utf8");
  const calendar=readFileSync("src/api/personalCalendarAgenda.js","utf8");
- const body=responsive.slice(responsive.indexOf("async function loadMobileSnapshot"),responsive.indexOf("const load=()=>phoneMode"));
+ const body=responsive.slice(responsive.indexOf("async function loadMobileSnapshot"),responsive.indexOf("const load=()=>simpleHome"));
  assert.doesNotMatch(body,/api\.(post|patch|put|delete)\(/);
- assert.match(responsive,/if \(phoneMode \|\| String\(user\?\.email/);
+ assert.match(responsive,/if \(!desktopOffice \|\| String\(user\?\.email/);
  assert.match(body,/params:\{scope:"customer"\}/);
  assert.match(body,/fetchHomeSnapshot\(snapshotOwner,options\)/);
  assert.match(body,/getToken\(\)===token/);
