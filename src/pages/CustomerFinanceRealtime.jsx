@@ -73,7 +73,7 @@ function FinanceSession({access}) {
   return (
     <>
       <CustomerFinanceBase key={refreshKey} mobilePaymentAction={liabilities.length ? (
-        <button type="button" className="sw-finance-payment-inline" onClick={() => setPickerOpen(true)} aria-label="Record a debt payment"><CreditCard className="h-4 w-4" />Record payment</button>
+        <button type="button" className="sw-finance-payment-inline" onClick={() => setPickerOpen(true)} aria-label="Record a debt payment"><CreditCard className="h-4 w-4" /><span className="sw-finance-record-label">Record payment</span></button>
       ) : null} />
 
       {liabilities.length ? (

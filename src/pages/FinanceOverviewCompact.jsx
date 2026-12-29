@@ -4,10 +4,10 @@ import {knownMoney,readableDate,debtReviewReason,knownAmount} from "./financeOve
 import "./FinanceOverviewCompact.css";
 
 const amountKnown=value=>knownAmount(value)!==null;
-function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop){
- const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<880?phoneCompact:phone):(window.innerHeight<850?desktopCompact:desktop);
+function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop,desktopShort=desktopCompact){
+ const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<880?phoneCompact:phone):(window.innerHeight<760?desktopShort:window.innerHeight<850?desktopCompact:desktop);
  const [size,setSize]=useState(read);
- useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact]);
+ useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact,desktopShort]);
  return size;
 }
 function usePage(rows,size,view){
@@ -34,7 +34,7 @@ export function FinanceOverviewCategories({model,onCategory}){
 function SchedulePanel({model,onEdit}){
  const [view,setView]=useState(()=>model.review.length?"review":"scheduled");
  const lists={scheduled:model.scheduled,review:model.review,paid:model.paidRows};
- const rows=lists[view]||[],pageSize=useRowsPerPage(2,4,1,2),page=usePage(rows,pageSize,view);
+ const rows=lists[view]||[],pageSize=useRowsPerPage(2,3,1,2,1),page=usePage(rows,pageSize,view);
  return <section className="sw-finance-panel sw-finance-scheduled">
    <header><h2>Payment dates & review</h2><span>Recorded only</span></header>
    <div className="sw-finance-segment" aria-label="Payment date filters">{[["review","Review"],["scheduled","Scheduled"],["paid","Marked paid"]].map(([key,label])=><button type="button" key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label} ({lists[key].length})</button>)}</div>
@@ -63,7 +63,7 @@ const inventoryFilters=[["ALL","All records"],["MORTGAGE","Mortgages"],["AUTO_LO
 const filterInventory=(row,key)=>key==="ALL"||key==="BILLS"&&row.type==="BILL"||key==="INCOME"&&row.type==="INCOME"||key==="CASH"&&["ACCOUNT","INCOME"].includes(row.type)||row.type==="DEBT"&&row.category===key||row.type==="BILL"&&(key==="MORTGAGE"&&row.category==="MORTGAGE"||key==="AUTO_LOAN"&&row.category==="VEHICLE");
 export function FinanceInventory({model,category,onCategory,onEdit}){
  const rows=category==="CONNECTIONS"?[]:model.inventory.filter(row=>filterInventory(row,category));
- const page=usePage(rows,useRowsPerPage(4,8),category);
+ const page=usePage(rows,useRowsPerPage(4,8,4,5),category);
  return <section className="sw-finance-panel sw-finance-inventory"><header><h2>Personal records</h2><span>{model.creditUtilization!==null?model.creditUtilization+"% recorded utilization":"Manual / recorded"}</span></header>
    <label className="sw-finance-inventory-filter"><span>Category</span><select value={category} onChange={e=>onCategory(e.target.value)}>{inventoryFilters.map(([key,label])=><option key={key} value={key}>{label}{key==="CONNECTIONS"?"":" ("+model.inventory.filter(row=>filterInventory(row,key)).length+")"}</option>)}</select></label>
    {category!=="CONNECTIONS"&&(rows.length?<div className="sw-finance-compact-rows">{page.items.map(row=>{
@@ -76,7 +76,7 @@ export function FinanceInventory({model,category,onCategory,onEdit}){
 }
 export function FinancePlanRows({comparison,onEdit}){
  const [view,setView]=useState(()=>comparison.review.length?"review":"compare");
- const rows=view==="review"?comparison.review:comparison.priority,page=usePage(rows,useRowsPerPage(4,8),view);
+ const rows=view==="review"?comparison.review:comparison.priority,page=usePage(rows,useRowsPerPage(4,8,4,3),view);
  return <div className="sw-finance-plan-list"><div className="sw-finance-segment" aria-label="Debt planning views"><button type="button" aria-pressed={view==="review"} onClick={()=>setView("review")}>Needs review ({comparison.review.length})</button><button type="button" aria-pressed={view==="compare"} onClick={()=>setView("compare")}>Recorded-rate comparison ({comparison.priority.length})</button></div>
    {rows.length?<div className="sw-finance-compact-rows">{page.items.map(item=><button type="button" key={item.id} className="sw-finance-compact-row" onClick={()=>onEdit(item.id)}><span className="sw-finance-row-name"><strong>{item.name}</strong><small>{view==="review"?(item.review_reason||debtReviewReason(item)||"Verify information"):(item.priority_reason||"Recorded comparison only")}</small></span><span>{knownMoney(item.balance??item.outstanding_balance)}</span><Pencil size={15}/></button>)}</div>:<p className="sw-finance-empty">No records in this view.</p>}
    <Pager {...page} label="Debt plan pages"/>

@@ -85,3 +85,118 @@ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light
 body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-page .sw-finance-header .grid button{border:0!important;background:#ffffff09!important;color:#e1c394!important;box-shadow:none!important}
 body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light"])) .sw-finance-page .sw-finance-header .grid button[aria-current="page"]{background:#dfc28d23!important;color:#f4d7a5!important}
 .sw-finance-page[data-finance-theme="light"] :is(.sw-finance-metric,.sw-finance-category,.sw-finance-compact-row){background:rgba(44,51,58,.85)!important;border-color:#d6cbb744}
+
+/* Desktop Finance uses the actual protected route header and its dock, never
+ * the old page's hard-coded height or a floating payment action. Phone layout
+ * retains its existing event handlers and viewport sizing. */
+.sw-finance-desktop-payment{display:none}
+.sw-finance-header-actions{display:flex;align-items:center;gap:8px;flex:none}
+@media(min-width:768px){
+ body[data-sw-desktop-workspace] .sw-finance-page{
+   position:fixed!important;inset:0!important;height:100dvh!important;overflow:hidden!important;
+ }
+ body[data-sw-desktop-workspace] .sw-finance-page .sw-finance-main{
+   position:absolute!important;inset:calc(var(--sw-finance-desktop-top,70px) + 10px) clamp(12px,2.1vw,42px) 76px!important;
+   margin:0!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;
+   padding:0!important;gap:10px!important;overflow:hidden!important;
+ }
+ body[data-sw-desktop-workspace] .sw-finance-main > *{margin-block:0!important}
+ body[data-sw-desktop-workspace] .sw-finance-main > .sw-finance-header{
+   display:grid;grid-template-columns:auto minmax(255px,1fr) minmax(295px,.9fr);align-items:center;gap:12px;
+   padding:9px 12px!important;border-radius:15px;min-height:64px;
+ }
+ body[data-sw-desktop-workspace] .sw-finance-header .sw-finance-back{justify-content:center;padding:6px;min-height:44px;background:transparent!important}
+ body[data-sw-desktop-workspace] .sw-finance-titlebar,body[data-sw-desktop-workspace] .sw-finance-tabs{margin-top:0!important}
+ body[data-sw-desktop-workspace] .sw-finance-titlebar h1{font-size:clamp(16px,1.15vw,21px);white-space:normal;line-height:1.1}
+ body[data-sw-desktop-workspace] .sw-finance-header .sw-finance-tabs{border:0!important;background:transparent!important;padding:0!important}
+ body[data-sw-desktop-workspace] .sw-finance-header .sw-finance-tabs button{min-height:44px;font-size:12px}
+ body[data-sw-desktop-workspace] .sw-finance-desktop-payment{display:block}
+ body[data-sw-desktop-workspace] .sw-finance-header .sw-finance-payment-inline{
+   display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:44px;padding:6px 10px;border-radius:9px;
+   background:#d9b77d18!important;color:#f0d0a0!important;border:0!important;font-size:12px;font-weight:750
+ }
+ body[data-sw-desktop-workspace] .sw-finance-payment-floating{display:none!important}
+ body[data-sw-desktop-workspace]:has(.sw-finance-page) .sw-global-sync-launcher{bottom:12px!important;right:clamp(12px,2.1vw,42px)!important}
+ body[data-sw-desktop-workspace] .sw-finance-viewport-body{padding:0 2px 2px;scrollbar-gutter:auto}
+ body[data-sw-desktop-workspace] .sw-finance-compact-overview{max-width:none;margin:0;height:auto;min-height:100%;grid-template-rows:auto auto auto minmax(min-content,1fr) auto;align-content:stretch;gap:6px}
+ body[data-sw-desktop-workspace] .sw-finance-metric{padding:12px 14px;min-height:80px;gap:3px}
+ body[data-sw-desktop-workspace] .sw-finance-metric strong{font-size:clamp(22px,2vw,33px)}
+ body[data-sw-desktop-workspace] .sw-finance-metric span{font-size:12px;line-height:1.2}
+ body[data-sw-desktop-workspace] .sw-finance-quick{gap:8px}
+ body[data-sw-desktop-workspace] .sw-finance-overview-columns{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;align-items:stretch}
+ body[data-sw-desktop-workspace] .sw-finance-page .sw-finance-viewport-body .sw-finance-panel{padding:12px;gap:7px}
+ body[data-sw-desktop-workspace] .sw-finance-category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ body[data-sw-desktop-workspace] .sw-finance-category{min-height:70px;padding:9px;gap:4px}
+ body[data-sw-desktop-workspace] .sw-finance-category strong{font-size:12px}
+ body[data-sw-desktop-workspace] .sw-finance-category span{font-size:clamp(16px,1.35vw,23px)}
+ body[data-sw-desktop-workspace] .sw-finance-category small{font-size:11px;line-height:1.12}
+ body[data-sw-desktop-workspace] .sw-finance-scheduled .sw-finance-compact-row{min-height:48px}
+ body[data-sw-desktop-workspace] .sw-finance-panel header h2{font-size:17px}
+ body[data-sw-desktop-workspace] .sw-finance-note{font-size:12px}
+ body[data-sw-desktop-workspace] .sw-finance-pager{min-height:36px}
+ body[data-sw-desktop-workspace] .sw-finance-pager button{min-width:44px;min-height:38px}
+ body[data-sw-desktop-workspace=glass]:has(.sw-finance-page) [data-syncworks-global-header=true]:not([data-phone-menu=true]) button{
+   background:transparent!important;border:0!important;box-shadow:none!important;color:#dfc18d!important;
+ }
+ body[data-sw-desktop-workspace=glass]:has(.sw-finance-page) [data-syncworks-global-header=true] button:focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ body[data-sw-desktop-workspace=glass]:has(.sw-finance-page) .sw-finance-payment-sheet{
+   background:#11100e!important;border-color:#7c6547!important;color:#f3e8d6!important;
+ }
+ body[data-sw-desktop-workspace=glass]:has(.sw-finance-page) .sw-finance-payment-sheet :is(.text-cyan-100,.text-cyan-200,.text-cyan-300){color:#e1c394!important}
+}
+@media(min-width:768px) and (max-width:1100px){
+ body[data-sw-desktop-workspace] .sw-finance-main > .sw-finance-header{grid-template-columns:auto minmax(0,1fr);gap:5px 10px}
+ body[data-sw-desktop-workspace] .sw-finance-tabs{grid-column:1/-1}
+ body[data-sw-desktop-workspace] .sw-finance-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:768px) and (max-height:760px){
+ body[data-sw-desktop-workspace] .sw-finance-page .sw-finance-main{top:calc(var(--sw-finance-desktop-top,70px) + 6px)!important;bottom:70px!important;gap:5px!important}
+ body[data-sw-desktop-workspace] .sw-finance-compact-overview{gap:5px}
+ body[data-sw-desktop-workspace] .sw-finance-metric{min-height:64px;padding:7px 10px}
+ body[data-sw-desktop-workspace] .sw-finance-metric strong{font-size:24px}
+ body[data-sw-desktop-workspace] .sw-finance-metric span{font-size:11px}
+ body[data-sw-desktop-workspace] .sw-finance-page .sw-finance-viewport-body .sw-finance-panel{padding:9px;gap:5px}
+ body[data-sw-desktop-workspace] .sw-finance-category{min-height:58px;padding:6px;gap:2px}
+ body[data-sw-desktop-workspace] .sw-finance-scheduled .sw-finance-compact-row{min-height:42px;padding:5px 8px}
+}
+@media(min-width:768px) and (max-height:610px){
+ /* Short or heavily zoomed desktop: keep every control reachable through the
+  * single bounded content region, instead of hiding/clipping the bottom. */
+ body[data-sw-desktop-workspace] .sw-finance-compact-overview{min-height:0;grid-template-rows:auto auto auto auto auto}
+}
+
+/* The real phone route includes two shared chrome bands and a record-payment
+ * shortcut. Keep that existing shortcut in the header instead of consuming
+ * a second body row; use the same label for screen readers and a 44px target. */
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header:has(.sw-finance-titlebar){
+   display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px 3px;padding:6px!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header .sw-finance-back{
+   font-size:0!important;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0!important;background:transparent!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-titlebar{margin:0!important;gap:3px!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-titlebar>div:first-child{gap:4px!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-titlebar>div:first-child>div:first-child{display:none}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-titlebar h1{font-size:16px!important;line-height:1.15!important;overflow:visible!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header-actions{gap:3px}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-desktop-payment{display:block}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header .sw-finance-payment-inline{
+   min-height:44px;min-width:44px;display:grid;place-items:center;border:0!important;background:#ffffff09!important;color:#e1c394!important;padding:0!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header .sw-finance-record-label{
+   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header .sw-finance-tabs{
+   grid-column:1/-1;margin:0!important;padding:0!important;background:transparent!important;border:0!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-mobile-payment{display:none!important}
+}
+
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-main{
+   padding:5px 10px!important;gap:6px!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-main > *{margin-block:0!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header:has(.sw-finance-titlebar){padding:5px 6px!important}
+}

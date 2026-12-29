@@ -195,10 +195,20 @@ function Field({ label, wide = false, children }) {
 }
 
 export default function CustomerFinance({mobilePaymentAction}) {
+  const pageRef=useRef(null);
   const nav = useNavigate();
   const [appearance] = useWorkspaceAppearance();
   const auth = useAuth();
   const hasFinanceAccess = financeAccess(auth);
+  // The protected route owns its own global header; measure the real header, not a guessed viewport subtraction.
+  useEffect(()=>{
+    const el=pageRef.current,header=document.querySelector('[data-syncworks-global-header="true"]');
+    if(!el||!header)return;
+    const update=()=>el.style.setProperty("--sw-finance-desktop-top",`${Math.max(0,Math.ceil(header.getBoundingClientRect().bottom))}px`);
+    update();const observer=typeof ResizeObserver==="function"?new ResizeObserver(update):null;observer?.observe(header);
+    window.addEventListener("resize",update);return()=>{observer?.disconnect();window.removeEventListener("resize",update)};
+  },[hasFinanceAccess]);
+
   const activeRef = useRef(false);
   const plaidHandler = useRef(null);
   useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;plaidHandler.current?.destroy?.();plaidHandler.current=null;};},[]);
@@ -592,16 +602,16 @@ export default function CustomerFinance({mobilePaymentAction}) {
   };
 
   return (
-    <div data-finance-theme={appearance.theme} className="sw-finance-page min-h-screen bg-[#030712] text-white">
+    <div ref={pageRef} data-finance-theme={appearance.theme} data-finance-tab={tab} className="sw-finance-page min-h-screen bg-[#030712] text-white">
       <ModeBar />
       <main className="sw-finance-main mx-auto w-full max-w-6xl space-y-3 px-2.5 pb-28 pt-3 sm:px-4">
         <section className="sw-finance-header rounded-2xl border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(34,211,238,.10),transparent_30%),linear-gradient(145deg,#07111f,#020617)] p-3 sm:p-4">
-          <button type="button" onClick={() => nav("/customer/dashboard")} className="inline-flex items-center gap-1.5 text-[11px] font-black text-slate-500"><ArrowLeft className="h-3.5 w-3.5" /> Personal</button>
-          <div className="mt-2 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => nav("/customer/dashboard")} aria-label="Back to Personal" className="sw-finance-back inline-flex items-center gap-1.5 text-[11px] font-black text-slate-500"><ArrowLeft className="h-3.5 w-3.5" /> Personal</button>
+          <div className="sw-finance-titlebar mt-2 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-400/20 bg-cyan-500/10"><Landmark className="h-4.5 w-4.5 text-cyan-200" /></div><div className="min-w-0"><div className="text-[9px] font-black uppercase tracking-[.18em] text-cyan-200">Personal Finance</div><h1 className="truncate text-lg font-black sm:text-xl">Financial Command Center</h1></div></div>
-            <button type="button" onClick={syncAll} disabled={syncing || loading} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.03] text-slate-300" aria-label="Refresh Finance"><RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} /></button>
+            <div className="sw-finance-header-actions"><span className="sw-finance-desktop-payment">{mobilePaymentAction}</span><button type="button" onClick={syncAll} disabled={syncing || loading} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.03] text-slate-300" aria-label="Refresh Finance"><RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} /></button></div>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">{tabs.map(([key, label]) => <button key={key} type="button" aria-current={tab===key?"page":undefined} onClick={() => { setTab(key); setOverviewDrawerOpen(false); }} className={`rounded-lg px-1.5 py-2 text-[10px] font-black sm:text-xs ${tab === key ? "bg-cyan-500/15 text-cyan-100" : "text-slate-500"}`}>{label}</button>)}</div>
+          <div className="sw-finance-tabs mt-3 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">{tabs.map(([key, label]) => <button key={key} type="button" aria-current={tab===key?"page":undefined} onClick={() => { setTab(key); setOverviewDrawerOpen(false); }} className={`rounded-lg px-1.5 py-2 text-[10px] font-black sm:text-xs ${tab === key ? "bg-cyan-500/15 text-cyan-100" : "text-slate-500"}`}>{label}</button>)}</div>
         </section>
 
         <div className="sw-finance-viewport-body">
