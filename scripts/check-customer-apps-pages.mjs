@@ -976,3 +976,20 @@ test("wind label accepts only validated same-period mph forecast",async()=>{
   assert.equal(freeForecastLabel(normalized,now).wind,expected);
  }
 });
+test("Phone Home header actions have no visual frames and preserve centered 44px targets and original routes",()=>{
+ const styles=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ const scoped=styles.slice(styles.indexOf("/* Phone Home only: unframed top actions."));
+ assert.match(scoped,/body:has\(\[data-customer-mobile-home=true\]\) \[data-syncworks-global-header=true\]\[data-phone-menu=true\]/);
+ assert.match(scoped,/\.sw-home-top-action,\.sw-home-header-attention,button\[aria-label="Open SyncWorks app navigation"\]/);
+ assert.match(scoped,/place-items:center!important/);
+ assert.match(scoped,/width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important/);
+ assert.match(scoped,/padding:0!important;.*border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important/);
+ assert.match(scoped,/>svg\{[\s\S]*?margin:0!important;flex:none!important;transform:none!important/);
+ assert.match(scoped,/:focus-visible\{[\s\S]*?outline:2px solid currentColor!important/);
+ assert.match(scoped,/\.sw-simple-badge\{[\s\S]*?background:#b42945/);
+ const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(header,/to="\/customer\/inbox" aria-label="Inbox"/);
+ assert.match(header,/to="\/support\?view=quick&return=%2Fcustomer"[\s\S]*?aria-label="Support"/);
+ assert.match(header,/onClick=\{\(\) => setOpen\(\(value\) => !value\)\}[\s\S]*?aria-label="Open SyncWorks app navigation"[\s\S]*?<MenuIcon open=\{open\}/);
+ assert.match(home,/onClick=\{\(\)=>showPanel\("updates"\)\} aria-label="Review alerts and updates"[\s\S]*?className="sw-simple-badge"/);
+});
