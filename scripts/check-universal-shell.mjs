@@ -311,7 +311,11 @@ test("Finance entry fails closed without verified identity and module access, pr
  assert.equal(verifiedLiability(true,[{id:2}],{id:1}),null);
  assert.deepEqual(verifiedLiability(true,[{id:1,name:"Current"}],{id:1,name:"Stale"}),{id:1,name:"Current"});
  for(const status of [null,undefined,{}, {configured:false},{configured:"true"}])assert.equal(bankLinkVerified(status),false);
- assert.equal(bankLinkVerified({configured:true}),true);
+ assert.equal(bankLinkVerified({configured:true}),false);
+ const sandbox={configured:true,provider:"PLAID",environment:"sandbox",sandbox_only:true,read_only:true};
+ assert.equal(bankLinkVerified(sandbox),true);
+ assert.equal(bankLinkVerified({...sandbox,environment:"production"}),false);
+ assert.equal(bankLinkVerified({...sandbox,read_only:false}),false);
  assert.equal(financeConnectionCurrent(true,"synthetic-a","synthetic-a"),true);
  assert.equal(financeConnectionCurrent(true,"synthetic-a","synthetic-b"),false);
  assert.equal(financeConnectionCurrent(false,"synthetic-a","synthetic-a"),false);
