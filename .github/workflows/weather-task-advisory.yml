@@ -1,0 +1,17 @@
+name: Weather task advisory (read-only)
+on:
+  pull_request:
+    paths:
+      - 'src/components/customer/weatherTaskAdvisory.mjs'
+      - 'src/pages/CustomerDashboardResponsive.jsx'
+      - 'scripts/check-weather-task-advisory.mjs'
+      - '.github/workflows/weather-task-advisory.yml'
+jobs:
+  advisory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/check-weather-task-advisory.mjs

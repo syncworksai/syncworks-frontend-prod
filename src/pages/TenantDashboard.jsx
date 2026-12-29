@@ -1,4 +1,5 @@
 import {PortalInlinePanel} from "../components/pm/PortalPhoneFlow";
+import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import "../components/pm/PortalPhoneFlow.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -32,6 +33,14 @@ const emptyMaintenance = {
   access_notes: "",
 };
 
+const READ_PANEL_TITLES={home:"Home & Lease",messages:"Messages",maintenance:"Maintenance requests",ledger:"Payment history",documents:"Documents",actions:"Documents & actions"};
+function TenantReadingPanel({phone,view,onDismiss,children}){
+ if(!phone)return <>{children}</>;
+ if(!READ_PANEL_TITLES[view])return null;
+ return <WorkspaceDrawer label={READ_PANEL_TITLES[view]} variant="side" onDismiss={onDismiss} data-tenant-reading-panel={view} data-pm-portal-flow="tenant">
+  <section data-flow-content className="tenant-reading-panel"><header><strong>{READ_PANEL_TITLES[view]}</strong><button type="button" onClick={onDismiss} aria-label="Close tenant detail">×</button></header><div className="tenant-reading-body">{children}</div><footer><button type="button" onClick={onDismiss}>Done</button></footer></section>
+ </WorkspaceDrawer>;
+}
 function Card({ title, subtitle, right, children }) {
   return (
     <section className="portal-card min-w-0 overflow-hidden rounded-[28px] border border-blue-500/20 bg-[#07111f]/90 p-4 shadow-[0_18px_70px_rgba(0,89,255,0.09)] backdrop-blur-xl sm:p-5">
@@ -205,7 +214,7 @@ function TenantDashboardBody() {
   const tenantBalanceVerified=account.balance_scope==="TENANT_ONLY";
   const verifiedCurrent=tenantBalanceVerified?account.current_balance:null;
   const week=residentWeek(account,scopedPortal,communicationMatches);
-  const openRequest=()=>{if(sessionMatches()&&communicationMatches&&scopedPortal.occupancy?.id){setNotice("");setMaintenanceOpen(true)}};
+  const openRequest=()=>{if(sessionMatches()&&communicationMatches&&scopedPortal.occupancy?.id){setNotice("");if(phone)changeView("rent");setMaintenanceOpen(true)}};
   const lease = accountData?.lease || {};
   const ledger = accountData?.ledger || [];
   const documents = accountData?.documents || [];
@@ -245,7 +254,7 @@ function TenantDashboardBody() {
 
         {linked ? (
           <>
-          {phone&&view==="rent"?<section className="tenant-home-summary" aria-label="Tenant rent overview">
+          {phone?<section className="tenant-home-summary" aria-label="Tenant rent overview">
             <div className="tenant-home-due"><div><small>Current balance</small><strong>{loading?"Checking…":portalMoney(verifiedCurrent)}</strong>{!loading&&tenantBalanceVerified?<small>As of {fmtDate(account.as_of)} · your portion only</small>:null}</div><div><small>Next rent due</small><strong>{loading?"—":tenantBalanceVerified?fmtDate(account.verified_next_rent_date):"—"}</strong></div></div>
             {!loading&&!tenantBalanceVerified?<p role="status">Your tenant balance is unavailable. Open your statement or refresh.</p>:null}
             {!loading&&tenantBalanceVerified&&verifiedCurrent!==null&&Number(verifiedCurrent)<0?<p>Account credit · no rent currently due.</p>:null}
@@ -253,11 +262,11 @@ function TenantDashboardBody() {
             <p id="tenant-payment-help" className="tenant-home-help">Online payments are not enabled. Contact management to confirm how to pay.</p>
             {!loading&&(!communicationMatches||!scopedPortal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
           </section>:null}
-          {phone&&view==="rent"?<section className="tenant-home-week" aria-label="This Week"><h2>This Week</h2>
+          {phone?<section className="tenant-home-week" aria-label="This Week"><h2>This Week</h2>
             <button type="button" data-week-tone={!loading&&week.rent==="due"?"rent":undefined} onClick={()=>nav(`/tenant/statement/${tenantId}`)}><span>Rent</span><strong>{loading?"Checking…":week.rent==="due"?`Due ${fmtDate(week.due)}`:week.rent==="none"?"No rent due this week":"Due date unavailable"}</strong></button>
             <button type="button" data-week-tone={!loading&&(week.upcoming||week.active)?"maintenance":undefined} onClick={()=>changeView("maintenance")}><span>Maintenance</span><strong>{loading?"Checking…":week.upcoming?`${week.upcoming.item.title} · ${fmtDate(week.upcoming.when)}`:week.active?`${week.active.title} · ${label(week.active.status)}`:week.maintenanceVerified?"No maintenance scheduled":"Schedule unavailable"}</strong></button>
           </section>:null}
-          {phone&&view==="rent"?<div className="tenant-home-grid" aria-label="Tenant quick links">
+          {phone?<div className="tenant-home-grid" aria-label="Tenant quick links">
             <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}>Statement<span>Rent & receipts</span></button>
             <button type="button" onClick={()=>changeView("documents")}>Documents<span>Shared lease files</span></button>
             <button type="button" onClick={()=>changeView("messages")}>Messages<span>Property management</span></button>
@@ -265,8 +274,8 @@ function TenantDashboardBody() {
             <button type="button" onClick={()=>changeView("maintenance")}>Requests<span>Maintenance history</span></button>
             <button type="button" onClick={()=>changeView("ledger")}>History<span>Posted transactions</span></button>
           </div>:null}
-          {phone&&view!=="rent"?<button className="tenant-home-back" type="button" onClick={()=>changeView("rent")}>‹ Tenant dashboard</button>:null}
           <nav hidden={phone} className="portal-tabs" aria-label="Tenant workspace">{[["rent","Rent"],["home","Lease"],["messages","Messages"],["maintenance","Maintenance"],["ledger","History"],["documents","Documents"],["actions","Actions"]].map(([id,label])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
+            <TenantReadingPanel phone={phone} view={view} onDismiss={()=>changeView("rent")}>
             <div className="portal-view" hidden={!["rent","home","messages","maintenance"].includes(view)}>
               <div hidden={view!=="rent"||phone}>{linked?<button type="button" className="min-h-11 w-full rounded-xl border border-white/15 text-sm font-bold" onClick={()=>nav(`/tenant/statement/${accountData?.tenant?.id||account?.tenant_id}`)}>View statement</button>:null}<Card title="Rent & Balance" subtitle="Your live Property Management ledger" right={<Pill tone={Number(account.amount_due || 0) > 0 ? "blue" : "green"}>{phone&&(account.amount_due==null||account.amount_due===""||!Number.isFinite(Number(account.amount_due)))?"Unavailable":Number(account.amount_due || 0) > 0 ? "Balance open" : "Current"}</Pill>}>
                 <div className="portal-metrics grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
@@ -302,7 +311,7 @@ function TenantDashboardBody() {
 
               <div hidden={view!=="messages"}><Card title="Messages" subtitle="Private conversations with your PM company" right={<Pill>{phone&&!communicationMatches?"—":scopedPortal.conversations?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => {setNotice("");setMessageOpen(true)}} disabled={!communicationMatches}>New Message</Button>
+                  <Button tone="cyan" onClick={() => {setNotice("");if(phone)changeView("rent");setMessageOpen(true)}} disabled={!communicationMatches}>New Message</Button>
                   {scopedPortal.conversations?.slice(0, 3).map((thread) => (
                     <article key={thread.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{thread.subject}</div>
@@ -315,7 +324,7 @@ function TenantDashboardBody() {
 
               <div hidden={view!=="maintenance"}><Card title="Maintenance Requests" subtitle={scopedPortal.occupancy ? `${scopedPortal.occupancy.property_name}${scopedPortal.occupancy.unit_label ? ` · ${scopedPortal.occupancy.unit_label}` : ""}` : "No active occupancy connected"} right={<Pill>{phone&&!communicationMatches?"—":scopedPortal.maintenance?.length || 0}</Pill>}>
                 <div className="space-y-3">
-                  <Button tone="cyan" onClick={() => {setNotice("");setMaintenanceOpen(true)}} disabled={!communicationMatches||!scopedPortal.occupancy?.id}>New Request</Button>
+                  <Button tone="cyan" onClick={() => {setNotice("");if(phone)changeView("rent");setMaintenanceOpen(true)}} disabled={!communicationMatches||!scopedPortal.occupancy?.id}>New Request</Button>
                   {scopedPortal.maintenance?.slice(0, 3).map((item) => (
                     <article key={item.id} className="rounded-2xl border border-slate-800 bg-black/25 p-3">
                       <div className="font-bold text-white">{item.title}</div>
@@ -332,7 +341,7 @@ function TenantDashboardBody() {
               <h2 className="mt-1 text-base font-black text-white">{unsignedPackets.length} document{unsignedPackets.length === 1 ? "" : "s"} awaiting signature</h2>
               <div className="mt-2 space-y-1">{unsignedPackets.map(item=><div key={item.id} className="text-xs text-slate-200">• {item.template_name || "Lease document"} · Pending approved signing method</div>)}</div>
               <p className="mt-2 text-[11px] text-amber-100">This is a draft/signature request, not a signed lease. Ask management for its secure signing link or approved paper process.</p>
-              <button type="button" onClick={() => {setMessageForm({subject:"Unsigned lease / onboarding documents",body:"Please send the approved signing link or tell me how to sign my pending documents."});setMessageOpen(true);}}
+              <button type="button" onClick={() => {setMessageForm({subject:"Unsigned lease / onboarding documents",body:"Please send the approved signing link or tell me how to sign my pending documents."});if(phone)changeView("rent");setMessageOpen(true);}}
                 className="mt-3 min-h-10 rounded-lg border border-amber-400/40 px-3 text-xs font-bold text-amber-100">Request signing link</button>
             </section> : null}
             {phone&&!documentReady?<p role="status" className="text-sm text-slate-400">Document requests not available yet. Refresh to retry.</p>:null}{documentActions.length ? <Card title="Required Documents & Actions" subtitle="What your property manager needs from you">
@@ -340,7 +349,7 @@ function TenantDashboardBody() {
                 <div className="flex flex-wrap items-center justify-between gap-1"><div className="text-xs font-black text-white">{action.title}</div><Pill tone="blue">{label(action.status)}</Pill></div>
                 <p className="mt-1 text-[11px] text-slate-300">{action.instructions || "Contact management for instructions."}</p>
                 <p className="mt-2 text-[10px] text-slate-400">{action.due_date ? `Requested by ${fmtDate(action.due_date)} · ` : ""}{label(action.action)}</p>
-                <button type="button" onClick={()=>{setMessageForm({subject:`Document request: ${action.title}`,body:`Regarding your document request #${action.id}: `});setMessageOpen(true);}} className="mt-2 min-h-9 rounded-lg border border-cyan-400/35 px-3 text-[11px] font-bold text-cyan-100">Message management</button>
+                <button type="button" onClick={()=>{setMessageForm({subject:`Document request: ${action.title}`,body:`Regarding your document request #${action.id}: `});if(phone)changeView("rent");setMessageOpen(true);}} className="mt-2 min-h-9 rounded-lg border border-cyan-400/35 px-3 text-[11px] font-bold text-cyan-100">Message management</button>
               </article>)}</div>
               {!documentActions.some(x=>!["VERIFIED","CANCELED"].includes(x.status))?<p className="text-xs text-emerald-200">No open document requests.</p>:null}
               <p className="mt-3 text-[10px] text-slate-500">For an official signature, request the approved secure signing method from property management. The portal does not yet capture electronic signatures.</p>
@@ -372,6 +381,7 @@ function TenantDashboardBody() {
                 ))}</div> : <div className="text-sm text-slate-500">No documents have been shared.</div>}
               {pager(documents.length)}</Card></div>
             </div>
+            </TenantReadingPanel>
           </>
         ) : null}
       </main>

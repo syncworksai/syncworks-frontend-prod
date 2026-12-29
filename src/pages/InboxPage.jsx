@@ -12,6 +12,8 @@ import BusinessPicker from "../components/BusinessPicker";
 import SyncUnifiedInboxCard from "../components/sync/SyncUnifiedInboxCard";
 import MessageSourceTabs from "../components/messages/MessageSourceTabs";
 import "./InboxMobileShell.css";
+import {requestPage} from "./customerRequestPagination.mjs";
+import {inboxListCounts,inboxPageSize} from "./inboxListPagination.mjs";
 import {inboxViewportBounds,inboxInstanceKey,currentInboxReceipt,threadDraft,setThreadDraft,clearSentThreadDraft} from "./inboxViewport.mjs";
 
 function cx(...parts) { return parts.filter(Boolean).join(" "); }
@@ -34,7 +36,7 @@ function scopeFromPath(pathname, mode) {
 function ThreadCard({ thread, active, onClick }) {
   const latest = thread?.latest_message;
   return (
-    <button type="button" onClick={onClick} className={cx("w-full rounded-2xl border p-3 text-left transition", active ? "border-cyan-400/45 bg-cyan-500/[.10]" : thread?.needs_attention ? "border-amber-400/25 bg-amber-500/[.05]" : "border-white/10 bg-white/[.02] hover:border-white/20")}>
+    <button type="button" onClick={onClick} className={cx("sw-inbox-thread-card w-full rounded-2xl border p-3 text-left transition", active ? "border-cyan-400/45 bg-cyan-500/[.10]" : thread?.needs_attention ? "border-amber-400/25 bg-amber-500/[.05]" : "border-white/10 bg-white/[.02] hover:border-white/20")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -68,7 +70,11 @@ function InboxScope() {
   const host=useRef(null);
   useEffect(()=>{const node=host.current;if(!node)return;const measure=()=>{const header=document.querySelector("[data-syncworks-global-header]");const docks=[...document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")];const bounds=inboxViewportBounds(window.innerHeight,header?.getBoundingClientRect(),docks.map(d=>d.getBoundingClientRect()),window.visualViewport);node.style.setProperty("--sw-inbox-top",bounds.top+"px");node.style.setProperty("--sw-inbox-bottom",bounds.bottom+"px")};const ro=typeof ResizeObserver==="undefined"?null:new ResizeObserver(measure);for(const el of document.querySelectorAll("[data-syncworks-global-header],nav[data-simple-customer-nav],nav.sw-role-mobile-nav"))ro?.observe(el);measure();window.addEventListener("resize",measure);window.visualViewport?.addEventListener("resize",measure);window.visualViewport?.addEventListener("scroll",measure);return()=>{ro?.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("scroll",measure)}},[]);
   const [threads, setThreads] = useState([]);
-  const [unreadTotal, setUnreadTotal] = useState(0);
+  const [unreadTotal, setUnreadTotal] = useState(null);
+  const [matchCount,setMatchCount]=useState(null);
+  const [listPage,setListPage]=useState(0);
+  const [listPageSize,setListPageSize]=useState(1);
+  const threadListRef=useRef(null);
   const [selectedId, setSelectedId] = useState(null);
   const selectionRef=useRef(null),messageVersion=useRef(0),threadVersion=useRef(0),activeRef=useRef(true);
   const listController=useRef(null),messageController=useRef(null);
@@ -81,6 +87,8 @@ function InboxScope() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  useEffect(()=>{setListPage(0)},[query,statusFilter,showArchived]);
+  useEffect(()=>{if(!phone||emailView||mobileConversationOpen||!threadListRef.current)return;const node=threadListRef.current;const measure=()=>{if(node.clientHeight>0)setListPageSize(inboxPageSize(node.clientHeight));};measure();const ro=new ResizeObserver(measure);ro.observe(node);return()=>ro.disconnect();},[phone,emailView,mobileConversationOpen]);
   const [draft, setDraft] = useState("");
   const drafts=useRef(new Map());
   function updateDraft(value){setThreadDraft(drafts.current,selectionRef.current,value);setDraft(value)}
@@ -101,7 +109,7 @@ function InboxScope() {
     const businessMatches=scope!=="BUSINESS"||String(getActiveBusinessId())===String(activeBusinessId);
     setListVerified(false);
     if (!owner||!isAuthed||!token||!businessMatches||(scope === "BUSINESS" && !activeBusinessId)) {
-      setThreads([]);setUnreadTotal(0);chooseThread(null);setMobileConversationOpen(false);setError("Inbox access is not verified. Select the correct account or business and retry.");setLoadingThreads(false); return;
+      setThreads([]);setUnreadTotal(null);setMatchCount(null);chooseThread(null);setMobileConversationOpen(false);setError("Inbox access is not verified. Select the correct account or business and retry.");setLoadingThreads(false); return;
     }
     setLoadingThreads(true); setError("");
     try {
@@ -115,7 +123,8 @@ function InboxScope() {
       const next=verifiedInboxList(response?.data,scope,owner,activeBusinessId);
       setListVerified(true);
       setThreads(next);
-      setUnreadTotal(Number(response?.data?.unread_total || 0));
+      const countReceipt=inboxListCounts(response.data,next.length);
+      setUnreadTotal(countReceipt.unread);setMatchCount(countReceipt.matches);
       setLastLoadedAt(Date.now());
       const requested = requestedTicketId
         ? next.find((thread) => Number(thread.id) === Number(requestedTicketId))
@@ -129,7 +138,7 @@ function InboxScope() {
       }
     } catch (requestError) {
       if(!current())return;
-      setError(inboxReadError(requestError));setThreads([]);setUnreadTotal(0);setListVerified(false);chooseThread(null);setMobileConversationOpen(false);
+      setError(inboxReadError(requestError));setThreads([]);setUnreadTotal(null);setMatchCount(null);setListVerified(false);chooseThread(null);setMobileConversationOpen(false);
     } finally { if(current())setLoadingThreads(false); }
   }
 
@@ -186,20 +195,23 @@ function InboxScope() {
     } finally { if(activeRef.current)setSending(false); }
   }
 
+  const {currentPage,first,pageCount,rows:pageRows}=requestPage(threads,listPage,listPageSize);
+  const unreadLabel=unreadTotal===null?"Unread not verified":`${unreadTotal} unread${matchCount===null||matchCount>threads.length?" in loaded list":""}`;
+  const matchLabel=matchCount!==null&&matchCount>threads.length?`${threads.length} of ${matchCount} matching conversations loaded`:`${threads.length} conversations loaded`;
   const title = scope === "BUSINESS" ? "Business Inbox" : "Personal Inbox";
   return (
     <div ref={host} data-sw-inbox="true" data-sw-inbox-view={mobileConversationOpen ? "conversation" : "list"} data-sw-inbox-source={mobileSource} data-sw-inbox-scope={scope} className="sw-inbox-shell min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title={title} subtitle={scope === "BUSINESS" ? "Customer conversations routed by ticket and role" : "One place for conversations that need you"} rightActions={<div className="flex gap-2">{scope === "BUSINESS" ? <BusinessPicker /> : null}<button type="button" onClick={() => navigate(scope === "BUSINESS" ? "/sbo" : "/customer")} className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-black text-slate-200">Back</button></div>} />
 
       <main className="sw-inbox-main mx-auto max-w-[1500px] space-y-4 px-4 py-5 pb-28 lg:px-8">
-        <div className="sw-inbox-mobile-heading"><button type="button" className="sw-inbox-return" onClick={() => setMobileConversationOpen(false)} aria-label="Back to conversation list">←</button><div><span>SYNCWORKS / MESSAGES</span><h1>{mobileConversationOpen ? (selected?.subject || "Conversation") : title}</h1><small>{emailView?"Saved email snapshot":mobileConversationOpen ? "Secure conversation" : listVerified?`${unreadTotal} unread · ${threads.length} conversations`:loadingThreads?"Loading inbox…":"Inbox not verified"}</small></div>{!emailView&&<button type="button" onClick={()=>loadThreads({preserveSelection:true})} className="sw-inbox-reload" disabled={loadingThreads}>Refresh</button>}</div>
+        <div className="sw-inbox-mobile-heading"><button type="button" className="sw-inbox-return" onClick={() => setMobileConversationOpen(false)} aria-label="Back to conversation list">←</button><div><span>SYNCWORKS / MESSAGES</span><h1>{mobileConversationOpen ? (selected?.subject || "Conversation") : title}</h1><small>{emailView?"Saved email snapshot":mobileConversationOpen ? "Secure conversation" : listVerified?`${unreadLabel} · ${matchLabel}`:loadingThreads?"Loading inbox…":"Inbox not verified"}</small></div>{!emailView&&<button type="button" onClick={()=>loadThreads({preserveSelection:true})} className="sw-inbox-reload" disabled={loadingThreads}>Refresh</button>}</div>
         {scope === "BUSINESS" ? <div className="sw-inbox-business-selector"><BusinessPicker compact /></div> : null}
         {scope === "PERSONAL" ? (
           <section className="sw-inbox-intro grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="rounded-[1.7rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.14),transparent_35%),rgba(2,6,23,.88)] p-5">
               <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-cyan-200"><MessageSquareText className="h-5 w-5" /></span><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-cyan-200">SyncWorks Inbox</div><h1 className="mt-1 text-xl font-black text-white">Internal conversations, organized automatically</h1></div></div>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">Service conversations stay tied to their tickets. Unread and attention items rise first so the inbox remains a decision screen instead of a filing cabinet.</p>
-              <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-black text-cyan-100">{listVerified?unreadTotal+" unread":"Unread not verified"}</span><span className="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-black text-emerald-100">Internal first</span></div>
+              <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-black text-cyan-100">{listVerified?unreadLabel:"Unread not verified"}</span><span className="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-black text-emerald-100">Internal first</span></div>
             </div>
             <div className="rounded-[1.7rem] border border-violet-400/20 bg-violet-500/[.055] p-5">
               <div className="flex items-center gap-2 text-sm font-black text-white"><Mail className="h-5 w-5 text-violet-200" />Connect external inboxes</div>
@@ -222,7 +234,8 @@ function InboxScope() {
               {error ? <div role="alert" className="sw-inbox-inline-error">{error}<button type="button" onClick={() => loadThreads({ preserveSelection: true })}>Retry</button></div> : null}
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search service, ZIP, address, or message…" className="h-11 w-full rounded-xl border border-white/10 bg-slate-950 pl-10 pr-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/35" /></div>
               <div className="mt-2 grid grid-cols-2 gap-2"><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-xl border border-white/10 bg-slate-950 px-3 text-xs font-bold text-slate-300"><option value="">All active</option><option value="NEW">New</option><option value="ASSIGNED">Assigned</option><option value="SCHEDULED">Scheduled</option><option value="IN_PROGRESS">In progress</option><option value="COMPLETED">Completed</option><option value="INVOICED">Invoiced</option><option value="PAID">Paid</option></select><button type="button" onClick={() => setShowArchived((value) => !value)} className={cx("h-10 rounded-xl border text-xs font-black", showArchived ? "border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-100" : "border-white/10 bg-white/[.025] text-slate-400")}>{showArchived ? "Archived" : "Active"}</button></div>
-              <div className="mt-3 space-y-2">{loadingThreads ? <div role="status" className="rounded-2xl border border-white/10 p-4 text-sm text-slate-300">Loading ticket conversations…</div> : error&&!listVerified ? <div role="status" className="text-sm text-slate-400 p-3">Conversations could not be verified.</div> : listVerified&&threads.length ? threads.map((thread) => <ThreadCard key={thread.id} thread={thread} active={Number(thread.id) === Number(selectedId)} onClick={() => {chooseThread(thread.id);setMobileConversationOpen(true);}} />) : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center"><Sparkles className="mx-auto h-5 w-5 text-cyan-300" /><div className="mt-2 text-sm font-black text-white">Inbox is clear</div><div className="mt-1 text-xs text-slate-500">Only ticket conversations appear here. Use Email & SYNC for connected mail or Property for PM messages.</div></div>}</div>
+              <div ref={threadListRef} className="sw-inbox-paged-rows mt-3 space-y-2">{loadingThreads ? <div role="status" className="rounded-2xl border border-white/10 p-4 text-sm text-slate-300">Loading ticket conversations…</div> : error&&!listVerified ? <div role="status" className="text-sm text-slate-400 p-3">Conversations could not be verified.</div> : listVerified&&threads.length ? (phone?pageRows:threads).map((thread) => <ThreadCard key={thread.id} thread={thread} active={Number(thread.id) === Number(selectedId)} onClick={() => {chooseThread(thread.id);setMobileConversationOpen(true);}} />) : <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center"><Sparkles className="mx-auto h-5 w-5 text-cyan-300" /><div className="mt-2 text-sm font-black text-white">Inbox is clear</div><div className="mt-1 text-xs text-slate-500">Only ticket conversations appear here. Use Email & SYNC for connected mail or Property for PM messages.</div></div>}</div>
+              {phone&&<div className="sw-inbox-list-pages" aria-label="Conversation pages" aria-hidden={!listVerified||loadingThreads||!threads.length} style={{visibility:listVerified&&!loadingThreads&&threads.length?"visible":"hidden"}}><button type="button" disabled={!listVerified||loadingThreads||currentPage===0} onClick={()=>setListPage(currentPage-1)}>Previous</button><span role="status">{first+1}–{first+pageRows.length} of {threads.length} loaded</span><button type="button" disabled={!listVerified||loadingThreads||currentPage>=pageCount-1} onClick={()=>setListPage(currentPage+1)}>Next</button></div>}
             </aside>
 
             <section className="sw-inbox-conversation flex min-h-[560px] flex-col rounded-[1.7rem] border border-white/10 bg-slate-950/55">

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { isPmPortfolioScopedRequest } from "./pmPortfolioRequestScope.mjs";
+import { isPmPortfolioScopedRequest, isVerifiedPmInboxRead } from "./pmPortfolioRequestScope.mjs";
 
 const baseURL =
   import.meta.env.VITE_API_BASE_URL ||
@@ -330,13 +330,14 @@ function isCustomerServiceRequestCreate(config) {
   );
 }
 
-function shouldExcludeBusinessContext(config) {
+function shouldExcludeBusinessContext(config, token) {
   return (
     isSalesRequest(config) ||
     isPlatformRequest(config) ||
     isTenantRequest(config) ||
     isInvestorRequest(config) ||
     isPmPortfolioScopedRequest(normalizedPath(config), methodOf(config)) ||
+    isVerifiedPmInboxRead(normalizedPath(config),methodOf(config),config.headers,config.expectedAuthToken,token) ||
     isMeScopedRequest(config) ||
     normalizedPath(config).startsWith("/sync-ai/freelance/pilot/") ||
     isUserScopedAuthRequest(config) ||
@@ -455,7 +456,7 @@ api.interceptors.request.use(
       delete config.headers.Authorization;
     }
 
-    if (shouldExcludeBusinessContext(config)) {
+    if (shouldExcludeBusinessContext(config, token)) {
       // AxiosHeaders are case-insensitive; remove any explicit stale casing too.
       if (typeof config.headers.delete === "function") config.headers.delete("X-Business-Id");
       else for (const name of Object.keys(config.headers)) {
