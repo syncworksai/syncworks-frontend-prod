@@ -276,7 +276,7 @@ const FILTERS = [
   { key: "COMPLETED", label: "Completed" },
 ];
 
-export default function CustomerTickets({ title = "My Orders", embedded = false }) {
+export default function CustomerTickets({ title = "My Requests", embedded = false }) {
   const nav = useNavigate();
   const phone=useCustomerPhoneMode();
   const [bounds,setBounds]=useState({top:115,bottom:84});
@@ -302,7 +302,7 @@ export default function CustomerTickets({ title = "My Orders", embedded = false 
     if(!owner||!isAuthed||!token){setLoading(false);setErr("Requests are not verified yet. Retry when connected.");return;}
     setLoading(true);
     try {
-      const r = await api.get("/tickets/",{params:{scope:"customer"}});
+      const r = await api.get("/tickets/",{params:{scope:"customer"},expectedAuthToken:token,timeout:12000});
       if(sequence===generation.current&&getToken()===token){setTickets(validHomeList(r.data));setPartial(Boolean(r.data?.next));setTicketOwner(owner);}
     } catch (e) {
       if(sequence===generation.current&&getToken()===token){setErr(e?.response?.data?.detail || e?.message || "Failed to load tickets");setTickets([]);}
