@@ -1,6 +1,7 @@
 // src/components/customer-health/WorkoutStudioDrawer.jsx
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import HealthDrawer from "./HealthDrawer";
+import WorkoutStudioPhone from "./WorkoutStudioPhone";
 import { PROGRAM_TEMPLATES, uid } from "./healthStorage";
 
 function cx(...parts) {
@@ -328,7 +329,10 @@ export default function WorkoutStudioDrawer({
   onStartScheduledWorkout,
   onRescheduleScheduledWorkout,
   onRemoveScheduledWorkout,
+  phoneMode = false,
 }) {
+  const [phoneEditor,setPhoneEditor]=useState(null);
+  useEffect(()=>{if(!open||!phoneMode)setPhoneEditor(null);},[open,phoneMode]);
   const [scheduleDrafts, setScheduleDrafts] = useState({});
   const [openScheduleId, setOpenScheduleId] = useState("");
   const [editingSessionId, setEditingSessionId] = useState("");
@@ -414,10 +418,11 @@ export default function WorkoutStudioDrawer({
   }
 
   function addWorkout() {
+    const workoutId=uid("w");
     setWorkouts((prev) => [
       ...prev,
       {
-        id: uid("w"),
+        id: workoutId,
         name: "New Workout",
         duration: "30",
         focus: "Strength",
@@ -436,6 +441,7 @@ export default function WorkoutStudioDrawer({
         ],
       },
     ]);
+    return workoutId;
   }
 
   function updateWorkout(id, patch) {
@@ -631,11 +637,15 @@ export default function WorkoutStudioDrawer({
   return (
     <HealthDrawer
       open={open}
-      onClose={onClose}
-      title="My Workouts"
-      subtitle="Choose a saved workout, start now, or schedule it for later. Open the studio only when you need to build or edit."
+      onClose={phoneMode&&phoneEditor!==null?()=>setPhoneEditor(null):onClose}
+      title={phoneMode&&phoneEditor!==null?"Workout Studio":"My Workouts"}
+      subtitle={phoneMode?(phoneEditor!==null?"Edit your saved workout.":"Start or schedule a saved workout."):"Choose a saved workout, start now, or schedule it for later. Open the studio only when you need to build or edit."}
+      viewport={phoneMode}
+      surfaceClassName={phoneMode?"sw-workout-studio-phone "+(phoneEditor===null?"sw-workout-studio-phone--library":"sw-workout-studio-phone--editor"):""}
+      navigation={phoneMode&&phoneEditor!==null?<div className="sw-workout-phone-editor-nav"><button type="button" onClick={()=>setPhoneEditor(null)}>Back to workouts</button>{phoneEditor!=="all"&&<button type="button" onClick={()=>setPhoneEditor("all")}>Studio options</button>}</div>:undefined}
     >
-      <div className="space-y-5">
+      {phoneMode&&phoneEditor===null?<WorkoutStudioPhone workouts={workouts} upcomingSessions={upcomingSessions} todayWorkoutId={snapshot.today_workout_id} onBuild={()=>setPhoneEditor(addWorkout())} onOpenStudio={()=>setPhoneEditor("all")} onEdit={id=>setPhoneEditor(id)} onStartWorkout={workout=>onStartWorkout?.(workout)} onStartScheduledWorkout={item=>onStartScheduledWorkout?.(item)} onToday={useToday} onDuplicate={duplicateWorkout} onDelete={removeWorkout} onRemoveScheduled={id=>onRemoveScheduledWorkout?.(id)} onSchedule={workout=>onScheduleWorkout?.(workout,getScheduleDraft(workout.id))} onScheduleTomorrow={workout=>onScheduleWorkout?.(workout,{...getScheduleDraft(workout.id),ymd:tomorrowYmd()})} onReschedule={saveSessionEdit} getScheduleDraft={getScheduleDraft} updateScheduleDraft={updateScheduleDraft} getSessionEdit={getSessionEdit} updateSessionEdit={updateSessionEdit} formatDate={formatScheduleDate} controlLabel={planControlLabel}/>:<div className="space-y-5">
+        {!phoneMode&&<>
         <section className="rounded-[2rem] border border-fuchsia-300/20 bg-[radial-gradient(circle_at_top_right,rgba(255,59,212,0.10),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(52,223,255,0.08),transparent_28%),linear-gradient(145deg,#07111f,#040812)] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.28)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -1070,8 +1080,9 @@ export default function WorkoutStudioDrawer({
             </div>
           )}
         </section>
+        </>}
 
-        <details className="group rounded-[2rem] border border-white/10 bg-white/[0.025]">
+        <details open={phoneMode?true:undefined} className="group rounded-[2rem] border border-white/10 bg-white/[0.025]">
           <summary className="cursor-pointer list-none px-4 py-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -1089,6 +1100,7 @@ export default function WorkoutStudioDrawer({
           </summary>
 
           <div className="space-y-5 border-t border-white/10 p-4">
+        {(!phoneMode||phoneEditor==="all")&&<>
         <div className="rounded-3xl border border-fuchsia-500/25 bg-fuchsia-500/10 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -1212,7 +1224,8 @@ export default function WorkoutStudioDrawer({
           </div>
         </div>
 
-        {workouts.map((workout) => (
+        </>}
+        {(phoneMode&&phoneEditor!=="all"?workouts.filter(workout=>workout.id===phoneEditor):workouts).map((workout) => (
           <article
             id={`workout-editor-${workout.id}`}
             key={workout.id}
@@ -1455,7 +1468,7 @@ export default function WorkoutStudioDrawer({
         ))}
           </div>
         </details>
-      </div>
+      </div>}
     </HealthDrawer>
   );
 }
