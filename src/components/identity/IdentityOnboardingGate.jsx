@@ -187,10 +187,11 @@ export default function IdentityOnboardingGate() {
 
         {step === 2 ? (
           <div className="mt-5">
-            <div className="flex items-center gap-2 text-sm font-black text-white"><MapPin className="h-5 w-5 text-violet-200" /> Would you like current location?</div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">If you are traveling, supported location features can use where you are now while Home stays unchanged.</p>
-            <button type="button" onClick={useCurrentLocation} disabled={saving} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-violet-400/20 bg-violet-500/[.08] text-sm font-black text-violet-100 disabled:opacity-50">{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />} Enable current location</button>
-            <div className="mt-3 rounded-2xl border border-white/10 bg-white/[.02] p-3 text-xs text-slate-400">{currentStatus === "Not requested" ? "Optional — you can enable this later in Settings." : <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{currentStatus}</span>}</div>
+            <div className="flex items-center gap-2 text-sm font-black text-white"><MapPin className="h-5 w-5 text-violet-200" /> Would you like to use your current location?</div>
+            <p className="mt-2 text-xs leading-5 text-slate-500">Current location helps tools such as nearby food and services, full Weather and traffic when you are away from Home. Your saved Home still supplies the dashboard forecast and default service address.</p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">Tapping below checks your location once. Your browser may ask for permission. If you allow it, SyncWorks receives your device position and may use Google Maps to identify your area. This does not replace Home or publish your position on your profile.</p>
+            <button type="button" onClick={useCurrentLocation} disabled={saving} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-violet-400/20 bg-violet-500/[.08] text-sm font-black text-violet-100 disabled:opacity-50">{saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />} Use current location now</button>
+            <div className="mt-3 rounded-2xl border border-white/10 bg-white/[.02] p-3 text-xs text-slate-400">{currentStatus === "Not requested" ? "Optional — skip now and use saved Home where supported, or enter a Home address manually in Profile → Your location book. You can manage location preferences later." : <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" />{currentStatus}</span>}</div>
           </div>
         ) : null}
 

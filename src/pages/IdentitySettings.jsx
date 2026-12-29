@@ -426,7 +426,7 @@ export default function IdentitySettings() {
                 <div className="rounded-3xl border border-violet-400/20 bg-violet-500/[.05] p-4">
                   <div className="flex items-center gap-2 text-xs font-black text-white"><Navigation className="h-4 w-4 text-violet-200" /> Current location</div>
                   <div className="mt-2 text-sm font-bold text-slate-200">{currentLocation?.label || (currentLocation ? `${currentLocation.latitude.toFixed(5)}, ${currentLocation.longitude.toFixed(5)}` : "Not requested this session")}</div>
-                  <p className="mt-3 text-[11px] leading-5 text-slate-500">Temporary device location for weather, traffic, nearby food/retail, travel and explicit service-address overrides. It does not replace Home.</p>
+                  <p className="mt-3 text-[11px] leading-5 text-slate-500">Optional, temporary location for nearby food and services, full Weather, traffic and explicit service-address overrides. The dashboard forecast uses saved Home. Tapping below checks your device location once; Google Maps may be used to identify your area. It does not replace Home. You can add or edit Home manually instead.</p>
                   <button type="button" disabled={locating} onClick={useCurrent} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/[.08] px-3 py-2 text-xs font-black text-violet-100 disabled:opacity-50">{locating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Navigation className="h-4 w-4" />} Use current location</button>
                 </div>
               </div>

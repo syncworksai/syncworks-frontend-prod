@@ -347,3 +347,37 @@ test("Tenant demo weekly card highlights only actual rent due and scheduled main
  const page=readFileSync("src/pages/OnboardingLab.jsx","utf8"),css=readFileSync("src/pages/OnboardingLab.css","utf8");
  assert.match(page,/data-week-tone="maintenance"/);assert.match(page,/data-week-tone=\{week.rentDueThisWeek\?"rent":undefined\}/);assert.match(css,/sw-blank-week>div\[data-week-tone=rent\]/);assert.match(css,/sw-blank-week>div\[data-week-tone=maintenance\]/);
 });
+
+test("Current location setup explains benefits, optional one-time check, saved Home and sample-only consent",()=>{
+ const steps=labSteps("personal"),index=steps.findIndex(row=>row.id==="location"),step=steps[index];
+ assert.equal(index,8);
+ assert.equal(steps.length,10);
+ assert.equal(labSteps("business").length,16);
+ assert.equal(step.question,"Would you like to use your current location?");
+ assert.match(step.why,/nearby food and services, full Weather and traffic/);
+ assert.match(step.why,/saved Home still supplies your dashboard forecast and default service address/);
+ assert.match(step.why,/checks your location once/);
+ assert.match(step.why,/skip and use saved Home where supported/);
+ assert.match(step.why,/never requests or saves your device location/);
+ const sample={...freshLab(),role:"personal",verified:true,step:index};
+ assert.equal(labNext(sample).location,false);
+ assert.equal(labNext({...sample,location:true}).location,true);
+ const lab=read("src/pages/OnboardingLab.jsx"),gate=read("src/components/identity/IdentityOnboardingGate.jsx"),profile=read("src/pages/IdentitySettings.jsx"),api=read("src/api/identity.js");
+ assert.match(lab,/choice\("Simulate using current location",state.location,\(\)=>set\("location",true\)\)/);
+ assert.match(lab,/choice\("Skip current location",!state.location,\(\)=>set\("location",false\)\)/);
+ assert.match(lab,/Location checked \(simulated\)/);
+ assert.doesNotMatch(lab,/getBrowserPosition|resolveCurrentLocation|navigator\.geolocation/);
+ assert.match(gate,/Tapping below checks your location once/);
+ assert.match(gate,/SyncWorks receives your device position and may use Google Maps/);
+ assert.match(gate,/does not replace Home or publish your position/);
+ assert.match(gate,/onClick=\{useCurrentLocation\}/);
+ assert.match(gate,/Use current location now/);
+ assert.match(gate,/Skip location/);
+ assert.match(gate,/Your location book/);
+ assert.equal((gate.match(/await getBrowserPosition\(\)/g)||[]).length,1);
+ assert.match(gate,/async function useCurrentLocation\(\)[\s\S]*?await getBrowserPosition\(\)/);
+ assert.match(profile,/dashboard forecast uses saved Home/);
+ assert.match(profile,/onClick=\{useCurrent\}/);
+ assert.match(api,/navigator\.geolocation\.getCurrentPosition\(/);
+ assert.doesNotMatch(api,/watchPosition/);
+});
