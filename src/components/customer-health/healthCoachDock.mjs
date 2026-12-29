@@ -1,5 +1,8 @@
 // Account-scoped bridge from the already-authenticated Health AI status to its mobile dock.
-export const SYNCFIT_SARAH_AVATAR = "/jarvis-avatars/sarahgym1.png";
+export const SYNCFIT_SOPHIE_AVATAR = "/brands/syncfit-sophie-avatar.webp";
+export const SYNCFIT_SOPHIE_PORTRAIT = "/brands/syncfit-sophie-approved.jpg";
+// Keep the old internal import compatible; do not change any saved key or role.
+export const SYNCFIT_SARAH_AVATAR = SYNCFIT_SOPHIE_AVATAR;
 export const SYNCFIT_COACH_ACCESS = "syncfit:coach-access";
 export const SYNCFIT_COACH_ACCESS_REQUEST = "syncfit:coach-access-request";
 export const SYNCFIT_DOCK_OPEN = "syncfit:open-mobile-center";
@@ -21,7 +24,7 @@ export function syncfitDockAccess(proof, owner) {
 
 export function syncfitCenterConfig(proof, owner) {
   return syncfitDockAccess(proof, owner)
-    ? { label:"Sophie", ariaLabel:"Open Sophie, SYNCFIT coach", portrait:SYNCFIT_SARAH_AVATAR, sync:true }
+    ? { label:"Sophie", ariaLabel:"Open Sophie, SYNCFIT coach", portrait:SYNCFIT_SOPHIE_AVATAR, sync:true }
     : proof?.healthAccess===true&&String(proof?.owner??"")===String(owner)&&String(owner??"").trim()? {label:"Coach",ariaLabel:proof.coachAccessPending===true?"Open SYNCFIT coach (checking access)":"Open SYNCFIT free coach chat",portrait:null,sync:false}: {label:"Plan",ariaLabel:"View fitness plan options",portrait:null,sync:false};
 }
 
