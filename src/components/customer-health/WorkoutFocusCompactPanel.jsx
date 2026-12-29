@@ -1,3 +1,4 @@
+import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
 // src/components/customer-health/WorkoutFocusCompactPanel.jsx
 import {recordedSetSummary} from "./healthWorkoutDisplay.mjs";
 import React, { useMemo, useState, useEffect } from "react";
@@ -198,7 +199,7 @@ export default function WorkoutFocusCompactPanel({
   const canonicalSlug = exerciseImageSlug(exerciseName);
   useEffect(()=>setImageFailed(false),[exerciseName]);
   const fallbackImage = `/health/exercises/${canonicalSlug}/${canonicalSlug}-hero.png`;
-  const image = sarahAllowed ? "/jarvis-avatars/sarahgym1.png" : "";
+  const image = sarahAllowed ? SYNCFIT_SOPHIE_AVATAR : "";
   const loadLabel = timed ? "—" : weight
     ? formatLoad(weight)
     : isBodyweightExercise(exerciseName)
