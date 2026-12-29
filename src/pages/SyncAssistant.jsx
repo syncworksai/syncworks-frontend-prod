@@ -1,3 +1,4 @@
+import {resolveSydneyPortrait} from "../components/sync/sydneyPortrait.mjs";
 import {quickTaskIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -194,7 +195,7 @@ function SyncAssistantContent() {
     const entry = teamEmployees.find((row) => row.id === avatar.id);
     return entry ? {
       ...avatar,
-      photo: entry.photo || getAvatarPhotoForUser(avatar, user),
+      photo: resolveSydneyPortrait(avatar.id,entry.photo || getAvatarPhotoForUser(avatar, user)),
       name: entry.name,
       role: String(entry.role).toLowerCase().split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
       executionStatus: entry.execution_status,

@@ -202,3 +202,31 @@ body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true
 .sw-simple-mobile-home .sw-simple-weather[data-weather-moisture=true]{grid-template-rows:24px 11px 10px 11px;height:68px;min-height:68px}
 .sw-simple-mobile-home .sw-weather-moisture{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;white-space:nowrap;font-size:.56rem;line-height:1;color:var(--simple-muted);font-variant-numeric:tabular-nums}
 @media(max-width:360px){.sw-simple-mobile-home .sw-weather-moisture{font-size:.53rem;gap:2px}}
+
+/* Founder-approved phone Home: one compact calendar and six equal actions.
+   Desktop/other theme shells remain unchanged; short/zoomed screens can scroll
+   within the content region rather than hide controls behind fixed chrome. */
+[data-customer-mobile-home=true] .sw-simple-home-content{gap:10px;padding:9px 12px 5px}
+[data-customer-mobile-home=true] .sw-simple-home-heading{align-items:center}
+[data-customer-mobile-home=true] .sw-simple-home-heading h1{font-size:clamp(18px,5.4vw,25px);overflow-wrap:anywhere}
+[data-customer-mobile-home=true] .sw-simple-home-heading .sw-simple-weather{width:clamp(138px,44vw,190px)}
+[data-customer-mobile-home=true] .sw-simple-home-heading .sw-simple-weather[data-weather-moisture=true]{grid-template-rows:23px 11px 11px auto;height:auto;min-height:72px}
+[data-customer-mobile-home=true] .sw-weather-moisture{flex-wrap:wrap;justify-content:flex-start;gap:2px 6px;font-size:.61rem;line-height:1.2}
+[data-customer-mobile-home=true] .sw-simple-calendar-snapshot{cursor:pointer}
+[data-customer-mobile-home=true] .sw-simple-calendar-snapshot li>span:last-child{overflow-wrap:anywhere}
+[data-customer-mobile-home=true] .sw-simple-update-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(64px,1fr);gap:8px}
+[data-customer-mobile-home=true] .sw-simple-update-grid>button{min-height:64px}
+[data-customer-mobile-home=true] .sw-simple-update-grid button[data-tone=nutrition] .sw-simple-app-icon{color:var(--simple-accent)}
+[data-customer-mobile-home=true] .sw-simple-sydney-footer.sw-simple-sydney-free>button{width:auto;max-width:100%;height:auto;min-height:44px;display:flex;flex-direction:row;gap:8px;padding:5px 10px!important;border-radius:14px;text-align:left}
+.sw-simple-sydney-free>button span{display:flex;flex-direction:column}
+.sw-simple-sydney-free>button small{font-weight:500;color:var(--simple-muted)}
+.sw-home-business-list{display:flex;flex-direction:column;gap:6px}
+.sw-home-business-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;padding:8px 10px;border:1px solid rgba(223,193,141,.35);border-radius:10px;color:inherit}
+.sw-home-business-list button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sw-home-top-action{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--sw-header-border,#605449);border-radius:12px;color:var(--sw-header-accent,#dfc18d);flex:none}
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot .sw-home-header-attention,body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] .sw-home-top-action{min-width:44px}
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] > div{gap:5px}
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] > div > div:last-child{gap:4px}
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] button[aria-label="Open SyncWorks app navigation"]{padding-inline:6px}
+@media(max-width:390px){body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-phone-menu=true] a[aria-label="Open SyncWorks home"]>span{display:none}}
+@media(max-height:740px){[data-customer-mobile-home=true] .sw-simple-home-content{gap:5px;padding:5px 9px}[data-customer-mobile-home=true] .sw-simple-update-grid{gap:5px;grid-auto-rows:minmax(54px,1fr)}[data-customer-mobile-home=true] .sw-simple-update-grid>button{min-height:54px;padding-block:4px}}

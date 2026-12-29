@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {describeSydneyReply} from "../src/components/customer/sydneyQuickChatPresentation.mjs";
 import {quickTaskIntent} from "../src/components/customer/sydneyQuickTaskIntent.mjs";
 import {mergeHomeSnapshotSlices,readHomeSnapshotSlices,HOME_SNAPSHOT_LAST_KNOWN_MS} from "../src/api/homeSnapshotCache.mjs";
-import {isCustomerPhoneViewport,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
+import {isCustomerPhoneViewport,APPROVED_PERSONAL_DOCK,homeGreeting,SIMPLE_CUSTOMER_TABS,simpleCustomerTabs,matchesMobileApp,quickUpdateLabel,todayCalendarSnapshot,verifiedSydneyAccess,simpleCustomerModule,mobileAppsBounds,mobileAppTone} from "../src/components/customer/customerMobileLayout.mjs";
 const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
 const css=readFileSync("src/components/customer/CustomerAppsPaged.css","utf8");
 test("Apps panel uses pages rather than unbounded list or document scrolling",()=>{
@@ -74,7 +74,7 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(style,/\.sw-simple-mobile-home>\.sw-simple-home-content\{flex:1 1 auto;min-height:0/);
  assert.match(style,/\.sw-simple-sydney-footer\{display:flex;flex:none/);
  assert.match(ui,/\["Sydney plans","\/upgrade\?product=assistant"/);
- assert.match(mobile,/aria-label="Daily Brief"/);
+ assert.match(nav,/if\(id==="brief"\)/);assert.match(mobile,/sw:home-brief-open/);
  assert.match(mobile,/aria-label="Quick Updates"/);
  assert.match(nav,/navigate\("\/customer\?concierge=1"\)/);
  assert.match(nav,/sw-simple-concierge-mark" src="\/brands\/syncworks-metallic-s-desktop\.webp"/);
@@ -188,8 +188,8 @@ test("simple three-button navigation expands only to explicit personal phone rou
  for(const [path,kind] of [["/calendar","calendar"],["/customer/tasks","tasks"],["/customer/inbox","inbox"],["/inbox","inbox"],["/customer/tickets","requests"],["/customer/settings","settings"],["/settings","settings-hub"],["/profile","identity"]])assert.equal(simpleCustomerModule(path,"CUSTOMER"),kind,path);
  for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
  for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/profile","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
- assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
- assert.match(nav,/simpleCustomerTabs\(simpleContext\)\.map/);
+ assert.match(nav,/const moduleSurface=phoneMode\?\(simpleCustomerModule\(pathname,navMode\)/);assert.match(nav,/validatedReturn\(location.search,availableModes\)==="\/customer\/tickets"/);
+ assert.match(nav,/APPROVED_PERSONAL_DOCK\.map/);
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
  assert.match(nav,/--sw-module-top/);
  assert.match(nav,/--sw-module-bottom/);
@@ -212,7 +212,7 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.match(mobile,/now\.toLocaleDateString/);
  assert.match(mobile,/now\.toLocaleTimeString/);
  assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
- assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile\?panel=location&return=%2Fcustomer":"\/customer\/weather"\)\}/);
+ assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>showPanel\("weather"\)\}/);assert.match(mobile,/Set Home location/);
  assert.match(readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8"),/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
  assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
  assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
@@ -376,7 +376,7 @@ test("Classic mobile uses shared translucent gold tokens inside scoped dark rout
 
 test("Home uses existing account-scoped Sydney portrait behind unchanged access gate and native tile badges",()=>{const m=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(m,/getAvatarPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/getAvatarFallbackPhotoForUser\(chiefPortrait,user\)/);assert.match(m,/sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"/);assert.match(m,/if\(!sydneyLauncherVisible\|\|!owner\|\|!session/);assert.match(m,/onClick=\{openSydneyQuick\}/);assert.match(m,/className="sw-simple-sydney-portrait"/);assert.match(m,/className="sw-simple-app-icon"/);assert.doesNotMatch(m,/<Sparkles size=\{25\} aria-hidden="true"\/><span>Sydney/);});
 
-test("Sydney portrait is a single full-bleed circle and free Daily Brief stays locally derived",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");const parent=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(home,/title="Sydney" onClick=\{openSydneyQuick\}/);assert.doesNotMatch(home,/<span>Sydney<\/span>/);assert.match(css,/\.sw-simple-sydney-portrait\{display:block;width:100%;height:100%/);assert.match(home,/onClick=\{\(\)=>showPanel\("brief"\)\} aria-label="Daily Brief"/);assert.match(parent,/Brief is rules-based: do not call AI/);});
+test("Sydney portrait is a single full-bleed circle and free Daily Brief stays locally derived",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");const parent=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");assert.match(home,/title="Sydney" onClick=\{openSydneyQuick\}/);assert.doesNotMatch(home,/<span>Sydney<\/span>/);assert.match(css,/\.sw-simple-sydney-portrait\{display:block;width:100%;height:100%/);assert.match(home,/const briefOpen=\(\)=>showPanel\("brief"\)/);assert.match(parent,/Brief is rules-based: do not call AI/);});
 
 test("Mobile Identity profile has measured safe chrome and neutral readiness without changing verified-email status",()=>{const page=readFileSync("src/pages/IdentitySettings.jsx","utf8");const css=readFileSync("src/pages/IdentitySettingsMobile.css","utf8");assert.match(page,/identityHost/);assert.match(page,/sw-identity-readiness-fill/);assert.match(page,/email_verified/);assert.match(page,/\{!phone&&<ModeBar/);assert.match(css,/--identity-safe-top/);assert.match(css,/sw-identity-readiness-fill\{background:linear-gradient/);const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/customer\\\/settings\|profile/);});
 
@@ -561,11 +561,11 @@ test("Profile visibility bounds use real visible phone chrome and keyboard witho
  for(const key of ["show_photo_services","show_photo_social","show_photo_groups","show_city_public"])assert.ok(s.includes("saveProfile({ "+key+": value })"));
 });
 
-test("compact mobile Home shortcuts and Requests preserve existing scoped entry points",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),workspace=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8"),requests=readFileSync("src/pages/CustomerTickets.jsx","utf8"),css=readFileSync("src/pages/CustomerRequestsMobile.css","utf8");const tiles=home.slice(home.indexOf("const quickUpdates="),home.indexOf("  return (",home.indexOf("const quickUpdates=")));assert.deepEqual([...tiles.matchAll(/label:"([^"]+)"/g)].map(row=>row[1]),["Tasks","Requests","Social","Business"]);assert.match(home,/onOpenWorkspace\(\{area:"apps",group:"Business"\}\)/);assert.match(workspace,/MOBILE_APP_GROUPS.includes\(event\?\.detail\?\.group\)/);assert.match(requests,/if\(phone&&!embedded\)return/);assert.match(requests,/aria-label="Filter requests"/);assert.match(requests,/aria-label="Refresh requests"/);assert.match(requests,/ticketVerified/);assert.match(requests,/encodeURIComponent\("\/customer\/tickets"\)/);assert.match(css,/position:fixed;inset:var\(--requests-top/);assert.match(css,/overflow:auto/);});
+test("compact mobile Home shortcuts and Requests preserve existing scoped entry points",()=>{const home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),workspace=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8"),requests=readFileSync("src/pages/CustomerTickets.jsx","utf8"),css=readFileSync("src/pages/CustomerRequestsMobile.css","utf8");const tiles=home.slice(home.indexOf("const quickUpdates="),home.indexOf("  return (",home.indexOf("const quickUpdates=")));assert.deepEqual([...tiles.matchAll(/label:"([^"]+)"/g)].map(row=>row[1]),["Requests","Business","Workout","Nutrition","Finance","Social"]);assert.match(home,/businessChoices\.length===1\)selectBusiness/);assert.match(workspace,/MOBILE_APP_GROUPS.includes\(event\?\.detail\?\.group\)/);assert.match(requests,/if\(phone&&!embedded\)return/);assert.match(requests,/aria-label="Filter requests"/);assert.match(requests,/aria-label="Refresh requests"/);assert.match(requests,/ticketVerified/);assert.match(requests,/encodeURIComponent\("\/customer\/tickets"\)/);assert.match(css,/position:fixed;inset:var\(--requests-top/);assert.match(css,/overflow:auto/);});
 
 import {HOME_CARD_CHOICES,validateHomeCards,readHomeCards,writeHomeCards} from "../src/components/customer/homeCardPreferences.mjs";
 import {verifiedMobileRoleLinks,portalWorkspaceStatus} from "../src/components/navigation/verifiedMobileRoleLinks.mjs";
-test("Two customizable Home cards are account-scoped, distinct and canonical",()=>{const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};assert.deepEqual(readHomeCards("one",storage),["fitness","finance"]);assert.equal(writeHomeCards("one",storage,["sports","projects"]),true);assert.deepEqual(readHomeCards("one",storage),["sports","projects"]);assert.deepEqual(readHomeCards("two",storage),["fitness","finance"]);assert.equal(writeHomeCards("one",storage,["sports","sports"]),false);assert.equal(writeHomeCards("one",storage,["/pm","finance"]),false);assert.deepEqual(validateHomeCards(["invalid","fitness"]),["fitness","finance"]);assert.equal(writeHomeCards(null,storage,["sports","finance"]),false);assert.equal(HOME_CARD_CHOICES.some(row=>row.route==="/pm"),false);const h=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.match(h,/cardSelection.map/);const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.match(s,/phone&&<HomeCardSettings/);});
+test("Two customizable Home cards are account-scoped, distinct and canonical",()=>{const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};assert.deepEqual(readHomeCards("one",storage),["fitness","finance"]);assert.equal(writeHomeCards("one",storage,["sports","projects"]),true);assert.deepEqual(readHomeCards("one",storage),["sports","projects"]);assert.deepEqual(readHomeCards("two",storage),["fitness","finance"]);assert.equal(writeHomeCards("one",storage,["sports","sports"]),false);assert.equal(writeHomeCards("one",storage,["/pm","finance"]),false);assert.deepEqual(validateHomeCards(["invalid","fitness"]),["fitness","finance"]);assert.equal(writeHomeCards(null,storage,["sports","finance"]),false);assert.equal(HOME_CARD_CHOICES.some(row=>row.route==="/pm"),false);const h=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");assert.doesNotMatch(h,/cardSelection.map/);const s=readFileSync("src/pages/CustomerSettings.jsx","utf8");assert.doesNotMatch(s,/phone&&<HomeCardSettings/);});
 test("Phone switcher only lists verified tenant and active employee memberships",()=>{assert.deepEqual(verifiedMobileRoleLinks(null,null),{tenant:false,employees:[]});assert.deepEqual(verifiedMobileRoleLinks({account:{tenant_id:4}},[{business:9,is_active:true},{business:7,is_active:false},{business:9,is_active:true},{business:8}]),{tenant:true,employees:["9"]});const g=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");assert.match(g,/portalStatus.tenant/);assert.match(g,/visibleRoleLinks.employees/);assert.match(g,/getToken\(\)===token/);assert.match(g,/expectedAuthToken:token/);assert.match(g,/setActiveBusinessId\?\.\(id\);setMode\("EMPLOYEE"\)/);assert.match(g,/filter\(item=>!phoneMode\|\|!\["\/tenant","\/investor\/properties"\].includes\(item.to\)\)/);});
 
 test("Home attention uses one native dialog with bounded pages and separate completion/archive actions",()=>{const h=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),css=readFileSync("src/components/customer/MobileAttentionTopV35.css","utf8");assert.match(h,/attentionDialog.current\?\.close\(\);setActivePanel\(null\)/);assert.match(h,/dialog.showModal\(\)/);assert.match(h,/listItems.slice\(pageIndex\*3,pageIndex\*3\+3\)/);assert.match(h,/finishTask\(item\)/);assert.match(h,/archiveAttention\(item\)/);assert.match(h,/restoreAttention\(item.id\)/);assert.match(h,/Archive all reminders/);assert.match(h,/requestAnimationFrame\(\(\)=>window.dispatchEvent\(new Event\("sync-assistant:open-alerts"\)\)\)/);assert.match(css,/\.sw-home-attention-dialog\[data-attention-theme=light\]/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/\.sw-home-attention-body\{min-height:0;overflow:auto/);});
@@ -723,12 +723,12 @@ test("Compact phone weather retains truthful forecast period source freshness an
  const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8"),mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
  assert.match(css,/\.sw-simple-mobile-home \.sw-simple-weather\{[^}]*width:clamp\(126px,40vw,170px\);height:56px;min-height:56px/);
  assert.match(css,/\.sw-simple-weather\[data-weather-moisture=true\]\{[^}]*height:68px;min-height:68px/);
- assert.match(mobile,/weatherCard\.moisture&&<span className="sw-weather-moisture"/);
+ assert.match(mobile,/weatherCard\.moisture\|\|weatherCard\.wind\)&&<span className="sw-weather-moisture"/);
  assert.match(mobile,/Humidity \{weatherCard.moisture.humidity\}/);
  assert.match(css,/\.sw-weather-condition\{[^}]*-webkit-line-clamp:2/);
  assert.match(css,/\.sw-weather-sub>span[^}]*text-overflow:ellipsis/);
  assert.match(css,/\.sw-simple-weather:focus-visible/);
- assert.match(mobile,/aria-label=\{weatherCard.label\} title=\{weatherCard.label\}/);
+ assert.match(mobile,/Open 7-day forecast\. \$\{weatherCard.label\}/);
  // Verify the CSS contract leaves room for the greeting/clock at representative
  // phone widths. This is a sizing regression check, not a screenshot assertion.
  for(const width of [320,390,430]){const cardWidth=Math.min(170,Math.max(126,width*.4));const remaining=width-(width<=360?16:20)-8-cardWidth;assert.ok(cardWidth>=126&&cardWidth<=170);assert.ok(remaining>=168);}
@@ -950,4 +950,49 @@ test("desktop Home displays only verified workspaces and positive optional acces
  assert.match(share,/PUBLIC_SYNCWORKS_SHARE_URL="https:\/\/syncworksapp\.com\/get-started"/);assert.match(share,/navigator.clipboard.writeText\(PUBLIC_SYNCWORKS_SHARE_URL\)/);assert.match(share,/url:PUBLIC_SYNCWORKS_SHARE_URL/);assert.doesNotMatch(share,/window.location|location.href|getToken|localStorage|api.post|fetch\(/);
  const portrait=readFileSync("public/brands/sydney-desktop-portrait.webp");assert.equal(portrait.toString("ascii",0,4),"RIFF");assert.equal(portrait.toString("ascii",8,12),"WEBP");
  const {createHash}=await import("node:crypto");assert.equal(createHash("sha256").update(portrait).digest("hex"),"99528663e0d1468e5143f98263a3dd3135500454fbd8b2f4fa3a75540938a18f");
+});
+
+test("approved phone Home uses fixed five navigation actions and six quick tiles",()=>{
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),nav=readFileSync("src/components/navigation/RoleAwareMobileNav.jsx","utf8"),header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
+ assert.deepEqual(APPROVED_PERSONAL_DOCK,["home","brief","concierge","tasks","apps"]);
+ assert.equal(homeGreeting(new Date(2026,11,29,8)),"Good morning");assert.equal(homeGreeting(new Date(2026,11,29,14)),"Good afternoon");assert.equal(homeGreeting(new Date(2026,11,29,20)),"Good evening");
+ const tiles=mobile.slice(mobile.indexOf("const quickUpdates=["),mobile.indexOf("const listItems="));
+ assert.deepEqual([...tiles.matchAll(/label:"([^"]+)"/g)].map(match=>match[1]),["Requests","Business","Workout","Nutrition","Finance","Social"]);
+ assert.match(mobile,/businessChoices\.length===1\)selectBusiness/);
+ assert.match(mobile,/businessChoices\.some\(row=>row\.id===String\(id\)\)/);
+ assert.match(mobile,/workspace_hidden!==true/);
+ assert.doesNotMatch(tiles,/area:"apps"/);
+ assert.match(mobile,/sydneyFreeVerified&&freeGuide\?\.owner===cardsOwner&&freeGuide\?\.session===quickSession/);
+ assert.match(mobile,/sydneyLauncherVisible&&quickCurrent\?\.open/);
+ assert.match(header,/to="\/customer\/inbox" aria-label="Inbox"/);
+ assert.match(header,/aria-label="Support" title="Support"/);
+ assert.match(nav,/APPROVED_PERSONAL_DOCK\.map/);
+});
+test("wind label accepts only validated same-period mph forecast",async()=>{
+ const {normalizeFreeHomeForecast,freeForecastLabel}=await import("../src/api/freeHomeForecast.mjs");
+ const now=Date.now(),raw={available:true,source:"NWS",kind:"FORECAST",location_type:"SAVED_HOME_CITY",fetched_at:new Date(now).toISOString(),forecast:{start:new Date(now-1000).toISOString(),end:new Date(now+3600000).toISOString(),description:"Cloudy"}};
+ for(const [wind,expected] of [["0 mph","0 mph"],["5–10 mph","5–10 mph"],["10–5 mph",""],["151 mph",""],["5 knots",""],[null,""]]){
+  const normalized=normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,wind_mph:wind}},now);
+  assert.equal(freeForecastLabel(normalized,now).wind,expected);
+ }
+});
+test("Seven-day forecast reuses verified saved-city periods and never invents absent values",async()=>{
+ const {normalizeFreeHomeForecast,sevenDayForecastRows}=await import("../src/api/freeHomeForecast.mjs");
+ const now=Date.parse("2026-12-30T03:00:00Z");
+ const first={start:"2026-12-29T18:00:00-06:00",end:"2026-12-30T06:00:00-06:00",temp_f:25,description:"Clear",is_daytime:false,precipitation_probability:0,wind_mph:"5 mph"};
+ const day={start:"2026-12-30T06:00:00-06:00",end:"2026-12-30T18:00:00-06:00",temp_f:0,description:"Sunny",is_daytime:true,precipitation_probability:0,wind_mph:"5–10 mph"};
+ const night={start:"2026-12-30T18:00:00-06:00",end:"2026-12-31T06:00:00-06:00",temp_f:-5,is_daytime:false,description:"Clear",precipitation_probability:25};
+ const uncertain={start:"2026-12-31T06:00:00-06:00",end:"2026-12-31T18:00:00-06:00",temp_f:30,is_daytime:"true",description:"Cloudy",wind_mph:"15 knots"};
+ const input={available:true,source:"NWS",kind:"FORECAST",location_type:"SAVED_HOME_CITY",location_city:"Montgomery",fetched_at:new Date(now).toISOString(),forecast:first,forecast_periods:[first,day,night,uncertain]};
+ const normalized=normalizeFreeHomeForecast(input,now),rows=sevenDayForecastRows(normalized,now);
+ assert.equal(rows.length,7);assert.equal(rows[0].key,"2026-12-29");assert.equal(rows[0].high,null);assert.equal(rows[0].low,25);assert.equal(rows[0].rain,0);
+ assert.equal(rows[1].high,0);assert.equal(rows[1].low,-5);assert.equal(rows[1].rain,25);assert.equal(rows[1].wind,"5–10 mph");
+ assert.equal(rows[2].high,null);assert.equal(rows[2].low,null);assert.equal(rows[2].wind,"");
+ assert.equal(rows[3].available,false);assert.equal(rows[3].condition,"");assert.equal(rows[3].rain,null);
+ assert.deepEqual(sevenDayForecastRows(normalizeFreeHomeForecast({...input,forecast_periods:undefined},now),now),[]);
+ assert.deepEqual(sevenDayForecastRows(normalized,now+3*3600000),[]);
+ assert.deepEqual(sevenDayForecastRows(normalizeFreeHomeForecast({...input,source:"unknown"},now),now),[]);
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ const section=mobile.slice(mobile.indexOf('activePanel==="weather"?<div className="sw-home-seven-day"'),mobile.indexOf(':activePanel==="businesses"?<div className="sw-home-business-list"'));
+ assert.match(section,/Seven-day forecast/);assert.match(section,/Forecast unavailable/);assert.doesNotMatch(section,/api\.|getLiveWeather|geolocation|fetch\(/);
 });
