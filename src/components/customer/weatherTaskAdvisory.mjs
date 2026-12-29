@@ -38,6 +38,7 @@ function plannedTask(row){
  if(explicitLocation&&!(typeof explicitLocation==="string"&&/^(?:saved[_ ]home|home)$/i.test(explicitLocation.trim())))return null;
  // Never infer a calendar date from arbitrary title text. Unscheduled tasks
  // use only an explicit saved deadline, not the placeholder start/end.
+ if(meta.task_unscheduled!==true&&meta.task_unscheduled!==false&&meta.fixed!==true)return null;
  const unscheduled=meta.task_unscheduled===true;
  const actualStart=validInstant(row.start_at),actualEnd=validInstant(row.end_at);
  const deadline=validInstant(meta.planning_deadline||meta.task_deadline);
@@ -58,7 +59,7 @@ function normalizedPeriods(forecast,now,zone){
 }
 function risk(period){return (cleanChance(period?.rain)&&period.rain>=50)||WET.test(String(period?.condition||""))||UNSAFE.test(String(period?.condition||""));}
 function drier(period){
- if(period.isDaytime!==true||!cleanChance(period.rain)||period.rain>30||WET.test(String(period.condition||""))||UNSAFE.test(String(period.condition||"")))return false;
+ if(period.isDaytime!==true||!cleanName(period.condition)||!cleanChance(period.rain)||period.rain>30||WET.test(String(period.condition||""))||UNSAFE.test(String(period.condition||"")))return false;
  const wind=String(period.wind||"");
  return !wind||!Array.from(wind.matchAll(/\d+/g)).some(match=>Number(match[0])>=25);
 }
@@ -113,7 +114,7 @@ export function weatherTaskAdvisory({owner,session,calendarProof,weatherProof,sn
   const {period,slot}=option;
   const qualifier=task.duration?minutes+" minutes":"if it takes about 60 minutes";
   const start=localLabel(slot.start,timeZone,true),end=localLabel(slot.end,timeZone,true);
-  return {kind:"suggestion",taskId:task.id,start:slot.start,end:slot.end,text:intro+" A possible drier daytime window"+where+" is "+start+" to "+end+" ("+qualifier+", "+Math.round(period.rain)+"% precipitation chance). No conflict found in the synced task/calendar snapshot; check any other commitments and local daylight. Would you like to review moving it?"+limits};
+  return {kind:"suggestion",taskId:task.id,start:slot.start,end:slot.end,text:intro+" A possible drier daytime window"+where+" is "+start+" to "+end+" ("+qualifier+", "+Math.round(period.rain)+"% precipitation chance). No conflict found in the synced task/calendar snapshot; check any other commitments, local daylight and wind. Would you like to review moving it?"+limits};
  }
  return null;
 }
