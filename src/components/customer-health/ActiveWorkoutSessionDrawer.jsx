@@ -3948,7 +3948,7 @@ export default function ActiveWorkoutSessionDrawer({
   function guidedToggle(enabled){if(enabled){finishVoiceListening();stopWorkoutCoachAudio();stopDeviceCue();setGuidedEnabled(true);}else setGuidedEnabled(false);}
   function guidedCancelStart(){countdownTimerRef.current.forEach(timer=>window.clearTimeout(timer));countdownTimerRef.current=[];setCountdownSeconds(0);}
   function guidedRecordRep(reps){const current=latestSessionRef.current,key=repDraftKey(current);if(!guidedEnabled||!paceAllowedRef.current||!current?.set_active||!key||getToken()!==authToken)return;const observedAt=Date.now();setSession(previous=>setReportedReps(previous,reps,key,{confirmedEvent:true,source:"local_speech_report",observedAt}));}
-  function guidedSaveSet(proof,key){const current=latestSessionRef.current;if(!currentExercise||!guidedEnabled||!paceAllowedRef.current||getToken()!==authToken||!current?.pending_set_logging||repDraftKey(current)!==key||repDraftKey(session)!==key||savingSet||guidedSaveLockRef.current===key)return false;guidedSaveLockRef.current=key;try{saveTimedSet(proof);return true;}catch(error){guidedSaveLockRef.current="";return false;}}
+  function guidedSaveSet(proof,key){const current=latestSessionRef.current;if(!currentExercise||!guidedEnabled||!paceAllowedRef.current||getToken()!==authToken||!current?.pending_set_logging||repDraftKey(current)!==key||repDraftKey(session)!==key||savingSet||guidedSaveLockRef.current===key)return false;guidedSaveLockRef.current=key;try{saveTimedSet(proof,{guidedLocal:true});return true;}catch(error){guidedSaveLockRef.current="";return false;}}
   function guidedPrepareAnotherSet(){const current=latestSessionRef.current;if(!current||current.paused||current.set_active||current.pending_set_logging||current.rest_active)return false;const row=current.exercises?.[Number(current.current_exercise_index||0)];if(!row||row.skipped)return false;if(!row.completed)return true;const next=addUserRequestedSet(current);if(next===current)return false;setSession(next);return true;}
   function guidedChooseExercise(name){
     const current=latestSessionRef.current;
@@ -4353,8 +4353,9 @@ export default function ActiveWorkoutSessionDrawer({
     });
   }
 
-  function saveTimedSet(setLog) {
-    if (!session || !currentExercise || savingSet) {
+  function saveTimedSet(setLog, options={}) {
+    const guidedLocal=options?.guidedLocal===true&&guidedEnabled&&paceAllowedRef.current&&followMyLead;
+    if (!session || !currentExercise || savingSet || (options?.guidedLocal===true&&!guidedLocal)) {
       return;
     }
 
@@ -4451,7 +4452,7 @@ export default function ActiveWorkoutSessionDrawer({
       ? buildNextSetSuggestion(completedExercise, nextSession)
       : null;
     const automaticTarget = adaptiveTargetDecision({
-      allowed: adaptiveCoachAllowed,
+      allowed: adaptiveCoachAllowed&&!guidedLocal,
       enabled: adaptiveEnabled,
       timed: isTimedExercise,
       exercise: completedExercise,
@@ -4463,7 +4464,7 @@ export default function ActiveWorkoutSessionDrawer({
         nextSession, completedExercise.id, automaticTarget, "accepted"
       );
     }
-    const automaticRest = adaptiveRestDecision({allowed:adaptiveCoachAllowed,enabled:adaptiveEnabled,timed:isTimedExercise,exercise:completedExercise,session:nextSession,savedSet:enrichedSetLog});
+    const automaticRest = adaptiveRestDecision({allowed:adaptiveCoachAllowed&&!guidedLocal,enabled:adaptiveEnabled,timed:isTimedExercise,exercise:completedExercise,session:nextSession,savedSet:enrichedSetLog});
     if (automaticRest) {
       nextSession = {...nextSession,rest_target_seconds:automaticRest.rest_target_seconds,rest_remaining_seconds:automaticRest.rest_remaining_seconds};
     }
@@ -4545,7 +4546,7 @@ export default function ActiveWorkoutSessionDrawer({
           )
         : {};
 
-    playWorkoutCoachMessage({
+    if(!guidedLocal)playWorkoutCoachMessage({
       text:
         [adaptationNotice, buildImmediateSetCoachMessage({
           history,
