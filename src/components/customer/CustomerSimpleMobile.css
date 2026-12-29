@@ -234,16 +234,16 @@ body:has([data-customer-mobile-home=true]) [data-syncworks-global-header][data-p
 
 /* Phone Home only: unframed top actions. The equal, fully centered hit
    areas remain 44px, with a keyboard-only focus ring and the red badge. */
-body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"]){
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-attention-slot .sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"]){
  display:grid!important;place-items:center!important;align-items:center!important;justify-items:center!important;justify-content:center!important;
  position:relative;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex:0 0 44px!important;
  box-sizing:border-box!important;padding:0!important;margin:0!important;gap:0!important;border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;
  color:var(--sw-header-accent,#dfc18d)!important;border-radius:10px!important;touch-action:manipulation;
 }
-body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"])>svg{
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-attention-slot .sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"])>svg{
  display:block!important;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;min-width:20px!important;min-height:20px!important;margin:0!important;flex:none!important;transform:none!important;pointer-events:none;
 }
-body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"]):focus-visible{
+body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] :is(.sw-home-top-action,.sw-home-attention-slot .sw-home-header-attention,button[aria-label="Open SyncWorks app navigation"]):focus-visible{
  outline:2px solid currentColor!important;outline-offset:-4px!important;
 }
 body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] .sw-home-header-attention .sw-simple-badge{
