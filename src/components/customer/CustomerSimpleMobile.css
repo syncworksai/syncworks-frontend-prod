@@ -189,3 +189,11 @@ body:has([data-customer-mobile-home="true"]) [data-syncworks-global-header="true
 [data-customer-mobile-home="true"] .sw-simple-mobile-home>.sw-simple-home-content{padding-top:6px;gap:6px}
 [data-customer-mobile-home="true"] .sw-simple-calendar-snapshot .sw-simple-next-event{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.12);padding-top:6px;margin-top:5px;font-size:.76rem;color:var(--simple-muted)}
 [data-customer-mobile-home="true"] .sw-simple-next-event strong{color:var(--simple-ink);overflow-wrap:anywhere}
+
+/* Home's existing attention dialog is owned by the routed Home, with its
+   single trigger mounted in the phone header (not the general alert feed). */
+[data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot{display:flex;flex:none;align-items:center;min-width:0}
+[data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot:empty{display:none}
+[data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot .sw-home-header-attention{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--sw-header-border);border-radius:12px;color:var(--sw-header-accent);background:var(--sw-header-action);flex:none;box-sizing:border-box}
+[data-syncworks-global-header][data-phone-menu=true]:not([data-menu-theme=light]) .sw-home-attention-slot .sw-home-header-attention{background:var(--sw-classic-glass)!important;color:var(--sw-classic-gold)!important;border-color:var(--sw-classic-edge)!important}
+[data-syncworks-global-header][data-phone-menu=true] .sw-home-attention-slot .sw-home-header-attention:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
