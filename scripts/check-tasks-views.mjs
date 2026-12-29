@@ -180,3 +180,26 @@ test("desktop Personal route selectors point to real page roots and preserve sem
   assert.match(desktopPersonalCss,/:focus-visible\{outline:2px solid #dfc18d/);
   assert.match(desktopPersonalCss,/overflow-y:auto;overscroll-behavior:contain/);
 });
+
+const specialtyCss=readDesktopPersonal("src/styles/DesktopSpecialtyPages.css");
+test("desktop Specialty palette has guarded real route roots, independent screens, and no layout or behavior changes",()=>{
+ assert.match(source,/import "\.\.\/styles\/DesktopSpecialtyPages\.css"/);
+ assert.match(specialtyCss,/@media \(min-width:768px\)/);
+ for(const [w,h,touch,coarse] of [[390,844,true,true],[428,926,true,true],[767,1024,false,false],[820,1180,false,true]]) assert.equal(isCustomerPhoneViewport(w,h,touch,coarse),true);
+ for(const path of ["/sync/assist","/sync/assist/employees","/sync/assist/assignments","/sync/assist/employee/1","/sync/assist/communications","/sync/assist/growth","/sync/assist/daily","/sync/assist/chief","/sync/assist/email","/sync/voice","/customer/executive-closet","/connect/groups/1/sports","/connect/sports/commissioner"]) assert.equal(usesUniversalWorkspaceStyle(path),true,path);
+ for(const path of ["/connect/groups/1/sports/games/2","/customer/forge","/customer/games"]) assert.equal(usesUniversalWorkspaceStyle(path),false,path);
+ for(const [file,marker] of [
+ ["SyncAssistPilot","assist-work"],["AIEmployeeMarketplace","sw-ai-team-manager"],["AIAssignments","sw-assist-assignments"],["SyncAssistEmployeeDashboard","assistant-employee"],["SyncAssistCommunications","sw-comms-page"],["SyncAssistGrowth","assistant-growth"],["SyncAssistDaily","sw-daily-page"],["SyncAssistChiefOfStaff","sw-chief-page"],["SyncAssistEmail","sw-mail-page"],["SyncVoiceDemo","sync-voice"],["SportsTeamDashboard","sports-team"],["SportsTeamManagerDashboard","sports-manager"],["SportsPlayerDashboard","sports-player"],["SportsCommissionerDashboard","sports-commissioner"],["SoftballGameDayAdvanced","sports-gamebook"],["CustomerForge","forge3-workspace"],["CustomerExecutiveCloset","data-room-theme"]]){
+   assert.ok(readDesktopPersonal("src/pages/"+file+".jsx").includes(marker),file);
+   assert.ok(specialtyCss.includes(marker),marker);
+ }
+ assert.match(specialtyCss,/body\[data-sw-desktop-workspace="glass"\]/);
+ assert.match(specialtyCss,/:not\(\[data-assist-theme="light"\]\)/);
+ assert.match(specialtyCss,/:not\(\.sw-chief-light\)/);
+ assert.match(specialtyCss,/:not\(\[data-phone-menu="true"\]\):not\(\[data-menu-theme="light"\]\)/);
+ assert.match(specialtyCss,/\[data-room-scene="executive"\]\[data-room-theme="dark"\]/);
+ assert.match(specialtyCss,/\[data-desktop-specialty="sports-gamebook"\] \[data-desktop-scorebook-panel="true"\]/);
+ assert.match(readDesktopPersonal("src/pages/SoftballGameDayAdvanced.jsx"),/data-desktop-scorebook-panel="true"/);
+ for(const color of ["green","emerald","rose","red","amber","yellow"]) assert.ok(specialtyCss.includes(':not([class*="border-'+color+'-"])'),color);
+ assert.doesNotMatch(specialtyCss,/display\s*:\s*none|visibility\s*:\s*hidden|\.closet-room-(?:architecture|floor|light|cabinetry)|\.forge3-(?:orb|listen-room)|canvas\s*\{|\.sw-health|\.sw-business/);
+});

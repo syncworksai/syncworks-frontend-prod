@@ -122,7 +122,7 @@ export default function SyncAssistPilot() {
   }
 
   return (
-    <main data-assist-theme={workspaceAppearance.theme} data-assist-motion={workspaceAppearance.motion ? "on" : "off"} className="sw-assist-themed relative h-[calc(100dvh-115px)] min-h-0 overflow-hidden bg-[#020617] px-3 pb-3 pt-3 text-white sm:h-[calc(100dvh-57px)]">
+    <main data-desktop-specialty="assist-work" data-assist-theme={workspaceAppearance.theme} data-assist-motion={workspaceAppearance.motion ? "on" : "off"} className="sw-assist-themed relative h-[calc(100dvh-115px)] min-h-0 overflow-hidden bg-[#020617] px-3 pb-3 pt-3 text-white sm:h-[calc(100dvh-57px)]">
       <div className="mx-auto flex h-full max-w-7xl flex-col gap-2 overflow-hidden">
         <div className="flex shrink-0 items-center justify-between gap-2"><button type="button" onClick={() => navigate("/sync")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-slate-200"><ArrowLeft size={15}/> Back to SYNC</button><button type="button" onClick={() => setToolsOpen(true)} className="min-h-10 rounded-xl border border-cyan-400/35 bg-slate-950/80 px-3 text-xs font-bold text-cyan-100">More tools</button></div>
         <header className="sw-assist-panel sw-assist-banner shrink-0 rounded-2xl border border-cyan-300/25 p-3">
