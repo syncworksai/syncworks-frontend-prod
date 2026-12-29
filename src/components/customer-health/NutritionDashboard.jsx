@@ -1,6 +1,8 @@
 // src/components/customer-health/NutritionDashboard.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { X, Plus, Utensils, Target, ChevronRight } from "lucide-react";
+import "./nutritionPhoneGlass.css";
 import NutritionConsistencyTracker from "./NutritionConsistencyTracker";
 
 const STORAGE_KEY = "syncworks_health_nutrition_profile_v1";
@@ -218,24 +220,24 @@ function MacroCard({ label, value, goal, suffix = "", tone = "cyan", onSetGoal }
   }
 
   return (
-    <div className={`syncfit-macro-card rounded-[1.35rem] border bg-gradient-to-br p-3 transition-colors ${state.card}`}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</div>
+    <div role="group" aria-label={label+" nutrition progress"} className={`syncfit-macro-card rounded-[1.35rem] border bg-gradient-to-br p-3 transition-colors ${state.card}`}>
+      <div className="syncfit-macro-heading flex items-center justify-between gap-2">
+        <div className="syncfit-macro-label text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</div>
         {safeGoal ? (
-          <span className={`rounded-full border px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] ${state.status}`}>{state.label}</span>
+          <span className={`syncfit-macro-status rounded-full border px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] ${state.status}`}>{state.label}</span>
         ) : null}
       </div>
-      <div className="mt-1 flex items-end justify-between gap-2">
+      <div className="syncfit-macro-reading mt-1 flex items-end justify-between gap-2">
         <div>
-          <div className={`text-2xl font-black ${state.value}`}>{Math.round(safeValue)}{suffix}</div>
-          <div className={`mt-0.5 text-[10px] font-bold ${safeGoal ? state.value : "text-slate-400"}`}>{state.detail}</div>
+          <div className={`syncfit-macro-value text-2xl font-black ${state.value}`}>{Math.round(safeValue)}{suffix}</div>
+          <div className={`syncfit-macro-detail mt-0.5 text-[10px] font-bold ${safeGoal ? state.value : "text-slate-400"}`}>{state.detail}</div>
         </div>
-        <div className="text-[10px] font-black text-slate-500">{safeGoal ? `${Math.round(safeGoal)}${suffix}` : "-"}</div>
+        <div className="syncfit-macro-target text-[10px] font-black text-slate-500">{safeGoal ? `${Math.round(safeGoal)}${suffix}` : "-"}</div>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/30">
+      <div className="syncfit-macro-progress mt-3 h-1.5 overflow-hidden rounded-full bg-black/30">
         <div className={`h-full rounded-full transition-all ${state.fill}`} style={{ width: `${percent}%` }} />
       </div>
-      {safeGoal ? <div className="mt-1 text-right text-[8px] font-black text-slate-500">{rawPercent}% of target</div> : null}
+      {safeGoal ? <div className="syncfit-macro-percent mt-1 text-right text-[8px] font-black text-slate-500">{rawPercent}% of target</div> : null}
       {!safeGoal && onSetGoal ? (
         <button type="button" onClick={onSetGoal} className="mt-2 text-[10px] font-black text-cyan-200">Set target →</button>
       ) : null}
@@ -245,7 +247,7 @@ function MacroCard({ label, value, goal, suffix = "", tone = "cyan", onSetGoal }
 
 function MealCard({ meal, onEdit, onDelete, onReuse }) {
   return (
-    <div className="rounded-[1.2rem] border border-white/10 bg-white/[0.035] p-3">
+    <div className="syncfit-fuel-meal-card rounded-[1.2rem] border border-white/10 bg-white/[0.035] p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-sm font-black text-white">{meal?.description || meal?.note || "Meal"}</div>
@@ -279,6 +281,7 @@ export default function NutritionDashboard({
   onEditMeal,
   onDeleteMeal,
   onReuseMeal,
+  phoneMode = false,
 }) {
   const [selectedDate, setSelectedDate] = useState(todayYmd());
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -415,26 +418,26 @@ export default function NutritionDashboard({
   if (!open) return null;
 
   return createPortal(
-    <div className="syncfit-fuel-sheet fixed inset-0 z-[134] flex items-end justify-center bg-black/80 p-0 backdrop-blur-xl sm:items-center sm:p-3">
+    <div className={`syncfit-fuel-sheet fixed inset-0 z-[134] flex items-end justify-center bg-black/80 p-0 backdrop-blur-xl sm:items-center sm:p-3${phoneMode?" syncfit-fuel-phone-glass":""}`}>
       <button type="button" aria-label="Close Nutrition Dashboard" onClick={onClose} className="absolute inset-0" />
-      <section className="relative z-[135] h-[100dvh] w-full max-w-5xl overflow-y-auto border border-fuchsia-300/20 bg-[radial-gradient(circle_at_top_left,rgba(255,59,212,0.10),transparent_28%),radial-gradient(circle_at_top_right,rgba(112,255,61,0.08),transparent_28%),linear-gradient(180deg,#07111f,#040812)] p-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] shadow-[0_28px_90px_rgba(0,0,0,0.72)] sm:h-auto sm:max-h-[94vh] sm:rounded-[2rem] sm:p-6">
+      <section role={phoneMode?"dialog":undefined} aria-modal={phoneMode?true:undefined} aria-label={phoneMode?"Nutrition HQ":undefined} className="relative z-[135] h-[100dvh] w-full max-w-5xl overflow-y-auto border border-fuchsia-300/20 bg-[radial-gradient(circle_at_top_left,rgba(255,59,212,0.10),transparent_28%),radial-gradient(circle_at_top_right,rgba(112,255,61,0.08),transparent_28%),linear-gradient(180deg,#07111f,#040812)] p-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] shadow-[0_28px_90px_rgba(0,0,0,0.72)] sm:h-auto sm:max-h-[94vh] sm:rounded-[2rem] sm:p-6">
         <div className="syncfit-fuel-header sticky top-0 z-20 -mx-3 -mt-3 flex items-start justify-between gap-3 border-b border-white/10 bg-[#07111f]/95 px-3 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:px-0">
           <div>
             <div className="text-[9px] font-black uppercase tracking-[0.2em] text-fuchsia-200">SYNCFIT · FUEL</div>
             <h2 className="mt-1 text-2xl font-black text-white">Nutrition HQ</h2>
             <p className="mt-1 text-xs leading-5 text-slate-400">Daily fuel, real meal logs and nutrition targets.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close nutrition" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] font-black text-white">X</button>
+          <button type="button" onClick={onClose} aria-label="Close nutrition" className="syncfit-fuel-close flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] font-black text-white">{phoneMode?<X size={23} aria-hidden="true"/>:"X"}</button>
         </div>
 
         <div className="syncfit-fuel-actions mt-4 grid grid-cols-3 gap-2">
-          <button type="button" onClick={() => onOpenCoach?.(null)} className="h-11 rounded-xl border border-lime-300/30 bg-lime-300/15 text-xs font-black text-lime-100">+ Log Meal</button>
-          <button type="button" onClick={onOpenMealPlanner} className="h-11 rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-xs font-black text-cyan-100">What to Eat</button>
-          <button type="button" onClick={() => setSettingsOpen((value) => !value)} className="h-11 rounded-xl border border-fuchsia-300/25 bg-fuchsia-300/10 text-xs font-black text-fuchsia-100">{settingsOpen ? "Hide Goals" : "Goals"}</button>
+          <button type="button" onClick={() => onOpenCoach?.(null)} className="h-11 rounded-xl border border-lime-300/30 bg-lime-300/15 text-xs font-black text-lime-100">{phoneMode?<><Plus size={17} aria-hidden="true"/><span>Log Meal</span></>:"+ Log Meal"}</button>
+          <button type="button" onClick={onOpenMealPlanner} className="h-11 rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-xs font-black text-cyan-100">{phoneMode?<><Utensils size={16} aria-hidden="true"/><span>What to Eat</span></>:"What to Eat"}</button>
+          <button type="button" onClick={() => setSettingsOpen((value) => !value)} aria-expanded={settingsOpen} className="h-11 rounded-xl border border-fuchsia-300/25 bg-fuchsia-300/10 text-xs font-black text-fuchsia-100">{phoneMode?<><Target size={16} aria-hidden="true"/><span>{settingsOpen?"Hide Goals":"Goals"}</span></>:settingsOpen?"Hide Goals":"Goals"}</button>
         </div>
 
         <div className="syncfit-fuel-tabs" role="group" aria-label="Nutrition views">{[["today","Today"],["meals","Meals"],["history","History"],["guidance","Guidance"]].map(([id,label])=><button key={id} type="button" aria-pressed={fuelTab===id} onClick={()=>{setFuelTab(id);setSettingsOpen(false);}}>{label}</button>)}</div>
-        <div key={fuelTab+String(settingsOpen)} className="syncfit-fuel-content">
+        <div key={fuelTab+String(settingsOpen)} className="syncfit-fuel-content" data-fuel-view={settingsOpen?"goals":fuelTab}>
           {settingsOpen ? <>{/* existing settings */}        {!targetsReady ? (
           <div className="mt-3 rounded-[1.35rem] border border-amber-300/25 bg-amber-300/[0.07] p-4">
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">Targets need setup</div>
@@ -449,7 +452,7 @@ export default function NutritionDashboard({
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-fuchsia-200">Nutrition goals</div>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {GOALS.map(([value, label]) => (
-                <button key={value} type="button" onClick={() => toggleGoal(value)} className={`min-h-11 rounded-xl border px-2 text-[11px] font-black ${nutritionProfile.goals.includes(value) ? "border-lime-300/35 bg-lime-300/15 text-lime-100" : "border-white/10 bg-black/20 text-slate-400"}`}>{label}</button>
+                <button key={value} type="button" aria-pressed={nutritionProfile.goals.includes(value)} onClick={() => toggleGoal(value)} className={`min-h-11 rounded-xl border px-2 text-[11px] font-black ${nutritionProfile.goals.includes(value) ? "border-lime-300/35 bg-lime-300/15 text-lime-100" : "border-white/10 bg-black/20 text-slate-400"}`}>{label}</button>
               ))}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -470,7 +473,7 @@ export default function NutritionDashboard({
           <MacroCard label="Fat" value={totals.fat} goal={fatGoal} suffix="g" tone="amber" onSetGoal={onOpenGoals} />
         </div>
 
-<button type="button" className="syncfit-fuel-jump" onClick={()=>setFuelTab("meals")}>View meal timeline</button>{!targetsReady && <button type="button" className="syncfit-fuel-jump" onClick={onOpenGoals}>Set nutrition targets</button>}</>}
+<button type="button" className="syncfit-fuel-jump syncfit-fuel-timeline-link" onClick={()=>setFuelTab("meals")}>View meal timeline{phoneMode&&<ChevronRight size={18} aria-hidden="true"/>}</button>{!targetsReady && <button type="button" className="syncfit-fuel-jump" onClick={onOpenGoals}>Set nutrition targets</button>}</>}
           {fuelTab==="meals" && <>        <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
           <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-3">
             <div className="flex items-end justify-between gap-3">

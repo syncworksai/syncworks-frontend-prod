@@ -32,6 +32,8 @@ jobs:
         run: node scripts/check-mobile-home-viewport.mjs
       - name: Synthetic Workout Studio phone viewport and action callbacks (existing runner browser)
         run: node scripts/check-workout-studio-phone-viewport.mjs
+      - name: Synthetic Nutrition HQ glass viewport and actions (existing runner browser)
+        run: node scripts/check-nutrition-phone-glass-viewport.mjs
       - name: Build
         shell: bash
         run: |
