@@ -158,7 +158,7 @@ export default function GuidedRepPanel(props){
     {guide?.state==="saved"&&side!=="both"&&<button type="button" className={cls+" mt-1"} onClick={()=>command({type:"switch_side"})}>Switch sides</button>}
     {!session?.set_active&&!session?.pending_set_logging&&!session?.rest_active&&<><button type="button" className={cls+" mt-1"} onClick={()=>command({type:"another_set"})}>Another set</button><button type="button" className={cls+" mt-1"} onClick={()=>command({type:"next_exercise"})}>Choose next</button></>}
     {message&&<p className="mt-1 text-amber-100" role="status">{message}</p>}
-    <details className="mt-1"><summary>Exact voice commands</summary><p>Say “Sarah” before any command if you like. “Target 12”, “Working set” or “warm-up set”, “load 50 lb total”, “left side”, “start guide”, “pause guide”, “resume guide”, “rep 1”, “continue to 12”, “all stop”, “actual 12”, “save set”, “switch sides”, “rest done”, “another set”, “next exercise”, “choose exercise machine chest press” (exact library name). Mic stays armed for up to 20 minutes if supported; local speech varies by device; immediate visual stop is always available.</p></details>
+    <details className="mt-1"><summary>Exact voice commands</summary><p>Say “Sophie” before any command if you like. “Target 12”, “Working set” or “warm-up set”, “load 50 lb total”, “left side”, “start guide”, “pause guide”, “resume guide”, “rep 1”, “continue to 12”, “all stop”, “actual 12”, “save set”, “switch sides”, “rest done”, “another set”, “next exercise”, “choose exercise machine chest press” (exact library name). Mic stays armed for up to 20 minutes if supported; local speech varies by device; immediate visual stop is always available.</p></details>
    </>}
  </section>;
 }
