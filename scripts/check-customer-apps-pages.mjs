@@ -80,7 +80,7 @@ test("phone Home retains desktop route, compact controls, and truthful rules-bas
  assert.match(nav,/sw-simple-concierge-mark" src="\/brands\/syncworks-metallic-s-desktop\.webp"/);
  assert.match(style,/grid-auto-rows:minmax\(6rem,1fr\)/);
  assert.match(style,/\.sw-simple-calendar-snapshot/);
- assert.match(mobile,/desktopTodayRows\(calendarEvents,now,snapshotStatus\.calendar\)/);
+ assert.match(mobile,/todayCalendarSnapshot\(calendarEvents,now,snapshotStatus\.calendar\)/);
  assert.match(mobile,/Today.s calendar/);
  assert.match(responsive,/calendarEvents=\{\["ready","stale"\]\.includes\(snapshotStatus.calendar\)\?calendarEvents:\[\]\}/);
  assert.match(style,/min-height:6rem/);
