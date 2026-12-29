@@ -74,3 +74,15 @@ test("mobile requests pagination reaches every loaded request without inflating 
  assert.match(list,/params:\{scope:"customer"\},expectedAuthToken:token/);
  assert.match(list,/partial\?" loaded \(more may exist\)"/);
 });
+
+test("ticket Inbox uses loaded receipt pages and keeps unknown counts unknown",async()=>{
+ const {inboxListCounts,inboxPageSize}=await import("../src/pages/inboxListPagination.mjs");
+ assert.deepEqual(inboxListCounts({count:250,unread_total:12},12),{matches:250,unread:12});
+ assert.deepEqual(inboxListCounts({count:2,unread_total:"3"},12),{matches:null,unread:null});
+ assert.deepEqual(inboxListCounts({},0),{matches:null,unread:null});
+ assert.equal(inboxPageSize(253),2);assert.equal(inboxPageSize(339),3);assert.equal(inboxPageSize(118),1);
+ const inbox=readFileSync("src/pages/InboxPage.jsx","utf8");
+ assert.match(inbox,/\(phone\?pageRows:threads\)\.map/);assert.match(inbox,/in loaded list/);assert.match(inbox,/matching conversations loaded/);
+ assert.match(inbox,/onClick=\{\(\)=>setListPage\(currentPage\+1\)\}/);
+ assert.match(inbox,/Merely opening Inbox must not open\/mark-read/);
+});
