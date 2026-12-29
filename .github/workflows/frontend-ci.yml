@@ -30,6 +30,8 @@ jobs:
         run: node --test scripts/check-sports-gamebook-authority.mjs
       - name: Synthetic mobile Home viewport regression (existing runner browser)
         run: node scripts/check-mobile-home-viewport.mjs
+      - name: Synthetic Workout Studio phone viewport and action callbacks (existing runner browser)
+        run: node scripts/check-workout-studio-phone-viewport.mjs
       - name: Build
         shell: bash
         run: |
