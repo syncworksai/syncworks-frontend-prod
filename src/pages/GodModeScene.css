@@ -326,7 +326,7 @@
 
 
 /* Founder phone parity: black glass, compact command center, measured chrome.
-   Desktop retains its original office scene. */
+   Desktop styling is kept in its own breakpoint below. */
 @media(max-width:1023px) {
   body:has([data-platform-mobile-chrome="true"][data-phone-menu="true"]) {
     background:#000!important;
@@ -417,4 +417,40 @@
 @media(max-width:1023px) and (max-height:700px) {
   .sw-god-scene .sw-god-tagline,.sw-god-scene .sw-god-stat-tile small {display:none;}
   .sw-god-scene .sw-god-stat-tile {min-height:44px;}
+}
+
+/* Desktop founder console matches the normal app's black/champagne shell.
+   This is presentation only: leave the founder gate, audit/status tones,
+   drawer geometry, mobile cockpit and all live-action safeguards intact. */
+@media(min-width:1024px){
+ [data-sw-platform-root=true] .sw-god-scene{--god-gold:#dfc18d;--god-edge:#3b342b;--god-glass:linear-gradient(145deg,#151515,#080808 70%,#101010);background:#000!important;color:#f3f0eb}
+ [data-sw-platform-root=true] .sw-god-scene::before,[data-sw-platform-root=true] .sw-god-scene::after,[data-sw-platform-root=true] .sw-god-scene-ambient{display:none!important}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-cockpit-header,.sw-god-stat-tile,.sw-god-department,.sw-god-action-panel,.sw-god-assistant-hint,.sw-god-victoria-dock,.sw-god-backlog-summary,.sw-god-backlog-compose,.sw-god-backlog-list,.sw-god-opsdesk-intro,.sw-god-opsdesk-queue,.sw-god-opsdesk-ticket,.sw-god-opsdesk-chat,.sw-god-opsdesk-disclosure){background:var(--god-glass)!important;border-color:var(--god-edge)!important;box-shadow:inset 0 1px #ffffff0b!important;color:#f3f0eb;backdrop-filter:none;-webkit-backdrop-filter:none}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-department-icon,.sw-god-header-actions button,.sw-god-department-links button,.sw-god-action-panel button,.sw-god-drawer-navigation button,.sw-god-opsdesk-actions button,.sw-god-opsdesk-ticket-actions button,.sw-god-opsdesk-chat-compose button,.sw-god-opsdesk-modal-header button){background:#111!important;border-color:var(--god-edge)!important;color:#dfc18d}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-cockpit-header h1 span{background:none;color:var(--god-gold);-webkit-text-fill-color:currentColor}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-eyebrow,.sw-god-stat-top svg,.sw-god-drawer-header p,.sw-god-opsdesk-chat-heading,.sw-god-opsdesk-chat-bubble strong,.sw-god-opsdesk-ticket-info span){color:var(--god-gold)!important}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-tagline,.sw-god-stat-top,.sw-god-stat-tile small,.sw-god-department p,.sw-god-assistant-hint span,.sw-god-opsdesk-queue-heading span,.sw-god-opsdesk-empty,.sw-god-opsdesk-ticket-info p,.sw-god-opsdesk-chat-heading span,.sw-god-opsdesk-chat-empty,.sw-god-opsdesk-modal p){color:#bdbab4}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-workspace button:hover:not(:disabled){border-color:var(--god-gold);box-shadow:0 2px 14px rgba(223,193,141,.08)}
+ [data-sw-platform-root=true] .sw-god-scene :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--god-gold)!important;outline-offset:2px}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-tab-stage.sw-god-detail-drawer{background:#090909!important;border-color:var(--god-edge)!important;box-shadow:-25px 0 55px #0009}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-drawer-backdrop{background:#000b}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-drawer-header{background:#0c0c0c;border-color:var(--god-edge)}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-drawer-body,.sw-god-tab-stage,.sw-god-department-links,.sw-god-action-panel){scrollbar-color:#7d6b50 transparent}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-drawer-body,.sw-modebar) :is([class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-slate-800"]){background-color:#101010!important;background-image:none}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-drawer-body,.sw-modebar) :is([class*="border-slate-800"],[class*="border-slate-700"]){border-color:var(--god-edge)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-drawer-body :is(div,section,article)[class*="border-cyan-"][class*="bg-slate-"]{border-color:var(--god-edge)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar :is(button,a,div)[class*="border-cyan-"]{border-color:var(--god-edge)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-victoria-avatar{border-color:var(--god-gold)!important;box-shadow:none!important}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-drawer-body,.sw-modebar) :is(button,a)[class*="bg-cyan-"]{background:#211b12!important;color:var(--god-gold)!important;border-color:#6e5b3f!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar{background:#000!important;border-color:var(--god-edge)!important;box-shadow:none!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar>.pointer-events-none{display:none!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar :is([class*="text-cyan-"],[class*="text-sky-"],[class~="text-[#55d8ff]"]){color:var(--god-gold)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar [aria-label="Current workspace and page"]{background:#111!important;border-color:var(--god-edge)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-modebar img[src="/brands/syncworks-icon-192.png"]{content:url("/brands/syncworks-metallic-s-desktop.webp");border:0!important;background:transparent!important;box-shadow:none!important;object-fit:contain}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-opsdesk-chat-bubble,.sw-god-opsdesk-chat-bubble.from-founder,.sw-god-opsdesk-chat-bubble.from-victoria){background:#151515!important;border-color:var(--god-edge)!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-opsdesk-chat-bubble.from-founder{border-color:#8a734d!important}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-opsdesk-modal{background:#000c}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-opsdesk-modal>section{background:#0b0b0b;border-color:var(--god-edge)}
+ [data-sw-platform-root=true] .sw-god-scene :is(.sw-god-opsdesk-chat-compose input,.sw-god-opsdesk-modal input,.sw-god-opsdesk-modal select,.sw-god-opsdesk-modal textarea){background:#111;border-color:#514636;color:#fff}
+ [data-sw-platform-root=true] .sw-god-scene .sw-god-opsdesk-modal-buttons button:last-child{background:#dfc18d;border-color:#dfc18d;color:#16120c}
 }

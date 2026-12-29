@@ -108,3 +108,12 @@
 @media(max-width:580px){.sterling-heading h1 small{display:block;margin:5px 0 0}.sterling-eyebrow{flex-wrap:wrap;gap:4px}.sterling-stats{grid-template-columns:1fr 1fr}.sterling-grid-two,.sterling-grid-three,.sterling-agenda{grid-template-columns:1fr}.sterling-grid-three> :last-child{grid-column:auto}.sterling-section-actions button span{display:none}.sterling-section-top h2{font-size:16px}.sterling-stat{padding:10px}.sterling-stat strong{font-size:20px}.sterling-export{flex-direction:column;align-items:stretch}.sterling-export select{width:100%}}
 @media(prefers-reduced-motion:reduce){.sterling-workspace *, .sterling-workspace *:before, .sterling-workspace *:after{animation:none!important;transition:none!important}}
 .sterling-workspace[data-motion="off"] *{animation:none!important;transition:none!important}
+
+/* Default desktop demonstration follows the black app shell; a deliberately
+   selected Classic/Future/Modern/Light office remains its own art preview. */
+@media(min-width:768px){
+ .sterling-workspace[data-theme="legacy"]{--sx-ink:#f5f5f5;--sx-muted:#bdb9b1;--sx-accent:#dfc18d;--sx-glass:rgba(18,18,18,.96);--sx-border:#3b342b;--sx-glow:rgba(223,193,141,.12);background:#000!important}
+ .sterling-workspace[data-theme="legacy"] .sterling-workspace-content--office .sterling-sidebar,.sterling-workspace[data-theme="legacy"] .sterling-sbo-bots{background:#111!important}
+ .sterling-workspace[data-theme="legacy"] .sterling-sbo-spark i{background:linear-gradient(0deg,#88734f,#dfc18d)}
+ .sterling-workspace[data-theme="legacy"] :is(button,a,input,select):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+}

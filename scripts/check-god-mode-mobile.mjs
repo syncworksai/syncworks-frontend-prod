@@ -197,3 +197,15 @@ test("founder directories explicitly review a single outreach classification bef
  assert.match(businesses,/ClassificationReview row=\{row\} audience="BUSINESSES"/);
  assert.match(composer,/Marketing is not enabled/);
 });
+
+test("desktop God Mode black/champagne is scoped to its founder route and preserves semantic status styling",()=>{
+ const scene=read("src/pages/GodModeScene.css"),entry=read("src/pages/PlatformDirectEntry.jsx"),dashboard=read("src/pages/PlatformDashboard.jsx");
+ const desktop=scene.slice(scene.indexOf("/* Desktop founder console matches"));
+ assert.match(entry,/<PlatformRoute>[\s\S]*?data-sw-platform-root="true"/);
+ assert.match(desktop,/@media\(min-width:1024px\)/);
+ assert.match(desktop,/\[data-sw-platform-root=true\] \.sw-god-scene\{[^}]+background:#000!important/);
+ assert.match(desktop,/sw-god-scene-ambient\{display:none!important\}/);
+ assert.match(desktop,/sw-god-detail-drawer\{background:#090909!important/);
+ assert.doesNotMatch(desktop,/sw-god-opsdesk-success|sw-god-opsdesk-error|bg-emerald-|bg-green-|bg-rose-|bg-red-|filter:invert/);
+ assert.match(dashboard,/setTab\("overview"\)/);assert.match(dashboard,/aria-label="Close panel"/);assert.match(dashboard,/<BroadcastsManager/);
+});

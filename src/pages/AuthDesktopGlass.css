@@ -1,0 +1,30 @@
+/* Public and embedded auth presentation only. Do not alter workflow,
+   verified-email and invitation gates, errors, loading, or mobile layout. */
+@media(min-width:768px){
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join){background:#000!important;color:#f5f5f5}
+ .sw-auth-desktop-login>header,.sw-auth-desktop-join>header{border-color:#383127!important;background:#000!important;box-shadow:none}
+ .sw-auth-desktop-login #top>section:first-child>.pointer-events-none{background:#000!important;background-image:none!important}
+ .sw-auth-desktop-join>.pointer-events-none{background-image:none!important}
+ .sw-auth-desktop-login #platform{background:#080808!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) img[src="/brands/syncworks-icon-192.png"]{content:url("/brands/syncworks-metallic-s-desktop.webp");border:0!important;background:transparent!important;box-shadow:none!important;object-fit:contain}
+ .sw-auth-desktop-login :is(header,h1) .bg-clip-text{color:#dfc18d!important;background:none!important;-webkit-text-fill-color:currentColor}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is([class~="bg-slate-950"],[class~="bg-slate-950/45"],[class~="bg-slate-950/55"],[class~="bg-slate-950/60"],[class~="bg-slate-950/80"],[class~="bg-slate-900/60"],[class~="bg-slate-900/70"],[class~="bg-slate-900/80"],[class~="bg-[#111827]"],[class~="bg-[#112033]"],[class~="bg-[#0b1728]/80"],[class~="bg-[#08121f]/65"],[class~="bg-[#0a1a2e]/90"],[class~="bg-[#0c1726]/80"],[class~="bg-[#0a1528]/95"],[class~="bg-[#0c1426]"],[class~="bg-[#07111f]/95"],[class~="bg-[#040c19]/80"],[class~="bg-[#020617]"]){background:#101010!important}
+ .sw-auth-desktop-form{background:#101010!important;border-color:#493e2d!important;box-shadow:0 15px 45px #0009!important}
+ :is([data-guided-registration=true],.sw-auth-desktop-register-fallback) :is([role=dialog],[class~="bg-[#07111f]/95"]){background:#101010!important;border-color:#493e2d!important}
+ [data-registration-backdrop][class~="bg-[#05080f]"]{background:#000!important}
+ [data-registration-backdrop][class~="bg-[#020617]/40"]{background:#0009!important}
+ .sw-auth-desktop-login :is([class~="from-cyan-400/[0.08]"],[class~="from-slate-900"]){background:#101010!important;border-color:#3b342b!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is([class*="border-cyan-"],[class*="border-sky-"],[class*="border-slate-700"],[class*="border-slate-800"]){border-color:#4a402f!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is([class*="text-cyan-"],[class*="text-sky-"]){color:#dfc18d!important}
+ .sw-auth-desktop-login :is([class*="text-blue-"],[class*="text-fuchsia-"],[class*="text-teal-"]){color:#dfc18d!important}
+ .sw-auth-desktop-login :is([class*="bg-cyan-"],[class*="bg-blue-"],[class*="bg-fuchsia-"]):not(button):not(a){background:#211b12!important;border-color:#58472f!important}
+ .sw-auth-desktop-join :is([class*="bg-cyan-"],.sw-auth-security-badge){background:#211b12!important;border-color:#58472f!important;color:#dfc18d!important}
+ .sw-auth-desktop-join .sw-auth-security-icon,.sw-auth-desktop-join #property-management :is([class*="text-violet-"],[class*="border-violet-"]){color:#dfc18d!important;border-color:#4a402f!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is(button,a)[class*="bg-cyan-"]{background:#211b12!important;color:#dfc18d!important;border-color:#58472f!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is(button,a):is([class~="from-[#00C9F2]"],[class~="bg-cyan-400"]){background:linear-gradient(145deg,#e6c88f,#bc985e)!important;color:#171309!important;border-color:#bca06e!important}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is(button,a,input,select,textarea):focus-visible{outline:2px solid #dfc18d!important;outline-offset:3px}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is(input,select,textarea){border-color:#514636}
+ :is(.sw-auth-desktop-login,.sw-auth-desktop-join,[data-guided-registration=true],.sw-auth-desktop-register-fallback,.sw-auth-desktop-form) :is([class~="text-slate-400"],[class~="text-slate-500"]){color:#bcb8b1}
+ :is([data-guided-registration=true],.sw-auth-desktop-register-fallback) [class~="bg-cyan-500/10"]{background:#211b12!important;border-color:#58472f!important}
+ .sw-auth-desktop-join #property-management{border-color:#4a402f!important}
+}

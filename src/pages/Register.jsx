@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
 import api from "../api/client";
 import "./GuidedRegistration.css";
+import "./AuthDesktopGlass.css";
 
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -729,7 +730,7 @@ export default function Register() {
 
   if (stage === "WELCOME") {
     return (
-      <div className="relative flex min-h-dvh items-center justify-center px-3 py-5 text-slate-100">
+      <div className="sw-auth-desktop-register-fallback relative flex min-h-dvh items-center justify-center px-3 py-5 text-slate-100">
         <RegistrationBackdrop />
         <div className="relative z-10 mx-auto max-h-[calc(100dvh-40px)] w-full max-w-md overflow-y-auto rounded-3xl border border-cyan-400/20 bg-[#07111f]/95 p-4 shadow-2xl">
           {error ? <p role="alert" className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{error}</p> : null}

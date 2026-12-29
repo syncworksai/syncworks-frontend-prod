@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Building2, Home, KeyRound, ShieldCheck, UserRound, Store, UtensilsCrossed, HousePlus, UsersRound } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import "./AuthDesktopGlass.css";
 
 export const JOIN_ROLES = [
   { key:"personal", title:"Personal", icon:UserRound, description:"Your free personal command center.", detail:"One verified email and one login for every workspace." },
@@ -43,7 +44,7 @@ export default function GetStarted() {
   const { user } = useAuth();
   const signedIn = Boolean(user);
   return (
-    <div className="min-h-dvh bg-[#030712] text-white">
+    <div className="sw-auth-desktop-join min-h-dvh bg-[#030712] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[380px] bg-gradient-to-b from-[#12253e]/60 to-transparent" />
       <header className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
         <Link to="/login" className="inline-flex items-center gap-3 text-lg font-black tracking-wide">
@@ -56,7 +57,7 @@ export default function GetStarted() {
       </header>
       <main className="relative mx-auto max-w-6xl px-4 pb-20 pt-5 sm:px-6 sm:pt-10">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-2 text-xs font-bold uppercase tracking-[.15em] text-emerald-200">
+          <div className="sw-auth-security-badge inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-2 text-xs font-bold uppercase tracking-[.15em] text-emerald-200">
             <ShieldCheck size={16}/> One secure account
           </div>
           <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">Start with you. Connect what you do.</h1>
@@ -92,7 +93,7 @@ export default function GetStarted() {
           </div>
         </section>
         <div className="mt-6 flex gap-3 rounded-2xl border border-slate-700/60 bg-slate-900/60 p-4 text-sm text-slate-300 sm:p-5">
-          <KeyRound className="mt-0.5 shrink-0 text-emerald-200" size={19}/>
+          <KeyRound className="sw-auth-security-icon mt-0.5 shrink-0 text-emerald-200" size={19}/>
           <p><strong className="text-white">One login; different contact emails.</strong> Your Personal email is used for sign-in. Service, Retail, Food and PM workspaces may each use separate company emails. Tenant and Property Owner / Partner access requires a valid invitation code and matching invited email.</p>
         </div>
       </main>
