@@ -924,7 +924,7 @@ test("desktop Home anchors normal viewport, deduplicates pinned shortcuts and ex
  assert.equal(desktopWeekRows([],rows,now,{calendar:"ready",tasks:"ready"}).length,9);
  const home=readFileSync("src/components/customer/DesktopCustomerHome.jsx","utf8"),css=readFileSync("src/components/customer/DesktopCustomerHome.css","utf8"),responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
  assert.match(home,/desktopExtraPinnedIds\(cards\)/);assert.match(home,/quickPreview\.map/);assert.match(home,/today\.slice\(0,2\)/);assert.match(home,/week\.slice\(0,2\)/);assert.match(home,/detail==="week"[\s\S]*?week\.map/);
- assert.match(home,/<WorkspaceDrawer label=/);assert.match(home,/detailOpener\.current=document\.activeElement/);assert.match(home,/detailOpener\.current\.focus\(\)/);assert.match(home,/label="More tools"/);assert.match(home,/Full brief & alerts/);
+ assert.match(home,/<WorkspaceDrawer label=/);assert.match(home,/detailOpener\.current=event\?\.currentTarget\|\|document\.activeElement/);assert.match(home,/detailOpener\.current\.focus\(\)/);assert.match(home,/label="More tools"/);assert.match(home,/Full brief & alerts/);
  assert.match(css,/sw-desktop-app-root\[data-desktop-home=true\]/);assert.match(css,/sw-desktop-home-sidebar,\.sw-desktop-home-main,\.sw-desktop-home-side\{min-height:0;overflow:visible/);assert.match(css,/\.sw-desktop-home-detail-body\{min-height:0;overflow-y:auto/);
  assert.match(css,/@media\(min-width:941px\) and \(max-height:760px\)/);assert.match(responsive,/if\(!desktopOffice\)return[\s\S]*?<DesktopCustomerHome/);
 });
