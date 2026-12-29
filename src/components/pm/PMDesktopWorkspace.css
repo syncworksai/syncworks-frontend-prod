@@ -133,4 +133,10 @@
     error/confirmation/status texts and submit handlers remain unchanged. */
  body[data-sw-desktop-workspace="glass"] :is([data-pm-invite-screen="tenant"],[data-pm-invite-screen="investor"]) :is(.text-blue-400,.bg-clip-text){color:#dfc18d!important;background:none!important}
  body[data-sw-desktop-workspace="glass"] :is([data-pm-invite-screen="tenant"],[data-pm-invite-screen="investor"]) button[type="submit"]:not(:disabled){border-color:#dfc18d!important;background:#30271b!important;color:#f1d8aa!important}
+
+ /* Keep the ledger's existing month classifications visible in the card
+    edge as well as the unchanged textual badge. No status is inferred. */
+ body[data-sw-desktop-workspace="glass"] [data-pm-command-shell]:not([data-pm-phone="true"]) .pm-command-content .pm-rent-main .pm-month-ledger article[class~="border-rose-400/55"]{background:linear-gradient(145deg,#261718,#11100f 66%)!important;border-color:#a85c68!important}
+ body[data-sw-desktop-workspace="glass"] [data-pm-command-shell]:not([data-pm-phone="true"]) .pm-command-content .pm-rent-main .pm-month-ledger article[class~="border-emerald-400/45"]{background:linear-gradient(145deg,#14241d,#11100f 66%)!important;border-color:#52896f!important}
+ body[data-sw-desktop-workspace="glass"] [data-pm-command-shell]:not([data-pm-phone="true"]) .pm-command-content .pm-rent-main .pm-month-ledger article[class~="border-amber-400/30"]{background:linear-gradient(145deg,#2a2115,#11100f 66%)!important;border-color:#a9844d!important}
 }

@@ -195,6 +195,7 @@ test("desktop PM accounting and directory keep semantic status classes and a rea
  assert.ok(has('.pm-tenant-cockpit [data-pm-panel="directory"]','overflow','visible'));
  assert.ok(has('.pm-work-order-page>section:last-of-type article p','max-height','none'));
  assert.ok(has('.pm-rent-main :is(.pm-rent-title','background','#11100f'));
+ for(const [token,color] of [["border-rose-400/55","#a85c68"],["border-emerald-400/45","#52896f"],["border-amber-400/30","#a9844d"]])assert.ok(has(`article[class~="${token}"]`,"border-color",color),token);
  const page=read("src/pages/PMPayments.jsx"),monthly=read("src/components/pm/PMMonthlyLedger.jsx"),owner=read("src/pages/PMInvestorPortfolio.jsx");
  assert.match(page,/Tenant balance · posted/);assert.match(page,/MHA balance · posted/);assert.match(page,/text-rose-200/);assert.match(page,/text-fuchsia-200/);
  for(const color of ["amber","emerald","rose","fuchsia"]){assert.ok(monthly.includes("text-"+color+"-200"),color);assert.ok(css.includes(':not([class*="border-'+color+'"])'),color);}
