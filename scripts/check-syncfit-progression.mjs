@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {buildExerciseProgression,formatPreviousSet,findPreviousExercisePerformance} from "../src/components/customer-health/healthProgressionLogic.js";
 const exercise={name:"Cable Chest Fly",planned_reps:"8-12",weight_unit:"lb",weight_increment:5};
 const log={actual_weight:30,actual_reps:12,effort_label:"Too Easy",form_quality:"Good",pain_score:0,weight_unit:"lb"};
@@ -198,4 +199,23 @@ test("Sophie only replaces SYNCFIT coach display; other employee identities and 
  const proof={owner:"A",healthAccess:true,sarahAllowed:true};
  assert.equal(syncfitCenterConfig(proof,"A").ariaLabel,"Open Sophie, SYNCFIT coach");
  assert.equal(syncfitCenterConfig({...proof,owner:"B"},"A").label,"Plan");
+});
+
+test("approved Sophie original and avatar are exact known binaries; existing owner proof is still required",()=>{
+ const original=readAthleteFile("public"+SYNCFIT_SOPHIE_PORTRAIT);
+ const avatar=readAthleteFile("public"+SYNCFIT_SOPHIE_AVATAR);
+ assert.equal(original.length,188428);
+ assert.equal(createHash("sha256").update(original).digest("hex"),"5c422c2911480447c0bae49f35033ef74a7eb7adc64ede457f5529461eaf00dc");
+ assert.equal(avatar.length,18660);
+ assert.equal(createHash("sha256").update(avatar).digest("hex"),"df0a375ef94e367a7b6bdbf2e6cc3a477356a2c6db294ef0098989e3bafedd4c");
+ assert.equal(original.subarray(0,2).toString("hex"),"ffd8");
+ assert.equal(avatar.subarray(0,4).toString(),"RIFF");
+ assert.equal(avatar.subarray(8,12).toString(),"WEBP");
+ const entitled={owner:"synthetic-1",healthAccess:true,sarahAllowed:true};
+ assert.deepEqual(syncfitCenterConfig(entitled,"synthetic-1"),{label:"Sophie",ariaLabel:"Open Sophie, SYNCFIT coach",portrait:SYNCFIT_SOPHIE_AVATAR,sync:true});
+ assert.equal(syncfitCenterConfig(entitled,"synthetic-2").portrait,null);
+ assert.equal(syncfitCenterConfig({...entitled,sarahAllowed:false},"synthetic-1").portrait,null);
+ assert.equal(syncfitCenterConfig({...entitled,healthAccess:false},"synthetic-1").portrait,null);
+ const compact=readAthleteFile("src/components/customer-health/WorkoutFocusCompactPanel.jsx","utf8");
+ assert.match(compact,/const image = sarahAllowed \? SYNCFIT_SOPHIE_AVATAR : ""/);
 });
