@@ -109,3 +109,74 @@ test("CSS keeps Tasks scoped, uses inherited Classic/glass tokens and reserves s
   assert.match(css,/\.sw-todo-compact-button,\.sw-todo-button,\.sw-todo-action,\.sw-todo-overflow,\.sw-todo-check,\.sw-todo-filter-clear \{ min-height: 44px; \}/);
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
+
+import {isCustomerPhoneViewport} from "../src/components/customer/customerMobileLayout.mjs";
+import {usesUniversalWorkspaceStyle} from "../src/components/shell/routePolicy.mjs";
+import {isDesktopOfficeView} from "../src/components/customer/desktopHomeView.mjs";
+
+const readDesktopPersonal=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const desktopPersonalCss=readDesktopPersonal("src/styles/DesktopPersonalPages.css");
+test("desktop Personal palette uses the existing route, viewport and appearance gate; independent screens do not inherit it",()=>{
+  assert.match(source,/import "\.\.\/styles\/DesktopPersonalPages\.css"/);
+  assert.match(readDesktopPersonal("src/main.jsx"),/desktopApp=isWork&&!phoneMode&&!desktopOffice/);
+  assert.match(readDesktopPersonal("src/main.jsx"),/swDesktopWorkspace=appearance==="light"\?"light":"glass"/);
+  for(const [w,h] of [[768,1024],[1024,768],[1366,768],[1920,1080]]) assert.equal(isCustomerPhoneViewport(w,h,false,false),false);
+  for(const [w,h] of [[390,844],[428,926],[767,1024]]) assert.equal(isCustomerPhoneViewport(w,h,true,true),true);
+  assert.equal(isCustomerPhoneViewport(820,1180,false,true),true);
+  for(const path of ["/customer/tasks","/customer/tickets","/customer/new-request","/calendar","/customer/inbox","/inbox","/profile","/customer/settings","/settings","/learn","/support","/customer/finance","/customer/projects","/customer/appointments","/customer/invoices","/connect","/connect/sports","/connect/softball","/customer/discover","/customer/weather","/customer/traffic","/customer/rolodex","/customer/my-qr","/customer/plans","/customer/store","/sync","/sync/history","/customer/day-trading-futures"]) {
+    assert.equal(usesUniversalWorkspaceStyle(path),true,path);
+    assert.equal(isDesktopOfficeView(path,"?view=office"),false,path);
+  }
+  assert.equal(isDesktopOfficeView("/customer","?view=office"),true);
+  for(const path of ["/customer/health","/customer/games","/customer/games/table","/connect/groups/1/sports/games/2","/customer/forge","/platform","/register"]) assert.equal(usesUniversalWorkspaceStyle(path),false,path);
+  assert.match(desktopPersonalCss,/@media\(min-width:768px\)/);
+  assert.match(desktopPersonalCss,/@media\(min-width:1024px\)/);
+  assert.match(desktopPersonalCss,/body\[data-sw-desktop-workspace="glass"\]/);
+  assert.doesNotMatch(desktopPersonalCss,/body\s*\{|html\s*\{|display:\s*none|visibility:\s*hidden|filter:\s*grayscale/);
+  assert.doesNotMatch(desktopPersonalCss,/\.sw-desktop-home|\.sw-business-shell-photo|\.sw-cal-event--|\.sg-result|\.sw-property-portal|\.sw-sbo-/);
+});
+test("desktop Personal route selectors point to real page roots and preserve semantic status and independent controls",()=>{
+  const roots=[
+    ["src/pages/CustomerTasks.jsx","sw-todo-workspace"],
+    ["src/pages/CustomerTickets.jsx","data-simple-requests-page"],
+    ["src/pages/CustomerNewRequest.jsx","sw-new-request-page"],
+    ["src/pages/CalendarPageV3.jsx","sw-calendar-page"],
+    ["src/components/CalendarConnectionsDrawer.jsx","data-personal-calendar-connections"],
+    ["src/pages/InboxPage.jsx","data-sw-inbox-scope"],
+    ["src/pages/IdentitySettings.jsx","data-identity-theme"],
+    ["src/pages/CustomerSettings.jsx","data-simple-customer-settings"],
+    ["src/pages/SettingsHub.jsx","data-simple-settings-hub"],
+    ["src/pages/LearningCenter.jsx","data-personal-desktop-help"],
+    ["src/pages/Support.jsx","data-classic-utility"],
+    ["src/pages/CustomerFinanceBase.jsx","sw-finance-page"],
+    ["src/pages/CustomerHealth.jsx","data-classic-health-theme"],
+    ["src/pages/SportsHub.jsx","data-simple-sports-hub"],
+    ["src/pages/Connect.jsx","data-simple-connect"],
+    ["src/pages/SoftballGroups.jsx","sg-page"],
+    ["src/pages/CustomerProjects.jsx","data-projects-scope"],
+    ["src/pages/CustomerAppointments.jsx","data-simple-customer-transactions"],
+    ["src/pages/CustomerInvoices.jsx","data-simple-customer-transactions"],
+    ["src/pages/CustomerBusinessCards.jsx","sw-rolodex-page"],
+    ["src/pages/CustomerGamesHome.jsx","data-simple-games-hub"],
+    ["src/pages/CustomerGamesLibrary.jsx","games-library"],
+    ["src/pages/DayTradingFutures.jsx","data-personal-desktop-trading"],
+    ["src/pages/SyncAssistant.jsx","sw-sync-home"]
+  ];
+  for(const [path,marker] of roots) {
+    assert.ok(readDesktopPersonal(path).includes(marker),path+" missing real DOM root");
+    assert.ok(desktopPersonalCss.includes(marker),path+" missing desktop target");
+  }
+  assert.match(readDesktopPersonal("src/pages/InboxPage.jsx"),/data-sw-inbox-scope=\{scope\}/);
+  assert.match(desktopPersonalCss,/\.sw-inbox-shell\[data-sw-inbox-scope="PERSONAL"\]/);
+  assert.doesNotMatch(desktopPersonalCss,/data-sw-inbox-scope="BUSINESS"/);
+  assert.match(readDesktopPersonal("src/pages/CustomerProjects.jsx"),/data-projects-scope=\{businessScope\?"BUSINESS":"PERSONAL"\}/);
+  assert.match(desktopPersonalCss,/\.sw-projects-root\[data-projects-scope="PERSONAL"\]/);
+  assert.match(desktopPersonalCss,/:not\(\[data-classic-health-theme="light"\]\):not\(\[data-syncfit-mobile-canvas="true"\]\)/);
+  assert.match(desktopPersonalCss,/data-workspace-panel="apps"/);
+  assert.match(desktopPersonalCss,/--cal-image:none!important/);
+  assert.match(desktopPersonalCss,/--nr-photo:none!important/);
+  assert.match(desktopPersonalCss,/color-scheme:dark/);
+  for(const color of ["emerald","green","rose","red","amber","yellow","orange"]) assert.ok(desktopPersonalCss.includes(':not([class*="bg-'+color+'-"])'),color);
+  assert.match(desktopPersonalCss,/:focus-visible\{outline:2px solid #dfc18d/);
+  assert.match(desktopPersonalCss,/overflow-y:auto;overscroll-behavior:contain/);
+});
