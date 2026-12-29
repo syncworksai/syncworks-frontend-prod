@@ -4371,7 +4371,7 @@ function OwnedCustomerHealth({owner}) {
             setSnapshot={setSnapshot}
           />
 
-          {sarahAllowed && !phoneMode && healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open Sarah, SYNCFIT coach" onClick={() => handleDashboardOpen("coach-chat")}><img src={SYNCFIT_SARAH_AVATAR} alt="" /><span>Sarah</span></button>}
+          {sarahAllowed && !phoneMode && healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open Sophie, SYNCFIT coach" onClick={() => handleDashboardOpen("coach-chat")}><img src={SYNCFIT_SARAH_AVATAR} alt="" /><span>Sophie</span></button>}
 
         </>
       ) : null}
