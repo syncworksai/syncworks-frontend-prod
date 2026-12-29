@@ -10,3 +10,12 @@ export function isPmPortfolioScopedRequest(path, method = "get") {
     (["get", "head"].includes(method) && managerReadPaths.test(path)) ||
     (method === "post" && managerOnboardingWrites.test(path));
 }
+
+// These two PM list reads are only independent of unrelated SBO when the caller
+// supplies the existing positive PM workspace header and current auth proof.
+export function isVerifiedPmInboxRead(path,method,headers,expectedAuthToken,token){
+ if(!["get","head"].includes(method)||!/^\/pm-hub\/(?:messages|occupancies)\/?$/.test(path)||!token||expectedAuthToken!==token)return false;
+ const name="x-pm-workspace-id";
+ const value=typeof headers?.get==="function"?headers.get(name):Object.entries(headers||{}).find(([key])=>key.toLowerCase()===name)?.[1];
+ return /^[1-9]\d*$/.test(String(value??"").trim());
+}

@@ -203,3 +203,17 @@ test("desktop PM accounting and directory keep semantic status classes and a rea
  assert.match(read("src/pages/PropertyManagerCalendar.jsx"),/pm-calendar-day/);
  assert.match(read("src/pages/PmSettings.jsx"),/data-pm-settings-page="true"/);
 });
+
+test("PM inbox read context suppresses only stale SBO header for verified list GET and HEAD",async()=>{
+ const {isVerifiedPmInboxRead:read}=await import("../src/api/pmPortfolioRequestScope.mjs");
+ for(const path of ["/pm-hub/messages/","/pm-hub/occupancies"]){
+  for(const method of ["get","head"])assert.equal(read(path,method,{"X-PM-Workspace-ID":"8"},"session","session"),true);
+  for(const method of ["post","put","patch","delete","options"])assert.equal(read(path,method,{"X-PM-Workspace-ID":"8"},"session","session"),false);
+  for(const headers of [{},{"X-PM-Workspace-ID":"0"},{"X-PM-Workspace-ID":"invalid"}])assert.equal(read(path,"get",headers,"session","session"),false);
+  assert.equal(read(path,"get",{"X-PM-Workspace-ID":"8"},"stale","session"),false);
+ }
+ for(const path of ["/pm-hub/messages/1/reply/","/pm-hub/messages/1/email/","/pm-hub/occupancies/1/move-out/","/sbo/dashboard/","/pm-hub/billing/tenants/1/"])assert.equal(read(path,"get",{"X-PM-Workspace-ID":"8"},"session","session"),false);
+ const api=readFileSync(new URL("../src/api/client.js",import.meta.url),"utf8");
+ assert.match(api,/isVerifiedPmInboxRead\(normalizedPath\(config\),methodOf\(config\),config.headers,config.expectedAuthToken,token\)/);
+ assert.match(api,/config\.headers\.delete\("X-Business-Id"\)/);
+});
