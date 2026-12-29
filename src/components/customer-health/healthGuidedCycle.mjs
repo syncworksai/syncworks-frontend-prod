@@ -3,7 +3,7 @@ const targets=n=>Number.isInteger(n)&&n>=1&&n<=40;
 const count=n=>Number.isInteger(n)&&n>=1&&n<=100;
 const int=raw=>parseReportedRepCount("count "+raw);
 export function parseGuidedCommand(raw) {
- const text=String(raw||"").trim().toLowerCase().replace(/[.!?]+$/,"").replace(/^sarah[,:]?\s+/,"");
+ const text=String(raw||"").trim().toLowerCase().replace(/[.!?]+$/,"").replace(/^(?:sophie|sarah)[,:]?\s+/,"");
  if(text==="all stop"||text==="stop guide"||text==="finish set")return{type:"stop"};
  if(text==="pause guide")return{type:"pause"};
  if(text==="resume guide")return{type:"resume"};

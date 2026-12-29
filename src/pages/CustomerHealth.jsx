@@ -10,7 +10,7 @@ import { ArrowLeft } from "lucide-react";
 
 import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
-import {verifiedSarahAccess, SYNCFIT_SARAH_AVATAR, SYNCFIT_COACH_ACCESS, SYNCFIT_COACH_ACCESS_REQUEST, SYNCFIT_DOCK_OPEN} from "../components/customer-health/healthCoachDock.mjs";
+import {verifiedSarahAccess, SYNCFIT_SOPHIE_AVATAR, SYNCFIT_COACH_ACCESS, SYNCFIT_COACH_ACCESS_REQUEST, SYNCFIT_DOCK_OPEN} from "../components/customer-health/healthCoachDock.mjs";
 import HealthAppHeader from "../components/customer-health/HealthAppHeader";
 import { useAuth } from "../auth/AuthContext";
 
@@ -4371,7 +4371,7 @@ function OwnedCustomerHealth({owner}) {
             setSnapshot={setSnapshot}
           />
 
-          {sarahAllowed && !phoneMode && healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open Sarah, SYNCFIT coach" onClick={() => handleDashboardOpen("coach-chat")}><img src={SYNCFIT_SARAH_AVATAR} alt="" /><span>Sarah</span></button>}
+          {sarahAllowed && !phoneMode && healthView !== "home" && !drawer && !quickLogType && !releaseUpdateOpen && <button type="button" className="syncfit-coach-bubble" aria-label="Open Sophie, SYNCFIT coach" onClick={() => handleDashboardOpen("coach-chat")}><img src={SYNCFIT_SOPHIE_AVATAR} alt="" /><span>Sophie</span></button>}
 
         </>
       ) : null}

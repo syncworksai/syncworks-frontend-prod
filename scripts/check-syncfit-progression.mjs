@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {buildExerciseProgression,formatPreviousSet,findPreviousExercisePerformance} from "../src/components/customer-health/healthProgressionLogic.js";
 const exercise={name:"Cable Chest Fly",planned_reps:"8-12",weight_unit:"lb",weight_increment:5};
 const log={actual_weight:30,actual_reps:12,effort_label:"Too Easy",form_quality:"Good",pain_score:0,weight_unit:"lb"};
@@ -71,8 +72,8 @@ test("athlete profile is a body portal, one focused mobile panel, anchored safe 
  assert.match(css,/font-size: 16px !important/);
 });
 
-import {verifiedSarahAccess,syncfitCenterConfig,syncfitDockReserve,SYNCFIT_SARAH_AVATAR} from "../src/components/customer-health/healthCoachDock.mjs";
-test("Sarah appears only with authenticated owner or active SYNCFIT subscription proof",()=>{
+import {verifiedSarahAccess,syncfitCenterConfig,syncfitDockReserve,SYNCFIT_SOPHIE_AVATAR,SYNCFIT_SOPHIE_PORTRAIT,SYNCFIT_SARAH_AVATAR} from "../src/components/customer-health/healthCoachDock.mjs";
+test("Sophie appears only with authenticated owner or active SYNCFIT subscription proof",()=>{
  const paid={has_ai_access:true,access_source:"subscription",subscription_active:true};
  const founder={has_ai_access:true,access_source:"owner",owner_access:true};
  assert.equal(verifiedSarahAccess(paid,true),true);
@@ -80,8 +81,8 @@ test("Sarah appears only with authenticated owner or active SYNCFIT subscription
  for(const status of [null,{has_ai_access:true},{...paid,subscription_active:false},{...founder,owner_access:false},{has_ai_access:true,access_source:"promo",promo_redeemed:true},{has_ai_access:true,access_source:"complimentary"}, {...paid,has_ai_access:false}])assert.equal(verifiedSarahAccess(status,true),false);
  assert.equal(verifiedSarahAccess(paid,false),false);
  const proof={owner:"A",healthAccess:true,sarahAllowed:true};
- assert.equal(syncfitCenterConfig(proof,"A").portrait,SYNCFIT_SARAH_AVATAR);
- assert.equal(syncfitCenterConfig(proof,"A").label,"Sarah");
+ assert.equal(syncfitCenterConfig(proof,"A").portrait,SYNCFIT_SOPHIE_AVATAR);
+ assert.equal(syncfitCenterConfig(proof,"A").label,"Sophie");
  for(const invalid of [null,{...proof,owner:"B"},{...proof,sarahAllowed:false},{...proof,healthAccess:false}]){const c=syncfitCenterConfig(invalid,"A");assert.equal(c.label,invalid?.owner==="A"&&invalid?.healthAccess===true?"Coach":"Plan");assert.equal(c.portrait,null);}
  assert.equal(syncfitCenterConfig(proof,"").label,"Plan");
  const pending={owner:"A",healthAccess:true,sarahAllowed:false,coachAccessPending:true};
@@ -96,7 +97,7 @@ test("measured dock reserve covers compact 375 and 390 phone safe area without b
  assert.equal(syncfitDockReserve(844,0),null);
  assert.equal(syncfitDockReserve(0,0),null);
 });
-test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium chat and artwork gated",()=>{
+test("SYNCFIT only mobile center resolves owned Sophie or manual planner; premium chat and artwork gated",()=>{
  const nav=readAthleteFile(new URL("../src/components/navigation/RoleAwareMobileNav.jsx",import.meta.url),"utf8");
  const page=readAthleteFile(new URL("../src/pages/CustomerHealth.jsx",import.meta.url),"utf8");
  const css=readAthleteFile(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
@@ -113,14 +114,14 @@ test("SYNCFIT only mobile center resolves owned Sarah or manual planner; premium
  assert.match(page,/if\(!hasHealthAccess\)\{const plan=document.querySelector\("\[data-syncfit-enrollment-plan\]"\)/);
  assert.match(page,/themeColor.setAttribute\("content","#080808"\)/);
  assert.match(page,/data-syncfit-mobile-canvas/);
- assert.match(home,/sarahAllowed\?<img src=\{SYNCFIT_SARAH_AVATAR\}/);
- assert.match(chat,/return sarahAllowed \? <img src=\{SYNCFIT_SARAH_AVATAR\}/);
+ assert.match(home,/sarahAllowed\?<img src=\{SYNCFIT_SOPHIE_AVATAR\}/);
+ assert.match(chat,/return sarahAllowed \? <img src=\{SYNCFIT_SOPHIE_AVATAR\}/);
  assert.match(chat,/!sarahAccessRef.current \|\| getToken\(\)!==authToken\)\{setProviderNote\("Local planning only/);
  assert.match(chat,/draftPlanIntent\("build"\)/);
  assert.match(chat,/coachAccessPending \|\| !planningOwner \|\| getToken\(\)!==authToken\)return;\s*if\(kind==="adjust"/);
  assert.match(chat,/Checking coach access/);
  assert.match(chat,/disabled=\{!input.trim\(\) \|\| sending \|\| coachAccessPending\}/);
- assert.match(chat,/aria-label="Check Sarah live phone call availability"/);
+ assert.match(chat,/aria-label="Check Sophie live phone call availability"/);
  assert.match(chat,/getHealthLiveVoiceReadiness\(authToken,abort.signal\)/);
  assert.match(chat,/No microphone or paid call started/);
  assert.match(chat,/Open Workout for local guidance/);
@@ -183,4 +184,38 @@ test("Coach Pick filters the current Home equipment checklist before showing or 
  assert.match(source,/locationAllowed\(exercise, location\) && \(location!=="Home" \|\| equipmentAllowed\(exercise,homeEquipment\)\)/);
  assert.match(source,/available_equipment:homeEquipment/);
  assert.match(source,/disabled=\{!\(plan\?\.exercises \|\| \[\]\).length\}/);
+});
+
+test("Sophie only replaces SYNCFIT coach display; other employee identities and entitlement keys remain",()=>{
+ const files=["src/components/customer-health/CoachChatDrawer.jsx","src/components/customer-health/HealthMobileHome.jsx","src/components/customer-health/WorkoutFocusCompactPanel.jsx","src/components/customer-health/GuidedRepPanel.jsx","src/components/customer-health/healthLocalWorkoutListener.mjs","src/components/customer-health/ActiveWorkoutSessionDrawer.jsx","src/pages/CustomerHealth.jsx"];
+ for(const path of files){const page=readAthleteFile(path,"utf8");assert.match(page,/Sophie|SOPHIE/,path);assert.doesNotMatch(page,/\bSarah\b|\bSARAH\b/,path);}
+ const roster=readAthleteFile("src/components/sync/pilotAgentRoster.js","utf8");
+ assert.match(roster,/name: "Sydney", role: "Chief of Staff"/);
+ assert.match(roster,/name: "Sarah", role: "Property Assistant"/);
+ assert.match(roster,/name: "Sophia", role: "Strategic Research"/);
+ assert.equal(SYNCFIT_SOPHIE_AVATAR,"/brands/syncfit-sophie-avatar.webp");
+ assert.equal(SYNCFIT_SARAH_AVATAR,SYNCFIT_SOPHIE_AVATAR);
+ assert.equal(SYNCFIT_SOPHIE_PORTRAIT,"/brands/syncfit-sophie-approved.jpg");
+ const proof={owner:"A",healthAccess:true,sarahAllowed:true};
+ assert.equal(syncfitCenterConfig(proof,"A").ariaLabel,"Open Sophie, SYNCFIT coach");
+ assert.equal(syncfitCenterConfig({...proof,owner:"B"},"A").label,"Plan");
+});
+
+test("approved Sophie original and avatar are exact known binaries; existing owner proof is still required",()=>{
+ const original=readAthleteFile("public"+SYNCFIT_SOPHIE_PORTRAIT);
+ const avatar=readAthleteFile("public"+SYNCFIT_SOPHIE_AVATAR);
+ assert.equal(original.length,188428);
+ assert.equal(createHash("sha256").update(original).digest("hex"),"5c422c2911480447c0bae49f35033ef74a7eb7adc64ede457f5529461eaf00dc");
+ assert.equal(avatar.length,18660);
+ assert.equal(createHash("sha256").update(avatar).digest("hex"),"df0a375ef94e367a7b6bdbf2e6cc3a477356a2c6db294ef0098989e3bafedd4c");
+ assert.equal(original.subarray(0,2).toString("hex"),"ffd8");
+ assert.equal(avatar.subarray(0,4).toString(),"RIFF");
+ assert.equal(avatar.subarray(8,12).toString(),"WEBP");
+ const entitled={owner:"synthetic-1",healthAccess:true,sarahAllowed:true};
+ assert.deepEqual(syncfitCenterConfig(entitled,"synthetic-1"),{label:"Sophie",ariaLabel:"Open Sophie, SYNCFIT coach",portrait:SYNCFIT_SOPHIE_AVATAR,sync:true});
+ assert.equal(syncfitCenterConfig(entitled,"synthetic-2").portrait,null);
+ assert.equal(syncfitCenterConfig({...entitled,sarahAllowed:false},"synthetic-1").portrait,null);
+ assert.equal(syncfitCenterConfig({...entitled,healthAccess:false},"synthetic-1").portrait,null);
+ const compact=readAthleteFile("src/components/customer-health/WorkoutFocusCompactPanel.jsx","utf8");
+ assert.match(compact,/const image = sarahAllowed \? SYNCFIT_SOPHIE_AVATAR : ""/);
 });

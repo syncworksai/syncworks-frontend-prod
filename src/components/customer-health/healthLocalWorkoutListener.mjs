@@ -20,7 +20,7 @@ export function createLocalWorkoutListener({
    const rearm=()=>{if(recognition!==r)return;detach();if(!valid()||restarts>=maxRestarts){stop("Local mic reached its session limit. Tap to restart.");return;}restarts++;retry=schedule(()=>{retry=null;launch();},350);};
    r.onend=rearm;
    r.onerror=e=>{if(recognition!==r)return;if(e?.error==="no-speech"){rearm();return;}stop("Local microphone unavailable or interrupted. Tap to retry; buttons remain available.");};
-   try{r.start();onStatus(true,"Local mic listening. Say Sarah and a workout command. Tap Stop mic anytime.");return true;}
+   try{r.start();onStatus(true,"Local mic listening. Say Sophie and a workout command. Tap Stop mic anytime.");return true;}
    catch{stop("Local microphone unavailable. Use the visual controls.");return false;}
  }
  return {start(){if(active||!authorized())return false;active=true;deadline=now()+maxMs;restarts=0;expiry=schedule(()=>stop("Local microphone reached its 20-minute limit. Tap to restart."),maxMs);return launch();},stop,rebind(){if(!valid())return false;detach();if(retry!==null)cancel(retry);retry=schedule(()=>{retry=null;launch();},350);return true;},isActive:()=>active};
