@@ -268,3 +268,57 @@ dialog[data-finance-calendar-drawer] .sw-finance-calendar-drawer{display:flex;fl
  .sw-finance-week-nav strong{font-size:11px}
  .sw-finance-calendar-today{padding:3px 5px!important;font-size:11px!important}
 }
+
+/* Secondary Finance tabs use the same bounded dashboard. Longer lists are
+ * paged and optional explanations or scenarios live in native drawers. */
+.sw-finance-page:is([data-finance-tab="plan"],[data-finance-tab="accounts"],[data-finance-tab="household"]) .sw-finance-viewport-body{
+ display:flex;flex-direction:column;gap:8px
+}
+.sw-finance-page:is([data-finance-tab="plan"],[data-finance-tab="accounts"],[data-finance-tab="household"]) .sw-finance-viewport-body>*{flex:0 0 auto;min-width:0}
+.sw-finance-debt-plan,.sw-finance-household-shell{padding:12px!important}
+.sw-finance-debt-plan .sw-finance-section-body,.sw-finance-household-shell .sw-finance-section-body{margin-top:7px!important}
+.sw-finance-debt-plan .sw-finance-plan-list{margin-top:7px;gap:6px}
+.sw-finance-plan-metrics>div{min-width:0}
+.sw-finance-planning-switch button{min-height:44px}
+.sw-finance-debt-plan .sw-finance-compact-row{min-height:46px}
+.sw-finance-tab-action{
+ display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;padding:7px 9px;border:0;border-radius:10px;
+ color:#e1c394;background:#ffffff0b;font-size:12px;font-weight:750;line-height:1.2;text-align:center
+}
+.sw-finance-debt-plan>.sw-finance-section-body>.sw-finance-tab-action{margin-top:6px}
+.sw-finance-household-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.sw-finance-household-manage{grid-column:1/-1}
+.sw-finance-household-shell .sw-finance-metric-grid{margin:6px 0}
+.sw-finance-readonly-row{grid-template-columns:minmax(0,1fr) auto;cursor:default}
+.sw-finance-readonly-row>span:nth-child(2){white-space:normal;text-align:right}
+dialog[data-finance-tab-drawer] .sw-finance-calendar-drawer{display:flex;flex-direction:column;height:100%;min-height:0;gap:12px;padding:16px;background:#11100e!important;color:#f3e8d6!important;border:1px solid #775f434f;overflow:hidden}
+.sw-finance-calendar-drawer .sw-finance-inventory-filter input{min-height:44px;border:1px solid #6d604b66;border-radius:9px;padding:0 8px;background:#15130f;color:#e1c394;font-size:16px}
+.sw-finance-help-item{display:grid;gap:5px;padding:12px;border:1px solid #65533c55;background:#ffffff08!important;border-radius:10px}
+.sw-finance-help-item strong{font-size:14px;color:#e1c394}
+.sw-finance-help-item p{font-size:12px;line-height:1.5;color:#c6b9a8}
+.sw-finance-household-actions button:focus-visible,.sw-finance-tab-action:focus-visible{outline:2px solid #dfc28d;outline-offset:2px}
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:is([data-finance-tab="plan"],[data-finance-tab="accounts"],[data-finance-tab="household"]) .sw-finance-viewport-body{gap:5px}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-debt-plan,body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-household-shell{padding:8px!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page .sw-finance-plan-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page .sw-finance-plan-metrics>div{padding:6px!important;min-width:0;border-radius:8px}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page .sw-finance-plan-metrics>div .text-xl{font-size:clamp(12px,3.7vw,17px)!important;overflow-wrap:anywhere;line-height:1.15}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page .sw-finance-plan-metrics>div>div:first-child{font-size:9px;letter-spacing:0;line-height:1.12}
+ .sw-finance-household-shell .sw-finance-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .sw-finance-household-shell .sw-finance-metric{padding:6px 8px;gap:2px}
+ .sw-finance-household-shell .sw-finance-metric small{font-size:9px;letter-spacing:0;line-height:1.1}
+ .sw-finance-household-shell .sw-finance-metric span{font-size:9px}
+ .sw-finance-household-shell .sw-finance-metric strong{font-size:16px;line-height:1.1}
+ .sw-finance-household-actions{gap:5px;margin-top:6px}
+ .sw-finance-tab-action{font-size:11px;gap:4px;padding:5px}
+ .sw-finance-debt-plan .sw-finance-compact-row{min-height:44px}
+ .sw-finance-debt-plan .sw-finance-segment button{min-height:44px}
+ .sw-finance-planning-groups .sw-finance-readonly-row>span:nth-child(2){font-size:11px}
+ dialog[data-finance-tab-drawer] .sw-finance-calendar-drawer{padding:12px!important}
+}
+
+@media(min-width:768px) and (max-height:760px){
+ body[data-sw-desktop-workspace] .sw-finance-page[data-finance-tab="plan"] .sw-finance-viewport-body{gap:6px}
+ body[data-sw-desktop-workspace] .sw-finance-debt-plan{padding:10px!important}
+ body[data-sw-desktop-workspace] .sw-finance-debt-plan .sw-finance-section-body{margin-top:5px!important}
+}

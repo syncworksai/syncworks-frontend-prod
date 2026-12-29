@@ -34,7 +34,7 @@ import ModeBar from "../components/ModeBar";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FinanceOneScreenV36.css";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
-import FinanceOverview,{FinanceQuickActions,FinanceOverviewCategories,FinanceInventory,FinancePlanRows,HouseholdFinanceOverview} from "./FinanceOverviewCompact";
+import FinanceOverview,{FinanceQuickActions,FinanceOverviewCategories,FinanceInventory,FinancePlanRows,HouseholdFinanceOverview,FinancePlanningGroups,FinancePlanScenario,FinanceHouseholdActions} from "./FinanceOverviewCompact";
 import {buildFinanceOverview,knownAmount,knownMoney,planComparison} from "./financeOverviewModel.mjs";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
@@ -134,9 +134,9 @@ function MiniStat({ label, value, detail, tone = "cyan" }) {
   );
 }
 
-function Section({ title, subtitle, right, children }) {
+function Section({ title, subtitle, right, children, className="" }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-950/55 p-3 sm:p-4">
+    <section className={"rounded-2xl border border-white/10 bg-slate-950/55 p-3 sm:p-4 "+className}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-black text-white sm:text-base">{title}</h2>
@@ -144,7 +144,7 @@ function Section({ title, subtitle, right, children }) {
         </div>
         {right ? <div className="shrink-0">{right}</div> : null}
       </div>
-      <div className="mt-3">{children}</div>
+      <div className="sw-finance-section-body mt-3">{children}</div>
     </section>
   );
 }
@@ -652,19 +652,13 @@ export default function CustomerFinance({mobilePaymentAction}) {
         </> : null}
 
         {dashboard && tab === "plan" ? <>
-          <div className="sw-finance-segment" aria-label="Planning categories"><button type="button" aria-pressed={planView==="debts"} onClick={()=>setPlanView("debts")}>Debt review</button><button type="button" aria-pressed={planView==="goals"} onClick={()=>setPlanView("goals")}>Budgets & goals</button></div>
-          {planView==="debts"?<Section title="Debt Plan 1 — review only" subtitle="Compare documented balances and rates. Nothing is paid, moved, or automatically allocated." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniStat label="Recorded debt" value={knownMoney(overviewModel.metrics[3].value)} tone="rose" /><MiniStat label="Known minimums" value={liabilities.some(row=>knownAmount(row.minimum_payment??row.next_payment_amount)!==null)?knownMoney(personalPlan.known_minimum_payments):"Not recorded"} tone="amber" /><MiniStat label="Review" value={String(comparison.review.length)+" records"} tone="violet" /></div>
-            {comparison.comparisonIncomplete?<p className="sw-finance-note mt-2">A balance, rate or minimum needs verification. No overall extra-payment target is recommended.</p>:currentTarget?<p className="sw-finance-note mt-2">Recorded comparison candidate: {currentTarget.name}. Review all essential spending and current cash first.</p>:<p className="sw-finance-note mt-2">No verified comparison candidate yet.</p>}
-            <FinancePlanRows comparison={comparison} onEdit={id=>{const item=liabilities.find(row=>Number(row.id)===Number(id));if(item)openDebtEdit(item);}}/>
-            {currentTarget&&<details className="mt-2"><summary className="text-xs text-slate-400">Optional read-only comparison model</summary><p className="sw-finance-note">This models a hypothetical extra amount; it does not reserve or pay money.</p><div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]"><input type="number" min="0" step="25" value={extraMonthly} onChange={(e) => setExtraMonthly(e.target.value)} placeholder="Hypothetical extra amount" className={inputClass}/><button type="button" onClick={() => loadFinance(extraMonthly)} className="min-h-11 rounded-xl border border-white/10 px-4 text-xs font-black">Refresh comparison</button></div></details>}
-          </Section>:<>
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Section title="Budgets" subtitle="Monthly category guardrails."><div className="flex justify-end"><button type="button" onClick={() => openManual("BUDGET")} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-black"><Plus className="mr-1 inline h-3 w-3"/>Add</button></div>{budgets.length ? <div className="mt-2 space-y-1.5">{budgets.slice(0, 6).map((item) => <div key={item.id} className="flex justify-between rounded-lg border border-white/10 px-3 py-2 text-xs"><span>{item.name}</span><b>{money(item.monthly_limit)}</b></div>)}</div> : <EmptyState>No budgets yet.</EmptyState>}</Section>
-            <Section title="Goals" subtitle="Savings, emergency fund and purchase targets."><div className="flex justify-end"><button type="button" onClick={() => openManual("GOAL")} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-black"><Plus className="mr-1 inline h-3 w-3"/>Add</button></div>{goals.length ? <div className="mt-2 space-y-1.5">{goals.slice(0, 6).map((item) => <div key={item.id} className="rounded-lg border border-white/10 px-3 py-2"><div className="flex justify-between text-xs"><b>{item.name}</b><span>{money(item.current_amount)} / {money(item.target_amount)}</span></div></div>)}</div> : <EmptyState>No goals yet.</EmptyState>}</Section>
-          </div>
-
-          </>}
+          <div className="sw-finance-segment sw-finance-planning-switch" aria-label="Planning categories"><button type="button" aria-pressed={planView==="debts"} onClick={()=>setPlanView("debts")}>Debt review</button><button type="button" aria-pressed={planView==="goals"} onClick={()=>setPlanView("goals")}>Budgets & goals</button></div>
+          {planView==="debts"?<Section className="sw-finance-debt-plan" title="Debt Plan 1 — review only" subtitle="Compare recorded balances and rates. No funds are paid or moved." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
+            <div className="sw-finance-plan-metrics grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniStat label="Recorded debt" value={knownMoney(overviewModel.metrics[3].value)} tone="rose" /><MiniStat label="Known minimums" value={liabilities.some(row=>knownAmount(row.minimum_payment??row.next_payment_amount)!==null)?knownMoney(personalPlan.known_minimum_payments):"Not recorded"} tone="amber" /><MiniStat label="Review" value={String(comparison.review.length)+" records"} tone="violet" /></div>
+            {comparison.comparisonIncomplete?<p className="sw-finance-note mt-2">Missing balance, rate or minimum: no overall extra-payment target is recommended.</p>:currentTarget?<p className="sw-finance-note mt-2">Recorded comparison candidate: {currentTarget.name}. Review all essential spending and current cash first.</p>:<p className="sw-finance-note mt-2">No verified comparison candidate yet.</p>}
+            <FinancePlanRows comparison={comparison} hasScenario={!!currentTarget} onEdit={id=>{const item=liabilities.find(row=>Number(row.id)===Number(id));if(item)openDebtEdit(item);}}/>
+            {currentTarget&&<FinancePlanScenario value={extraMonthly} onChange={setExtraMonthly} onRefresh={loadFinance}/>}
+          </Section>:<FinancePlanningGroups budgets={budgets} goals={goals} onAdd={openManual}/>}
         </> : null}
 
         {dashboard && tab === "accounts" ? <>
@@ -679,17 +673,9 @@ export default function CustomerFinance({mobilePaymentAction}) {
         </> : null}
 
         {dashboard && tab === "household" ? <>
-          <Section title={householdFinance?.household?.name || "Family finances"} subtitle="Each person owns their own financial profile. Household totals use only information that person explicitly shares." right={<Users className="h-4 w-4 text-emerald-300" />}>
-            {householdFinance ? <>
-              <HouseholdFinanceOverview finance={householdFinance}/>
-              <div className="mt-3 space-y-1.5">{(householdFinance.members || []).map((member) => <div key={member.user_id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><div><div className="text-xs font-black">{member.display_name}{member.is_self ? " · You" : ""}</div><div className="text-[9px] uppercase text-slate-500">{member.privacy_status === "PRIVATE" ? "Finance private" : member.privacy_status === "SHARED" ? "Finance summary shared" : "Your finance"}</div></div>{member.privacy_status === "PRIVATE" ? <ShieldCheck className="h-4 w-4 text-slate-600"/> : <CheckCircle2 className="h-4 w-4 text-emerald-300"/>}</div>)}</div>
-              <p className="sw-finance-note mt-2">Separate household planning is read-only. Review owner permissions and record completeness before comparing any debt target.</p>
-            </> : <EmptyState>Create or join a Family workspace to combine selected financial summaries while keeping individual accounts private by default.</EmptyState>}
-            <button type="button" onClick={() => nav("/customer/family")} className="mt-3 min-h-10 w-full rounded-xl border border-emerald-400/20 bg-emerald-500/[.06] px-3 text-xs font-black text-emerald-100">Manage family & sharing</button>
-          </Section>
-
-          <Section title="How household Finance works" subtitle="Connection is not permission.">
-            <div className="grid gap-2 sm:grid-cols-3"><div className="rounded-xl border border-white/10 p-3"><div className="text-[10px] font-black text-cyan-200">1. Separate profiles</div><p className="mt-1 text-[10px] leading-4 text-slate-500">Your accounts stay yours. A spouse or family member keeps theirs.</p></div><div className="rounded-xl border border-white/10 p-3"><div className="text-[10px] font-black text-cyan-200">2. Choose sharing</div><p className="mt-1 text-[10px] leading-4 text-slate-500">Share summary, bills, income, budgets or transactions independently.</p></div><div className="rounded-xl border border-white/10 p-3"><div className="text-[10px] font-black text-cyan-200">3. Build household plan</div><p className="mt-1 text-[10px] leading-4 text-slate-500">SYNC combines only what each person allowed for household planning.</p></div></div>
+          <Section className="sw-finance-household-shell" title={householdFinance?.household?.name || "Family finances"} subtitle="Each person owns their own profile. Sharing is always their choice." right={<Users className="h-4 w-4 text-emerald-300" />}>
+            {householdFinance?<HouseholdFinanceOverview finance={householdFinance}/>:<p className="sw-finance-empty">Create or join a Family workspace to combine authorized summaries. Individual accounts remain private by default.</p>}
+            <FinanceHouseholdActions finance={householdFinance} onManage={()=>nav("/customer/family")}/>
           </Section>
         </> : null}
 
