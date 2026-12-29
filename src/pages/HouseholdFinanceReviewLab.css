@@ -1,0 +1,41 @@
+html:has([data-household-finance-lab]),body:has([data-household-finance-lab]){overflow:hidden!important;background:#000!important}
+body:has([data-household-finance-lab]) #root{background:#000!important}
+[data-household-finance-lab]{position:fixed;inset:var(--lab-top,74px) 0 var(--lab-bottom,84px);z-index:12;background:#000;color:#f4efe6;display:flex;flex-direction:column;gap:8px;min-height:0;max-width:1180px;margin:0 auto;padding:8px 12px 0;overflow:hidden;box-sizing:border-box;font-size:13px}
+.sw-hflab-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:52px;border-bottom:1px solid #493d2e;padding-bottom:6px}
+.sw-hflab-header>div{min-width:0;text-align:center}
+.sw-hflab-header h1{font-size:18px;font-weight:850;line-height:1.2}
+.sw-hflab-header p{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.13em;color:#dbbd90;margin-top:3px}
+[data-household-finance-lab] :is(button,a.sw-hflab-link),.sw-hflab-header a{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;min-height:44px;border-radius:12px;border:1px solid #5c4b35;background:#17130e;color:#e9d0a9;font-weight:750;font-size:12px;text-align:center}
+[data-household-finance-lab] button:disabled{opacity:.5}
+[data-household-finance-lab] :is(button,a,select,input):focus-visible{outline:2px solid #e6c895;outline-offset:2px}
+.sw-hflab-controls{display:grid;grid-template-columns:1fr 1.4fr .8fr;gap:5px;flex:none}
+.sw-hflab-controls label{min-width:0;color:#bfb2a0;font-size:10px}
+.sw-hflab-controls select{display:block;min-width:0;width:100%;height:42px;border-radius:10px;border:1px solid #594833;background:#14110e;color:#f0e5d5;margin-top:3px;padding:2px 5px;font-size:12px}
+.sw-hflab-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none}
+.sw-hflab-tabs button{min-width:0;padding:5px 3px;font-size:11px;min-height:42px}
+.sw-hflab-tabs button[aria-current="page"]{background:#2b2115;border-color:#a98858;color:#ffdfab}
+.sw-hflab-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#746044 transparent;padding-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.sw-hflab-note{background:#17140f;border:1px solid #695336;border-radius:12px;padding:10px;color:#e2cba8;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.sw-hflab-card{background:linear-gradient(130deg,#1b1813,#10100f);border:1px solid #4d4131;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;line-height:1.5}
+.sw-hflab-card :is(h2,h3,h4){font-weight:800;color:#f6edda}
+.sw-hflab-card h2{font-size:16px}.sw-hflab-card h3{font-size:14px}.sw-hflab-card h4{font-size:13px;color:#d8bd91}
+.sw-hflab-card p{color:#c5b8a4;overflow-wrap:anywhere}
+.sw-hflab-status{color:#e5c793!important;font-size:11px;font-weight:750}
+.sw-hflab-audience{display:grid;gap:3px;background:#13110e;border:1px solid #4d4235;border-radius:12px;padding:9px}
+.sw-hflab-audience span{font-size:12px;color:#cdbfa9}
+.sw-hflab-scope-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sw-hflab-scope-grid label{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:5px;min-height:45px;padding:7px;border:1px solid #4c3f2e;border-radius:10px;background:#18140f;color:#ebdec9;font-size:12px;overflow-wrap:anywhere}
+.sw-hflab-scope-grid input{accent-color:#d5b27b;width:18px;height:18px;flex:none}
+.sw-hflab-primary{background:#cdab76!important;color:#17110a!important;border-color:#e2c28d!important;width:100%}
+.sw-hflab-actions{display:flex;flex-wrap:wrap;gap:7px}
+.sw-hflab-actions button{flex:1 1 130px}
+.sw-hflab-revoke{background:#331c1c!important;border-color:#8a5751!important;color:#f0c1bb!important}
+.sw-hflab-person{display:grid;gap:6px;border-radius:12px;border:1px solid #4a4031;background:#100f0d;padding:10px;overflow-wrap:anywhere}
+.sw-hflab-record{border-radius:10px;border:1px solid #493d2f;background:#191511;padding:9px;color:#eadcc7;line-height:1.45}
+.sw-hflab-record small{display:block;color:#d0bfa6;font-size:11px;margin-top:3px}
+.sw-hflab-glance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sw-hflab-glance span{border:1px solid #6e583a;border-radius:13px;padding:9px;color:#c9b99f;font-size:11px}
+.sw-hflab-glance strong{display:block;font-size:18px;color:#f6d6a1;margin-top:3px}
+.sw-hflab-error{padding:12px;border:1px solid #925b4e;border-radius:14px;background:#271414;color:#f2c4bf;display:grid;gap:8px}
+@media(min-width:800px){[data-household-finance-lab]{padding:14px 22px 0}.sw-hflab-scroll{max-width:none}.sw-hflab-card{padding:18px}.sw-hflab-scope-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:359px){[data-household-finance-lab]{padding:6px 7px 0;gap:6px}.sw-hflab-header h1{font-size:15px}.sw-hflab-header :is(a,button){padding:6px}.sw-hflab-controls select{font-size:11px}.sw-hflab-tabs button{font-size:10px}}
