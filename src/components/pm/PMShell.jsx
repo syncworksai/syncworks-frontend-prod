@@ -8,6 +8,7 @@ import "./PMTenantHubV4.css";
 import "./PMThemeRefinements.css";
 import "./PMSimpleMobile.css";
 import "./PMDetailSimpleMobile.css";
+import "./PMDesktopWorkspace.css";
 
 const navItems = [
   ["PORTFOLIO", "", "", "section"],
@@ -163,10 +164,10 @@ function PMRootShell({ children }) {
 
   const Sidebar = () => <div className="flex h-full flex-col">
     <button type="button" onClick={() => nav("/pm")} className="flex items-center gap-3 border-b border-cyan-500/15 px-5 py-5 text-left">
-      <img src="/brands/syncworks new logo.jpg" alt="SyncWorks" className="h-11 w-11 rounded-2xl border border-cyan-400/20 object-cover shadow-[0_0_28px_rgba(34,211,238,0.16)]" />
+      <img src={viewport.phone?"/brands/syncworks new logo.jpg":"/brands/syncworks-metallic-s-desktop.webp"} alt="SyncWorks" className="pm-desktop-brand-mark h-11 w-11 rounded-2xl border border-cyan-400/20 object-cover shadow-[0_0_28px_rgba(34,211,238,0.16)]" />
       <div><div className="font-black tracking-wide text-white">SyncWorks</div><div className="mt-1 text-[9px] font-black uppercase tracking-[0.22em] text-cyan-300">Property Manager</div></div>
     </button>
-    <nav className="pm-category-nav" aria-label="Property management navigation"><button type="button" onClick={()=>{setMenuOpen(false);nav("/pm")}} className="pm-category-button"><Icon name="home"/>Owner Dashboard</button>{groups.map(([label,icon,links])=><button key={label} type="button" className="pm-category-button" aria-haspopup="dialog" aria-current={links.some(path=>activeFor(pathname,location.search,path))?"true":undefined} onClick={()=>{setMenuOpen(false);setNavGroup(label)}}><Icon name={icon}/><span>{label}</span><span aria-hidden="true">›</span></button>)}</nav>
+    <nav className="pm-category-nav" aria-label="Property management navigation"><button type="button" onClick={()=>{setMenuOpen(false);nav("/pm")}} className="pm-category-button" aria-current={!viewport.phone&&pathname==="/pm"?"page":undefined}><Icon name="home"/>Owner Dashboard</button>{groups.map(([label,icon,links])=><button key={label} type="button" className="pm-category-button" aria-haspopup="dialog" aria-current={links.some(path=>activeFor(pathname,location.search,path))?"true":undefined} onClick={()=>{setMenuOpen(false);setNavGroup(label)}}><Icon name={icon}/><span>{label}</span><span aria-hidden="true">›</span></button>)}</nav>
     <div className="pm-theme-workspace-card m-3 rounded-2xl border p-4"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-2 truncate text-sm font-bold text-white">{workspaceName}</div></div>
   </div>;
 
@@ -178,7 +179,7 @@ function PMRootShell({ children }) {
       <button type="button" onClick={() => setMenuOpen(true)} className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-500/25 bg-[#07111f] text-cyan-100 xl:hidden" aria-label="Open Property Management navigation"><svg viewBox="0 0 24 24" fill="none" className="h-5 w-5"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       <div className="min-w-0 flex-1 xl:hidden"><div className="truncate text-sm font-black text-white">{title}</div><div className="mt-0.5 truncate text-[10px] text-cyan-300">{workspaceName}</div></div>
       <div className="hidden min-w-56 rounded-2xl border border-cyan-500/15 bg-[#07111f] px-4 py-3 xl:block"><div className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">Current Portfolio</div><div className="mt-1 truncate text-sm font-bold text-white">{workspaceName}</div></div>
-      <div className="hidden flex-1 items-center gap-3 rounded-2xl border border-slate-700/70 bg-[#07111f]/85 px-4 py-3 text-sm text-slate-500 md:flex"><span className="text-cyan-300">⌕</span>Search properties, projects, tenants, prospects...</div>
+      <div className="pm-desktop-section-label hidden min-w-0 flex-1 items-start flex-col justify-center gap-1 md:flex"><strong className="text-sm font-bold">{title}</strong><small className="text-xs text-slate-400">{subtitle}</small></div>
       {!propertyProfile && !specialView ? <><button type="button" onClick={() => nav("/pm/properties/new")} className="pm-theme-top-action hidden min-h-11 rounded-xl border px-4 text-xs font-black sm:inline-flex sm:items-center">+ Add Property</button><button type="button" onClick={() => { if(window.location.pathname==="/pm/tenants")window.dispatchEvent(new Event("sw:pm-add-tenant"));else nav("/pm/tenants?create=1"); }} className="pm-theme-top-action hidden min-h-11 rounded-xl border px-4 text-xs font-black sm:inline-flex sm:items-center">+ Add Tenant</button></> : propertyProfile ? <button type="button" onClick={() => nav("/pm/properties")} className="hidden min-h-11 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-5 text-sm font-black text-cyan-100 sm:inline-flex sm:items-center">← All Properties</button> : <button type="button" onClick={() => nav("/pm")} className="hidden min-h-11 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-5 text-sm font-black text-cyan-100 sm:inline-flex sm:items-center">← Dashboard</button>}
     </div></header>}
     {menuOpen ? <><button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-[70] bg-black/75 xl:hidden" /><aside className="fixed inset-y-0 left-0 z-[80] w-[min(88vw,320px)] overflow-y-auto border-r border-cyan-400/25 bg-[#040a15] pt-[env(safe-area-inset-top)] xl:hidden"><Sidebar /></aside></> : null}

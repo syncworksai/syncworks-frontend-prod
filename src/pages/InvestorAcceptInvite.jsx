@@ -38,7 +38,7 @@ export default function InvestorAcceptInvite() {
   }
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 px-4 py-10">
+    <div data-pm-invite-screen="investor" className="min-h-screen bg-[#020617] text-slate-100 px-4 py-10">
       <div className="max-w-xl mx-auto">
         <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-6">
           <div className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-fuchsia-400 via-purple-400 to-cyan-300 bg-clip-text text-transparent">
