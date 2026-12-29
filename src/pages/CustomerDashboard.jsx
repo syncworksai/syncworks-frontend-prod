@@ -38,8 +38,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import api from "../api/client";
 import { fetchPersonalCalendarEvents } from "../api/personalCalendarAgenda";
-import { getBrowserCurrentLocation } from "../api/locationContext";
-import { getLiveWeather } from "../api/liveContext";
+import {homeWeatherGlance} from "../components/customer/homeWeatherGlance.mjs";
 import { useAuth } from "../auth/AuthContext";
 import AroundYouPanel from "../components/customer/AroundYouPanel";
 import CalendarDailySnapshot from "../components/calendar/CalendarDailySnapshot";
@@ -152,7 +151,7 @@ function SectionCard({ eyebrow, title, action, onAction, children, className = "
   return <section className={`sw-customer-section rounded-[1.6rem] border border-white/10 bg-slate-950/65 p-4 ${className}`}><div className="flex items-start justify-between gap-3"><div><div className="text-[9px] font-black uppercase tracking-[.18em] text-cyan-200">{eyebrow}</div><h2 className="mt-1 text-base font-black text-white">{title}</h2></div>{action ? <button type="button" onClick={onAction} className="text-[10px] font-black text-cyan-200">{action}</button> : null}</div>{children}</section>;
 }
 
-export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
+export default function CustomerDashboard({ workspaceTheme = "legacy", homeWeather=null, homeWeatherState="loading" }) {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const inOffice = workspaceTheme !== "legacy" && searchParams.get("view") === "office";
@@ -163,8 +162,8 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   const [invoices, setInvoices] = useState([]);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [finance, setFinance] = useState(null);
-  const [weather, setWeather] = useState(null);
-  const [weatherLoading, setWeatherLoading] = useState(true);
+  const weather=homeWeatherState==="ready"?homeWeather:null;
+  const weatherLoading=homeWeatherState==="loading";
   const [showDashboardDetails, setShowDashboardDetails] = useState(false);
   const [showActivity, setShowActivity] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -180,11 +179,6 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
     api.get("/personal-finance/dashboard/").then(value=>{if(mounted)setFinance(value?.data||{});}).catch(()=>{if(mounted)setFinance(null);});
     Promise.allSettled([ticketLoad,invoiceLoad]).then(()=>{if(mounted)setSnapshotLoading(false);});
 
-    getBrowserCurrentLocation({ enableHighAccuracy: false, timeout: 9000, maximumAge: 120000 })
-      .then((location) => getLiveWeather(location))
-      .then((value) => { if (mounted) setWeather(value || null); })
-      .catch(() => { if (mounted) setWeather(null); })
-      .finally(() => { if (mounted) setWeatherLoading(false); });
 
     return () => { mounted = false; };
   }, []);
@@ -253,9 +247,9 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   const minimums = financeLiabilities.reduce((sum, item) => sum + Number(item?.minimum_payment ?? item?.next_payment_amount ?? 0), 0);
   const alertCount = overdueInvoices.length + urgentTickets.length + (safeList(weather?.alerts).length || 0);
   const attentionCount = alertCount + (!overdueInvoices.length ? dueInvoices.length : 0);
-  const currentWeather = weather?.current || {};
-  const weatherValue = weatherLoading ? "…" : weather ? `${Math.round(Number(currentWeather.temp_f || 0))}°` : "Open";
-  const weatherDetail = weather ? (currentWeather.description || currentWeather.condition || "Current weather") : "Tap for live forecast";
+  const weatherGlance=homeWeatherGlance(homeWeatherState,homeWeather,Date.now());
+  const weatherValue=weatherGlance.temperature||(weatherLoading?"…":"Open");
+  const weatherDetail=weatherGlance.condition;
 
   const businessConnected = (Array.isArray(myBusinesses) && myBusinesses.length > 0) || !!moduleAccess?.sbo;
   const pmConnected = hasProfile(profiles, "pm") || !!moduleAccess?.pm;
@@ -269,7 +263,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
   else if (dueInvoices.length) briefParts.push(`${money(amountDue)} is due across ${dueInvoices.length} SyncWorks payment${dueInvoices.length === 1 ? "" : "s"}.`);
   if (financeLiabilities.length) briefParts.push(`Personal Finance is tracking ${financeLiabilities.length} debt account${financeLiabilities.length === 1 ? "" : "s"}.`);
   if (workout) briefParts.push(`Today's workout: ${workout.title || "Workout"}.`);
-  if (weather) briefParts.push(`Weather is ${Math.round(Number(currentWeather.temp_f || 0))}° and ${String(currentWeather.description || currentWeather.condition || "available").toLowerCase()}.`);
+  if(weatherGlance.temperature&&weatherGlance.temperature!=="—")briefParts.push("Weather: "+weatherGlance.temperature+" "+weatherGlance.condition+".");
   const brief = briefParts.length ? briefParts.slice(0, 4).join(" ") : "Nothing urgent is competing for your attention right now. Connect more of your life and SYNC will build a fuller daily brief here.";
 
   const updates = useMemo(() => {
@@ -392,7 +386,7 @@ export default function CustomerDashboard({ workspaceTheme = "legacy" }) {
             </SectionCard>
           </div>
 
-          <AroundYouPanel />
+          <AroundYouPanel autoLocate={false} />
           {workspaceTheme === "legacy" && String(user?.email||"").toLowerCase() !== "jacoblord7@outlook.com" && <AutomationDiscoverCTA /> }
           </div>
         </main>
