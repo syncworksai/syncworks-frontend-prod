@@ -10,7 +10,8 @@ export function financeAccess(auth){
  return Boolean(m?.finance===true||m?.money===true||m?.customer_finance===true||m?.customerFinance===true);
 }
 export function financeSessionKey(accountId,access){return JSON.stringify([financeAccountId(accountId),access===true]);}
-export function bankLinkVerified(status){return status?.configured===true;}
+export function bankLinkVerified(status){return status?.configured===true&&status?.provider==="PLAID"&&status?.environment==="sandbox"&&status?.sandbox_only===true&&status?.read_only===true;}
+export function bankLinkReceipt(receipt,reconnect=false){return typeof receipt?.link_token==="string"&&receipt.link_token.startsWith("link-sandbox-")&&(reconnect===true||receipt.environment==="sandbox"&&receipt.read_only===true&&typeof receipt.consent_intent==="string"&&receipt.consent_intent.length>0);}
 export function verifiedLiability(access,rows,selected){
  if(access!==true||!selected||!Array.isArray(rows))return null;
  return rows.find(row=>String(row.id)===String(selected.id))||null;
