@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {buildSetRecommendation,adaptiveTargetDecision,adaptiveRestDecision} from "../src/components/customer-health/healthTrainerLogic.js";
 const log={actual_weight:30,actual_reps:12,effort_label:"Too Easy",form_quality:"Good",pain_score:0,weight_unit:"lb"};
 const run=(changes={},exerciseChanges={})=>buildSetRecommendation({session:{},exercise:{name:"Cable fly",planned_reps:"8-12",weight_unit:"lb",weight_increment:5,set_logs:[{...log,...changes}],...exerciseChanges}});
@@ -234,4 +235,79 @@ test("Sophie and legacy Sarah command grammar remains explicit; pause resumes pa
  g=handleGuidedCommand(g,{type:"pause"},1200,"set");
  assert.equal(g.state,"interrupted");assert.equal(tickGuidedCycle(g,5000),g);
  g=handleGuidedCommand(g,{type:"resume"},5100,"set");assert.equal(g.state,"running");assert.equal(g.actual,null);assert.equal(g.guidedCycles,0);
+});
+
+
+import {createReadyCountdown,tickReadyCountdown,workoutPace,interruptAndRetimeGuide,restartGuidedCycle,correctGuidedDraftLoad,validGuidedSetup} from "../src/components/customer-health/healthGuidedCycle.mjs";
+test("founder headset readiness: exact 3-2-1 stops for a pause without ever starting or counting a set",()=>{
+ assert.deepEqual(parseGuidedCommand("Sophie pause"),{type:"pause"});
+ assert.deepEqual(parseGuidedCommand("not ready"),{type:"pause"});
+ assert.deepEqual(parseGuidedCommand("I'm ready"),{type:"ready"});
+ const started=createReadyCountdown(0);assert.equal(started.count,3);assert.equal(started.state,"counting");
+ let waiting=tickReadyCountdown(started,1000);assert.equal(waiting.count,2);
+ // A discarded countdown can never signal readiness; resume is explicitly new.
+ waiting={...waiting,state:"interrupted",lastAt:null};assert.equal(tickReadyCountdown(waiting,10000),waiting);
+ let next=createReadyCountdown(10000);assert.equal(next.count,3);
+ next=tickReadyCountdown(next,11000);assert.equal(next.count,2);
+ next=tickReadyCountdown(next,12000);assert.equal(next.count,1);
+ next=tickReadyCountdown(next,13000);assert.equal(next.state,"ready");
+ assert.equal(tickReadyCountdown(createReadyCountdown(0),2000).state,"interrupted");
+});
+test("slower two-up three-down and user-paced changes never count actual reps or catch up paused time",()=>{
+ const slow=workoutPace({inhale:2,exhale:1,hold:0,order:"lower_first"},"slow");
+ assert.deepEqual(slow,{inhale:3,exhale:2,hold:0,order:"effort_first",paceMode:"guided"});
+ let g=createGuidedCycle({key:"row",target:10,...slow,now:0});assert.equal(guidePhase(g).phase,"exhale_lift");
+ for(let t=1000;t<=10000;t+=1000)g=tickGuidedCycle(g,t);
+ assert.equal(g.guidedCycles,2);assert.equal(g.actual,null);
+ const myPace=workoutPace(slow,"user");g=interruptAndRetimeGuide(g,myPace,"row");assert.equal(g.state,"interrupted");
+ assert.equal(tickGuidedCycle(g,20000),g);
+ g=handleGuidedCommand(g,{type:"resume"},21000,"row");for(let t=22000;t<=25000;t+=1000)g=tickGuidedCycle(g,t);
+ assert.equal(g.guidedCycles,2);assert.equal(g.actual,null);assert.equal(guidePhase(g),null);
+ g=interruptAndRetimeGuide(g,slow,"row");g=restartGuidedCycle(g,26000,"row");assert.equal(g.guidedCycles,0);assert.equal(g.actual,null);
+ assert.deepEqual(parseGuidedCommand("slow down"),{type:"pace",mode:"slow"});
+ assert.deepEqual(parseGuidedCommand("my pace"),{type:"pace",mode:"user"});
+});
+test("actual Dec29 curl report 15 lb x9 is saved only after explicit actual count, not guided ten; draft correction and feedback keep one row",()=>{
+ const initial={weight:"20",unit:"lb",basis:"per_hand"};
+ assert.equal(validGuidedSetup(initial,"both","working"),true);
+ assert.equal(validGuidedSetup({weight:"",unit:"lb",basis:"per_hand"},"both","working"),false);
+ const correction=parseGuidedCommand("actually 25 pounds");
+ assert.deepEqual(correctGuidedDraftLoad(initial,correction),{weight:"25",unit:"lb",basis:"per_hand"});
+ assert.equal(correctGuidedDraftLoad({...initial,basis:""},correction),null);
+ let s=createWorkoutSessionFromPlannerItem({plannerItem:{id:"coach-test",source:"user_led_workout",user_led_training:true,exercises:[{id:"curl",name:"Dumbbell curl",planned_sets:1}]}});
+ s=startActiveSet(s,s.exercises[0].id);
+ const key=repDraftKey(s);let g=createGuidedCycle({key,target:10,inhale:3,exhale:2,hold:0,order:"effort_first",now:0});
+ for(let t=1000;t<=50000;t+=1000)g=tickGuidedCycle(g,t);
+ assert.equal(g.guidedCycles,10);assert.equal(g.actual,null);assert.equal(g.state,"checkpoint");assert.equal(s.exercises[0].set_logs.length,0);
+ assert.equal(parseGuidedCommand("Guide 10"),null);
+ g=handleGuidedCommand(g,{type:"stop"},50000,key);
+ assert.equal(guideSaveProof(g,initial,"both",key,"working"),null);
+ const actual=parseGuidedCommand("15 pounds for nine reps");
+ assert.deepEqual(actual,{type:"actual_set",weight:"15",unit:"lb",reps:9});
+ const load=correctGuidedDraftLoad(initial,actual);
+ g=handleGuidedCommand(g,{type:"actual",reps:actual.reps},51000,key);
+ const feel=parseGuidedCommand("better contraction and normal muscle burn");
+ const proof=guideSaveProof(g,load,"both",key,"working","Too Hard",[...feel.notes,"invented"]);
+ assert.equal(proof.actual_reps,"9");assert.equal(proof.actual_weight,"15");
+ assert.equal(proof.guided_rep_summary.guided_cycles,10);assert.equal(proof.guided_rep_summary.confirmed_actual,9);
+ assert.deepEqual(proof.guided_rep_summary.user_feedback,["better_contraction","normal_muscle_burn"]);
+ assert.equal(proof.pain_score,"");assert.equal(proof.rpe,"");
+ const saved=completeActiveSet(s,s.exercises[0].id,{...proof,set_duration_seconds:50});
+ const row=saved.exercises[0].set_logs[0];assert.equal(saved.exercises[0].set_logs.length,1);assert.equal(row.actual_reps,"9");assert.equal(row.actual_weight,"15");
+ assert.deepEqual(row.guided_rep_summary.user_feedback,["better_contraction","normal_muscle_burn"]);
+ assert.equal(guideSaveProof({...g,state:"saved"},load,"both",key,"working"),null);
+ assert.equal(otherSide("left"),"right");
+});
+test("guided panel gates actual parent start behind readiness, pauses on account/exercise drift and disables automatic target/rest changes",()=>{
+ const panel=readFileSync("src/components/customer-health/GuidedRepPanel.jsx","utf8"),drawer=readFileSync("src/components/customer-health/ActiveWorkoutSessionDrawer.jsx","utf8");
+ assert.match(panel,/createReadyCountdown\(performance.now\(\),intent,target\)/);
+ assert.match(panel,/if\(next.state==="ready"\)\{completeReadiness\(next\);return;\}/);
+ assert.match(panel,/sameScope\(ready.scope,s\)/);
+ assert.match(panel,/if\(c.type==="pause"\)\{interrupt/);
+ assert.match(panel,/cancelSpeech\(\);updateReady\(null\)/);
+ assert.match(panel,/updateGuide\(\{\.\.\.g,state:"saved"\}\)/);
+ assert.match(panel,/onSaveSet\(proof,key\)===true/);
+ assert.match(drawer,/saveTimedSet\(proof,\{guidedLocal:true\}\)/);
+ assert.match(drawer,/allowed: adaptiveCoachAllowed&&!guidedLocal/);
+ assert.match(drawer,/adaptiveRestDecision\(\{allowed:adaptiveCoachAllowed&&!guidedLocal/);
 });
