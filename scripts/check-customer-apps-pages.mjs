@@ -851,3 +851,14 @@ test("Beginner guide PDF uses only role-appropriate public Help content and has 
  const button=readFileSync("src/components/help/DownloadGuideButton.jsx","utf8"),phone=readFileSync("src/components/help/MobileHelpCenter.jsx","utf8"),desktop=readFileSync("src/pages/LearningCenter.jsx","utf8");
  assert.match(button,/type:"application\/pdf"/);assert.match(button,/anchor.download=quickStartFilename/);assert.match(button,/URL.revokeObjectURL/);assert.doesNotMatch(button,/api\.post|fetch\(/);assert.match(phone,/<DownloadGuideButton compact/);assert.match(desktop,/<DownloadGuideButton audience/);
 });
+
+test("Property app folder clearly distinguishes dashboard from property records",()=>{
+ const ui=readFileSync("src/components/customer/CustomerWorkspace.jsx","utf8");
+ assert.match(ui,/\["Portfolio Dashboard",\s*"\/pm",\s*LayoutGrid\]/);
+ assert.match(ui,/\["Properties","\/pm\/properties",Building2\]/);
+ assert.doesNotMatch(ui,/\["Property",\s*"\/pm",\s*Building2\]/);
+ assert.match(ui,/propertyProof\.owner===owner&&propertyProof\.status==="ready"/);
+ assert.equal(mobileAppGroupForPath("/pm"),"Property");
+ assert.equal(mobileAppGroupForPath("/pm/properties"),"Property");
+ assert.equal(matchesMobileApp("Portfolio Dashboard","/pm","property management"),true);
+});
