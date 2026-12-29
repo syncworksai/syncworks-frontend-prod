@@ -8,7 +8,7 @@ import React, {
 } from "react";
 
 import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays, Phone } from "lucide-react";
-import {SYNCFIT_SARAH_AVATAR} from "./healthCoachDock.mjs";
+import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
 import { createHealthCoachTurn, patchCustomerHealthProfile, getHealthLiveVoiceReadiness } from "../../api/customerHealth";
 import {getToken} from "../../api/client";
 import {readSavedGyms,readHealthCoachingContext} from "./healthCoachingContext";
@@ -35,7 +35,7 @@ function cx(...classes) {
 }
 
 function CoachAvatar({sarahAllowed}) {
-  return sarahAllowed ? <img src={SYNCFIT_SARAH_AVATAR} alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#805b49] text-[#e2b5a0]" aria-hidden="true"><CalendarDays size={17}/></span>;
+  return sarahAllowed ? <img src={SYNCFIT_SOPHIE_AVATAR} alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#805b49] text-[#e2b5a0]" aria-hidden="true"><CalendarDays size={17}/></span>;
 }
 
 function UserAvatar() {
