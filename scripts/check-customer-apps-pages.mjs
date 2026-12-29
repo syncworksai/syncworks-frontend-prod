@@ -212,7 +212,7 @@ test("mobile Home retains compact local clock and Weather without requesting GPS
  assert.match(mobile,/now\.toLocaleDateString/);
  assert.match(mobile,/now\.toLocaleTimeString/);
  assert.match(mobile,/dateTime=\{now\.toISOString\(\)\}/);
- assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>open\(weatherState==="location_required"\?"\/profile\?panel=location&return=%2Fcustomer":"\/customer\/weather"\)\}/);
+ assert.match(mobile,/className="sw-simple-weather"[^>]*onClick=\{\(\)=>showPanel\("weather"\)\}/);assert.match(mobile,/Set Home location/);
  assert.match(readFileSync("src/components/customer/homeWeatherGlance.mjs","utf8"),/Number\.isFinite\(weather\?\.current\?\.temp_f\)/);
  assert.match(responsive,/readCurrentWeatherSnapshot\(\)/);
  assert.doesNotMatch(responsive,/getBrowserCurrentLocation|getLiveWeather\(/);
@@ -728,7 +728,7 @@ test("Compact phone weather retains truthful forecast period source freshness an
  assert.match(css,/\.sw-weather-condition\{[^}]*-webkit-line-clamp:2/);
  assert.match(css,/\.sw-weather-sub>span[^}]*text-overflow:ellipsis/);
  assert.match(css,/\.sw-simple-weather:focus-visible/);
- assert.match(mobile,/aria-label=\{weatherCard.label\} title=\{weatherCard.label\}/);
+ assert.match(mobile,/Open 7-day forecast\. \$\{weatherCard.label\}/);
  // Verify the CSS contract leaves room for the greeting/clock at representative
  // phone widths. This is a sizing regression check, not a screenshot assertion.
  for(const width of [320,390,430]){const cardWidth=Math.min(170,Math.max(126,width*.4));const remaining=width-(width<=360?16:20)-8-cardWidth;assert.ok(cardWidth>=126&&cardWidth<=170);assert.ok(remaining>=168);}
@@ -975,4 +975,41 @@ test("wind label accepts only validated same-period mph forecast",async()=>{
   const normalized=normalizeFreeHomeForecast({...raw,forecast:{...raw.forecast,wind_mph:wind}},now);
   assert.equal(freeForecastLabel(normalized,now).wind,expected);
  }
+});
+test("Seven-day forecast reuses verified saved-city periods and never invents absent values",async()=>{
+ const {normalizeFreeHomeForecast,sevenDayForecastRows}=await import("../src/api/freeHomeForecast.mjs");
+ const now=Date.parse("2026-12-30T03:00:00Z");
+ const first={start:"2026-12-29T18:00:00-06:00",end:"2026-12-30T06:00:00-06:00",temp_f:25,description:"Clear",is_daytime:false,precipitation_probability:0,wind_mph:"5 mph"};
+ const day={start:"2026-12-30T06:00:00-06:00",end:"2026-12-30T18:00:00-06:00",temp_f:0,description:"Sunny",is_daytime:true,precipitation_probability:0,wind_mph:"5–10 mph"};
+ const night={start:"2026-12-30T18:00:00-06:00",end:"2026-12-31T06:00:00-06:00",temp_f:-5,is_daytime:false,description:"Clear",precipitation_probability:25};
+ const uncertain={start:"2026-12-31T06:00:00-06:00",end:"2026-12-31T18:00:00-06:00",temp_f:30,is_daytime:"true",description:"Cloudy",wind_mph:"15 knots"};
+ const input={available:true,source:"NWS",kind:"FORECAST",location_type:"SAVED_HOME_CITY",location_city:"Montgomery",fetched_at:new Date(now).toISOString(),forecast:first,forecast_periods:[first,day,night,uncertain]};
+ const normalized=normalizeFreeHomeForecast(input,now),rows=sevenDayForecastRows(normalized,now);
+ assert.equal(rows.length,7);assert.equal(rows[0].key,"2026-12-29");assert.equal(rows[0].high,null);assert.equal(rows[0].low,25);assert.equal(rows[0].rain,0);
+ assert.equal(rows[1].high,0);assert.equal(rows[1].low,-5);assert.equal(rows[1].rain,25);assert.equal(rows[1].wind,"5–10 mph");
+ assert.equal(rows[2].high,null);assert.equal(rows[2].low,null);assert.equal(rows[2].wind,"");
+ assert.equal(rows[3].available,false);assert.equal(rows[3].condition,"");assert.equal(rows[3].rain,null);
+ assert.deepEqual(sevenDayForecastRows(normalizeFreeHomeForecast({...input,forecast_periods:undefined},now),now),[]);
+ assert.deepEqual(sevenDayForecastRows(normalized,now+3*3600000),[]);
+ assert.deepEqual(sevenDayForecastRows(normalizeFreeHomeForecast({...input,source:"unknown"},now),now),[]);
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ const section=mobile.slice(mobile.indexOf('activePanel==="weather"?<div className="sw-home-seven-day"'),mobile.indexOf(':activePanel==="businesses"?<div className="sw-home-business-list"'));
+ assert.match(section,/Seven-day forecast/);assert.match(section,/Forecast unavailable/);assert.doesNotMatch(section,/api\.|getLiveWeather|geolocation|fetch\(/);
+});
+test("Phone Home header actions have no visual frames and preserve centered 44px targets and original routes",()=>{
+ const styles=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ const scoped=styles.slice(styles.indexOf("/* Phone Home only: unframed top actions."));
+ assert.match(scoped,/body:has\(\[data-customer-mobile-home=true\]\) \[data-syncworks-global-header=true\]\[data-phone-menu=true\]/);
+ assert.match(scoped,/\.sw-home-top-action,\.sw-home-attention-slot \.sw-home-header-attention,button\[aria-label="Open SyncWorks app navigation"\]/);
+ assert.match(scoped,/place-items:center!important/);
+ assert.match(scoped,/width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important/);
+ assert.match(scoped,/padding:0!important;.*border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important/);
+ assert.match(scoped,/>svg\{[\s\S]*?margin:0!important;flex:none!important;transform:none!important/);
+ assert.match(scoped,/:focus-visible\{[\s\S]*?outline:2px solid currentColor!important/);
+ assert.match(scoped,/\.sw-simple-badge\{[\s\S]*?background:#b42945/);
+ const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),home=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8");
+ assert.match(header,/to="\/customer\/inbox" aria-label="Inbox"/);
+ assert.match(header,/to="\/support\?view=quick&return=%2Fcustomer"[\s\S]*?aria-label="Support"/);
+ assert.match(header,/onClick=\{\(\) => setOpen\(\(value\) => !value\)\}[\s\S]*?aria-label="Open SyncWorks app navigation"[\s\S]*?<MenuIcon open=\{open\}/);
+ assert.match(home,/onClick=\{\(\)=>showPanel\("updates"\)\} aria-label="Review alerts and updates"[\s\S]*?className="sw-simple-badge"/);
 });
