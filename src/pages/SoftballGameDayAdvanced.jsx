@@ -1110,7 +1110,7 @@ function AccountGameBook({ groupId, gameId }) {
   const rule = game.rule_set_detail;
 
   return (
-    <div className="min-h-screen bg-[#02060c] pb-48 sm:pb-32 text-slate-100">
+    <div data-desktop-specialty="sports-gamebook" className="min-h-screen bg-[#02060c] pb-48 sm:pb-32 text-slate-100">
       
       <main className="mx-auto max-w-6xl space-y-2.5 px-2.5 py-2.5 sm:px-4">
         <div className="flex items-center justify-between gap-2">
@@ -1122,7 +1122,7 @@ function AccountGameBook({ groupId, gameId }) {
         {notice ? <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-2 text-[10px] text-cyan-100">{notice}</div> : null}
         {photoError ? <div className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-2 text-[10px] text-rose-100">{photoError}</div> : null}
 
-        <section className="rounded-2xl border border-violet-300/15 bg-[linear-gradient(135deg,rgba(139,92,246,.08),rgba(34,211,238,.035)),#07111f] p-3">
+        <section data-desktop-scorebook-panel="true" className="rounded-2xl border border-violet-300/15 bg-[linear-gradient(135deg,rgba(139,92,246,.08),rgba(34,211,238,.035)),#07111f] p-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[.13em] text-violet-200"><ImageIcon className="h-3.5 w-3.5" />Original scorebook</div>

@@ -1,0 +1,54 @@
+/* Desktop-only specialty controls: no provider, permission, scoring or
+ * voice changes. Independent Forge and Game Book retain their art and gameplay.
+ * Explicit Light, mobile and the closet's artistic room presets are protected. */
+@media (min-width:768px) {
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"]:not([data-assist-theme="light"]),.sw-assist-themed.sw-assist-assignments:not([data-assist-theme="light"]),.sw-assist-themed.sw-daily-page:not([data-assist-theme="light"]),.sw-assist-themed.sw-mail-page:not([data-assist-theme="light"]),.sw-ai-team-manager,.sw-chief-page:not(.sw-chief-light),.sw-comms-page,[data-classic-specialty="assistant-growth"],[data-classic-specialty="assistant-employee"],[data-classic-utility="sync-voice"],[data-desktop-specialty="sports-team"],[data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) {
+  --spec-surface:linear-gradient(145deg,#151515,#090909 70%,#101010);
+  --spec-border:#39352f;--spec-gold:#dfc18d;--spec-muted:#c4c0b9;
+  background:#000!important;color:#f5f5f5;color-scheme:dark;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"]:not([data-assist-theme="light"]),.sw-assist-themed.sw-assist-assignments:not([data-assist-theme="light"]),.sw-assist-themed.sw-daily-page:not([data-assist-theme="light"]),.sw-assist-themed.sw-mail-page:not([data-assist-theme="light"]),.sw-ai-team-manager,.sw-chief-page:not(.sw-chief-light),.sw-comms-page,[data-classic-specialty="assistant-growth"],[data-classic-specialty="assistant-employee"],[data-classic-utility="sync-voice"],[data-desktop-specialty="sports-team"],[data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) :is(section,article,aside,form,nav)[class~="border"]:is([class*="bg-slate-"],[class*="bg-[#0"],[class*="bg-cyan-"],[class*="radial-gradient"],[class*="linear-gradient"]):not([role="status"]):not([role="alert"]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]){
+  background:var(--spec-surface)!important;border-color:var(--spec-border)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"]:not([data-assist-theme="light"]),.sw-assist-themed.sw-assist-assignments:not([data-assist-theme="light"]),.sw-assist-themed.sw-daily-page:not([data-assist-theme="light"]),.sw-assist-themed.sw-mail-page:not([data-assist-theme="light"]),.sw-ai-team-manager,.sw-chief-page:not(.sw-chief-light),.sw-comms-page,[data-classic-specialty="assistant-growth"],[data-classic-specialty="assistant-employee"],[data-classic-utility="sync-voice"],[data-desktop-specialty="sports-team"],[data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) :is(button,a)[aria-pressed="true"]:not([class*="emerald-"]):not([class*="green-"]):not([class*="rose-"]):not([class*="red-"]):not([class*="amber-"]):not([class*="yellow-"]){
+  background:#252017!important;border-color:#66583f!important;color:var(--spec-gold)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"]:not([data-assist-theme="light"]),.sw-assist-themed.sw-assist-assignments:not([data-assist-theme="light"]),.sw-assist-themed.sw-daily-page:not([data-assist-theme="light"]),.sw-assist-themed.sw-mail-page:not([data-assist-theme="light"]),.sw-ai-team-manager,.sw-chief-page:not(.sw-chief-light),.sw-comms-page,[data-classic-specialty="assistant-growth"],[data-classic-specialty="assistant-employee"],[data-classic-utility="sync-voice"],[data-desktop-specialty="sports-team"],[data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) :is(button,a):is([class*="border-cyan-"],[class*="bg-cyan-"]):not([class*="emerald-"]):not([class*="rose-"]):not([class*="amber-"]){
+  background:#151515!important;border-color:#66583f!important;color:var(--spec-gold)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"]:not([data-assist-theme="light"]),.sw-assist-themed.sw-assist-assignments:not([data-assist-theme="light"]),.sw-assist-themed.sw-daily-page:not([data-assist-theme="light"]),.sw-assist-themed.sw-mail-page:not([data-assist-theme="light"]),.sw-ai-team-manager,.sw-chief-page:not(.sw-chief-light),.sw-comms-page,[data-classic-specialty="assistant-growth"],[data-classic-specialty="assistant-employee"],[data-classic-utility="sync-voice"],[data-desktop-specialty="sports-team"],[data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) :is(button,a,input,select,textarea,[role="button"]):focus-visible{outline:2px solid var(--spec-gold);outline-offset:2px}
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"],.sw-assist-themed.sw-assist-assignments,.sw-assist-themed.sw-daily-page,.sw-assist-themed.sw-mail-page):not([data-assist-theme="light"]){
+  --assist-accent:223,193,141;--assist-accent-soft:rgba(223,193,141,.32);--assist-glass:rgba(16,16,16,.88);
+  --assist-glass-strong:rgba(8,8,8,.96);--assist-ink:#f5f5f5;--assist-room-image:none;--assist-room-shade:none;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"],.sw-assist-themed.sw-assist-assignments,.sw-assist-themed.sw-daily-page,.sw-assist-themed.sw-mail-page):not([data-assist-theme="light"]) :is(.sw-assist-panel,.sw-assist-surface,.sw-assist-task-card,.sw-assist-detail-card,.sw-assist-step-card,.sw-assist-receipt,.sw-assist-banner,.sw-assist-task-choice,.sw-assist-focused-task,.sw-assist-detail-header){
+  background:var(--spec-surface)!important;border-color:var(--spec-border)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"],.sw-assist-themed.sw-assist-assignments,.sw-assist-themed.sw-daily-page,.sw-assist-themed.sw-mail-page):not([data-assist-theme="light"]) :is(.sw-assist-detail-dialog,.sw-assist-secondary-dialog,.sw-assist-centered-task){background:#090909!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"],.sw-assist-themed.sw-assist-assignments,.sw-assist-themed.sw-daily-page,.sw-assist-themed.sw-mail-page):not([data-assist-theme="light"]) :is(.sw-assist-dialog-overlay,.sw-assist-task-overlay){background:#000a!important}
+ body[data-sw-desktop-workspace="glass"] :is(.sw-assist-themed[data-desktop-specialty="assist-work"],.sw-assist-themed.sw-assist-assignments,.sw-assist-themed.sw-daily-page,.sw-assist-themed.sw-mail-page):not([data-assist-theme="light"]) :is(.sw-assist-task-card,.sw-assist-task-choice):is(:hover,:focus-visible,[aria-pressed="true"]){background:#252017!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] .sw-ai-team-manager{--sw-team-accent:#dfc18d;--sw-team-border:#39352f;--sw-team-surface:#101010;background-image:none!important}
+ body[data-sw-desktop-workspace="glass"] .sw-chief-page:not(.sw-chief-light) .sw-chief-wallpaper,
+ body[data-sw-desktop-workspace="glass"] [data-classic-specialty="assistant-employee"] > .pointer-events-none[aria-hidden="true"]{background:#000!important;background-image:none!important}
+ body[data-sw-desktop-workspace="glass"] .sw-chief-page:not(.sw-chief-light) :is(.sw-chief-avatar-card,.sw-chief-overview){background:var(--spec-surface)!important;border-color:var(--spec-border)!important}
+ body[data-sw-desktop-workspace="glass"] [data-classic-specialty="assistant-employee"] header button{background:#101010!important;border-color:#39352f!important}
+ body[data-sw-desktop-workspace="glass"] [data-classic-specialty="assistant-employee"] section>img{border-color:#dfc18d!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace="glass"] [data-desktop-specialty="sports-team"]{background:#000!important}
+ body[data-sw-desktop-workspace="glass"] [data-desktop-specialty="sports-team"] > div[class*="bg-[#02060c]"]{background:#000!important}
+ body[data-sw-desktop-workspace="glass"] :is([data-classic-specialty="sports-manager"],[data-classic-specialty="sports-player"],[data-classic-specialty="sports-commissioner"]) :is(main,header)[class*="bg-[#02"]{background:#000!important}
+ /* Forge's meditations, reading artwork and audio states stay untouched. */
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) .forge3{--muted:#c4c0b9;--line:#39352f;background:#000!important}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) .forge3 :is(.forge3-workspace,.forge3-sidebar,.forge3-modes){background:linear-gradient(145deg,#151515,#090909)!important;border-color:#39352f!important}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) .forge3 :is(.forge3-back,.forge3-mark,.forge3-chapter-select select){background:#151515!important;border-color:#66583f!important}
+ /* Game Book route is intentionally independent of workspace shell. Change
+     page and specifically the original scorebook panel, never scoring/field,
+     gameplay, spray chart or live statuses. */
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) [data-desktop-specialty="sports-gamebook"]{background:#000!important}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) [data-desktop-specialty="sports-gamebook"] [data-desktop-scorebook-panel="true"]{background:linear-gradient(145deg,#151515,#090909)!important;border-color:#39352f!important}
+ /* The actual room artwork remains intact; only the default executive Dark
+    theme's interactive controls become neutral. Other room/collection looks
+    and explicit Light remain unchanged. */
+ body[data-sw-desktop-workspace="glass"] [data-executive-closet="pilot"][data-room-scene="executive"][data-room-theme="dark"]{
+  --room-glass:rgba(16,16,16,.92);--room-border:#66583f;--room-field:#151515;--room-active:#252017;--room-link:#dfc18d;--room-ink:#f5f5f5;--room-muted:#c4c0b9;
+ }
+}

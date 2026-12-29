@@ -21,7 +21,7 @@ const legacyWayWePlayGroup = (group) => normalize(group?.name).includes("bed spr
 
 function PlaybookEntry({ group, onOpen, onAnalytics, canRename, onRename }) {
   return (
-    <div className="bg-[#02060c] px-3 pt-3 text-slate-100 sm:px-5">
+    <div data-desktop-specialty="sports-team" className="bg-[#02060c] px-3 pt-3 text-slate-100 sm:px-5">
       <section className="mx-auto max-w-6xl overflow-hidden rounded-[1.45rem] border border-cyan-300/20 bg-[radial-gradient(circle_at_85%_0%,rgba(34,211,238,.13),transparent_30%),radial-gradient(circle_at_0%_100%,rgba(139,92,246,.12),transparent_34%),linear-gradient(145deg,#07111f,#07101c)] shadow-[0_16px_50px_rgba(0,0,0,.35)]">
         <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 p-3.5 text-left sm:p-4">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-300/25 bg-cyan-300/[.08] text-cyan-200 shadow-[0_0_24px_rgba(34,211,238,.09)]"><BookOpen className="h-5 w-5" /></div>
@@ -182,14 +182,14 @@ export default function SportsTeamDashboard() {
         canRename={canRename}
         onRename={() => setRenameOpen(true)}
       />
-      <div className="bg-[#02060c] px-3 pt-3 sm:px-5">
+      <div data-desktop-specialty="sports-team" className="bg-[#02060c] px-3 pt-3 sm:px-5">
         <TeamExecutionTrend
           team={team}
           canManage={isCoach}
           onOpenAnalytics={() => navigate(`${teamPath}?analytics=1`)}
         />
       </div>
-      <div className="bg-[#02060c] px-3 pt-3 sm:px-5">
+      <div data-desktop-specialty="sports-team" className="bg-[#02060c] px-3 pt-3 sm:px-5">
         {isCoach ? <CoachBoxButton onOpen={() => setCoachBoxOpen(true)} /> : <PlayerDevelopmentCard team={team} />}
       </div>
       {dashboard}
