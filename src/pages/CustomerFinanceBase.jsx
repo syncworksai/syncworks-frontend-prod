@@ -1,5 +1,5 @@
 // src/pages/CustomerFinance.jsx
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {flushSync} from "react-dom";
 import {
@@ -34,6 +34,8 @@ import ModeBar from "../components/ModeBar";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FinanceOneScreenV36.css";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
+import FinanceOverview,{FinanceQuickActions,FinanceOverviewCategories,FinanceInventory,FinancePlanRows,HouseholdFinanceOverview} from "./FinanceOverviewCompact";
+import {buildFinanceOverview,knownAmount,knownMoney,planComparison} from "./financeOverviewModel.mjs";
 import ResponsiveWorkspaceDrawer from "../components/shell/ResponsiveWorkspaceDrawer";
 import {modulePrice} from "../components/upgrade/approvedModuleCatalog.mjs";
 import {financeAccess,bankLinkVerified,financeConnectionCurrent} from "./financeEntrySafety.mjs";
@@ -202,7 +204,9 @@ export default function CustomerFinance({mobilePaymentAction}) {
   useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;plaidHandler.current?.destroy?.();plaidHandler.current=null;};},[]);
 
   const connectionEntry=new URLSearchParams(window.location.search).get("panel")==="connections";
-  const [tab, setTab] = useState(()=>connectionEntry?"accounts":"overview");
+  const [tab, setTab] = useState(()=>connectionEntry?"accounts":new URLSearchParams(window.location.search).get("panel")==="household"?"household":"overview");
+  const [inventoryCategory,setInventoryCategory]=useState(()=>connectionEntry?"CONNECTIONS":"ALL");
+  const [planView,setPlanView]=useState("debts");
   const [overviewDrawerOpen, setOverviewDrawerOpen] = useState(false);
   const [dashboard, setDashboard] = useState(null);
   const [intelligence, setIntelligence] = useState(null);
@@ -438,24 +442,11 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const liabilities = dashboard?.liabilities || [];
   const obligations = dashboard?.obligations || [];
   const incomeSources = dashboard?.income_sources || [];
-  const net = dashboard?.net_position || {};
-  const month = dashboard?.this_month || {};
   const planned = dashboard?.planned_month || {};
   const credit = dashboard?.credit || {};
-  const upcoming = dashboard?.next_30_days || {};
   const goals = dashboard?.goals || [];
   const budgets = intelligence?.budgets || [];
   const personalPlan = intelligence?.plan_1 || {};
-  const householdPlan = householdFinance?.plan_1 || {};
-  const householdSummary = householdFinance?.summary || {};
-  const alerts = intelligence?.alerts || [];
-  const safeToSpend = intelligence ? Number(intelligence?.summary?.safe_to_spend_now || 0) : Math.max(0, Number(net.cash || 0) - Number(upcoming.total_due || 0));
-
-  const upcomingItems = useMemo(() => {
-    const bills = (upcoming.obligations || []).map((item) => ({ id: `bill-${item.id}`, name: item.name, amount: item.expected_amount, date: item.next_due_date, type: item.category }));
-    const debt = (upcoming.liabilities || []).map((item) => ({ id: `debt-${item.id}`, name: item.name, amount: item.next_payment_amount || item.minimum_payment, date: item.next_payment_date, type: item.kind }));
-    return [...bills, ...debt].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  }, [upcoming.obligations, upcoming.liabilities]);
 
   const openDebtEdit = (item) => {
     const account = accounts.find((row) => Number(row.id) === Number(item.account));
@@ -591,7 +582,14 @@ export default function CustomerFinance({mobilePaymentAction}) {
   if (!hasFinanceAccess) return <div data-finance-signup="true" className="min-h-screen bg-[#030712] text-white"><ModeBar /><main className="mx-auto max-w-5xl px-3 pb-24 pt-4"><FinanceSignupScreen onBack={() => nav("/customer/dashboard")} onPlans={()=>nav("/customer/plans")} /></main></div>;
 
   const tabs = [["overview", "Overview"], ["plan", "Plan"], ["accounts", "Accounts"], ["household", "Household"]];
-  const currentTarget = personalPlan?.first_target;
+  const comparison=planComparison(personalPlan,liabilities);
+  const currentTarget=comparison.first;
+  const overviewModel=buildFinanceOverview({accounts,liabilities,obligations,incomeSources,planned,householdFinance,credit});
+  const editInventory=(type,item)=>type==="DEBT"?openDebtEdit(item):openGenericEdit(type,item);
+  const quickAdd=type=>openManual(type,type==="DEBT"?{account_kind:"CREDIT_CARD"}:{});
+  const openInventoryCategory=key=>{
+    setInventoryCategory(key);setOverviewDrawerOpen(false);setTab("accounts");
+  };
 
   return (
     <div data-finance-theme={appearance.theme} className="sw-finance-page min-h-screen bg-[#030712] text-white">
@@ -612,39 +610,31 @@ export default function CustomerFinance({mobilePaymentAction}) {
 
         {!dashboard && <div role="status" className="rounded-xl border border-white/15 p-4 text-sm">{loading?"Loading your financial records…":"Financial records are unavailable. No balances have been verified."}{!loading&&<button type="button" className="ml-3 rounded-lg border border-white/20 px-3 py-2" onClick={()=>loadFinance()}>Retry</button>}</div>}
         {dashboard && tab === "overview" ? <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <MiniStat label="Available cash" value={money(net.cash)} detail={`${accounts.filter((a) => ["CHECKING", "SAVINGS"].includes(a.kind)).length} cash account(s)`} />
-            <MiniStat label="Planned inflow" value={money(planned.expected_income)} detail={incomeSources.length ? `${incomeSources.length} income source(s)` : "Add paychecks / rental income"} tone="emerald" />
-            <MiniStat label="Planned outflow" value={money(planned.expected_outflow)} detail={`${money(planned.expected_bills)} bills + ${money(planned.known_debt_minimums)} debt`} tone="amber" />
-            <MiniStat label="Total debt" value={money(net.debt)} detail={`${liabilities.length} tracked debt(s)`} tone="rose" />
-          </div>
-
-          <div className="sw-finance-overview-trigger">
-            <div><strong>Financial outlook</strong><span>Cash flow, upcoming bills, debt strategy and SYNC insights</span></div>
-            <button type="button" onClick={() => setOverviewDrawerOpen(true)}>Explore details <ChevronRight size={16}/></button>
-          </div>
+          <FinanceOverview model={overviewModel} onAdd={quickAdd} onEdit={editInventory} onCategory={openInventoryCategory} onDetails={()=>setOverviewDrawerOpen(true)} onHousehold={()=>setTab("household")} onPlan={()=>{setPlanView("debts");setTab("plan")}}/>
           {overviewDrawerOpen?<ResponsiveWorkspaceDrawer label="Financial details" onDismiss={()=>setOverviewDrawerOpen(false)} variant="side" desktopProps={{className:"sw-finance-overview-drawer is-open",role:"dialog","aria-modal":"true","aria-label":"Financial details"}} drawerProps={{"data-finance-flow":"overview"}}>{phone=><div className={phone?"sw-finance-overview-drawer is-open":"contents"} data-flow-content={phone?true:undefined}>
             <div className="sw-finance-overview-drawer-header"><strong>Financial details</strong><button type="button" onClick={() => setOverviewDrawerOpen(false)} aria-label="Close financial details"><X size={18}/></button></div>
             <div className="sw-finance-overview-drawer-scroll">
           <div className="grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
             <Section title="Monthly cash flow" subtitle="Plan first; connected transactions will replace estimates with actual spending." right={<TrendingUp className="h-4 w-4 text-emerald-300" />}>
-              <div className="grid grid-cols-3 gap-2"><MiniStat label="In" value={money(planned.expected_income)} tone="emerald" /><MiniStat label="Out" value={money(planned.expected_outflow)} tone="amber" /><MiniStat label="Left" value={money(planned.expected_cash_flow)} tone={Number(planned.expected_cash_flow || 0) >= 0 ? "emerald" : "rose"} /></div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500"><span>Actual this month: {money(month.income)} in</span><span>{money(month.spending)} out</span><span>Net {money(month.cash_flow)}</span><span>Safe now {money(safeToSpend)}</span></div>
+              <div className="grid grid-cols-2 gap-2"><MiniStat label="Listed inflow" value={knownMoney(overviewModel.metrics[1].value)} tone="emerald" /><MiniStat label="Listed outflow" value={knownMoney(overviewModel.metrics[2].value)} tone="amber" /></div>
+              <p className="mt-2 text-xs text-slate-400">These figures are recorded monthly estimates, not verified available spending. Confirm all income, pending debits, required bills and statements before deciding whether any surplus is available.</p>
             </Section>
 
-            <Section title="Next move" subtitle="One clear action instead of another full dashboard." right={<Bot className="h-4 w-4 text-violet-300" />}>
-              {currentTarget ? <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/[.05] p-3"><div className="text-[9px] font-black uppercase tracking-[.14em] text-cyan-200">Debt Plan 1 target</div><div className="mt-1 flex items-end justify-between gap-3"><div><div className="text-sm font-black">{currentTarget.name}</div><div className="text-[10px] text-slate-500">{currentTarget.apr != null ? `${currentTarget.apr}% APR` : "APR needed"}</div></div><div className="text-right text-lg font-black text-rose-100">{money(currentTarget.balance)}</div></div></div> : <EmptyState>Add a debt to activate Plan 1.</EmptyState>}
+            <Section title="Next move" subtitle="Review recorded rates and payment status before choosing any extra payment." right={<Bot className="h-4 w-4 text-violet-300" />}>
+              {currentTarget ? <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/[.05] p-3"><div className="text-[9px] font-black uppercase tracking-[.14em] text-cyan-200">Recorded-rate candidate</div><div className="mt-1 flex items-end justify-between gap-3"><div><div className="text-sm font-black">{currentTarget.name}</div><div className="text-[10px] text-slate-500">{currentTarget.apr != null ? `${currentTarget.apr}% APR` : "APR needed"}</div></div><div className="text-right text-lg font-black text-rose-100">{money(currentTarget.balance)}</div></div></div> : <EmptyState>Review missing rates, minimums and account status before selecting a payoff target.</EmptyState>}
               <button type="button" onClick={() => { setTab("plan"); }} className="mt-2 min-h-9 w-full rounded-lg border border-white/10 text-[11px] font-black text-slate-300">Open plan</button>
             </Section>
           </div>
 
+          <Section title="Financial categories" subtitle="Your separate personal records. Select a category to edit."><FinanceOverviewCategories model={overviewModel} onCategory={openInventoryCategory}/></Section>
           <div className="grid gap-3 lg:grid-cols-2">
-            <Section title="Upcoming" subtitle="Known bills and debt payments due in the next 30 days." right={<CalendarClock className="h-4 w-4 text-amber-300" />}>
-              {upcomingItems.length ? <div className="space-y-1.5">{upcomingItems.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><div className="min-w-0"><div className="truncate text-xs font-black">{item.name}</div><div className="text-[9px] uppercase tracking-wider text-slate-500">{dateLabel(item.date)} · {String(item.type || "").replaceAll("_", " ")}</div></div><div className="text-xs font-black text-amber-100">{money(item.amount)}</div></div>)}</div> : <EmptyState>Add due dates to bills and debts to build your upcoming schedule.</EmptyState>}
+            <Section title="Known scheduled dates" subtitle="Paginated due-date and review rows remain on the Personal overview.">
+              {overviewModel.scheduled.length?<div className="space-y-1.5">{overviewModel.scheduled.slice(0,4).map(row=><button key={row.id} type="button" onClick={()=>{setOverviewDrawerOpen(false);editInventory(row.type,row.item)}} className="sw-finance-compact-row"><span className="sw-finance-row-name"><strong>{row.name}</strong><small>{row.date} · recorded only</small></span><span>{knownMoney(row.amount)}</span><Pencil size={15}/></button>)}</div>:<EmptyState>No verified scheduled amounts recorded. Review dates and statements first.</EmptyState>}
+              <button type="button" onClick={()=>setOverviewDrawerOpen(false)} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 text-xs font-black">Back to payment dates</button>
             </Section>
 
             <Section title="Ask SYNC" subtitle="Use Finance AI only when you need it; it stays compact otherwise." right={<Bot className="h-4 w-4 text-cyan-300" />}>
-              {!chatOpen ? <div className="flex gap-2"><button type="button" onClick={() => setChatOpen(true)} className="min-h-10 flex-1 rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 text-xs font-black text-violet-100">Ask about my finances</button><button type="button" onClick={() => sendFinanceChat("What should I pay next?")} className="min-h-10 rounded-xl border border-white/10 px-3 text-[10px] font-black text-slate-400">Next debt</button></div> : <><div className="max-h-56 space-y-2 overflow-y-auto">{chatMessages.map((message) => <div key={message.id} className={`rounded-xl p-2.5 text-xs leading-5 ${message.role === "user" ? "ml-6 bg-cyan-500/10" : "mr-6 bg-violet-500/10"}`}>{message.text}</div>)}</div><div className="mt-2 flex gap-2"><textarea rows={2} value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="Ask SYNC…" className="min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-slate-950 p-2.5 text-xs outline-none"/><button type="button" onClick={() => sendFinanceChat()} disabled={chatSending || !chatInput.trim()} className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 disabled:opacity-40">{chatSending ? <LoaderCircle className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4"/>}</button></div></>}
+              {!chatOpen ? <div className="flex gap-2"><button type="button" onClick={() => setChatOpen(true)} className="min-h-10 flex-1 rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 text-xs font-black text-violet-100">Ask about my finances</button><button type="button" onClick={() => {setChatInput("Which records need verification before a debt comparison?");setChatOpen(true);}} className="min-h-10 rounded-xl border border-white/10 px-3 text-[10px] font-black text-slate-400">Review records</button></div> : <><div className="max-h-56 space-y-2 overflow-y-auto">{chatMessages.map((message) => <div key={message.id} className={`rounded-xl p-2.5 text-xs leading-5 ${message.role === "user" ? "ml-6 bg-cyan-500/10" : "mr-6 bg-violet-500/10"}`}>{message.text}</div>)}</div><div className="mt-2 flex gap-2"><textarea rows={2} value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="Ask SYNC…" className="min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-slate-950 p-2.5 text-xs outline-none"/><button type="button" onClick={() => sendFinanceChat()} disabled={chatSending || !chatInput.trim()} className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 disabled:opacity-40">{chatSending ? <LoaderCircle className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4"/>}</button></div></>}
             </Section>
           </div>
             </div>
@@ -652,57 +642,38 @@ export default function CustomerFinance({mobilePaymentAction}) {
         </> : null}
 
         {dashboard && tab === "plan" ? <>
-          <Section title="Debt Plan 1" subtitle="One payoff strategy. Keep minimums current, then direct extra money to the current target." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><MiniStat label="Debt" value={money(personalPlan.total_debt)} tone="rose" /><MiniStat label="Minimums" value={money(personalPlan.known_minimum_payments)} tone="amber" /><MiniStat label="Complete" value={`${Number(personalPlan.data_completeness_percent || 0)}%`} /><MiniStat label="Extra" value={money(personalPlan.extra_monthly)} tone="violet" /></div>
-            {currentTarget ? <div className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/[.05] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-[9px] font-black uppercase tracking-[.14em] text-cyan-200">Pay extra here</div><div className="mt-1 flex items-center gap-2"><div className="text-base font-black">{currentTarget.name}</div><button type="button" onClick={() => openDebtEdit(liabilities.find((row) => Number(row.id) === Number(currentTarget.id)) || currentTarget)} className="grid h-7 w-7 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div><div className="text-[10px] text-slate-500">{currentTarget.priority_reason}</div></div><div className="text-right"><div className="text-xl font-black text-rose-100">{money(currentTarget.balance)}</div><div className="text-[10px] text-slate-500">target {money(personalPlan.target_monthly_payment)}</div></div></div></div> : <EmptyState>Add debts to activate the payoff plan.</EmptyState>}
-            <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]"><input type="number" min="0" step="25" value={extraMonthly} onChange={(e) => setExtraMonthly(e.target.value)} placeholder="Extra monthly payoff" className={inputClass}/><button type="button" onClick={() => loadFinance(extraMonthly)} className="mt-1 min-h-11 rounded-xl bg-violet-500 px-4 text-xs font-black">Apply extra</button></div>
-            {personalPlan.priority?.length ? <div className="mt-3 space-y-1.5">{personalPlan.priority.slice(0, 10).map((item) => <div key={`plan-${item.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><div className="min-w-0"><div className="text-[9px] font-black uppercase text-cyan-200">#{item.rank}</div><div className="truncate text-xs font-black">{item.name}</div><div className="text-[9px] text-slate-500">{item.apr != null ? `${item.apr}% APR` : "APR missing"} · min {money(item.minimum_payment)}</div></div><div className="text-xs font-black text-rose-100">{money(item.balance)}</div></div>)}</div> : null}
-            {personalPlan.missing_data?.length ? <div className="mt-3 rounded-xl border border-amber-400/15 bg-amber-500/[.05] p-3"><div className="text-[10px] font-black uppercase text-amber-200">Finish these details</div><div className="mt-1 text-[11px] leading-5 text-slate-400">{personalPlan.missing_data.slice(0, 6).map((item) => `${item.name}: ${item.missing.join(", ")}`).join(" · ")}</div></div> : null}
-          </Section>
-
+          <div className="sw-finance-segment" aria-label="Planning categories"><button type="button" aria-pressed={planView==="debts"} onClick={()=>setPlanView("debts")}>Debt review</button><button type="button" aria-pressed={planView==="goals"} onClick={()=>setPlanView("goals")}>Budgets & goals</button></div>
+          {planView==="debts"?<Section title="Debt Plan 1 — review only" subtitle="Compare documented balances and rates. Nothing is paid, moved, or automatically allocated." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniStat label="Recorded debt" value={knownMoney(overviewModel.metrics[3].value)} tone="rose" /><MiniStat label="Known minimums" value={liabilities.some(row=>knownAmount(row.minimum_payment??row.next_payment_amount)!==null)?knownMoney(personalPlan.known_minimum_payments):"Not recorded"} tone="amber" /><MiniStat label="Review" value={String(comparison.review.length)+" records"} tone="violet" /></div>
+            {comparison.comparisonIncomplete?<p className="sw-finance-note mt-2">A balance, rate or minimum needs verification. No overall extra-payment target is recommended.</p>:currentTarget?<p className="sw-finance-note mt-2">Recorded comparison candidate: {currentTarget.name}. Review all essential spending and current cash first.</p>:<p className="sw-finance-note mt-2">No verified comparison candidate yet.</p>}
+            <FinancePlanRows comparison={comparison} onEdit={id=>{const item=liabilities.find(row=>Number(row.id)===Number(id));if(item)openDebtEdit(item);}}/>
+            {currentTarget&&<details className="mt-2"><summary className="text-xs text-slate-400">Optional read-only comparison model</summary><p className="sw-finance-note">This models a hypothetical extra amount; it does not reserve or pay money.</p><div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]"><input type="number" min="0" step="25" value={extraMonthly} onChange={(e) => setExtraMonthly(e.target.value)} placeholder="Hypothetical extra amount" className={inputClass}/><button type="button" onClick={() => loadFinance(extraMonthly)} className="min-h-11 rounded-xl border border-white/10 px-4 text-xs font-black">Refresh comparison</button></div></details>}
+          </Section>:<>
           <div className="grid gap-3 lg:grid-cols-2">
             <Section title="Budgets" subtitle="Monthly category guardrails."><div className="flex justify-end"><button type="button" onClick={() => openManual("BUDGET")} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-black"><Plus className="mr-1 inline h-3 w-3"/>Add</button></div>{budgets.length ? <div className="mt-2 space-y-1.5">{budgets.slice(0, 6).map((item) => <div key={item.id} className="flex justify-between rounded-lg border border-white/10 px-3 py-2 text-xs"><span>{item.name}</span><b>{money(item.monthly_limit)}</b></div>)}</div> : <EmptyState>No budgets yet.</EmptyState>}</Section>
             <Section title="Goals" subtitle="Savings, emergency fund and purchase targets."><div className="flex justify-end"><button type="button" onClick={() => openManual("GOAL")} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-black"><Plus className="mr-1 inline h-3 w-3"/>Add</button></div>{goals.length ? <div className="mt-2 space-y-1.5">{goals.slice(0, 6).map((item) => <div key={item.id} className="rounded-lg border border-white/10 px-3 py-2"><div className="flex justify-between text-xs"><b>{item.name}</b><span>{money(item.current_amount)} / {money(item.target_amount)}</span></div></div>)}</div> : <EmptyState>No goals yet.</EmptyState>}</Section>
           </div>
+
+          </>}
         </> : null}
 
         {dashboard && tab === "accounts" ? <>
-          <div className="grid grid-cols-4 gap-1.5">
-            <button type="button" onClick={() => openManual("INCOME")} className="min-h-11 rounded-xl border border-emerald-400/20 bg-emerald-500/[.06] px-1 text-[10px] font-black text-emerald-100"><DollarSign className="mx-auto mb-1 h-3.5 w-3.5"/>Income</button>
-            <button type="button" onClick={() => openManual("BILL")} className="min-h-11 rounded-xl border border-amber-400/20 bg-amber-500/[.06] px-1 text-[10px] font-black text-amber-100"><CalendarClock className="mx-auto mb-1 h-3.5 w-3.5"/>Bill</button>
-            <button type="button" onClick={() => openManual("DEBT", { account_kind: "CREDIT_CARD" })} className="min-h-11 rounded-xl border border-rose-400/20 bg-rose-500/[.06] px-1 text-[10px] font-black text-rose-100"><CreditCard className="mx-auto mb-1 h-3.5 w-3.5"/>Debt</button>
-            <button type="button" onClick={() => openManual("ACCOUNT")} className="min-h-11 rounded-xl border border-cyan-400/20 bg-cyan-500/[.06] px-1 text-[10px] font-black text-cyan-100"><Wallet className="mx-auto mb-1 h-3.5 w-3.5"/>Account</button>
-          </div>
-
-          <Section title="Income" subtitle="Paychecks, rental income, business income and other inflow." right={<TrendingUp className="h-4 w-4 text-emerald-300" />}>
-            {incomeSources.length ? <div className="space-y-1.5">{incomeSources.map((item) => <div key={`income-${item.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><div className="min-w-0"><div className="truncate text-xs font-black">{item.name}</div><div className="text-[9px] uppercase text-slate-500">{String(item.kind).replaceAll("_", " ")} · {String(item.cadence).replaceAll("_", " ")}</div></div><div className="flex items-center gap-2"><b className="text-xs text-emerald-100">{money(item.amount)}</b><button type="button" onClick={() => openGenericEdit("INCOME", item)} className="grid h-8 w-8 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div></div>)}</div> : <EmptyState>Add household income so SyncWorks can calculate real planned inflow.</EmptyState>}
-          </Section>
-
-          <Section title="Bills & living expenses" subtitle="Mortgage, rent, insurance, vehicle, phone, utilities, groceries, subscriptions and more." right={<CalendarClock className="h-4 w-4 text-amber-300" />}>
-            {obligations.length ? <div className="space-y-1.5">{obligations.map((item) => <div key={`bill-${item.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><div className="min-w-0"><div className="truncate text-xs font-black">{item.name}</div><div className="text-[9px] uppercase text-slate-500">{String(item.category).replaceAll("_", " ")} · {String(item.cadence || "MONTHLY").replaceAll("_", " ")}{item.next_due_date ? ` · ${dateLabel(item.next_due_date)}` : ""}</div></div><div className="flex items-center gap-2"><b className="text-xs text-amber-100">{money(item.expected_amount)}</b><button type="button" onClick={() => openGenericEdit("BILL", item)} className="grid h-8 w-8 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div></div>)}</div> : <EmptyState>Add your mortgage/rent, insurance, car, phone and other recurring bills.</EmptyState>}
-          </Section>
-
-          <Section title="Debts" subtitle="Cards and loans. Edit balances, limits, APRs and minimums here." right={credit.utilization_percent != null ? <span className="rounded-full border border-white/10 px-2 py-1 text-[9px] font-black text-slate-400">{credit.utilization_percent}% utilization</span> : null}>
-            {liabilities.length ? <div className="grid gap-1.5 sm:grid-cols-2">{liabilities.map((item) => <div key={`debt-${item.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><div className="min-w-0"><div className="truncate text-xs font-black">{item.name}</div><div className="text-[9px] uppercase text-slate-500">{String(item.kind).replaceAll("_", " ")} · {item.apr != null ? `${item.apr}% APR` : "APR missing"}</div></div><div className="flex items-center gap-2"><div className="text-right"><b className="block text-xs text-rose-100">{money(item.outstanding_balance)}</b><span className="text-[9px] text-slate-500">min {money(item.minimum_payment)}</span></div><button type="button" onClick={() => openDebtEdit(item)} className="grid h-8 w-8 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div></div>)}</div> : <EmptyState>No debts tracked in this profile yet.</EmptyState>}
-          </Section>
-
-          <Section title="Cash & other accounts" subtitle="Checking, savings, investments and manual accounts." right={<Wallet className="h-4 w-4 text-cyan-300" />}>
-            {accounts.filter((item) => item.kind !== "CREDIT_CARD").length ? <div className="grid gap-1.5 sm:grid-cols-2">{accounts.filter((item) => item.kind !== "CREDIT_CARD").map((item) => <div key={`account-${item.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><div><div className="text-xs font-black">{item.name}</div><div className="text-[9px] uppercase text-slate-500">{String(item.kind).replaceAll("_", " ")}{item.is_manual ? " · manual" : " · connected"}</div></div><div className="flex items-center gap-2"><b className="text-xs">{money(item.current_balance)}</b><button type="button" onClick={() => openGenericEdit("ACCOUNT", item)} className="grid h-8 w-8 place-items-center rounded-lg border border-white/10"><Pencil className="h-3 w-3"/></button></div></div>)}</div> : <EmptyState>Add checking or savings balances manually until automatic bank sync is available.</EmptyState>}
-          </Section>
-
+          <FinanceQuickActions onAdd={quickAdd}/>
+          <FinanceInventory model={overviewModel} category={inventoryCategory} onCategory={setInventoryCategory} onEdit={editInventory}/>
+          {inventoryCategory==="CONNECTIONS"&&
           <Section title="Connections" subtitle="Manual records stay useful now and can be matched to a bank connection later." right={<Building2 className="h-4 w-4 text-cyan-300" />}>
             <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setConnectionsOpen(true)} className="min-h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 text-xs font-black"><Building2 className="mr-1.5 inline h-3.5 w-3.5"/>Manage connections</button><button type="button" onClick={openAccountLinker} className="min-h-10 rounded-xl border border-white/10 px-3 text-xs font-black text-slate-300"><Link2 className="mr-1.5 inline h-3.5 w-3.5"/>Match existing</button><button type="button" onClick={() => setBulkOpen(true)} className="min-h-10 rounded-xl border border-violet-400/20 px-3 text-xs font-black text-violet-200">Import debts</button></div>
             <div className="mt-2 text-[10px] text-slate-500">{dashboard?.connections?.length || 0} institution connection record(s). {bankLinkVerified(plaidStatus)?"Provider configuration reported available; actual connection is not confirmed until linked.":"Automatic bank connection is not available or unverified. Manual records remain available."}</div>
             <button type="button" className="mt-2 min-h-11 w-full rounded-xl border border-white/10 text-xs font-black" onClick={()=>setActivityOpen(true)}>Recent transactions</button>
-          </Section>
+          </Section>}
         </> : null}
 
         {dashboard && tab === "household" ? <>
           <Section title={householdFinance?.household?.name || "Family finances"} subtitle="Each person owns their own financial profile. Household totals use only information that person explicitly shares." right={<Users className="h-4 w-4 text-emerald-300" />}>
             {householdFinance ? <>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><MiniStat label="Visible debt" value={money(householdSummary.visible_total_debt)} tone="rose" /><MiniStat label="Visible cash" value={money(householdSummary.visible_available_cash)} /><MiniStat label="Minimums" value={money(householdSummary.visible_known_minimum_payments)} tone="amber" /><MiniStat label="AI plan members" value={`${householdSummary.ai_plan_members || 0}`} tone="violet" /></div>
+              <HouseholdFinanceOverview finance={householdFinance}/>
               <div className="mt-3 space-y-1.5">{(householdFinance.members || []).map((member) => <div key={member.user_id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><div><div className="text-xs font-black">{member.display_name}{member.is_self ? " · You" : ""}</div><div className="text-[9px] uppercase text-slate-500">{member.privacy_status === "PRIVATE" ? "Finance private" : member.privacy_status === "SHARED" ? "Finance summary shared" : "Your finance"}</div></div>{member.privacy_status === "PRIVATE" ? <ShieldCheck className="h-4 w-4 text-slate-600"/> : <CheckCircle2 className="h-4 w-4 text-emerald-300"/>}</div>)}</div>
-              {householdPlan?.first_target ? <div className="mt-3 rounded-xl border border-violet-400/20 bg-violet-500/[.05] p-3"><div className="text-[9px] font-black uppercase text-violet-200">Household Plan 1 target</div><div className="mt-1 flex justify-between"><b className="text-sm">{householdPlan.first_target.owner_name ? `${householdPlan.first_target.owner_name} · ` : ""}{householdPlan.first_target.name}</b><b className="text-sm text-rose-100">{money(householdPlan.first_target.balance)}</b></div></div> : null}
+              <p className="sw-finance-note mt-2">Separate household planning is read-only. Review owner permissions and record completeness before comparing any debt target.</p>
             </> : <EmptyState>Create or join a Family workspace to combine selected financial summaries while keeping individual accounts private by default.</EmptyState>}
             <button type="button" onClick={() => nav("/customer/family")} className="mt-3 min-h-10 w-full rounded-xl border border-emerald-400/20 bg-emerald-500/[.06] px-3 text-xs font-black text-emerald-100">Manage family & sharing</button>
           </Section>
@@ -712,7 +683,6 @@ export default function CustomerFinance({mobilePaymentAction}) {
           </Section>
         </> : null}
 
-        {alerts.length && tab === "overview" ? <div className="text-center text-[9px] text-slate-600">{alerts.length} Finance alert(s) available in SYNC.</div> : null}
         </div>
       </main>
 
