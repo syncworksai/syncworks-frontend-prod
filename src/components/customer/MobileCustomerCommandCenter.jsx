@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, Settings, CloudSun, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, Moon, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound } from "lucide-react";
+import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, ListTodo, Sparkles, WalletCards, Archive, RotateCcw, CheckCircle2, X, Newspaper, CloudSun, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudFog, Moon, ListChecks, Mail, ClipboardCheck, SlidersHorizontal, NotebookText, UserRound, Users, BriefcaseBusiness, Dumbbell, Wallet, Trophy, ContactRound } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser } from "../sync/JarvisAvatar";
 import "./MobileCustomerCommandCenter.css";
@@ -37,6 +37,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const [now, setNow] = useState(() => new Date());
   const [activePanel, setActivePanel] = useState(null);
   const homeRef=useRef(null);
+  const [headerAttentionSlot,setHeaderAttentionSlot]=useState(null);
   const attentionTrigger=useRef(null),attentionClose=useRef(null),attentionDialog=useRef(null),returnFocus=useRef(null);
   const [attentionPage,setAttentionPage]=useState(0);
   const showPanel=panel=>{setAttentionPage(0);setActivePanel(panel)};
@@ -47,7 +48,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
     let frame=0;
     const rect=selector=>{const el=document.querySelector(selector);if(!el)return null;const value=el.getBoundingClientRect();return value.width>0&&value.height>0&&window.getComputedStyle(el).display!=="none"?value:null;};
     const px=(key,value)=>{const next=Math.max(0,Math.round(value))+"px";if(viewport.style.getPropertyValue(key)!==next)viewport.style.setProperty(key,next);};
-    const measure=()=>{frame=0;const top=rect("[data-syncworks-global-header]");const nav=rect("nav[data-simple-customer-nav],nav.sw-role-mobile-nav");if(top)px("--sw-simple-top",Math.max(top.bottom,window.visualViewport?.offsetTop||0));if(nav)px("--sw-simple-bottom",Math.max(0,innerHeight-nav.top)+6);else viewport.style.removeProperty("--sw-simple-bottom");};
+    const measure=()=>{frame=0;const slot=document.querySelector("[data-syncworks-global-header][data-phone-menu=true] [data-home-attention-slot]");setHeaderAttentionSlot(current=>current===slot?current:slot);const top=rect("[data-syncworks-global-header]");const nav=rect("nav[data-simple-customer-nav],nav.sw-role-mobile-nav");if(top)px("--sw-simple-top",Math.max(top.bottom,window.visualViewport?.offsetTop||0));if(nav)px("--sw-simple-bottom",Math.max(0,innerHeight-nav.top)+6);else viewport.style.removeProperty("--sw-simple-bottom");};
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure)};
     measure();window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);
     const mutations=new MutationObserver(schedule);mutations.observe(document.body,{childList:true,subtree:true});
@@ -106,8 +107,10 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   const pageItems=listItems.slice(pageIndex*3,pageIndex*3+3);
   const panelTitle=({archive:"Attention archive",day:"Your day",brief:"Daily Brief",tasks:"Tasks to complete",reminders:"Reminders",updates:"Needs attention"})[activePanel];
   const showSyncAlerts=()=>{returnFocus.current=null;closePanel();requestAnimationFrame(()=>window.dispatchEvent(new Event("sync-assistant:open-alerts")));};
+  const attentionButton=<button type="button" ref={attentionTrigger} className="sw-simple-icon sw-home-header-attention" onClick={()=>showPanel("updates")} aria-label="Review alerts and updates"><Bell size={20} aria-hidden="true"/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button>;
   return (
     <section ref={homeRef} className="sw-simple-mobile-home" data-simple-theme={theme} aria-label="Mobile customer home">
+      {headerAttentionSlot&&createPortal(attentionButton,headerAttentionSlot)}
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
         <div className="sw-simple-home-title"><h1>Home</h1><p className="sw-simple-greeting">Hi, {name}</p><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
@@ -115,7 +118,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
           <span className="sw-weather-main"><WeatherIcon size={19} strokeWidth={1.8} aria-hidden="true"/>{weatherCard.temperature?<><strong className="sw-weather-temperature">{weatherCard.temperature}</strong><span className="sw-weather-condition">{weatherCard.condition}</span></>:<strong className="sw-weather-status">Weather</strong>}</span>
           {weatherCard.temperature?<><span className="sw-weather-sub"><span>{weatherCard.period}</span>{weatherCard.precip&&<b>{weatherCard.precip}</b>}</span><span className="sw-weather-meta"><span>{weatherCard.source}</span><span>{weatherCard.freshness}</span></span></>:<><span className="sw-weather-sub sw-weather-status-line"><span>{weatherCard.condition}</span></span><span className="sw-weather-meta"><span>{weatherCard.period}</span></span></>}
         </button>
-        </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>open("/customer/settings")} aria-label="Settings"><Settings size={18}/></button><button type="button" className="sw-simple-icon" onClick={()=>showPanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button><button type="button" ref={attentionTrigger} className="sw-simple-icon" onClick={()=>showPanel("updates")} aria-label="Review alerts and updates"><Bell size={20}/>{attentionItems.length>0&&<span className="sw-simple-badge">{Math.min(99,attentionItems.length)}</span>}</button></div>
+        </div></header><div className="sw-simple-home-tools"><span>Quick access</span><button type="button" className="sw-simple-icon" onClick={()=>showPanel("brief")} aria-label="Daily Brief"><NotebookText size={18}/></button>{!headerAttentionSlot&&attentionButton}</div>
       <section className="sw-simple-updates" aria-label="Quick Updates">
         <div className="sw-simple-update-grid">{quickUpdates.map(({label,detail,icon:Icon,tone,route,action})=><button key={label} type="button" onClick={action||(()=>open(route))} data-tone={tone}><span className="sw-simple-app-icon"><Icon aria-hidden="true" size={22} strokeWidth={1.9}/></span><strong>{label}</strong><small>{detail}</small></button>)}</div>
       </section>
