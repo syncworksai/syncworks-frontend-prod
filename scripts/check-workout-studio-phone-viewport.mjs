@@ -22,7 +22,7 @@ try{
  const events=[];
  const today=new Date(),tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);
  const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- const saved=Array.from({length:12},(_,i)=>({id:"w"+(i+1),name:"Example workout "+(i+1),focus:"Strength",duration:"90",status:"Planned",exercises:Array.from({length:5},(_,j)=>({id:"e"+i+"-"+j,name:"Example exercise "+(j+1),sets:j===0?"4":"3",reps:"10",rest:"60 sec",weight:"20"}))}));
+ const saved=Array.from({length:29},(_,i)=>({id:"w"+(i+1),name:i===26||i===27?"Duplicate name workout":"Example workout "+(i+1),focus:"Strength",duration:"90",status:"Planned",exercises:Array.from({length:5},(_,j)=>({id:"e"+i+"-"+j,name:"Example exercise "+(j+1),sets:j===0?"4":"3",reps:"10",rest:"60 sec",weight:"20"}))}));
  const scheduled=[{...saved[0],id:"s1",workout_name:"Upcoming example one",ymd:ymd(tomorrow),time:"10:00",status:"Planned",plan_control:"locked"},{...saved[1],id:"s2",workout_name:"Upcoming example two",ymd:ymd(tomorrow),time:"11:30",status:"Planned",plan_control:"coach_assist"}];
  const config=window.__WORKOUT_FIXTURE__||{};
  function Harness(){const [workouts,setWorkouts]=useState(saved),[snapshot,setSnapshot]=useState({today_workout_id:"w1",week_plan:config.empty?[]:scheduled,readiness:"Good"}),[history,setHistory]=useState([]);return <WorkoutStudioDrawer open={true} phoneMode={!config.desktop} onClose={()=>events.push(["close"])} profile={{primary_goal:"General fitness"}} snapshot={snapshot} setSnapshot={setSnapshot} workouts={workouts} setWorkouts={setWorkouts} history={history} setHistory={setHistory} onStartWorkout={w=>events.push(["start",w.id])} onScheduleWorkout={(w,d)=>events.push(["schedule",w.id,d])} onStartScheduledWorkout={w=>events.push(["scheduledStart",w.id])} onRescheduleScheduledWorkout={(id,d)=>events.push(["reschedule",id,d])} onRemoveScheduledWorkout={id=>events.push(["removeScheduled",id])}/>;}
@@ -47,18 +47,42 @@ try{
   const W=innerWidth,H=innerHeight;
   const initial={width:W,height:H,rootScroll:document.scrollingElement.scrollHeight>H+1,bodyOverflow:getComputedStyle(document.body).overflow,contentScroll:content.scrollHeight>content.clientHeight,panelBottom:bounds(panel).bottom,headerBottom:bounds(header).bottom,footerBottom:bounds(footer).bottom,toolbarTop:bounds(toolbar).top,contentTop:bounds(content).top};
   check(!initial.rootScroll&&initial.bodyOverflow==="hidden","Page/root scroll not anchored");
-  check(initial.contentScroll&&initial.footerBottom<=H+1&&Math.abs(initial.panelBottom-H)<=1,"Inner list not scrollable or footer outside viewport");
+  check(!initial.contentScroll&&initial.footerBottom<=H+1&&Math.abs(initial.panelBottom-H)<=1,"List overflow or footer outside viewport");
   check(bounds(toolbar).bottom<=bounds(content).top+1&&bounds(content).bottom<=bounds(footer).top+1,"Sticky toolbar/footer overlap list");
   check(document.documentElement.scrollWidth<=W+1,"Horizontally overflowing page");
-  check(select(".sw-workout-phone-list").children.length===12,"Saved list missing records");
+  check(Number(select(".sw-workout-phone-list").dataset.filteredCount)===29,"All 29 saved records not represented");
   check(!document.body.innerText.includes("No upcoming workouts scheduled"),"Upcoming empty card still consumes saved view");
   check(document.body.innerText.match(/My Workouts/g)?.length===1,"Duplicate My Workouts heading");
   check(getComputedStyle(panel).backgroundColor==="rgb(3, 3, 3)","Panel is not true black");
   const titleY=bounds(header).top,footY=bounds(footer).top;
-  content.scrollTop=content.scrollHeight;await waits();
-  check(bounds(header).top===titleY&&bounds(footer).top===footY,"Header/footer moved during list scroll");
-  check(bounds(select(".sw-workout-phone-row:last-child")).bottom<=bounds(content).bottom+1,"Last saved record not reachable");
-  content.scrollTop=0;await waits();
+  const noOverflow=()=>{
+   const list=select(".sw-workout-phone-content"),cards=Array.from(select(".sw-workout-phone-list")?.children||[]);
+   check(list.scrollHeight<=list.clientHeight+1,"List has internal vertical overflow");
+   check(cards.every(card=>bounds(card).top>=bounds(list).top&&bounds(card).bottom<=bounds(list).bottom+1),"Partial card clipped");
+   check(bounds(header).top===titleY&&bounds(footer).top===footY,"Header/footer moved while paging");
+  };
+  noOverflow();
+  const pageRows=[];
+  while(true){
+   noOverflow();pageRows.push(...Array.from(document.querySelectorAll(".sw-workout-phone-row-main"),b=>b.getAttribute("aria-label")));
+   const next=byText("Next workout page");if(next.disabled)break;await tap(next);
+  }
+  check(pageRows.length===29,"Paging lost or duplicated saved records");
+  check(pageRows[0]==="View Example workout 1"&&pageRows.at(-1)==="View Example workout 29","First/last workout not reachable");
+  check(pageRows.filter(label=>label==="View Duplicate name workout").length===2,"Duplicate-named records merged or lost");
+  while(!byText("Previous workout page").disabled)await tap(byText("Previous workout page"));
+  noOverflow();
+  const search=async value=>{
+   const input=select(".sw-workout-phone-search input");
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,value);
+   input.dispatchEvent(new Event("input",{bubbles:true}));await waits();
+  };
+  await search("Duplicate name");check(Number(select(".sw-workout-phone-list").dataset.filteredCount)===2,"Search did not preserve two matching names");
+  check(select(".sw-workout-phone-list").children.length===2,"Search duplicate results not accessible");
+  const starts=Array.from(document.querySelectorAll(".sw-workout-phone-row-start"));await tap(starts[0]);await tap(starts[1]);
+  check(called("start","w27")&&called("start","w28"),"Distinct duplicate-named workouts lost their callbacks");
+  await search("nonexistent workout");check(document.body.innerText.includes("No matching workouts"),"No-result state missing");
+  await tap(byText("Clear workout search"));check(Number(select(".sw-workout-phone-list").dataset.filteredCount)===29,"Clear search did not restore all records");
   await tap(byText("Start Example workout 1"));check(called("start","w1"),"Direct Start did not use existing callback");
   await tap(byText("View Example workout 1"));check(select(".sw-workout-phone-detail"),"Selected details missing");
   await tap(byText("Add Today"));check(called("schedule","w1"),"Add Today callback missing");
@@ -67,7 +91,7 @@ try{
   await tap(byText("Schedule"));await tap(byText("Schedule Tomorrow"));check(events.filter(e=>e[0]==="schedule").length===3,"Schedule tomorrow callback missing");
   await tap(byText("Duplicate"));
   await tap(byText("Back to saved workouts"));
-  check(select(".sw-workout-phone-list").children.length===13,"Duplicate template not added");
+  check(Number(select(".sw-workout-phone-list").dataset.filteredCount)===30,"Duplicate template not added");
   await tap(byText("View Example workout 1"));await tap(byText("Edit in Studio"));
   check(!!select("#workout-editor-w1")&&!select("#workout-editor-w2"),"Selected editor did not reuse exact workout");
   await tap(byText("Back to workouts"));check(!!select("[data-workout-studio-phone]"),"Return from editor missing");
@@ -83,9 +107,10 @@ try{
    await tap(byText("Remove scheduled session"));await tap(byText("Confirm remove"));check(called("removeScheduled","s1"),"Scheduled remove callback missing");
   }
   await tap(select(".sw-workout-phone-tabs button:first-child"));
-  await tap(byText("View Example workout 2"));await tap(byText("Delete workout"));await tap(byText("Confirm delete"));
+  await search("Example workout 2");await tap(byText("View Example workout 2"));await tap(byText("Delete workout"));await tap(byText("Confirm delete"));
   check(!select(".sw-workout-phone-row-main[aria-label='View Example workout 2']"),"Confirmed saved template delete did not reach setWorkouts");
-  return {...initial,passed:true,events:events.map(e=>e[0]),lastReachable:true};
+  await tap(byText("Clear workout search"));check(Number(select(".sw-workout-phone-list").dataset.filteredCount)===30,"All other records not preserved after synthetic explicit delete");
+  return {...initial,passed:true,events:events.map(e=>e[0]),pagesVerified:pageRows.length,duplicateTitlesVerified:2,lastReachable:true};
  };
  `;
  const out=buildSync({stdin:{contents:entry,resolveDir:process.cwd(),sourcefile:"workout-fixture.jsx",loader:"jsx"},bundle:true,write:false,format:"iife",platform:"browser",outfile:path.join(dir,"fixture.js"),minify:true,define:{"process.env.NODE_ENV":'"production"'}});
