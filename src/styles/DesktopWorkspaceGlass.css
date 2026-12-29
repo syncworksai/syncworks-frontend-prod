@@ -1,0 +1,33 @@
+/* Desktop shared workspace migration. Route ownership is selected in
+   RoutedApplication; mobile and independent games, Forge, health and platform
+   surfaces do not inherit this treatment. Semantic status colors stay intact. */
+@media(min-width:768px){
+ body[data-sw-desktop-workspace=glass]{background:#000!important;color:#f5f5f5;color-scheme:dark}
+ body[data-sw-desktop-workspace=glass] :is(.sw-autoglow,.sw-universal-workspace){background:#000!important;color:#f5f5f5}
+ body[data-sw-desktop-workspace=glass] .sw-universal-workspace{min-height:calc(100dvh - 57px);--sw-unified-accent:#dfc18d;--sw-unified-accent-strong:#dfc18d;--sw-unified-ink:#f5f5f5;--sw-unified-muted:#bbb;--sw-unified-border:#333;--sw-unified-panel:#101010;--sw-unified-hover:#211d16;--sw-ui-glass:#101010;--sw-ui-glass-border:#333}
+ body[data-sw-desktop-workspace=glass] .sw-universal-workspace [data-sw-shell=dashboard]:not([data-sw-business-theme=light]){background:#000!important;background-image:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-universal-workspace [data-sw-shell=dashboard]:not([data-sw-business-theme=light])>:is(.sw-business-shell-photo,.sw-business-shell-overlay,.pointer-events-none){display:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-universal-workspace .sw-modebar{background:#000!important;border-color:#333!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-universal-workspace :is(button,a,input,select,textarea,[role=button]):focus-visible{outline-color:#dfc18d}
+ body[data-sw-desktop-workspace=glass] [data-syncworks-global-header=true]:not([data-phone-menu=true]){--sw-header-bg:#000;--sw-header-border:#36322b;--sw-header-text:#f5f5f5;--sw-header-accent:#dfc18d;--sw-header-action:#121212;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] [data-syncworks-global-header=true]:not([data-phone-menu=true]) button{background:#101010!important;border-color:#3f382d!important;color:#dfc18d!important}
+ body[data-sw-desktop-workspace=glass] [data-syncworks-global-header=true]:not([data-phone-menu=true]) button:is(:hover,:focus-visible){background:#211d16!important;border-color:#dfc18d!important;outline-color:#dfc18d}
+ body[data-sw-desktop-workspace=glass] [data-syncworks-global-header=true]:not([data-phone-menu=true]) img{box-shadow:none!important;border-color:#38342d!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-menu-layer:not([data-phone-menu=true]){--gm-accent:#dfc18d;--gm-text:#f5f5f5;--gm-muted:#bcbcbc;--gm-edge:#333;--gm-glass:#000;--gm-tile:#101010;--gm-image:none}
+ body[data-sw-desktop-workspace=glass] .sw-global-menu-layer:not([data-phone-menu=true]) .sw-global-menu-drawer{background:#070707!important;background-image:none!important;border-color:#333!important;box-shadow:0 16px 50px #0009!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-menu-layer:not([data-phone-menu=true]) .sw-global-menu-symbol{background:#151515!important;color:#dfc18d!important;border-color:#333!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-menu-layer:not([data-phone-menu=true]) :is(.sw-global-menu-item,.sw-global-menu-group-toggle,.sw-global-menu-tabs button,.sw-global-menu-close){background:#101010!important;border-color:#333!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-menu-layer:not([data-phone-menu=true]) :is(.sw-global-menu-item,.sw-global-menu-group-toggle,.sw-global-menu-tabs button,.sw-global-menu-close):is(:hover,:focus-visible,.is-active){background:#211d16!important;border-color:#dfc18d!important}
+ body[data-sw-desktop-workspace=glass] :is(.sw-workspace-overlay[data-motion-layout=desktop] .sw-workspace-drawer,dialog.sw-appearance-dialog){color:#f5f5f5!important;background:#090909!important;background-image:none!important;border-color:#333!important}
+ body[data-sw-desktop-workspace=glass] :is(.sw-workspace-overlay[data-motion-layout=desktop],dialog.sw-appearance-dialog) :is(.sw-workspace-app-grid button,.sw-workspace-reset,.sw-workspace-close,.sw-workspace-theme,.sw-office-drawer-categories button){background:#121212!important;color:#e7d2ac!important;border-color:#39352e!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] :is(.sw-workspace-overlay[data-motion-layout=desktop],dialog.sw-appearance-dialog) :is(.sw-workspace-app-grid button,.sw-workspace-reset,.sw-workspace-close,.sw-workspace-theme,.sw-office-drawer-categories button):is(:hover,:focus-visible,.selected){border-color:#dfc18d!important;background:#201c15!important;outline-color:#dfc18d!important}
+ body[data-sw-desktop-workspace=glass] :is(.sw-global-sync-launcher button[data-floating-sync-alert=true],.sw-desktop-sync-alert-slot button){background:#101010!important;color:#dfc18d!important;border-color:#40382c!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-sync-launcher button[aria-label="Open Sydney Chief of Staff briefing"]{background:#101010!important;border-color:#40382c!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace=glass] .sw-global-sync-launcher button[aria-label="Open Sydney Chief of Staff briefing"] .text-cyan-300{color:#dfc18d!important}
+ .sw-desktop-sync-alert-slot{display:inline-flex;align-items:center}
+ .sw-desktop-sync-alert-slot button[data-floating-sync-alert=true]{width:40px;height:40px;border-radius:12px;box-shadow:none!important}
+ body[data-sw-desktop-workspace=light]{background:#f6f3ed!important;color-scheme:light}
+ body[data-sw-desktop-workspace=light] :is(.sw-autoglow,.sw-universal-workspace){background:#f6f3ed!important}
+ body[data-sw-desktop-workspace=light] .sw-universal-workspace [data-sw-shell=dashboard]:not([data-sw-business-theme]){background-image:none!important}
+ body[data-sw-desktop-workspace=light] .sw-universal-workspace [data-sw-shell=dashboard]:not([data-sw-business-theme])>.pointer-events-none{display:none!important}
+}
