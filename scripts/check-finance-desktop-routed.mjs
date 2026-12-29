@@ -19,7 +19,7 @@ const mock=p=>{
  if(p.endsWith("/auth/me/"))return user;
  if(p.endsWith("/billing/subscription/status/"))return {modules:["FINANCE"]};
  if(p.endsWith("/personal-finance/dashboard/"))return dashboard;
- if(p.endsWith("/personal-finance/automation/"))return {plan_1:{priority:liabilities.map(x=>({...x,balance:x.outstanding_balance})),first_target:{id:1,name:"Closed synthetic card"},comparison_incomplete:true,known_minimum_payments:"100"}};
+ if(p.endsWith("/personal-finance/automation/"))return {budgets:dashboard.budgets,plan_1:{priority:liabilities.map(x=>({...x,balance:x.outstanding_balance})),first_target:{id:1,name:"Closed synthetic card"},comparison_incomplete:true,known_minimum_payments:"100"}};
  if(p.endsWith("/connections/plaid/status/"))return {configured:false};
  if(p.endsWith("/household/households/"))return [{id:501}];
  if(p.endsWith("/household/households/501/finance/"))return householdFinance;
