@@ -254,8 +254,8 @@ function TenantDashboardBody() {
             {!loading&&(!communicationMatches||!scopedPortal.occupancy)?<p className="tenant-home-help">Maintenance requests need a connected occupancy. Refresh or contact management.</p>:null}
           </section>:null}
           {phone&&view==="rent"?<section className="tenant-home-week" aria-label="This Week"><h2>This Week</h2>
-            <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}><span>Rent</span><strong>{loading?"Checking…":week.rent==="due"?`Due ${fmtDate(week.due)}`:week.rent==="none"?"No rent due this week":"Due date unavailable"}</strong></button>
-            <button type="button" onClick={()=>changeView("maintenance")}><span>Maintenance</span><strong>{loading?"Checking…":week.upcoming?`${week.upcoming.item.title} · ${fmtDate(week.upcoming.when)}`:week.active?`${week.active.title} · ${label(week.active.status)}`:week.maintenanceVerified?"No maintenance scheduled":"Schedule unavailable"}</strong></button>
+            <button type="button" data-week-tone={!loading&&week.rent==="due"?"rent":undefined} onClick={()=>nav(`/tenant/statement/${tenantId}`)}><span>Rent</span><strong>{loading?"Checking…":week.rent==="due"?`Due ${fmtDate(week.due)}`:week.rent==="none"?"No rent due this week":"Due date unavailable"}</strong></button>
+            <button type="button" data-week-tone={!loading&&(week.upcoming||week.active)?"maintenance":undefined} onClick={()=>changeView("maintenance")}><span>Maintenance</span><strong>{loading?"Checking…":week.upcoming?`${week.upcoming.item.title} · ${fmtDate(week.upcoming.when)}`:week.active?`${week.active.title} · ${label(week.active.status)}`:week.maintenanceVerified?"No maintenance scheduled":"Schedule unavailable"}</strong></button>
           </section>:null}
           {phone&&view==="rent"?<div className="tenant-home-grid" aria-label="Tenant quick links">
             <button type="button" onClick={()=>nav(`/tenant/statement/${tenantId}`)}>Statement<span>Rent & receipts</span></button>
