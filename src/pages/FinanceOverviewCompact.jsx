@@ -5,10 +5,10 @@ import "./FinanceOverviewCompact.css";
 import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
 
 const amountKnown=value=>knownAmount(value)!==null;
-function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop,desktopShort=desktopCompact){
- const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<880?phoneCompact:phone):(window.innerHeight<760?desktopShort:window.innerHeight<850?desktopCompact:desktop);
+function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop,desktopShort=desktopCompact,phoneShort=phoneCompact){
+ const read=()=>typeof window==="undefined"?desktop:window.matchMedia("(max-width: 767px)").matches?(window.innerHeight<760?phoneShort:window.innerHeight<880?phoneCompact:phone):(window.innerHeight<760?desktopShort:window.innerHeight<850?desktopCompact:desktop);
  const [size,setSize]=useState(read);
- useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact,desktopShort]);
+ useEffect(()=>{const handle=()=>setSize(read());window.addEventListener("resize",handle);handle();return()=>window.removeEventListener("resize",handle)},[phone,desktop,phoneCompact,desktopCompact,desktopShort,phoneShort]);
  return size;
 }
 function usePage(rows,size,view){
@@ -100,7 +100,7 @@ const inventoryFilters=[["ALL","All records"],["MORTGAGE","Mortgages"],["AUTO_LO
 const filterInventory=(row,key)=>key==="ALL"||key==="BILLS"&&row.type==="BILL"||key==="INCOME"&&row.type==="INCOME"||key==="CASH"&&["ACCOUNT","INCOME"].includes(row.type)||row.type==="DEBT"&&row.category===key||row.type==="BILL"&&(key==="MORTGAGE"&&row.category==="MORTGAGE"||key==="AUTO_LOAN"&&row.category==="VEHICLE");
 export function FinanceInventory({model,category,onCategory,onEdit}){
  const rows=category==="CONNECTIONS"?[]:model.inventory.filter(row=>filterInventory(row,category));
- const page=usePage(rows,useRowsPerPage(4,8,4,5),category);
+ const page=usePage(rows,useRowsPerPage(7,8,6,5,5,3),category);
  return <section className="sw-finance-panel sw-finance-inventory"><header><h2>Personal records</h2><span>{model.creditUtilization!==null?model.creditUtilization+"% recorded utilization":"Manual / recorded"}</span></header>
    <label className="sw-finance-inventory-filter"><span>Category</span><select value={category} onChange={e=>onCategory(e.target.value)}>{inventoryFilters.map(([key,label])=><option key={key} value={key}>{label}{key==="CONNECTIONS"?"":" ("+model.inventory.filter(row=>filterInventory(row,key)).length+")"}</option>)}</select></label>
    {category!=="CONNECTIONS"&&(rows.length?<div className="sw-finance-compact-rows">{page.items.map(row=>{
@@ -113,7 +113,7 @@ export function FinanceInventory({model,category,onCategory,onEdit}){
 }
 export function FinancePlanRows({comparison,onEdit}){
  const [view,setView]=useState(()=>comparison.review.length?"review":"compare");
- const rows=view==="review"?comparison.review:comparison.priority,page=usePage(rows,useRowsPerPage(4,8,4,3),view);
+ const rows=view==="review"?comparison.review:comparison.priority,page=usePage(rows,useRowsPerPage(4,6,3,4,3,2),view);
  return <div className="sw-finance-plan-list"><div className="sw-finance-segment" aria-label="Debt planning views"><button type="button" aria-pressed={view==="review"} onClick={()=>setView("review")}>Needs review ({comparison.review.length})</button><button type="button" aria-pressed={view==="compare"} onClick={()=>setView("compare")}>Recorded-rate comparison ({comparison.priority.length})</button></div>
    {rows.length?<div className="sw-finance-compact-rows">{page.items.map(item=><button type="button" key={item.id} className="sw-finance-compact-row" onClick={()=>onEdit(item.id)}><span className="sw-finance-row-name"><strong>{item.name}</strong><small>{view==="review"?(item.review_reason||debtReviewReason(item)||"Verify information"):(item.priority_reason||"Recorded comparison only")}</small></span><span>{knownMoney(item.balance??item.outstanding_balance)}</span><Pencil size={15}/></button>)}</div>:<p className="sw-finance-empty">No records in this view.</p>}
    <Pager {...page} label="Debt plan pages"/>
@@ -125,4 +125,48 @@ export function HouseholdFinanceOverview({finance}){
  const shares=key=>finance.members.some(member=>member.is_self||member.sharing?.[key]===true);
  const values=[["Visible recorded debt","visible_total_debt","summary"],["Visible recorded cash","visible_available_cash","summary"],["Visible known minimums","visible_known_minimum_payments","summary"],["Recorded month income","visible_month_income","income"],["Recorded month spending","visible_month_spending","transactions"],["Visible 30-day obligations","visible_30_day_obligations","bills"]];
  return <><div className="sw-finance-scope-line"><span>Household · authorized visible summary only</span><small>{summary.shared_summary_members??"Unknown"} summary members</small></div><div className="sw-finance-metric-grid sw-finance-household-grid">{values.map(([label,key,scope])=><div className="sw-finance-metric" key={key}><small>{label}</small><strong>{shares(scope)?knownMoney(summary[key]):"Not shared"}</strong><span>Visible records only</span></div>)}</div><p className="sw-finance-note">These totals include only data owners' authorized categories; they may not represent all household income, spending or debts. A shared balance is not permission to move money.</p></>;
+}
+
+/* Planning and household details stay paged or in native read-only drawers.
+ * Existing manual entry callbacks and sharing route remain the only mutations. */
+export function FinancePlanningGroups({budgets,goals,onAdd}){
+ const [view,setView]=useState("budgets"),lists={budgets,goals},rows=lists[view]||[];
+ const page=usePage(rows,useRowsPerPage(6,8,5,6,4,3),view);
+ return <section className="sw-finance-panel sw-finance-planning-groups">
+   <header><h2>Budgets & goals</h2><button type="button" className="sw-finance-calendar-add" aria-label={view==="budgets"?"Add budget":"Add goal"} onClick={()=>onAdd(view==="budgets"?"BUDGET":"GOAL")}><Plus size={16}/>Add</button></header>
+   <div className="sw-finance-segment" aria-label="Budget and goal views"><button type="button" aria-pressed={view==="budgets"} onClick={()=>setView("budgets")}>Budgets ({budgets.length})</button><button type="button" aria-pressed={view==="goals"} onClick={()=>setView("goals")}>Goals ({goals.length})</button></div>
+   <p className="sw-finance-note">{view==="budgets"?"Recorded monthly category guardrails.":"Recorded savings, emergency fund and purchase targets."}</p>
+   {rows.length?<div className="sw-finance-compact-rows">{page.items.map(item=><div className="sw-finance-compact-row sw-finance-readonly-row" key={item.id}><span className="sw-finance-row-name"><strong>{item.name}</strong><small>{view==="budgets"?"Monthly limit":"Current / target"}</small></span><span>{view==="budgets"?knownMoney(item.monthly_limit):knownMoney(item.current_amount)+" / "+knownMoney(item.target_amount)}</span></div>)}</div>:<p className="sw-finance-empty">No {view} recorded yet.</p>}
+   <Pager {...page} label="Budget and goal pages"/>
+ </section>;
+}
+export function FinancePlanScenario({value,onChange,onRefresh}){
+ const [open,setOpen]=useState(false);
+ return <><button type="button" className="sw-finance-tab-action" onClick={()=>setOpen(true)}>Optional read-only comparison <ChevronRight size={16}/></button>
+ {open&&<WorkspaceDrawer label="Optional read-only comparison" onDismiss={()=>setOpen(false)} variant="side" data-finance-tab-drawer="true"><div className="sw-finance-calendar-drawer" data-flow-content><header><div><small>Planning only</small><h2>Compare a hypothetical amount</h2></div><button type="button" onClick={()=>setOpen(false)} aria-label="Close comparison"><X size={20}/></button></header><div className="sw-finance-calendar-drawer-body"><p className="sw-finance-note">This model compares a hypothetical extra monthly amount. It never reserves, moves or pays funds. Verify all essential spending and cash first.</p><label className="sw-finance-inventory-filter">Hypothetical extra amount<input type="number" min="0" step="25" value={value} onChange={e=>onChange(e.target.value)} /></label><button type="button" className="sw-finance-calendar-choice" onClick={()=>{setOpen(false);onRefresh(value)}}>Refresh comparison</button></div></div></WorkspaceDrawer>}
+ </>;
+}
+export function FinanceHouseholdActions({finance,onManage}){
+ const [drawer,setDrawer]=useState(null),members=Array.isArray(finance?.members)?finance.members:[],page=usePage(members,useRowsPerPage(6,8,5,6,4,3),"members");
+ const close=()=>setDrawer(null);
+ return <>
+   <div className="sw-finance-household-actions">
+    {finance&&<button type="button" className="sw-finance-tab-action" onClick={()=>setDrawer("members")}><Users size={16}/>Members & privacy ({members.length}) <ChevronRight size={15}/></button>}
+    <button type="button" className="sw-finance-tab-action" onClick={()=>setDrawer("help")}>How sharing works <ChevronRight size={15}/></button>
+    <button type="button" className="sw-finance-tab-action sw-finance-household-manage" onClick={onManage}>Manage family & sharing <ChevronRight size={15}/></button>
+   </div>
+   {drawer&&<WorkspaceDrawer label={drawer==="members"?"Household members and privacy":"How household Finance works"} onDismiss={close} variant="side" data-finance-tab-drawer="true"><div className="sw-finance-calendar-drawer" data-flow-content>
+    <header><div><small>Read-only · consent required</small><h2>{drawer==="members"?"Members & privacy":"How household Finance works"}</h2></div><button type="button" onClick={close} aria-label="Close household details"><X size={20}/></button></header>
+    <div className="sw-finance-calendar-drawer-body">{drawer==="members"?<>
+      <p className="sw-finance-note">Only existing membership and sharing status are shown here. Private financial details are never displayed.</p>
+      {page.items.length?<div className="sw-finance-compact-rows">{page.items.map(member=><div className="sw-finance-compact-row sw-finance-readonly-row" key={member.user_id}><span className="sw-finance-row-name"><strong>{member.display_name}{member.is_self?" · You":""}</strong><small>{member.privacy_status==="PRIVATE"?"Finance private":member.privacy_status==="SHARED"?"Finance summary shared":member.is_self?"Your finance":"Sharing not verified"}</small></span></div>)}</div>:<p className="sw-finance-empty">No member details recorded.</p>}
+    </>:<>
+      <section className="sw-finance-help-item"><strong>1. Separate profiles</strong><p>Your accounts stay yours. Your family members keep their own profiles.</p></section>
+      <section className="sw-finance-help-item"><strong>2. Choose sharing</strong><p>Each person chooses whether to share summary, bills, income, budgets or transactions independently. Connection is not permission.</p></section>
+      <section className="sw-finance-help-item"><strong>3. Build a household plan</strong><p>SYNC combines only information that each owner authorized. This is read-only planning; nobody can move funds from another account.</p></section>
+    </>}</div>
+    {drawer==="members"&&<Pager {...page} label="Household member pages"/>}
+    <button type="button" className="sw-finance-calendar-choice" onClick={()=>{close();onManage()}}>Manage family & sharing <ChevronRight size={16}/></button>
+   </div></WorkspaceDrawer>}
+ </>;
 }
