@@ -102,3 +102,12 @@
 @media(min-width:1100px){
  body:is([data-sw-desktop-workspace=glass],[data-sw-desktop-workspace=light]) .sw-onboard-lab:not(.sw-blank-frame) .sw-lab-preview-links{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Founder demo details are real modal panels, always read-only. */
+.sw-blank-detail{inset:0 0 0 auto;height:100dvh;max-height:none;margin:0;width:min(100%,460px);border-radius:0;overflow:hidden}
+.sw-blank-detail>.sw-lab-panel{height:100%;min-height:0;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));border-radius:0}
+.sw-blank-detail-body{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px}
+.sw-demo-tenant-card{border:1px solid #ffffff20;background:#0b0b0c;border-radius:12px;padding:10px;display:grid;gap:7px}
+.sw-demo-tenant-card h3{font-size:15px;color:#dfc18d;margin:0}.sw-demo-tenant-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #ffffff16;padding-top:7px}
+.sw-demo-tenant-row small{font-size:12px;color:#b5b5b9}.sw-demo-tenant-row strong{font-size:13px;text-align:right;overflow-wrap:anywhere}
+.sw-demo-tenant-note{border:1px solid #dfc18d44;padding:9px;border-radius:10px}
