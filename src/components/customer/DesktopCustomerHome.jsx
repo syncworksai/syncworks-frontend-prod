@@ -2,7 +2,6 @@ import React,{useEffect,useState,useRef} from "react";
 import {Bell,BriefcaseBusiness,Building2,CalendarDays,ChevronRight,ClipboardCheck,CloudSun,ContactRound,Dumbbell,Home,Inbox,LayoutGrid,ListChecks,MessageCircle,Mic,MoreHorizontal,NotebookText,RefreshCw,Send,Sparkles,Target,Trophy,TrendingUp,UserRound,Users,Wallet,Wrench} from "lucide-react";
 import {useAuth} from "../../auth/AuthContext";
 import {getToken} from "../../api/client";
-import {AVATARS,getAvatarPhotoForUser,getAvatarFallbackPhotoForUser} from "../sync/JarvisAvatar";
 import {quickUpdateLabel,homeTodayTaskCount} from "./customerMobileLayout.mjs";
 import {homeWeatherGlance} from "./homeWeatherGlance.mjs";
 import {HOME_CARD_CHOICES,readHomeCards} from "./homeCardPreferences.mjs";
@@ -10,7 +9,7 @@ import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
 import SydneyQuickChat from "./SydneyQuickChat";
 import WorkspaceDrawer from "../shell/WorkspaceDrawer";
 import useDesktopWorkspaceSummary from "./useDesktopWorkspaceSummary";
-import {desktopTodayRows,desktopWeekRows,desktopExtraPinnedIds} from "./desktopHomeReferenceModel.mjs";
+import {desktopTodayRows,desktopWeekRows,desktopExtraPinnedIds,desktopHomeVisibility} from "./desktopHomeReferenceModel.mjs";
 import "./DesktopCustomerHome.css";
 
 const cardIcons={fitness:Dumbbell,finance:Wallet,sports:Trophy,projects:BriefcaseBusiness,weather:CloudSun,contacts:ContactRound,inbox:Inbox};
@@ -21,7 +20,7 @@ const dateShort=value=>new Date(value).toLocaleDateString([],{month:"short",day:
 function ToolButton({label,icon:Icon,action,active=false,detail}){return <button type="button" className="sw-desktop-home-tool" onClick={action} aria-current={active?"page":undefined}><Icon size={19} aria-hidden="true"/><span>{label}{detail&&<small>{detail}</small>}</span><ChevronRight size={15} aria-hidden="true"/></button>}
 function Metric({label,value,icon:Icon,action}){return <button type="button" onClick={action} className="sw-desktop-home-metric"><Icon size={18} aria-hidden="true"/><small>{label}</small><strong>{value}</strong></button>}
 export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,calendarEvents,taskRows,openTickets,notifications,weather,weatherState,dayTradingEnabled,onNavigate,onOpenWorkspace,onRefresh}){
- const {user,setMode,setActiveBusinessId,canAccessGrowthOs}=useAuth();
+ const {user,isAuthed,setMode,setActiveBusinessId,canAccessGrowthOs,hasEntitlement}=useAuth();
  const owner=String(user?.id||""),session=getToken();
  const {visible:sydneyVisible,verify:verifySydney}=useSydneyLauncherAccess();
  const [now,setNow]=useState(()=>new Date()),[refresh,setRefresh]=useState(0);
@@ -34,9 +33,7 @@ export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,cal
  const openDetail=(value,event)=>{detailOpener.current=event?.currentTarget||document.activeElement;setDetail(value)};
  const dismissDetail=()=>{setDetail("");window.setTimeout(()=>{if(detailOpener.current?.isConnected)detailOpener.current.focus()},0)};
  const currentChat=chat?.owner===owner&&chat?.session===session?chat:null;
- const chief=AVATARS.find(avatar=>avatar.role==="Chief of Staff")||AVATARS[0];
- const portrait=sydneyVisible?getAvatarPhotoForUser(chief,user):null;
- const fallback=sydneyVisible?getAvatarFallbackPhotoForUser(chief,user):null;
+ const portrait=sydneyVisible?"/brands/sydney-desktop-portrait.webp":null;
  const [portraitFailed,setPortraitFailed]=useState(false);
  useEffect(()=>{setChat(null);setMessage("");setPortraitFailed(false);setDetail("")},[owner,session,portrait]);
  useEffect(()=>{const tick=()=>setNow(new Date());const interval=window.setInterval(tick,30000);window.addEventListener("focus",tick);return()=>{window.clearInterval(interval);window.removeEventListener("focus",tick)};},[]);
@@ -45,8 +42,9 @@ export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,cal
  const week=desktopWeekRows(calendarEvents,taskRows,now,snapshotStatus);
  const forecast=homeWeatherGlance(weatherState,weather,now.getTime());
  const greeting=now.getHours()<12?"Good morning":now.getHours()<17?"Good afternoon":"Good evening";
- const business=workspace.businesses.find(row=>row.id===workspace.businessId);
- const kpi=workspace.businessKpis,pm=workspace.pm,pmMetrics=workspace.pmMetrics;
+ const visibility=desktopHomeVisibility(workspace,{finance:isAuthed&&hasEntitlement?.("finance")===true,fitness:isAuthed&&hasEntitlement?.("fitness")===true,growth:isAuthed&&canAccessGrowthOs===true,trading:isAuthed&&dayTradingEnabled===true});
+ const business=visibility.business?workspace.businesses.find(row=>row.id===workspace.businessId):null;
+ const kpi=workspace.businessKpis,pm=visibility.property?workspace.pm:null,pmMetrics=workspace.pmMetrics;
  const open=(path)=>()=>onNavigate(path);
  const apps=()=>onOpenWorkspace("apps");
  const openBusiness=(id=business?.id,path="/sbo")=>{
@@ -72,26 +70,35 @@ export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,cal
   ["Requests",quickUpdateLabel(snapshotStatus.tickets,openTickets,"active request","active requests"),ClipboardCheck,open("/customer/tickets")]
  ];
  const sidebar=[
-  ["Personal",UserRound,()=>onOpenWorkspace("personal")],["Business",BriefcaseBusiness,()=>openBusiness()],["Property Management",Building2,()=>openProperty()],
-  ["Finance",Wallet,open("/customer/finance")],...(dayTradingEnabled?[["Trading",TrendingUp,open("/customer/day-trading-futures")]]:[]),
-  ["SYNCFIT / Health",Dumbbell,open("/customer/health")],["SyncSports",Trophy,open("/connect/sports")],["Social",Users,open("/connect")],["Projects",ClipboardCheck,open("/customer/projects?scope=personal")],
-  ["Contacts / Rolodex",ContactRound,open("/customer/rolodex")],["Inbox",Inbox,open("/customer/inbox")],["Calendar",CalendarDays,open("/calendar")],["Tasks",ListChecks,open("/customer/tasks")]
+  ["Personal",UserRound,()=>onOpenWorkspace("personal")],
+  ...(visibility.business?[["Business",BriefcaseBusiness,()=>openBusiness()]]:[]),
+  ...(visibility.property?[["Property Management",Building2,()=>openProperty()]]:[]),
+  ...(visibility.finance?[["Finance",Wallet,open("/customer/finance")]]:[]),
+  ...(visibility.trading?[["Trading",TrendingUp,open("/customer/day-trading-futures")]]:[]),
+  ...(visibility.fitness?[["SYNCFIT / Health",Dumbbell,open("/customer/health")]]:[]),
+  ["Projects",ClipboardCheck,open("/customer/projects?scope=personal")],["Contacts / Rolodex",ContactRound,open("/customer/rolodex")],
+  ["Social",Users,open("/connect")],["Inbox",Inbox,open("/customer/inbox")],["Calendar",CalendarDays,open("/calendar")],["Tasks",ListChecks,open("/customer/tasks")]
  ];
  const baseQuick=[
-  ["Business OS",BriefcaseBusiness,()=>openBusiness()],["Property Management",Building2,()=>openProperty()],["SyncSports",Trophy,open("/connect/sports")],
-  ["SYNCFIT",Dumbbell,open("/customer/health")],["Finance",Wallet,open("/customer/finance")],["Sales OS",Target,open("/customer/plans"),"View plan"],
-  ["Growth OS",TrendingUp,canAccessGrowthOs&&business?()=>openBusiness(business.id,"/sbo/growth"):open("/customer/plans"),canAccessGrowthOs&&business?null:"View plan"],
-  ["Projects",ClipboardCheck,open("/customer/projects?scope=personal")],["More Apps",LayoutGrid,apps]
+  ...(visibility.business?[["Business OS",BriefcaseBusiness,()=>openBusiness()]]:[]),
+  ...(visibility.property?[["Property Management",Building2,()=>openProperty()]]:[]),
+  ...(visibility.fitness?[["SYNCFIT",Dumbbell,open("/customer/health")]]:[]),
+  ...(visibility.finance?[["Finance",Wallet,open("/customer/finance")]]:[]),
+  ...(visibility.growth&&business?[["Growth OS",TrendingUp,()=>openBusiness(business.id,"/sbo/growth")]]:[]),
+  ["Projects",ClipboardCheck,open("/customer/projects?scope=personal")],["Contacts",ContactRound,open("/customer/rolodex")],["Social",Users,open("/connect")],["All Apps",LayoutGrid,apps]
  ];
- const pinnedQuick=desktopExtraPinnedIds(cards).map(id=>{const item=HOME_CARD_CHOICES.find(row=>row.id===id);return item?[item.label,cardIcons[id]||LayoutGrid,open(item.route),"Pinned"]:null}).filter(Boolean);
- const quick=[...baseQuick.slice(0,2),...pinnedQuick,...baseQuick.slice(2)];
- const quickPreview=quick.length>9?[...quick.slice(0,8),["More Apps",LayoutGrid,event=>openDetail("quick",event)]]:quick;
+ // Explicit personal pins remain preferences, never proof of access. Core
+ // inbox/contact shortcuts already exist; unknown paid or optional apps
+ // remain discoverable in All Apps without being presented as activated.
+ const pinnedQuick=desktopExtraPinnedIds(cards).filter(id=>id==="weather").map(id=>{const item=HOME_CARD_CHOICES.find(row=>row.id===id);return item?[item.label,cardIcons[id]||LayoutGrid,open(item.route),"Pinned"]:null}).filter(Boolean);
+ const quick=[...baseQuick.slice(0,-1),...pinnedQuick,baseQuick.at(-1)];
+ const quickPreview=quick.length>9?[...quick.slice(0,8),["All Apps",LayoutGrid,event=>openDetail("quick",event)]]:quick;
  const refreshHome=()=>{onRefresh();setRefresh(value=>value+1)};
  return <main className="sw-desktop-home" data-desktop-home-theme={theme==="light"?"light":"glass"} aria-label="Personal desktop home">
   <div className="sw-desktop-home-inner">
    <aside className="sw-desktop-home-sidebar" aria-label="Workspace navigation">
     <nav><ToolButton label="Home" icon={Home} active action={open("/customer")}/><ToolButton label="Sydney" icon={Sparkles} action={sydneyVisible?()=>openChat():open("/customer/plans")}/><ToolButton label="Concierge" icon={Sparkles} action={open("/customer?concierge=1")}/><ToolButton label="Apps" icon={LayoutGrid} action={apps}/></nav>
-    <nav aria-label="My workspaces"><p>My workspaces</p>{sidebar.slice(0,8).map(([label,icon,action])=><ToolButton key={label} label={label} icon={icon} action={action}/>)}<ToolButton label="More tools" icon={MoreHorizontal} action={event=>openDetail("tools",event)}/></nav>
+    <nav aria-label="My workspaces"><p>My workspaces</p>{sidebar.slice(0,8).map(([label,icon,action])=><ToolButton key={label} label={label} icon={icon} action={action}/>)}{sidebar.length>8&&<ToolButton label="More tools" icon={MoreHorizontal} action={event=>openDetail("tools",event)}/>}</nav>
     <div className="sw-desktop-home-sidebar-brand"><img src="/brands/syncworks-metallic-s-desktop.webp" alt=""/><span>SyncWorks</span></div>
    </aside>
    <div className="sw-desktop-home-main">
@@ -103,19 +110,19 @@ export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,cal
     </header>
     <section className="sw-desktop-home-panel sw-desktop-home-concierge"><Sparkles size={36} aria-hidden="true"/><div><h2>Need Someone?</h2><p>Find, hire or request a service.</p></div><button type="button" className="sw-desktop-home-primary" onClick={open("/customer?concierge=1")}>Start a Request <ChevronRight size={18}/></button></section>
     <section className="sw-desktop-home-grid" aria-label="Quick updates">{updateTiles.map(([label,detail,Icon,action])=><button key={label} type="button" className="sw-desktop-home-panel sw-desktop-home-tile" onClick={action}><Icon size={25} aria-hidden="true"/><span><strong>{label}</strong><small>{detail}</small></span><ChevronRight size={16} aria-hidden="true"/></button>)}</section>
-    <div className="sw-desktop-home-workspaces">
-     <section className="sw-desktop-home-panel sw-desktop-home-workspace"><header><BriefcaseBusiness size={26}/><div><h2>My Businesses</h2><small>Manage operations, leads and clients.</small></div><button type="button" onClick={()=>openBusiness()}>View Business OS <ChevronRight size={15}/></button></header>
-      {business?<><div className="sw-desktop-home-company"><BriefcaseBusiness size={22}/><span><strong>{business.name}</strong><small>Verified business workspace</small></span>{workspace.businesses.length>1&&<select aria-label="Open another verified business" value={business.id} onChange={event=>openBusiness(event.target.value)}>{workspace.businesses.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select>}</div><div className="sw-desktop-home-metric-grid"><Metric label="Open jobs" value={countText(kpi?.open)} icon={ClipboardCheck} action={()=>openBusiness(business.id)}/><Metric label="Completed · 30d" value={countText(kpi?.completed)} icon={ListChecks} action={()=>openBusiness(business.id)}/><Metric label="Paid invoices · 30d" value={countText(kpi?.paidInvoices)} icon={NotebookText} action={()=>openBusiness(business.id,"/sbo/invoices")}/><Metric label="Collected · 30d" value={moneyText(kpi?.collectedCents==null?null:kpi.collectedCents/100)} icon={Wallet} action={()=>openBusiness(business.id,"/sbo/finance")}/></div>{!kpi&&<small className="sw-desktop-home-scope-note">Metrics not verified. Open Business OS for details.</small>}</>:workspace.businesses.length?<div className="sw-desktop-home-company-list">{workspace.businesses.slice(0,4).map(row=><button type="button" key={row.id} onClick={()=>openBusiness(row.id)}>{row.name}<ChevronRight size={15}/></button>)}</div>:<p role="status">{workspace.businessStatus==="loading"?"Checking your businesses…":workspace.businessStatus==="none"?"No connected business yet.":"Business workspace unavailable."}</p>}
-     </section>
-     <section className="sw-desktop-home-panel sw-desktop-home-workspace"><header><Building2 size={26}/><div><h2>Property Management</h2><small>Units, tenants, rent and maintenance.</small></div><button type="button" onClick={()=>openProperty()}>Open PM <ChevronRight size={15}/></button></header>
-      {pm?<><div className="sw-desktop-home-company"><Building2 size={22}/><span><strong>{pm.name}</strong><small>{pmMetrics?.propertyName||"Verified property workspace"}</small></span></div><div className="sw-desktop-home-metric-grid"><Metric label="Collected · month" value={moneyText(pmMetrics?.collected)} icon={Wallet} action={()=>openProperty("/pm/payments")}/><Metric label="Units" value={countText(pmMetrics?.units)} icon={Building2} action={()=>openProperty("/pm/properties")}/><Metric label="Work orders" value={countText(pmMetrics?.openWorkOrders)} icon={Wrench} action={()=>openProperty("/pm/work-orders")}/><Metric label="Occupied units" value={countText(pmMetrics?.occupied)} icon={Users} action={()=>openProperty("/pm/tenants")}/></div>{!pmMetrics&&<small className="sw-desktop-home-scope-note">Portfolio metrics not verified. Open PM for details.</small>}</>:<p role="status">{workspace.pmStatus==="loading"?"Checking your property workspace…":workspace.pmStatus==="none"?"No accessible portfolio found.":"Property workspace unavailable."}</p>}
-     </section>
-    </div>
-    <section className="sw-desktop-home-panel sw-desktop-home-quick"><header><LayoutGrid size={24}/><div><h2>Quick Access</h2><small>Launch your most used tools.</small></div><button type="button" onClick={apps}>All Apps <ChevronRight size={15}/></button></header><div className="sw-desktop-home-quick-grid">{quickPreview.map(([label,Icon,action,detail])=><button type="button" key={label+(detail||"")} onClick={action} title={detail?label+" · "+detail:label}><Icon size={23} aria-hidden="true"/><span>{label}</span>{detail&&<small>{detail}</small>}</button>)}</div></section>
+    {(visibility.business||visibility.property)&&<div className="sw-desktop-home-workspaces" data-workspace-count={Number(visibility.business)+Number(visibility.property)}>
+     {visibility.business&&<section className="sw-desktop-home-panel sw-desktop-home-workspace"><header><BriefcaseBusiness size={26}/><div><h2>My Businesses</h2><small>Manage operations, leads and clients.</small></div><button type="button" onClick={()=>openBusiness()}>View Business OS <ChevronRight size={15}/></button></header>
+      {business?<><div className="sw-desktop-home-company"><BriefcaseBusiness size={22}/><span><strong>{business.name}</strong><small>Verified business workspace</small></span>{workspace.businesses.length>1&&<select aria-label="Open another verified business" value={business.id} onChange={event=>openBusiness(event.target.value)}>{workspace.businesses.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}</select>}</div><div className="sw-desktop-home-metric-grid"><Metric label="Open jobs" value={countText(kpi?.open)} icon={ClipboardCheck} action={()=>openBusiness(business.id)}/><Metric label="Completed · 30d" value={countText(kpi?.completed)} icon={ListChecks} action={()=>openBusiness(business.id)}/><Metric label="Paid invoices · 30d" value={countText(kpi?.paidInvoices)} icon={NotebookText} action={()=>openBusiness(business.id,"/sbo/invoices")}/><Metric label="Collected · 30d" value={moneyText(kpi?.collectedCents==null?null:kpi.collectedCents/100)} icon={Wallet} action={()=>openBusiness(business.id,"/sbo/finance")}/></div>{!kpi&&<small className="sw-desktop-home-scope-note">Metrics not verified. Open Business OS for details.</small>}</>:<div className="sw-desktop-home-company-list">{workspace.businesses.slice(0,4).map(row=><button type="button" key={row.id} onClick={()=>openBusiness(row.id)}>{row.name}<ChevronRight size={15}/></button>)}</div>}
+     </section>}
+     {visibility.property&&<section className="sw-desktop-home-panel sw-desktop-home-workspace"><header><Building2 size={26}/><div><h2>Property Management</h2><small>Units, tenants, rent and maintenance.</small></div><button type="button" onClick={()=>openProperty()}>Open PM <ChevronRight size={15}/></button></header>
+      {pm?<><div className="sw-desktop-home-company"><Building2 size={22}/><span><strong>{pm.name}</strong><small>{pmMetrics?.propertyName||"Verified property workspace"}</small></span></div><div className="sw-desktop-home-metric-grid"><Metric label="Collected · month" value={moneyText(pmMetrics?.collected)} icon={Wallet} action={()=>openProperty("/pm/payments")}/><Metric label="Units" value={countText(pmMetrics?.units)} icon={Building2} action={()=>openProperty("/pm/properties")}/><Metric label="Work orders" value={countText(pmMetrics?.openWorkOrders)} icon={Wrench} action={()=>openProperty("/pm/work-orders")}/><Metric label="Occupied units" value={countText(pmMetrics?.occupied)} icon={Users} action={()=>openProperty("/pm/tenants")}/></div>{!pmMetrics&&<small className="sw-desktop-home-scope-note">Portfolio metrics not verified. Open PM for details.</small>}</>:null}
+     </section>}
+    </div>}
+    <section className="sw-desktop-home-panel sw-desktop-home-quick"><header><LayoutGrid size={24}/><div><h2>Quick Access</h2><small>{visibility.unknown?(visibility.pending?"Checking your connected workspaces…":"Some workspace checks could not finish. Refresh in Daily Brief."):"Your personal tools and verified workspaces."}</small></div><button type="button" onClick={apps}>All Apps <ChevronRight size={15}/></button></header><div className="sw-desktop-home-quick-grid" style={{"--desktop-quick-count":quickPreview.length,"--desktop-quick-narrow-count":Math.min(5,quickPreview.length),"--desktop-quick-compact-count":Math.min(4,quickPreview.length)}}>{quickPreview.map(([label,Icon,action,detail])=><button type="button" key={label+(detail||"")} onClick={action} title={detail?label+" · "+detail:label}><Icon size={23} aria-hidden="true"/><span>{label}</span>{detail&&<small>{detail}</small>}</button>)}</div></section>
    </div>
    <aside className="sw-desktop-home-side" aria-label="Sydney, schedule and reminders">
     <section className="sw-desktop-home-panel sw-desktop-home-sydney">
-     <div className="sw-desktop-home-sydney-profile">{portrait&&!portraitFailed?<img src={portrait} alt="Sydney virtual assistant" onError={event=>{if(fallback&&event.currentTarget.src!==new URL(fallback,window.location.href).href)event.currentTarget.src=fallback;else setPortraitFailed(true)}}/>:<span className="sw-desktop-home-sydney-placeholder"><Sparkles size={35}/></span>}<div><h2><Sparkles size={19}/> Sydney</h2><p>Your AI Executive Assistant</p><small className="sw-desktop-home-status" role="status">{sydneyVisible?"Access verified · Open conversation to check readiness":"Access not yet verified"}</small></div></div>
+     <div className="sw-desktop-home-sydney-profile">{portrait&&!portraitFailed?<img src={portrait} alt="Sydney virtual assistant" onError={()=>setPortraitFailed(true)}/>:<span className="sw-desktop-home-sydney-placeholder"><Sparkles size={35}/></span>}<div><h2><Sparkles size={19}/> Sydney</h2><p>Your AI Executive Assistant</p><small className="sw-desktop-home-status" role="status">{sydneyVisible?"Access verified · Open conversation to check readiness":"Access not yet verified"}</small></div></div>
      {sydneyVisible?<><div className="sw-desktop-home-sydney-actions"><button type="button" onClick={()=>fullSydney()} title="Open Sydney to check voice controls"><Mic size={21}/>Talk</button><button type="button" onClick={()=>openChat()}><MessageCircle size={21}/>Chat</button><button type="button" onClick={()=>fullSydney("Help me prepare a task.")} title="Prepare a task draft for review"><ClipboardCheck size={21}/>Assign</button><button type="button" onClick={()=>String(user?.email||"").toLowerCase()==="jacoblord7@outlook.com"?window.dispatchEvent(new Event("syncworks:victoria-open")):fullSydney()}><MoreHorizontal size={21}/>More</button></div><form onSubmit={submitSydney}><label className="sr-only" htmlFor="desktop-sydney-draft">Draft a message to Sydney</label><input id="desktop-sydney-draft" value={message} onChange={event=>setMessage(event.target.value)} maxLength={6000} placeholder="Ask Sydney anything…"/><button type="submit" aria-label="Review draft with Sydney" disabled={!message.trim()}><Send size={18}/></button></form></>:<div className="sw-desktop-home-sydney-actions"><button type="button" onClick={verifySydney}><RefreshCw size={18}/>Check access</button><button type="button" onClick={open("/customer/plans")}><Sparkles size={18}/>View plans</button></div>}
     </section>
     <section className="sw-desktop-home-panel sw-desktop-home-calendar"><header><CalendarDays size={23}/><h2>Today at a Glance</h2><button type="button" onClick={open("/calendar")}>Open <ChevronRight size={15}/></button></header>{snapshotStatus.calendar==="stale"&&<small>Last checked calendar · refreshing when available</small>}{today.length?<ul>{today.slice(0,2).map((event,index)=><li key={event.id||event.start_at+"-"+index}><small>{calendarTime(event)}</small><span title={event.title||"Untitled event"}>{event.title||"Untitled event"}</span></li>)}</ul>:<p role="status">{snapshotStatus.calendar==="loading"?"Loading your calendar…":!["ready","stale"].includes(snapshotStatus.calendar)?"Calendar unavailable. Open calendar to check.":"No events scheduled today."}</p>}{today.length>2&&<button className="sw-desktop-home-more" type="button" onClick={event=>openDetail("today",event)}>View all {today.length} events <ChevronRight size={14}/></button>}</section>

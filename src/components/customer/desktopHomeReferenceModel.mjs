@@ -56,3 +56,13 @@ export function desktopToolMatches(query){
 
 // The desktop built-in shortcuts already cover these saved pin IDs.
 export function desktopExtraPinnedIds(cards){const builtIn=new Set(["fitness","finance","sports","projects"]);return [...new Set(Array.isArray(cards)?cards:[])].filter(id=>!builtIn.has(id));}
+
+// Positive membership proof only. Network failure is unknown, never proof of
+// no workspace, and never grants visibility to company or portfolio records.
+export function desktopHomeVisibility(workspace,access={}){
+ const business=workspace?.businessStatus==="ready"&&Array.isArray(workspace?.businesses)&&workspace.businesses.some(row=>Boolean(row?.id));
+ const property=workspace?.pmStatus==="ready"&&Boolean(workspace?.pm?.id);
+ const pending=[workspace?.businessStatus,workspace?.pmStatus].some(state=>state==="loading");
+ const unknown=!((workspace?.businessStatus==="none"||business)&&(workspace?.pmStatus==="none"||property));
+ return {business:Boolean(business),property:Boolean(property),pending,unknown,finance:access.finance===true,fitness:access.fitness===true,growth:access.growth===true&&Boolean(business),trading:access.trading===true};
+}

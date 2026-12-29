@@ -928,3 +928,26 @@ test("desktop Home anchors normal viewport, deduplicates pinned shortcuts and ex
  assert.match(css,/sw-desktop-app-root\[data-desktop-home=true\]/);assert.match(css,/sw-desktop-home-sidebar,\.sw-desktop-home-main,\.sw-desktop-home-side\{min-height:0;overflow:visible/);assert.match(css,/\.sw-desktop-home-detail-body\{min-height:0;overflow-y:auto/);
  assert.match(css,/@media\(min-width:941px\) and \(max-height:760px\)/);assert.match(responsive,/if\(!desktopOffice\)return[\s\S]*?<DesktopCustomerHome/);
 });
+
+test("desktop Home displays only verified workspaces and positive optional access, never converts unknown to absence",async()=>{
+ const {desktopHomeVisibility}=await import("../src/components/customer/desktopHomeReferenceModel.mjs");
+ const fresh=desktopHomeVisibility({businessStatus:"none",businesses:[],pmStatus:"none",pm:null});
+ assert.deepEqual(fresh,{business:false,property:false,pending:false,unknown:false,finance:false,fitness:false,growth:false,trading:false});
+ const unknown=desktopHomeVisibility({businessStatus:"unavailable",businesses:[{id:"stale"}],pmStatus:"loading",pm:{id:"stale"}},{finance:false,fitness:"true",growth:true});
+ assert.deepEqual(unknown,{business:false,property:false,pending:true,unknown:true,finance:false,fitness:false,growth:false,trading:false});
+ const member=desktopHomeVisibility({businessStatus:"ready",businesses:[{id:"business"}],pmStatus:"none"},{finance:true,fitness:true,growth:true,trading:true});
+ assert.deepEqual(member,{business:true,property:false,pending:false,unknown:false,finance:true,fitness:true,growth:true,trading:true});
+ assert.equal(desktopHomeVisibility({businessStatus:"ready",businesses:[],pmStatus:"ready",pm:null}).unknown,true);
+ const both=desktopHomeVisibility({businessStatus:"ready",businesses:[{id:"business"}],pmStatus:"ready",pm:{id:"portfolio"}});
+ assert.equal(both.business,true);assert.equal(both.property,true);
+ const home=readFileSync("src/components/customer/DesktopCustomerHome.jsx","utf8"),header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),share=readFileSync("src/components/navigation/DesktopPublicShare.jsx","utf8"),css=readFileSync("src/components/customer/DesktopCustomerHome.css","utf8");
+ assert.match(home,/visibility.business&&<section/);assert.match(home,/visibility.property&&<section/);assert.match(home,/hasEntitlement\?\.\("finance"\)===true/);
+ assert.doesNotMatch(home,/Business workspace unavailable\.|Property workspace unavailable\./);
+ assert.match(home,/portrait=sydneyVisible\?"\/brands\/sydney-desktop-portrait\.webp":null/);
+ assert.match(home,/sydneyVisible&&currentChat\?\.open/);assert.match(css,/\.sw-desktop-home-sidebar-brand span\{color:var\(--desktop-home-accent\)/);
+ assert.match(header,/\{phoneMode&&<span[^>]+>SYNCWORKS<\/span>\}/);
+ assert.match(header,/!phoneMode&&!desktopOffice&&<div className="sw-desktop-header-actions"/);assert.match(header,/<DesktopPublicShare\/>/);assert.match(header,/<Link to="\/support"[^>]+aria-label="SyncWorks support"/);
+ assert.match(share,/PUBLIC_SYNCWORKS_SHARE_URL="https:\/\/syncworksapp\.com\/get-started"/);assert.match(share,/navigator.clipboard.writeText\(PUBLIC_SYNCWORKS_SHARE_URL\)/);assert.match(share,/url:PUBLIC_SYNCWORKS_SHARE_URL/);assert.doesNotMatch(share,/window.location|location.href|getToken|localStorage|api.post|fetch\(/);
+ const portrait=readFileSync("public/brands/sydney-desktop-portrait.webp");assert.equal(portrait.toString("ascii",0,4),"RIFF");assert.equal(portrait.toString("ascii",8,12),"WEBP");
+ const {createHash}=await import("node:crypto");assert.equal(createHash("sha256").update(portrait).digest("hex"),"99528663e0d1468e5143f98263a3dd3135500454fbd8b2f4fa3a75540938a18f");
+});

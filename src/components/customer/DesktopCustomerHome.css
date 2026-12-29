@@ -58,3 +58,14 @@
  .sw-desktop-home-inner{grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto;overflow:visible}.sw-desktop-home-sidebar{grid-row:1/3;position:relative;top:auto;max-height:none}.sw-desktop-home-side{grid-column:2}.sw-desktop-home-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sw-desktop-home-hero{flex:none}
  }
 }
+
+@media(min-width:768px){
+ .sw-desktop-home-sidebar-brand{color:var(--desktop-home-accent)!important;font-weight:750;font-size:16px;letter-spacing:.02em}
+ .sw-desktop-home-sidebar-brand span{color:var(--desktop-home-accent)!important}
+ .sw-desktop-home-sidebar-brand img{width:42px;height:29px}
+ .sw-desktop-home-workspaces[data-workspace-count="1"]{grid-template-columns:minmax(0,1fr)}
+ .sw-desktop-home-quick-grid{grid-template-columns:repeat(var(--desktop-quick-count,9),minmax(0,1fr))}
+ .sw-desktop-home-sydney-profile img{object-position:center}
+ @media(max-width:1250px){.sw-desktop-home-quick-grid{grid-template-columns:repeat(var(--desktop-quick-narrow-count,5),minmax(0,1fr))}}
+ @media(max-width:940px){.sw-desktop-home-quick-grid{grid-template-columns:repeat(var(--desktop-quick-compact-count,4),minmax(0,1fr))}}
+}
