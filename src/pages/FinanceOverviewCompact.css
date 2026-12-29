@@ -192,3 +192,11 @@ body:has(nav[data-simple-customer-surface="finance"]:not([data-sync-theme="light
  }
  body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-mobile-payment{display:none!important}
 }
+
+@media(max-width:767px){
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-main{
+   padding:5px 10px!important;gap:6px!important;
+ }
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-page:has(.sw-finance-header-actions) .sw-finance-main > *{margin-block:0!important}
+ body:has(nav[data-simple-customer-surface="finance"]) .sw-finance-header:has(.sw-finance-titlebar){padding:5px 6px!important}
+}
