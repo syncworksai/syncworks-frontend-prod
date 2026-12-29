@@ -59,3 +59,18 @@ test("canonical quote, closed, payment and unknown phases never imply false mile
  assert.equal(payable.stages.find(row=>row.key==="INVOICED").state,"current");
  assert.equal(payable.stages.find(row=>row.key==="PAID").state,"upcoming");
 });
+
+test("mobile requests pagination reaches every loaded request without inflating totals",async()=>{
+ const {requestPageSize,requestPage}=await import("../src/pages/customerRequestPagination.mjs");
+ const rows=Array.from({length:12},(_,i)=>({id:i+1}));
+ for(const [height,size] of [[196,1],[295,2],[472,3],[560,3],[0,1]]){
+  assert.equal(requestPageSize(height),size);
+  let result=[];for(let i=0;i<requestPage(rows,0,size).pageCount;i++)result.push(...requestPage(rows,i,size).rows);
+  assert.deepEqual(result,rows);assert.equal(requestPage(rows,999,size).rows.at(-1).id,12);
+ }
+ assert.deepEqual(requestPage([],999,2),{pageCount:1,currentPage:0,first:0,rows:[]});
+ const list=readFileSync("src/pages/CustomerTickets.jsx","utf8");
+ assert.match(list,/currentRows\.map/);assert.match(list,/filtered\.map/);assert.match(list,/\[owner,q,status,pageSize\]/);
+ assert.match(list,/params:\{scope:"customer"\},expectedAuthToken:token/);
+ assert.match(list,/partial\?" loaded \(more may exist\)"/);
+});
