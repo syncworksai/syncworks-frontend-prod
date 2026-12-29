@@ -225,7 +225,7 @@ export default function CustomerDashboardResponsive() {
   if (!phoneMode) {
     if(!desktopOffice)return <div className="sw-desktop-app-root" data-desktop-home="true">
       <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} dayTradingEnabled={dayTradingEnabled}/>
-      <DesktopCustomerHome key={snapshotOwner} name={firstName(user)} theme={workspaceAppearance.theme} brief={mobileBrief} snapshotStatus={snapshotStatus} calendarEvents={["ready","stale"].includes(snapshotStatus.calendar)?calendarEvents:[]} taskRows={["ready","stale","partial"].includes(snapshotStatus.tasks)?calendarTasks:[]} openTickets={openTickets.length} notifications={notificationItems} weather={weatherState==="forecast"?forecast:liveWeather} weatherState={weatherState} onNavigate={nav} onOpenWorkspace={area=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:area}))} onRefresh={load}/>
+      <DesktopCustomerHome key={snapshotOwner} name={firstName(user)} theme={workspaceAppearance.theme} brief={mobileBrief} snapshotStatus={snapshotStatus} calendarEvents={["ready","stale"].includes(snapshotStatus.calendar)?calendarEvents:[]} taskRows={["ready","stale","partial"].includes(snapshotStatus.tasks)?calendarTasks:[]} openTickets={openTickets.length} notifications={notificationItems} weather={weatherState==="forecast"?forecast:liveWeather} weatherState={weatherState} dayTradingEnabled={dayTradingEnabled} onNavigate={nav} onOpenWorkspace={area=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:area}))} onRefresh={load}/>
       {conciergeOverlay?createPortal(conciergeOverlay,document.body):null}
     </div>;
     const officeTheme=workspaceAppearance.theme==="legacy"?"classic":workspaceAppearance.theme;
