@@ -11,9 +11,12 @@ function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop)
  return size;
 }
 function usePage(rows,size,view){
- const [page,setPage]=useState(0);
- useEffect(()=>setPage(0),[view,size]);
- const pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.min(page,pages-1);
+ // Key the cursor to the selected view and responsive page size. An effect
+ // resetting state after render could overwrite a quick user's first click.
+ const [cursor,setCursor]=useState({view,size,page:0});
+ const pages=Math.max(1,Math.ceil(rows.length/size));
+ const current=cursor.view===view&&cursor.size===size?Math.min(cursor.page,pages-1):0;
+ const setPage=page=>setCursor({view,size,page:Math.max(0,Math.min(page,pages-1))});
  return {items:rows.slice(current*size,current*size+size),current,pages,setPage};
 }
 function Pager({current,pages,setPage,label}){

@@ -57,7 +57,9 @@ try{
    if(cfg.h>=840)check(measured.bodyOver<=12,"Normal viewport needs extra vertical scroll: "+measured.bodyOver);
    check(q(".sw-finance-segment"),"Scheduled/review filters missing");
    const first=q(".sw-finance-scheduled .sw-finance-compact-row").textContent;
-   await tap("Next page",q(".sw-finance-scheduled"));check(q(".sw-finance-scheduled .sw-finance-compact-row").textContent!==first,"Review paging did not change visible row");
+   await tap("Next page",q(".sw-finance-scheduled"));
+   for(let i=0;i<30&&q(".sw-finance-scheduled .sw-finance-compact-row").textContent===first;i++)await wait();
+   check(q(".sw-finance-scheduled .sw-finance-compact-row").textContent!==first,"Review paging did not change visible row");
    const scheduled=buttons(q(".sw-finance-scheduled")).find(b=>b.textContent.startsWith("Scheduled"));
    check(!!scheduled,"Scheduled tab absent");scheduled.click();await wait();
    check(q(".sw-finance-scheduled").textContent.includes("Phone fixture"),"Scheduled date missing");
