@@ -48,3 +48,6 @@ jobs:
             echo "::error title=Frontend build failed::$message"
             exit "$code"
           fi
+
+      - name: Actual built Finance desktop route and protected shell (synthetic local-only reads)
+        run: node scripts/check-finance-desktop-routed.mjs
