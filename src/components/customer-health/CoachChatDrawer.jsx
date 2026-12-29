@@ -8,7 +8,7 @@ import React, {
 } from "react";
 
 import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays, Phone } from "lucide-react";
-import {SYNCFIT_SARAH_AVATAR} from "./healthCoachDock.mjs";
+import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
 import { createHealthCoachTurn, patchCustomerHealthProfile, getHealthLiveVoiceReadiness } from "../../api/customerHealth";
 import {getToken} from "../../api/client";
 import {readSavedGyms,readHealthCoachingContext} from "./healthCoachingContext";
@@ -35,7 +35,7 @@ function cx(...classes) {
 }
 
 function CoachAvatar({sarahAllowed}) {
-  return sarahAllowed ? <img src={SYNCFIT_SARAH_AVATAR} alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#805b49] text-[#e2b5a0]" aria-hidden="true"><CalendarDays size={17}/></span>;
+  return sarahAllowed ? <img src={SYNCFIT_SOPHIE_AVATAR} alt="" className="syncfit-chat-avatar h-8 w-8 shrink-0 rounded-full object-cover object-top" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#805b49] text-[#e2b5a0]" aria-hidden="true"><CalendarDays size={17}/></span>;
 }
 
 function UserAvatar() {
@@ -732,7 +732,7 @@ export default function CoachChatDrawer({
         className="sf-chat-backdrop"
       />
 
-      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label={sarahAllowed?"Sarah, SYNCFIT personal trainer":coachAccessPending?"SYNCFIT coach, checking access":"SYNCFIT free coach chat"}>
+      <div className="sf-chat-sheet" style={viewport?.keyboard?{height:"100%",maxHeight:"100%",margin:0,display:"flex",flexDirection:"column",overflow:"hidden"}:undefined} role="dialog" aria-modal="true" aria-label={sarahAllowed?"Sophie, SYNCFIT personal trainer":coachAccessPending?"SYNCFIT coach, checking access":"SYNCFIT free coach chat"}>
         <div className="sf-chat-top">
           <div className="sf-chat-bar">
             <div className="sf-chat-person">
@@ -740,7 +740,7 @@ export default function CoachChatDrawer({
 
               <div className="sf-chat-name">
                 <div className="sf-chat-title">
-                  {sarahAllowed?"Sarah":"SYNCFIT Coach"}
+                  {sarahAllowed?"Sophie":"SYNCFIT Coach"}
                 </div>
 
                 <div className="sf-chat-subtitle">
@@ -750,7 +750,7 @@ export default function CoachChatDrawer({
             </div>
 
             <div className="sf-chat-actions">
-              {sarahAllowed&&<button type="button" onClick={checkLiveCall} aria-label="Check Sarah live phone call availability" title="Check live call availability"><Phone size={19}/></button>}
+              {sarahAllowed&&<button type="button" onClick={checkLiveCall} aria-label="Check Sophie live phone call availability" title="Check live call availability"><Phone size={19}/></button>}
               {sarahAllowed&&<button type="button" onClick={toggleAudio} aria-label={audioEnabled?"Mute coach":"Enable coach audio"} aria-pressed={audioEnabled}>{audioEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}
               <button type="button" onClick={()=>setMenuOpen(v=>!v)} aria-label="Coach options"><Ellipsis size={20}/></button>
               <button type="button" onClick={onClose} aria-label="Close coach"><X size={20}/></button>
@@ -814,7 +814,7 @@ export default function CoachChatDrawer({
                 setInput(event.target.value)
               }
               rows={1}
-              placeholder={sarahAllowed?"Ask Sarah…":coachAccessPending?"Checking access…":"Ask about workouts or logging…"}
+              placeholder={sarahAllowed?"Ask Sophie…":coachAccessPending?"Checking access…":"Ask about workouts or logging…"}
               className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-base leading-6 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/40 sm:text-sm"
             />
 

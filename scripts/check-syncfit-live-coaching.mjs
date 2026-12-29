@@ -211,7 +211,7 @@ test("local workout voice re-arms across normal recognition ends while bounded a
  const retry=[...timers.values()].find(t=>t.ms===350);retry.fn();
  assert.equal(instances.length,2);late({results:[Object.assign([{transcript:"save set"}],{isFinal:true})]});
  assert.equal(commands.length,0);
- instances[1].onresult({results:[Object.assign([{transcript:"Sarah, actual 12"}],{isFinal:true})]});
+ instances[1].onresult({results:[Object.assign([{transcript:"Sophie, actual 12"}],{isFinal:true})]});
  assert.deepEqual(commands,[{type:"actual",reps:12}]);
  const staleMovement=instances[1].onresult;assert.equal(listener.rebind(),true);staleMovement({results:[Object.assign([{transcript:"save set"}],{isFinal:true})]});assert.equal(commands.length,1);const fresh=[...timers.values()].filter(t=>t.ms===350).at(-1);fresh.fn();assert.equal(instances.length,3);
  authorized=false;instances[2].onend();assert.equal(listener.isActive(),false);assert.equal(statuses.at(-1),false);
@@ -224,8 +224,10 @@ test("local mic never attempts remote speech or retries denied permission",()=>{
  const mic=createLocalWorkoutListener({Speech:Local,authorized:()=>true,parse:parseGuidedCommand,onCommand:()=>{},onStatus:v=>{status=v;},schedule:()=>1,cancel:()=>{}});
  assert.equal(mic.start(),true);rec.onerror({error:"not-allowed"});assert.equal(mic.isActive(),false);assert.equal(starts,1);assert.equal(status,false);
 });
-test("Sarah command grammar remains explicit; pause resumes pace without invented actuals",()=>{
+test("Sophie and legacy Sarah command grammar remains explicit; pause resumes pace without invented actuals",()=>{
+ assert.deepEqual(parseGuidedCommand("Sophie, target 12"),{type:"target",target:12});
  assert.deepEqual(parseGuidedCommand("Sarah, target 12"),{type:"target",target:12});
+ assert.deepEqual(parseGuidedCommand("Sophie choose exercise machine chest press"),{type:"choose_exercise",name:"machine chest press"});
  assert.deepEqual(parseGuidedCommand("Sarah choose exercise machine chest press"),{type:"choose_exercise",name:"machine chest press"});
  assert.equal(parseGuidedCommand("I think save the set for me"),null);
  let g=createGuidedCycle({key:"set",target:12,inhale:2,exhale:1,now:1000});
