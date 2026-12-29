@@ -351,3 +351,29 @@ test("Finance connection actions expose owner status and recent activity without
  assert.match(base,/Transaction history unavailable; no results verified/);
  assert.match(base,/SyncWorks never initiates payments or withdrawals/);
 });
+
+import {verifiedInboxList,verifiedInboxThread,inboxReadError} from "../src/pages/inboxRead.mjs";
+test("inbox receipts match the requested account, source, business and thread before rendering",()=>{
+ const personal={id:19,scope:"PERSONAL",source_type:"TICKET",customer:{id:1},business:{id:7}};
+ const business={...personal,scope:"BUSINESS"};
+ assert.deepEqual(verifiedInboxList({scope:"PERSONAL",results:[personal]},"PERSONAL",1,7),[personal]);
+ assert.deepEqual(verifiedInboxList({scope:"PERSONAL",results:[]},"PERSONAL",1,7),[]);
+ assert.throws(()=>verifiedInboxList({scope:"PERSONAL",results:[personal]},"PERSONAL",2,7),/scope/);
+ assert.throws(()=>verifiedInboxList({scope:"PERSONAL",results:[business]},"PERSONAL",1,7),/scope/);
+ assert.throws(()=>verifiedInboxList({scope:"PERSONAL",wrong:[]},"PERSONAL",1,7),/scope/);
+ assert.equal(verifiedInboxThread(business,"BUSINESS",1,7,19),true);
+ assert.equal(verifiedInboxThread(business,"BUSINESS",1,8,19),false);
+ assert.equal(verifiedInboxThread(business,"BUSINESS",1,7,20),false);
+ assert.match(inboxReadError({name:"HomeReadTimeout"}),/too long/);
+});
+test("all inbox loading paths keep bounded account-specific reads and no automatic read on opening list",()=>{
+ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const inbox=file("src/pages/InboxPage.jsx"),email=file("src/components/sync/SyncUnifiedInboxCard.jsx"),pm=file("src/pages/PMMessages.jsx");
+ assert.doesNotMatch(inbox,/chooseThread\(next\[0\]/);
+ for(const page of [inbox,email,pm]){assert.match(page,/boundedHomeRead/);assert.match(page,/expectedAuthToken:token/);assert.match(page,/getToken\(\)===token|token===getToken\(\)/);}
+ assert.match(inbox,/verifiedInboxList\(response\?\.data,scope,owner,activeBusinessId\)/);
+ assert.match(inbox,/error&&!listVerified/);
+ assert.match(email,/Email not verified/);
+ assert.match(pm,/messagesVerified/);
+ assert.match(pm,/recordsState!=="ready"/);
+});

@@ -1,6 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import api from "../api/client";
+import api, {getToken} from "../api/client";
+import {boundedHomeRead} from "../components/customer/mobileHomeReads.mjs";
+import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent} from "./ticketDetailRead.mjs";
 import {validatedReturn,explicitRouteOwner} from "../components/navigation/routeOwnership.mjs";
 import ModeBar from "../components/ModeBar";
 import "./TicketDetailCockpit.css";
@@ -812,8 +816,17 @@ function IconFiles() {
 export default function TicketDetail() {
   const { id } = useParams();
   const loc = useLocation();
+  const {user, mode, activeBusinessId, availableModes, isAuthed}=useAuth();
+  const returnTo=validatedReturn(loc.search,availableModes);
+  const personal=(returnTo&&explicitRouteOwner(returnTo.split("?")[0])==="CUSTOMER")||!availableModes?.[mode]||mode==="CUSTOMER";
+  // A different ticket/account/workspace gets a new state instance before paint.
+  return <TicketDetailScope key={JSON.stringify([id,user?.id,isAuthed,personal?"CUSTOMER":mode,personal?null:activeBusinessId])}/>;
+}
+function TicketDetailScope() {
+  const { id } = useParams();
+  const loc = useLocation();
   const nav = useNavigate();
-  const { user, mode:storedMode, activeBusinessId, availableModes } = useAuth();
+  const { user, mode:storedMode, activeBusinessId, availableModes, isAuthed } = useAuth();
   // Explicit customer origin can reduce presentation privileges, never grant a business role.
   const returnTo = validatedReturn(loc.search, availableModes);
   const mode = (returnTo&&explicitRouteOwner(returnTo.split("?")[0])==="CUSTOMER") || !availableModes?.[storedMode] ? "CUSTOMER" : storedMode;
@@ -830,13 +843,31 @@ export default function TicketDetail() {
 
   const ticketId = useMemo(() => Number(id), [id]);
 
+  const phone=useCustomerPhoneMode()&&isCustomer;
+  const [bounds,setBounds]=useState({top:115,bottom:84});
+  useEffect(()=>{
+    if(!phone)return;
+    let frame=0;
+    const measure=()=>{
+      const header=document.querySelector("[data-syncworks-global-header]")?.getBoundingClientRect();
+      const dock=[...document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav")].map(el=>el.getBoundingClientRect()).find(r=>r.height&&r.top>window.innerHeight/2);
+      const vp=window.visualViewport;
+      const next=mobileAppsBounds(window.innerHeight,header?.height?header.bottom:null,dock?.top,vp?.offsetTop||0,vp?.height);
+      setBounds(old=>old.top===next.top&&old.bottom===next.bottom?old:next);
+    };
+    const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure)};
+    const observer=new MutationObserver(queue);observer.observe(document.body,{childList:true,subtree:true});
+    queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);window.visualViewport?.addEventListener("scroll",queue);
+    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue)};
+  },[phone]);
+  const generation=useRef(0),readController=useRef(null);
   const [ticket, setTicket] = useState(null);
-  const [me, setMe] = useState(null);
+  const [me, setMe] = useState(isCustomer?user:null);
   const [members, setMembers] = useState([]);
   const [assignValue, setAssignValue] = useState("");
   const [manualStatus, setManualStatus] = useState("");
   const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [assignBusy, setAssignBusy] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [manualBusy, setManualBusy] = useState(false);
@@ -875,38 +906,46 @@ export default function TicketDetail() {
     }
   }, [tabs, activeTab]);
 
+  const owner=String(user?.id||"");
   const loadMe = useCallback(async () => {
+    // Personal view uses the authenticated identity already verified by AuthContext.
+    if(isCustomer)return;
+    const token=getToken();
     try {
-      const res = await api.get("/auth/me/");
-      setMe(res.data || null);
+      const res = await api.get("/auth/me/",{expectedAuthToken:token,timeout:10000});
+      if(getToken()===token)setMe(res.data || null);
     } catch {
-      setMe(null);
+      if(getToken()===token)setMe(null);
     }
-  }, []);
+  }, [isCustomer]);
 
   const loadTicket = useCallback(async () => {
-    if (!id) return;
-    setErr("");
-    setLoading(true);
-
+    const sequence=++generation.current,token=getToken();
+    readController.current?.abort();
+    const controller=new AbortController();readController.current=controller;
+    const current=()=>sequence===generation.current&&!controller.signal.aborted&&token===getToken();
+    setTicket(null);setErr("");setLoading(true);setSummaryDrawerOpen(false);setWorkflowDrawerOpen(false);setNoteOpen(false);
+    if(!Number.isSafeInteger(Number(id))||Number(id)<=0||!isAuthed||!owner||!token){
+      setErr("Request access could not be verified. Return to your requests or try again.");
+      setLoading(false);return;
+    }
     try {
-      const t = await api.get(`/tickets/${id}/`);
+      const params=isCustomer?{scope:"customer"}:undefined;
+      const t=await boundedHomeRead(options=>api.get(`/tickets/${id}/`,{...options,params,expectedAuthToken:token}),{signal:controller.signal,attemptMs:12000,retry:false});
+      if(!current())return;
+      if(!verifiedTicketReceipt(t.data,id,owner,isCustomer))throw new Error("Unverified ticket response");
       setTicket(t.data);
 
-      if (isSboLike && t.data?.is_marketplace === true) {
-        try {
-          await api.post(`/tickets/${id}/mark_viewed/`);
-        } catch {
-          // ignore
-        }
+      // Existing business-only marketplace receipt must not delay rendering or run from personal Requests.
+      if (isSboLike && !isCustomer && t.data?.is_marketplace === true && current()) {
+        void api.post(`/tickets/${id}/mark_viewed/`,undefined,{expectedAuthToken:token,timeout:10000}).catch(()=>{});
       }
     } catch (e) {
-      setErr(e?.response?.data?.detail || "Failed to load ticket");
-      setTicket(null);
+      if(current())setErr(ticketReadError(e));
     } finally {
-      setLoading(false);
+      if(current())setLoading(false);
     }
-  }, [id, isSboLike]);
+  }, [id, isSboLike, isCustomer, owner, isAuthed]);
 
   const loadMembers = useCallback(async () => {
     if (!activeBusinessId || isCustomer) {
@@ -929,14 +968,17 @@ export default function TicketDetail() {
     loadMembers();
 
     function onBizChanged() {
+      if(isCustomer)return;
       loadTicket();
       loadMe();
       loadMembers();
     }
-
     window.addEventListener("sw:activeBusinessChanged", onBizChanged);
-    return () => window.removeEventListener("sw:activeBusinessChanged", onBizChanged);
-  }, [loadTicket, loadMe, loadMembers]);
+    return () => {
+      generation.current++;readController.current?.abort();
+      window.removeEventListener("sw:activeBusinessChanged", onBizChanged);
+    };
+  }, [loadTicket, loadMe, loadMembers, isCustomer]);
 
   useEffect(() => {
     const currentAssigned = String(ticket?.assigned_member || ticket?.assigned_member_id || "");
@@ -1130,7 +1172,7 @@ export default function TicketDetail() {
       status: statusLabel(ticket?.status),
       source: isMarketplace ? "Marketplace" : "Direct",
       assigned: assigned ? "Yes" : "No",
-      updated: fmtPretty(ticket?.updated_at),
+      updated: latestRecordedTicketEvent(ticket)?fmtPretty(latestRecordedTicketEvent(ticket)):"Not recorded",
     };
   }, [ticket, isMarketplace, assigned]);
 
@@ -1203,18 +1245,19 @@ export default function TicketDetail() {
   }, [currentMember, isOwner, mode]);
 
   return (
-    <div data-sbo-desktop-ticket={mode==="SBO"?"true":undefined} className="sw-ticket-cockpit min-h-screen bg-[#020617] text-slate-100 pb-44 lg:pb-10">
+    <div data-customer-ticket-detail={phone?"true":undefined} style={phone?{"--ticket-top":bounds.top+"px","--ticket-bottom":bounds.bottom+"px"}:undefined} data-sbo-desktop-ticket={mode==="SBO"?"true":undefined} className="sw-ticket-cockpit min-h-screen bg-[#020617] text-slate-100 pb-44 lg:pb-10">
+      {!phone&&
       <ModeBar
         title={
           <div className="leading-tight">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="text-base font-semibold">{ticketCode}</div>
-              <span className={cx("text-[11px] px-2 py-1 rounded-full border font-semibold", statusTone(ticket?.status))}>
+              {ticket&&<span className={cx("text-[11px] px-2 py-1 rounded-full border font-semibold", statusTone(ticket?.status))}>
                 {statusLabel(ticket?.status)}
-              </span>
+              </span>}
             </div>
             <div className="text-xs text-slate-400 mt-1">
-              {assigned ? `Assigned to ${assignedName}` : isMarketplace ? "Marketplace ticket" : "Direct ticket"}
+              {ticket?(assigned ? `Assigned to ${assignedName}` : isMarketplace ? "Marketplace ticket" : "Direct ticket"):"Access not yet verified"}
             </div>
           </div>
         }
@@ -1228,13 +1271,13 @@ export default function TicketDetail() {
               Back
             </Link>
 
-            {String(user?.email||"").toLowerCase()==="jacoblord7@outlook.com" && ticketId ? (
+            {ticket&&!isCustomer&&String(user?.email||"").toLowerCase()==="jacoblord7@outlook.com" && ticketId ? (
               <button type="button" onClick={()=>nav(`/sync/assist/assignments?ticket=${encodeURIComponent(ticketId)}`)}
                 className="inline-flex h-10 items-center rounded-2xl border border-cyan-400/40 bg-cyan-400/10 px-3 text-xs font-semibold text-cyan-100">
                 Assign to AI
               </button>
             ) : null}
-            {isSboLike && !isCustomer ? (
+            {ticket&&isSboLike && !isCustomer ? (
               <Btn tone="slate" onClick={() => setNoteOpen(true)}>
                 Quick Note
               </Btn>
@@ -1245,9 +1288,14 @@ export default function TicketDetail() {
             </Btn>
           </div>
         }
-      />
+      />}
+      {phone&&<header className="sw-ticket-phone-heading">
+        <Link to={backHref} aria-label="Back to My Requests">‹ Requests</Link>
+        <div><h1>Request #{ticketId||"—"}</h1><small>{ticket?statusLabel(ticket.status):loading?"Checking access…":"Not verified"}</small></div>
+        <button type="button" disabled={loading} onClick={loadTicket}>Refresh</button>
+      </header>}
 
-      {noteOpen ? (
+      {ticket&&noteOpen ? (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/60"
@@ -1299,20 +1347,21 @@ export default function TicketDetail() {
       ) : null}
 
       <main className="sw-ticket-main max-w-7xl mx-auto px-4 py-5 space-y-4">
-        {err ? (
-          <div className="text-sm text-red-200 bg-red-900/10 border border-red-800 rounded-2xl p-3">
+        {ticket&&err ? (
+          <div role="alert" className="text-sm text-red-200 bg-red-900/10 border border-red-800 rounded-2xl p-3">
             {err}
           </div>
         ) : null}
 
-        {!ticket && (loading || err) ? (
-          <section role="status" className="rounded-2xl border border-cyan-500/30 bg-slate-950/80 p-5">
-            <h2 className="text-base font-bold text-white">{loading ? "Loading ticket…" : "Ticket could not be loaded"}</h2>
-            <p className="mt-2 text-sm text-slate-300">{loading ? "Checking ticket permissions and current data." : (err || "The ticket was not found or is not accessible in this business.")}</p>
-            {!loading && <button type="button" onClick={loadTicket} className="mt-3 rounded-xl border border-cyan-400/40 px-4 py-2 text-sm text-cyan-100">Retry loading</button>}
+        {!ticket ? (
+          <section role={loading?"status":"alert"} className="sw-ticket-load-state rounded-2xl border border-white/10 p-5">
+            <h2 className="text-base font-bold text-white">{loading ? "Loading request…" : "Request could not be opened"}</h2>
+            <p className="mt-2 text-sm text-slate-300">{loading ? "Checking ticket permissions and current data." : (err || "Request data is unavailable.")}</p>
+            {!loading && <button type="button" onClick={loadTicket} className="mt-3 rounded-xl border border-white/20 px-4 py-2 text-sm">Retry loading</button>}
+            <Link className="block mt-3 text-sm underline" to={backHref}>Return to {isCustomer?"My Requests":"Tickets"}</Link>
           </section>
-        ) : null}
-        {ticket && <TicketHeaderCard
+        ) : <>
+        {!phone&&<TicketHeaderCard
           ticket={ticket}
           ticketCode={ticketCode}
           customerName={customerName}
@@ -1325,12 +1374,12 @@ export default function TicketDetail() {
           isCustomer={isCustomer}
         />}
 
-        <div className="grid grid-cols-2 gap-2 sw-ticket-quick-actions">
+        {!isCustomer&&<div className="grid grid-cols-2 gap-2 sw-ticket-quick-actions">
           <button type="button" onClick={() => setWorkflowDrawerOpen(true)} className="rounded-xl border border-cyan-400/40 bg-cyan-500/10 p-3 text-xs font-bold text-cyan-100">Workflow & actions</button>
           <button type="button" onClick={() => setSummaryDrawerOpen(true)} className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-xs font-bold text-fuchsia-100">Ticket summary</button>
-        </div>
+        </div>}
 
-        {workflowDrawerOpen && <div className="sw-ticket-overlay" role="presentation" onMouseDown={(e) => {if(e.target===e.currentTarget)setWorkflowDrawerOpen(false);}}><div className="sw-ticket-overlay-panel" role="dialog" aria-modal="true" aria-label="Ticket workflow actions"><button type="button" className="sw-ticket-drawer-dismiss" onClick={()=>setWorkflowDrawerOpen(false)}>Close ×</button><TicketNextActionCard
+        {!isCustomer&&workflowDrawerOpen && <div className="sw-ticket-overlay" role="presentation" onMouseDown={(e) => {if(e.target===e.currentTarget)setWorkflowDrawerOpen(false);}}><div className="sw-ticket-overlay-panel" role="dialog" aria-modal="true" aria-label="Ticket workflow actions"><button type="button" className="sw-ticket-drawer-dismiss" onClick={()=>setWorkflowDrawerOpen(false)}>Close ×</button><TicketNextActionCard
           workflow={ticket?.workflow}
           busy={actionBusy || loading}
           onAction={(action) => {
@@ -1366,12 +1415,12 @@ export default function TicketDetail() {
 
         </div></div>}
 
-        <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
+        {phone?<div className="sw-ticket-phone-summary"><span>{overviewStats.source} · {assigned?assignedName:"Not assigned"}</span><small>Last recorded event: {overviewStats.updated}</small></div>:<div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
           <GlowStat label="Status" value={overviewStats.status} tone="cyan" />
           <GlowStat label="Source" value={overviewStats.source} tone="fuchsia" />
           <GlowStat label="Assigned" value={overviewStats.assigned} tone="emerald" />
-          <GlowStat label="Updated" value={overviewStats.updated} tone="sky" />
-        </div>
+          <GlowStat label="Last recorded event" value={overviewStats.updated} tone="sky" />
+        </div>}
 
         <TicketWorkspaceNav items={tabs} activeKey={activeTab} onChange={setActiveTab} isCustomer={isCustomer} />
 
@@ -1572,9 +1621,10 @@ export default function TicketDetail() {
             ) : null}
           </section>
         </div>
+        </>}
       </main>
 
-      <TicketCommandCenter
+      {ticket&&!phone&&<TicketCommandCenter
         isCustomer={isCustomer}
         isMarketplace={isMarketplace}
         ticketCode={ticketCode}
@@ -1602,6 +1652,6 @@ export default function TicketDetail() {
               : "workflow"
           )
         }
-      /></div>
+      />}</div>
   );
 }

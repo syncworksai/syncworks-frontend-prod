@@ -6,7 +6,7 @@ function cx(...parts) {
 
 export default function TicketWorkspaceNav({ items = [], activeKey, onChange, isCustomer = false }) {
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-3 overflow-hidden relative">
+    <div className="sw-ticket-workspace-tabs rounded-3xl border border-slate-800 bg-slate-950/40 p-3 overflow-hidden relative">
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.08),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.08),transparent_22%)]" />
 
       <div className="relative flex items-center gap-2 overflow-x-auto pb-1">
@@ -17,6 +17,7 @@ export default function TicketWorkspaceNav({ items = [], activeKey, onChange, is
             <button
               key={item.key}
               type="button"
+              aria-current={active?"page":undefined}
               onClick={() => onChange(item.key)}
               className={cx(
                 "shrink-0 h-11 px-4 rounded-2xl border text-sm font-semibold transition whitespace-nowrap inline-flex items-center gap-2",

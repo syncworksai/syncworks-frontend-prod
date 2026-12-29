@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate,useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import {useBusinessWorkspaceTheme} from "../hooks/useBusinessWorkspaceTheme";
@@ -2330,6 +2330,18 @@ function OwnedCustomerHealth({owner}) {
 
     setDrawer(routeMap[target] || target || "");
   }
+
+  const shortcutLocation=useLocation();
+  const openedShortcut=useRef("");
+  useEffect(()=>{
+    if(!phoneMode||!hasHealthAccess||!resumeOwner||getToken()!==authToken)return;
+    const focus=new URLSearchParams(shortcutLocation.search).get("focus");
+    if(!["workout","nutrition"].includes(focus))return;
+    const key=resumeOwner+":"+shortcutLocation.key+":"+focus;
+    if(openedShortcut.current===key)return;
+    openedShortcut.current=key;
+    handleDashboardOpen(focus==="nutrition"?"nutrition":"my-workouts");
+  },[phoneMode,hasHealthAccess,resumeOwner,authToken,shortcutLocation.key,shortcutLocation.search]);
 
   function resolveMissedWorkout(
     workout,

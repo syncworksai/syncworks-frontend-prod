@@ -16,7 +16,7 @@ import {leaveSettingsDialog} from "./settingsNavigationFlow.mjs";
 import SettingsHub,{ AIUsagePanel } from "./SettingsHub.jsx";
 import WorkspaceVisibilityPanel from "../components/help/WorkspaceVisibilityPanel";
 import { REGISTRY_SECTIONS,registryPanelFromSearch } from "./settingsRegistryNavigation.mjs";
-import HomeCardSettings from "../components/customer/HomeCardSettings";
+
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { getCalendarConnections } from "../api/calendarConnections";
 import { Palette, UserRound, Bell, CalendarDays, WalletCards, MapPin, Network, Gauge, ChevronRight, Users, CreditCard, Building2, LayoutDashboard } from "lucide-react";
@@ -571,7 +571,7 @@ export default function CustomerSettings() {
             {panel==="financialConnections" && <FinancialConnectionsPanel key={financialAccount||"unverified"} accountId={financialAccount} canManagePM={canManagePM} onNavigate={goFromDrawer}/>}
             {panel==="workspaceVisibility"&&<WorkspaceVisibilityPanel key={financialAccount||"unverified"}/>}
             {REGISTRY_SECTIONS[panel] && <SettingsHub embeddedSection={REGISTRY_SECTIONS[panel]} onNavigate={goFromDrawer}/>}
-            {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<HomeCardSettings/>}</>}
+            {panel==="navigation" && <><MobileNavSettings initialScope={phone?"CUSTOMER":undefined} />{phone&&<p>Home quick actions are fixed for a consistent experience.</p>}</>}
             {panel==="employees" && <AccountStatusDrawer key="employees" kind="employees" />}
             {panel==="subscriptions" && <SubscriptionManagementPanel key={financialAccount||"unverified"} onNavigate={goFromDrawer}/> }
             {panel==="businesspayments" && <AccountStatusDrawer key="businesspayments" kind="businesspayments" />}

@@ -360,3 +360,20 @@
  [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer-heading{display:flex;justify-content:space-between;align-items:center}
  [data-pm-command-shell] dialog.sw-flow-drawer .sw-pm-action-drawer button{min-height:44px;border:1px solid #64748b66;border-radius:12px;padding:8px}
 }
+
+@media(max-width:767px){
+ html:has([data-sw-pm-messages="true"]),body:has([data-sw-pm-messages="true"]){overflow:hidden!important;background:#000!important}
+ body:has([data-sw-pm-messages="true"]) #root{background:#000!important}
+ body:has([data-sw-pm-messages="true"]) [data-pm-command-shell]{background:#000!important;background-image:none!important}
+ [data-pm-command-shell] .sw-pm-messages-root[data-sw-pm-messages="true"]{
+   inset:var(--pm-inbox-top,108px) 0 var(--pm-inbox-bottom,84px) 0!important;
+   --pm-scene-line:#5b4b37;--pm-scene-glass:#191611;--pm-scene-accent:#e6d1ad;
+   background:#000!important;color:#f7f3ea;
+ }
+ [data-sw-pm-messages="true"] .sw-message-sources{background:#151310!important;border-color:#594a36!important}
+ [data-sw-pm-messages="true"] .sw-message-sources button{background:transparent!important;color:#c8bcaa!important;border-color:transparent!important}
+ [data-sw-pm-messages="true"] .sw-message-sources button[aria-current="page"]{background:#2a2116!important;color:#f4dcb8!important;border-color:#947548!important}
+ [data-sw-pm-messages="true"] :is([class*="bg-cyan-"],[class*="bg-fuchsia-"]){background:#292116!important}
+ [data-sw-pm-messages="true"] :is([class*="border-cyan-"],[class*="border-fuchsia-"]){border-color:#756044!important}
+ [data-sw-pm-messages="true"] :is([class*="text-cyan-"],[class*="text-fuchsia-"],[class*="text-slate-950"]){color:#e6d1ad!important}
+}

@@ -1,0 +1,19 @@
+name: Sydney approved portrait regression
+on:
+  pull_request:
+    paths:
+      - 'src/components/sync/sydneyPortrait.mjs'
+      - 'src/components/sync/JarvisAvatar.jsx'
+      - 'src/components/sync/pilotAgentRoster.js'
+      - 'src/pages/SyncAssistant.jsx'
+      - 'scripts/check-sydney-portrait.mjs'
+      - '.github/workflows/sydney-portrait.yml'
+jobs:
+  portrait:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/check-sydney-portrait.mjs
