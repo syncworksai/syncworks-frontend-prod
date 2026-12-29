@@ -164,3 +164,42 @@ test("PM upcoming continuing lease is an unposted draft and recurring setup stat
  assert.match(card,/Month charges open", r.futureDraft\?"Not posted"/);
  assert.match(card,/Verify the next MHA determination before billing/);
 });
+
+import postcss from "postcss";
+test("PM desktop glass presentation is role-scoped, screen-only, and leaves mobile and print alone",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const css=read("src/components/pm/PMDesktopWorkspace.css"),tree=postcss.parse(css);
+ const rules=tree.nodes.filter(node=>node.type!=="comment");
+ assert.equal(rules.length,1);assert.equal(rules[0].type,"atrule");assert.equal(rules[0].name,"media");assert.equal(rules[0].params,"screen and (min-width:768px)");
+ rules[0].walkRules(rule=>{
+  assert.ok(rule.selectors.every(selector=>selector.startsWith('body[data-sw-desktop-workspace="glass"] ')),rule.selector);
+  assert.ok(rule.selectors.every(selector=>/data-pm-command-shell|data-property-portal|data-tenant-statement|data-classic-portal-settings|data-pm-invite-screen/.test(selector)),rule.selector);
+ });
+ rules[0].walkDecls(decl=>{assert.notEqual(decl.prop,"filter");assert.notEqual(decl.prop,"display");assert.notEqual(decl.prop,"visibility");assert.ok(!(decl.prop.startsWith("overflow")&&decl.value==="hidden"));});
+ assert.match(read("src/components/pm/PMShell.jsx"),/import "\.\/PMDesktopWorkspace\.css"/);
+ assert.match(read("src/components/pm/PMShell.jsx"),/viewport\.phone\?"\/brands\/syncworks new logo\.jpg":"\/brands\/syncworks-metallic-s-desktop\.webp"/);
+ for(const [path,root] of [["TenantDashboard.jsx",'data-property-portal="tenant"'],["InvestorDashboard.jsx",'data-property-portal="investor"'],["PMInvestorPortfolio.jsx",'data-property-portal="owner"'],["TenantSettings.jsx",'data-classic-portal-settings="tenant"'],["InvestorSettings.jsx",'data-classic-portal-settings="investor"'],["TenantStatementPage.jsx",'data-tenant-statement'],["TenantAcceptInvite.jsx",'data-pm-invite-screen="tenant"'],["InvestorAcceptInvite.jsx",'data-pm-invite-screen="investor"']]){
+  assert.ok(read("src/pages/"+path).includes(root),path);assert.ok(css.includes(root),root);
+ }
+ assert.match(read("src/main.jsx"),/<PMShell>\{routedContent\}<PMTenantEditOverlay \/><\/PMShell>/);
+ const ownerShell=read("src/components/pm/PMShell.jsx");
+ assert.match(ownerShell,/data-pm-phone=\{viewport.phone\?"true":undefined\}/);
+ assert.match(read("src/pages/TenantStatement.css"),/@media print/);
+});
+test("desktop PM accounting and directory keep semantic status classes and a reachable scrolling area",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const css=read("src/components/pm/PMDesktopWorkspace.css"),tree=postcss.parse(css);
+ const has=(part,prop,value)=>{let found=false;tree.walkRules(rule=>{if(rule.selector.includes(part))rule.walkDecls(prop,decl=>{if(decl.value===value)found=true;})});return found;};
+ assert.ok(has('.pm-command-content','overflow','auto'));
+ assert.ok(has('.pm-v3-pane','overflow','auto'));
+ assert.ok(has('.pm-tenant-cockpit [data-pm-panel="directory"]','overflow','visible'));
+ assert.ok(has('.pm-work-order-page>section:last-of-type article p','max-height','none'));
+ assert.ok(has('.pm-rent-main :is(.pm-rent-title','background','#11100f'));
+ for(const [token,color] of [["border-rose-400/55","#a85c68"],["border-emerald-400/45","#52896f"],["border-amber-400/30","#a9844d"]])assert.ok(has(`article[class~="${token}"]`,"border-color",color),token);
+ const page=read("src/pages/PMPayments.jsx"),monthly=read("src/components/pm/PMMonthlyLedger.jsx"),owner=read("src/pages/PMInvestorPortfolio.jsx");
+ assert.match(page,/Tenant balance · posted/);assert.match(page,/MHA balance · posted/);assert.match(page,/text-rose-200/);assert.match(page,/text-fuchsia-200/);
+ for(const color of ["amber","emerald","rose","fuchsia"]){assert.ok(monthly.includes("text-"+color+"-200"),color);assert.ok(css.includes(':not([class*="border-'+color+'"])'),color);}
+ assert.match(owner,/s.status==="PAID"\?"text-xs font-bold text-emerald-300":"text-xs font-bold text-amber-200"/);
+ assert.match(read("src/pages/PropertyManagerCalendar.jsx"),/pm-calendar-day/);
+ assert.match(read("src/pages/PmSettings.jsx"),/data-pm-settings-page="true"/);
+});

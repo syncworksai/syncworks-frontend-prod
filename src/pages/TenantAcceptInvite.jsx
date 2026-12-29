@@ -42,7 +42,7 @@ export default function TenantAcceptInvite() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div data-pm-invite-screen="tenant" className="min-h-screen bg-black text-slate-100">
       <ModeBar />
       <div className="mx-auto max-w-xl px-4 py-10">
         <div className="rounded-[32px] border border-blue-500/25 bg-[#050b13]/95 p-6 shadow-[0_0_80px_rgba(21,151,255,0.12)]">
