@@ -25,3 +25,18 @@ body:has(nav[data-sync-theme="light"]) .sw-mobile-request-pills span[data-status
 
 .sw-mobile-request-pills span:is([data-status="CANCELLED"],[data-status="OVERDUE"]){color:#f59ca5}
 body:has(nav[data-sync-theme="light"]) .sw-mobile-request-pills span:is([data-status="CANCELLED"],[data-status="OVERDUE"]){color:#a52839}
+
+/* Fixed-height summary cards and responsive measured page capacity; the one-row
+   fallback may scroll for zoomed text/keyboard or exceptionally short screens. */
+.sw-mobile-request-list{padding-bottom:0;overflow:auto}
+.sw-mobile-request-row{box-sizing:border-box;height:142px;min-height:142px;flex:0 0 auto}
+.sw-mobile-request-main strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sw-mobile-request-main .sw-mobile-request-location{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-mobile-request-main{flex:1}
+.sw-mobile-request-pills{flex-wrap:nowrap;min-width:0}
+.sw-mobile-request-pills span{min-width:0;max-width:65%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-mobile-request-pages{display:flex;flex:none;align-items:center;justify-content:space-between;gap:5px;min-height:44px}
+.sw-mobile-request-pages button{background:var(--request-card);border:1px solid var(--request-border);border-radius:11px;color:var(--request-accent);padding:0 12px;min-height:44px;font-size:13px;font-weight:700}
+.sw-mobile-request-pages button:disabled{opacity:.4}
+.sw-mobile-request-pages span{font-size:12px;color:var(--request-muted);text-align:center}
+@media(max-height:500px){.sw-mobile-request-list{flex:1;min-height:142px;overflow:auto}}
