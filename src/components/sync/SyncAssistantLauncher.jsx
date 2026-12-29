@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import {createPortal} from "react-dom";
 import { Bell, Check } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -38,6 +39,8 @@ export default function SyncAssistantLauncher() {
 function AccountScopedAssistantLauncher() {
   const location = useLocation();
   const phoneMode=useCustomerPhoneMode();
+  const [desktopAlertSlot,setDesktopAlertSlot]=useState(null);
+  useEffect(()=>{if(phoneMode||!/^\/(?:customer|private)\/?$/.test(location.pathname)){setDesktopAlertSlot(null);return;}const update=()=>{const slot=document.querySelector("[data-desktop-sync-alert-slot=true]");setDesktopAlertSlot(current=>slot===current?current:slot)};update();const observer=new MutationObserver(update);observer.observe(document.body,{childList:true,subtree:true});return()=>{observer.disconnect();setDesktopAlertSlot(null)};},[phoneMode,location.pathname,location.search]);
   const [appearance] = useWorkspaceAppearance();
   const navigate = useNavigate();
   const { user, mode, activeBusinessId } = useAuth();
@@ -223,8 +226,11 @@ function AccountScopedAssistantLauncher() {
   const launcherPalette = ({modern:["#19232e","#a9bac680","#e4edf4"],classic:["#30251d","#c5a47880","#f1ddc1"],light:["#f3f5f6","#71808b","#24333f"],future:["#061327","#67e8f980","#cffafe"],legacy:["#101c2e","#94a3b866","#e2e8f0"]})[appearance.theme] || ["#101c2e","#94a3b866","#e2e8f0"];
   const launcherStyle={background:launcherPalette[0],borderColor:launcherPalette[1],color:launcherPalette[2],boxShadow:"0 4px 18px #0003"};
 
+  const syncAlertButton=location.pathname!=="/platform"&&!(phoneMode&&phoneAlertSurface(location.pathname).sync)?<button type="button" onClick={()=>setAlertsOpen(true)} className="relative grid h-12 w-12 place-items-center rounded-full border border-violet-300/35 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-violet-100 shadow-[0_0_28px_rgba(139,92,246,0.28)] transition hover:scale-105" aria-label={`Open SYNC alerts${unread ? `, ${unread} unread` : ""}`} data-floating-sync-alert="true" title="SYNC Alerts" style={launcherStyle}><Bell aria-hidden="true" className="h-5 w-5"/>{unread?<span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white ring-2 ring-slate-950">{unread>99?"99+":unread}</span>:null}</button>:null;
+  const headerSlot=!phoneMode&&desktopAlertSlot?.isConnected?desktopAlertSlot:null;
   return (
     <>
+      {headerSlot&&syncAlertButton?createPortal(syncAlertButton,headerSlot):null}
       <div className={`sw-global-sync-launcher fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
         {showChief && !commandOpen && !showBusinessDock && (
           <>
@@ -239,16 +245,7 @@ function AccountScopedAssistantLauncher() {
           </>
         )}
         {showPiper && !piperOpen && <button type="button" aria-haspopup="dialog" aria-label="Open Piper freelance operations assistant" title="Piper · Freelance Operations" onClick={()=>{setCommandOpen(false);setBusinessAgentId(null);setPiperOpen(true);}} style={launcherStyle} className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border border-cyan-300/45 shadow-[0_0_20px_rgba(34,211,238,.16)] transition hover:scale-105"><img src={PIPER_PROFILE.imageUrl} alt="" className="h-full w-full object-cover object-top"/></button>}
-        {location.pathname !== "/platform" && !(phoneMode&&phoneAlertSurface(location.pathname).sync) && <button
-          type="button"
-          onClick={() => setAlertsOpen(true)}
-          className="relative grid h-12 w-12 place-items-center rounded-full border border-violet-300/35 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-violet-100 shadow-[0_0_28px_rgba(139,92,246,0.28)] transition hover:scale-105"
-          aria-label={`Open SYNC alerts${unread ? `, ${unread} unread` : ""}`}
-          data-floating-sync-alert="true" title="SYNC Alerts" style={launcherStyle}
-        >
-          <Bell aria-hidden="true" className="h-5 w-5" />
-          {unread ? <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white ring-2 ring-slate-950">{unread > 99 ? "99+" : unread}</span> : null}
-        </button>}
+        {!headerSlot&&syncAlertButton}
 
 
       </div>
