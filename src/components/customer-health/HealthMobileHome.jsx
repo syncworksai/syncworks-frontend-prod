@@ -1,5 +1,5 @@
 import {getToken} from "../../api/client";
-import {SYNCFIT_SARAH_AVATAR} from "./healthCoachDock.mjs";
+import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import { workoutDurationMinutes } from "./healthWorkoutDuration.js";
 import React, { useEffect, useMemo, useState } from "react";
@@ -308,7 +308,7 @@ export default function HealthMobileHome({
         <div className="syncfit-arena-light" aria-hidden="true" />
         <img className="syncfit-arena-mark" src="/health/brand/syncfit-mark.svg" alt=""/>
         <div className="syncfit-arena-copy"><small>DAILY MISSION</small><h1>{resumePreviousWorkout ? resumePreviousWorkout.workout_name : workoutName}</h1><span>{nextWorkout ? `${workoutExercises || "—"} exercises${workoutMinutes ? ` · ${workoutMinutes} min` : ""}` : snapshot?.workout_completed_today ? "Today’s training is logged. Add another session if you’re ready." : "Build your personalized training plan"}</span></div>
-        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label={sarahAllowed?"Talk to Sophie, SYNCFIT coach":coachAccessPending?"Open SYNCFIT coach (checking access)":"Open SYNCFIT free coach chat"}>{sarahAllowed?<img src={SYNCFIT_SARAH_AVATAR} alt=""/>:<span className="syncfit-arena-neutral" aria-hidden="true"><BrainCircuit size={25}/></span>}<span>{sarahAllowed?"Sophie":"Coach"}</span></button>
+        <button className="syncfit-arena-coach" type="button" onClick={() => onOpen?.("coach-chat")} aria-label={sarahAllowed?"Talk to Sophie, SYNCFIT coach":coachAccessPending?"Open SYNCFIT coach (checking access)":"Open SYNCFIT free coach chat"}>{sarahAllowed?<img src={SYNCFIT_SOPHIE_AVATAR} alt=""/>:<span className="syncfit-arena-neutral" aria-hidden="true"><BrainCircuit size={25}/></span>}<span>{sarahAllowed?"Sophie":"Coach"}</span></button>
       </div>
       <div className="syncfit-mission-grid" aria-label="Training zones">
         <button type="button" onClick={openTodayMission}><Dumbbell/><strong>TRAIN</strong><small>{snapshot?.workout_completed_today ? "Complete" : "Today"}</small></button>
