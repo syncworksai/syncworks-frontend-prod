@@ -59,3 +59,30 @@ test("canonical quote, closed, payment and unknown phases never imply false mile
  assert.equal(payable.stages.find(row=>row.key==="INVOICED").state,"current");
  assert.equal(payable.stages.find(row=>row.key==="PAID").state,"upcoming");
 });
+
+test("mobile requests pagination reaches every loaded request without inflating totals",async()=>{
+ const {requestPageSize,requestPage}=await import("../src/pages/customerRequestPagination.mjs");
+ const rows=Array.from({length:12},(_,i)=>({id:i+1}));
+ for(const [height,size] of [[196,1],[295,2],[472,3],[560,3],[0,1]]){
+  assert.equal(requestPageSize(height),size);
+  let result=[];for(let i=0;i<requestPage(rows,0,size).pageCount;i++)result.push(...requestPage(rows,i,size).rows);
+  assert.deepEqual(result,rows);assert.equal(requestPage(rows,999,size).rows.at(-1).id,12);
+ }
+ assert.deepEqual(requestPage([],999,2),{pageCount:1,currentPage:0,first:0,rows:[]});
+ const list=readFileSync("src/pages/CustomerTickets.jsx","utf8");
+ assert.match(list,/currentRows\.map/);assert.match(list,/filtered\.map/);assert.match(list,/\[owner,q,status,pageSize\]/);
+ assert.match(list,/params:\{scope:"customer"\},expectedAuthToken:token/);
+ assert.match(list,/partial\?" loaded \(more may exist\)"/);
+});
+
+test("ticket Inbox uses loaded receipt pages and keeps unknown counts unknown",async()=>{
+ const {inboxListCounts,inboxPageSize}=await import("../src/pages/inboxListPagination.mjs");
+ assert.deepEqual(inboxListCounts({count:250,unread_total:12},12),{matches:250,unread:12});
+ assert.deepEqual(inboxListCounts({count:2,unread_total:"3"},12),{matches:null,unread:null});
+ assert.deepEqual(inboxListCounts({},0),{matches:null,unread:null});
+ assert.equal(inboxPageSize(253),2);assert.equal(inboxPageSize(339),3);assert.equal(inboxPageSize(118),1);
+ const inbox=readFileSync("src/pages/InboxPage.jsx","utf8");
+ assert.match(inbox,/\(phone\?pageRows:threads\)\.map/);assert.match(inbox,/in loaded list/);assert.match(inbox,/matching conversations loaded/);
+ assert.match(inbox,/onClick=\{\(\)=>setListPage\(currentPage\+1\)\}/);
+ assert.match(inbox,/Merely opening Inbox must not open\/mark-read/);
+});

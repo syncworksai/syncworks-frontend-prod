@@ -377,3 +377,20 @@ test("all inbox loading paths keep bounded account-specific reads and no automat
  assert.match(pm,/messagesVerified/);
  assert.match(pm,/recordsState!=="ready"/);
 });
+
+test("mobile PM Messages uses explicit black/champagne palette and all categories without stripped horizontal controls",()=>{
+ const page=readFileSync(new URL("../src/pages/PMMessages.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/pages/PMMessagesMobile.css",import.meta.url),"utf8");
+ assert.match(page,/const categories = \["ALL", "TENANT", "INVESTOR", "MAINTENANCE", "INTERNAL", "COLLECTIONS"\]/);
+ assert.match(page,/aria-label="Filter property conversations" value=\{category\}/);
+ assert.match(page,/sw-pm-category-desktop/);
+ assert.match(css,/\.sw-pm-category-desktop\{display:none!important\}/);
+ assert.match(css,/--sw-unified-panel:#191611!important/);
+ assert.match(css,/--sw-classic-selected:#2b2318!important/);
+ assert.match(css,/\.sw-pm-message-filters\{display:grid;grid-template-columns/);
+ assert.match(page,/read\("\/pm-hub\/workspaces\/current\/",\{\},7000\)/);
+ assert.match(page,/read\("\/pm-hub\/messages\/", \{ headers, params, timeout: 15000 \},8000\)/);
+ assert.match(page,/"X-PM-Workspace-ID": String\(ws.id\)/);
+ assert.match(page,/expectedAuthToken:token/);
+ assert.match(page,/role="status" className="sw-pm-message-state/);
+});

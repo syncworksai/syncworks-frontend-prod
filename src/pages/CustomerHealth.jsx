@@ -3985,6 +3985,7 @@ function OwnedCustomerHealth({owner}) {
           />
 
           <NutritionDashboard
+            phoneMode={phoneMode}
             open={
               drawer ===
               "nutrition-dashboard"
