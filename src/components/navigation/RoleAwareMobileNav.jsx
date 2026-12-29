@@ -7,11 +7,11 @@ import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import { getPilotAgentsForUser } from "../sync/pilotAgentRoster";
 import OfficeAgentDock from "../customer/OfficeAgentDockV27";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
-import {SIMPLE_CUSTOMER_TABS,SIMPLE_CONTEXT_CHOICES,simpleCustomerTabs,simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
+import {APPROVED_PERSONAL_DOCK,SIMPLE_CUSTOMER_TABS,SIMPLE_CONTEXT_CHOICES,simpleCustomerTabs,simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
-  Inbox, ListTodo,
+  Inbox, ListTodo, NotebookText,
   ClipboardList,
   Home,
   LayoutGrid,
@@ -136,11 +136,11 @@ export function MobileNavSettings({initialScope}={}) {
 
   return (
     <section className="sw-nav-settings-card">
-      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>{scope==="CUSTOMER"?"Home, Concierge and Apps stay fixed. Choose two quick shortcuts below; your four saved classic shortcuts remain available on other personal screens.":"The center action stays fixed. Choose the four surrounding shortcuts."}</p></div>
+      <div className="sw-nav-settings-head"><span>Mobile quick access</span><h3>Customize your sticky buttons</h3><p>{scope==="CUSTOMER"?"Home, Brief, Concierge, Tasks and Apps stay fixed on the personal app. Your four saved classic shortcuts remain available on other personal screens.":"The center action stays fixed. Choose the four surrounding shortcuts."}</p></div>
       <div className="sw-nav-settings-scopes">
         {["CUSTOMER", "SBO", "EMPLOYEE", "PM"].map((item) => <button key={item} type="button" className={scope === item ? "active" : ""} onClick={() => setScope(item)}>{item === "CUSTOMER" ? "Personal" : item === "SBO" ? "Business" : item === "PM" ? "Property" : "Employee"}</button>)}
       </div>
-      {scope==="CUSTOMER"&&<div className="sw-nav-settings-grid">{simpleContext.map((id,index)=><label key={index}><span>{index===0?"Left quick shortcut":"Right quick shortcut"}</span><select value={id} onChange={e=>{setSaved("");setSimpleContext(prev=>prev.includes(e.target.value)?prev:prev.map((old,i)=>i===index?e.target.value:old))}}>{SIMPLE_CONTEXT_CHOICES.map(option=><option key={option} value={option} disabled={simpleContext.includes(option)&&option!==id}>{SIMPLE_CONTEXT_LABELS[option]}</option>)}</select></label>)}</div>}
+      
       <div className="sw-nav-settings-preview">
         {items.slice(0, 2).map((itemId) => <PreviewItem key={`left-${itemId}`} itemId={itemId} />)}
         <div className={`sw-nav-settings-center-preview ${center?.sync ? "sync" : ""}`}><div className="sw-nav-settings-center-orb">{center?.sync ? <Sparkles aria-hidden="true" size={25} strokeWidth={2.2} /> : <img src="/brands/syncworks-metallic-s-desktop.webp" alt="" />}</div><span>{center?.label || "Action"}</span></div>
@@ -415,17 +415,18 @@ function AccountScopedMobileNav({passive=false}) {
       )}
       {resumeAvailable && healthRoute && <button type="button" className="syncfit-return-chip" onClick={() => window.dispatchEvent(new Event("syncfit:resume"))}>↩ Resume workout</button>}
       {simpleNav ? <nav className={"sw-simple-customer-nav"+(taskDialogOpen?" hidden":"")} data-simple-customer-nav="true" data-simple-customer-surface={moduleSurface||undefined} data-sync-theme={customerTheme} aria-label="Personal quick navigation">
-        {simpleCustomerTabs(simpleContext).map(id=>{
-          const Icon=id==="home"?Home:SIMPLE_CONTEXT_ICONS[id]||LayoutGrid;
-          const label=id==="home"?"Home":id==="concierge"?"Concierge":SIMPLE_CONTEXT_LABELS[id]||"Apps";
+        {APPROVED_PERSONAL_DOCK.map(id=>{
+          const Icon=id==="home"?Home:id==="brief"?NotebookText:SIMPLE_CONTEXT_ICONS[id]||LayoutGrid;
+          const label=id==="home"?"Home":id==="concierge"?"Concierge":id==="brief"?"Brief":SIMPLE_CONTEXT_LABELS[id]||"Apps";
           const activeContext=Boolean(SIMPLE_CONTEXT_ROUTES[id]&&routeMatches(pathname,SIMPLE_CONTEXT_ROUTES[id]));
-          const anyContextActive=simpleContext.some(key=>routeMatches(pathname,SIMPLE_CONTEXT_ROUTES[key]));
+          const anyContextActive=APPROVED_PERSONAL_DOCK.some(key=>SIMPLE_CONTEXT_ROUTES[key]&&routeMatches(pathname,SIMPLE_CONTEXT_ROUTES[key]));
           return <button type="button" key={id} aria-current={(id==="home"&&simpleHome&&!simpleAppsOpen&&new URLSearchParams(location.search).get("concierge")!=="1")||(id==="apps"&&simpleHome&&simpleAppsOpen)||(id==="concierge"&&simpleHome&&new URLSearchParams(location.search).get("concierge")==="1")?"page":activeContext?"page":id==="apps"&&moduleSurface&&!anyContextActive?"location":undefined} onClick={()=>{
             setAiTeamOpen(false);
             if(simpleHome&&simpleAppsOpen&&id!=="apps")window.dispatchEvent(new Event("sw:workspace-close"));
             if(["home","concierge","apps"].includes(id)||SIMPLE_CONTEXT_ROUTES[id])setMode("CUSTOMER");
             if(id==="home")navigate("/customer");
             if(id==="concierge")navigate("/customer?concierge=1");
+            if(id==="brief"){setMode("CUSTOMER");if(simpleHome&&new URLSearchParams(location.search).get("concierge")!=="1")window.dispatchEvent(new Event("sw:home-brief-open"));else navigate("/customer?brief=1");}
             if(SIMPLE_CONTEXT_ROUTES[id])navigate(SIMPLE_CONTEXT_ROUTES[id]);
             if(id==="apps"){if(simpleHome)window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:"apps"}));else navigate("/customer?workspace=apps");}
           }}>{id==="concierge"?<img className="sw-simple-concierge-mark" src="/brands/syncworks-metallic-s-desktop.webp" alt=""/>:<Icon size={23} aria-hidden="true"/>}<span>{label}</span>{id==="inbox"&&unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope==="PERSONAL"&&unread>0?<i aria-label={`${unread} unread messages`}>{unread>99?"99+":unread}</i>:null}</button>
