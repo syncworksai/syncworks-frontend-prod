@@ -218,6 +218,7 @@ function AccountScopedAssistantLauncher() {
 
   const compactWorkroom = location.pathname === "/customer/freelance/workroom" || location.pathname === "/customer/freelance/upwork";
   const isCustomerHome = location.pathname === "/customer";
+  const desktopReferenceHome=!phoneMode&&isCustomerHome&&!["office","immersive"].includes(new URLSearchParams(location.search).get("view"));
   const personalDockOwnsLauncher=pilotFounder&&!businessWorkspaceRoute&&/^\/(?:customer|calendar|sync|inbox)(?:\/|$)/.test(location.pathname)&&!/^\/customer\/(?:forge|games|health|store)(?:\/|$)/.test(location.pathname)&&!(/^\/(?:sync|inbox)(?:\/|$)/.test(location.pathname)&&["SBO","PM","EMPLOYEE"].includes(mode))&&!/^\/(?:sync|inbox)(?:\/|$)/.test(location.pathname);
   const mobileVisible = !personalDockOwnsLauncher&&(isCustomerHome || showChief);
   const settingsRoute = location.pathname === "/customer/settings" || location.pathname === "/settings";
@@ -232,7 +233,7 @@ function AccountScopedAssistantLauncher() {
     <>
       {headerSlot&&syncAlertButton?createPortal(syncAlertButton,headerSlot):null}
       <div className={`sw-global-sync-launcher fixed right-4 z-[260] flex flex-row items-center gap-2 ${protectedFooter ? "bottom-36 lg:bottom-28 lg:right-6" : "bottom-24 lg:bottom-6 lg:right-6"} ${taskDialogOpen && showChief ? "hidden" : mobileVisible ? "" : "hidden lg:flex"}`}>
-        {showChief && !commandOpen && !showBusinessDock && (
+        {showChief && !desktopReferenceHome && !commandOpen && !showBusinessDock && (
           <>
             <button type="button" aria-haspopup="dialog" aria-label="Open Sydney Chief of Staff briefing" title="Sydney — Chief of Staff" onClick={openChief} style={launcherStyle}
               className={`group flex min-h-14 items-center gap-2 rounded-full border border-cyan-300/45 bg-[#061327]/95 py-1 pl-1 text-left text-white shadow-[0_0_26px_rgba(34,211,238,.22)] transition hover:border-cyan-300 ${compactLauncher ? "pr-1" : "pr-2"}`}>
