@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import api from "../../api/client";
 import { Palette, LayoutGrid, X, CalendarDays, ListTodo, Inbox, BriefcaseBusiness, Building2, Wallet, QrCode, ContactRound, Heart, Flame, TrendingUp, Spade, ShoppingBag, Users, CloudSun, MapPinned, Settings, RotateCcw, Search, Trophy, Sparkles, Folder, House, ReceiptText, ClipboardList, ChevronRight } from "lucide-react";
 import { MobileNavSettings } from "../navigation/RoleAwareMobileNav";
+import useCustomerPhoneMode from "./useCustomerPhoneMode";
 import OfficeExecutiveSnapshot from "./OfficeExecutiveSnapshot";
 import "./CustomerWorkspace.css";
 import {useAnchoredPhoneDrawer,usePhoneDrawerFocus} from "../shell/useAnchoredPhoneDrawer";
@@ -58,15 +59,18 @@ export function useWorkspaceAppearance() {
   return [settings, update];
 }
 export function WorkspaceAppearancePanel({ settings, update }) {
+  const phoneMode=useCustomerPhoneMode();
+  const nav=useNavigate();
   return <div className="sw-workspace-preferences">
-    <p>Pick the atmosphere you prefer. Your selection applies instantly and your original layout remains available.</p>
+    <p>{phoneMode?"Pick the atmosphere you prefer. Your selection applies instantly and your original layout remains available.":"Desktop Home uses a clean black-glass dashboard. Clean Light changes the app appearance; choose an office atmosphere and open the optional office view if you prefer a room."}</p>
     <div className="sw-workspace-theme-grid">{[
-      ["legacy", "Original", "Current SyncWorks interface"],
+      ["legacy", phoneMode?"Original":"Black glass", phoneMode?"Current SyncWorks interface":"Standard app dashboard"],
       ["classic", "Classic Office", "Walnut, brass and warm light"],
       ["future", "SyncWorks Future", "Electric blue and violet"],
       ["modern", "Modern Dark", "Minimal and refined"],
       ["light", "Clean Light", "Bright and airy"],
     ].map(([id, label, detail]) => <button type="button" key={id} aria-pressed={settings.theme === id} className={`sw-workspace-theme sw-workspace-theme-${id} ${settings.theme === id ? "selected" : ""}`} onClick={() => update({theme:id})}><span className="sw-workspace-theme-sample">{id !== "legacy" && <img src={`/office-themes/${id === "classic" ? "classic-office" : id === "future" ? "syncworks-future" : id === "modern" ? "modern-dark" : "clean-light"}-preview.webp`} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true; }} />}</span><strong>{label}</strong><small>{detail}</small>{settings.theme === id && <span className="sw-workspace-check">✓ Selected</span>}</button>)}</div>
+    {!phoneMode&&<button type="button" className="sw-workspace-reset" onClick={()=>nav("/customer?view=immersive")}>Open optional office view</button>}
     <label className="sw-workspace-option"><input type="checkbox" checked={settings.motion} onChange={e => update({motion:e.target.checked})}/> Immersive page transitions</label>
     <label className="sw-workspace-option"><input type="checkbox" checked={settings.compact} onChange={e => update({compact:e.target.checked})}/> Compact dashboard spacing</label>
     <button type="button" className="sw-workspace-reset" onClick={() => update(DEFAULTS)}><RotateCcw size={15}/> Restore original appearance</button>

@@ -16,9 +16,10 @@ import { useAuth } from "../auth/AuthContext";
 import {readPokerResume} from "../games/pokerResume.mjs";
 import {readFeatureResumes} from "../utils/featureResume.mjs";
 import CustomerDashboard from "./CustomerDashboard.jsx";
+import DesktopCustomerHome from "../components/customer/DesktopCustomerHome";
+import {isDesktopOfficeView} from "../components/customer/desktopHomeView.mjs";
 import MobileCustomerCommandCenter from "../components/customer/MobileCustomerCommandCenter";
 import CustomerWorkspace, { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
-import SyncAssistantStickyDock from "../components/sync/SyncAssistantStickyDock";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 
 const DAY_TRADING_EMAIL = "jacoblord7@outlook.com";
@@ -46,14 +47,16 @@ export default function CustomerDashboardResponsive() {
   const [tickets, setTickets] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [calendarEvents, setCalendarEvents] = useState([]);
-  const [weatherProof,setWeatherProof]=useState({owner:"",weather:null,forecast:null});
+  const [weatherProof,setWeatherProof]=useState({owner:"",session:null,weather:null,forecast:null});
   const [loading, setLoading] = useState(true);
   const phoneMode = useCustomerPhoneMode();
+  const desktopOffice=!phoneMode&&isDesktopOfficeView(location.pathname,location.search);
+  const simpleHome=phoneMode||!desktopOffice;
   const snapshotOwner=String(user?.id||"");
   const snapshotSession=getToken();
   const weatherEnabled=homeWeatherDisplayAllowed({user,profiles,customerSettings});
-  const liveWeather=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.weather:null;
-  const forecast=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner?weatherProof.forecast:null;
+  const liveWeather=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner&&weatherProof.session===snapshotSession?weatherProof.weather:null;
+  const forecast=isAuthed&&weatherEnabled&&weatherProof.owner===snapshotOwner&&weatherProof.session===snapshotSession?weatherProof.forecast:null;
   const forecastReason=forecast?.reason;
   const weatherState=!weatherEnabled||forecastReason==="DISPLAY_DISABLED"?"disabled":forecast?.available?"forecast":forecastReason==="SAVED_HOME_REQUIRED"||forecastReason==="SAVED_COORDINATES_REQUIRED"?"location_required":forecastReason==="US_ONLY"?"us_only":liveWeather&&!forecast?"ready":forecast?"unavailable":"loading";
   const [snapshotProof,setSnapshotProof]=useState({owner:"",calendar:"loading",tasks:"loading",tickets:"loading",invoices:"loading"});
@@ -106,7 +109,7 @@ export default function CustomerDashboardResponsive() {
 
   async function loadMobileSnapshot(){
     const token=getToken();
-    if(!phoneMode||!isAuthed||!snapshotOwner||!token){
+    if(!simpleHome||!isAuthed||!snapshotOwner||!token){
       setSnapshotProof({owner:snapshotOwner,session:token,calendar:"unavailable",tasks:"unavailable",tickets:"unavailable",invoices:"unavailable"});
       return;
     }
@@ -119,7 +122,7 @@ export default function CustomerDashboardResponsive() {
     const current=()=>snapshotGeneration.current===generation&&!controller.signal.aborted&&getToken()===token;
     const previous=peekHomeSnapshot(snapshotOwner);
     setLoading(true);setTickets([]);setInvoices([]);setCalendarEvents(previous?[...previous.events,...previous.tasks]:[]);
-    setSnapshotProof({owner:snapshotOwner,calendar:previous?.events_complete?"stale":"loading",tasks:previous?.tasks_complete?"stale":"loading",tickets:"loading",invoices:"loading"});
+    setSnapshotProof({owner:snapshotOwner,session:token,calendar:previous?.events_complete?"stale":"loading",tasks:previous?.tasks_complete?"stale":"loading",tickets:"loading",invoices:"loading"});
     const status=(key,state)=>{if(current())setSnapshotProof(old=>old.owner===snapshotOwner&&old.session===token?{...old,[key]:state}:old)};
     const read=async(key,request,save)=>{
       try{
@@ -139,20 +142,20 @@ export default function CustomerDashboardResponsive() {
     ]).finally(()=>{if(current())setLoading(false);if(mobileReadRef.current===scope)mobileReadRef.current=null;});
     return scope.promise;
   }
-  const load=()=>phoneMode?loadMobileSnapshot():Promise.resolve();
+  const load=()=>simpleHome?loadMobileSnapshot():Promise.resolve();
   useEffect(()=>{
-    if(!phoneMode)return;
+    if(!simpleHome)return;
     void loadMobileSnapshot();
     const refresh=()=>{if(document.visibilityState!=="hidden")void loadMobileSnapshot();};
     const changed=()=>{mobileReadRef.current?.controller.abort();refresh();};
     window.addEventListener("focus",refresh);window.addEventListener("syncworks:tasks-changed",changed);window.addEventListener("sw:calendar-updated",changed);
     const expiry=window.setInterval(()=>{if(!peekHomeSnapshot(snapshotOwner)?.freshComplete)refresh();},60000);
     return()=>{window.clearInterval(expiry);snapshotGeneration.current++;mobileReadRef.current?.controller.abort();mobileReadRef.current=null;window.removeEventListener("focus",refresh);window.removeEventListener("syncworks:tasks-changed",changed);window.removeEventListener("sw:calendar-updated",changed);};
-  },[phoneMode,snapshotOwner,snapshotSession,isAuthed]);
+  },[simpleHome,snapshotOwner,snapshotSession,isAuthed]);
 
   useEffect(() => {
-    // Phone Home is read-only; schedule preparation remains available from Sydney.
-    if (phoneMode || String(user?.email||"").trim().toLowerCase() !== "jacoblord7@outlook.com") return;
+    // App Home is read-only; retain existing founder preparation only in the optional office.
+    if (!desktopOffice || String(user?.email||"").trim().toLowerCase() !== "jacoblord7@outlook.com") return;
     let active=true;
     let lastRun="";
     let inFlight=false;
@@ -172,26 +175,25 @@ export default function CustomerDashboardResponsive() {
     window.addEventListener("focus",prepare);
     const timer=window.setInterval(prepare,15*60*1000);
     return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",prepare);};
-  }, [user?.email,phoneMode]);
+  }, [user?.email,desktopOffice]);
   useEffect(()=>{
-    if(!phoneMode)return;
     // Free NWS Home forecast uses existing authenticated saved coordinates on
     // the server. No GPS, paid forecast fallback, periodic provider polling or provisioning.
     let active=true;
-    const current=()=>isAuthed&&weatherEnabled?readCurrentWeatherSnapshot():null;
+    const current=()=>isAuthed&&snapshotSession===getToken()&&weatherEnabled?readCurrentWeatherSnapshot():null;
     const update=()=>{
-      if(!active)return;
-      setWeatherProof(old=>({owner:snapshotOwner,weather:current(),forecast:old.owner===snapshotOwner?old.forecast:null}));
+      if(!active||snapshotSession!==getToken())return;
+      setWeatherProof(old=>({owner:snapshotOwner,session:snapshotSession,weather:current(),forecast:old.owner===snapshotOwner&&old.session===snapshotSession?old.forecast:null}));
       if(!isAuthed||!snapshotOwner||!weatherEnabled)return;
-      getFreeHomeForecast().then(result=>{if(active&&result)setWeatherProof({owner:snapshotOwner,weather:current(),forecast:result});});
+      getFreeHomeForecast().then(result=>{if(active&&snapshotSession===getToken()&&result)setWeatherProof({owner:snapshotOwner,session:snapshotSession,weather:current(),forecast:result});});
     };
     update();
     window.addEventListener("focus",update);window.addEventListener("sw:identity-updated",update);
     const visible=()=>{if(document.visibilityState==="visible")update();};
     document.addEventListener("visibilitychange",visible);
-    const cacheOnly=window.setInterval(()=>{if(active)setWeatherProof(old=>({...old,owner:snapshotOwner,weather:current()}));},60000);
+    const cacheOnly=window.setInterval(()=>{if(active&&snapshotSession===getToken())setWeatherProof(old=>old.owner===snapshotOwner&&old.session===snapshotSession?({...old,weather:current()}):old);},60000);
     return()=>{active=false;window.clearInterval(cacheOnly);window.removeEventListener("focus",update);window.removeEventListener("sw:identity-updated",update);document.removeEventListener("visibilitychange",visible);};
-  },[phoneMode,isAuthed,snapshotOwner,weatherEnabled]);
+  },[isAuthed,snapshotOwner,snapshotSession,weatherEnabled]);
 
   const openTickets = useMemo(() => tickets.filter((item) => !["COMPLETED", "CLOSED", "CANCELLED", "CANCELED", "PAID"].includes(String(item?.status || "").toUpperCase())), [tickets]);
   const dueInvoices = useMemo(() => invoices.filter((item) => !["PAID", "VOID"].includes(String(item?.derived_state || item?.status || "").toUpperCase())), [invoices]);
@@ -221,11 +223,16 @@ export default function CustomerDashboardResponsive() {
   ].join(" ");
 
   if (!phoneMode) {
+    if(!desktopOffice)return <div className="sw-desktop-app-root" data-desktop-home="true">
+      <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} dayTradingEnabled={dayTradingEnabled}/>
+      <DesktopCustomerHome key={snapshotOwner} name={firstName(user)} theme={workspaceAppearance.theme} brief={mobileBrief} snapshotStatus={snapshotStatus} calendarEvents={["ready","stale"].includes(snapshotStatus.calendar)?calendarEvents:[]} taskRows={["ready","stale","partial"].includes(snapshotStatus.tasks)?calendarTasks:[]} openTickets={openTickets.length} notifications={notificationItems} weather={weatherState==="forecast"?forecast:liveWeather} weatherState={weatherState} onNavigate={nav} onOpenWorkspace={area=>window.dispatchEvent(new CustomEvent("sw:workspace-open",{detail:area}))} onRefresh={load}/>
+      {conciergeOverlay?createPortal(conciergeOverlay,document.body):null}
+    </div>;
+    const officeTheme=workspaceAppearance.theme==="legacy"?"classic":workspaceAppearance.theme;
     return (
-      <div className="sw-workspace-root sw-desktop-customer-cockpit" data-workspace-theme={workspaceAppearance.theme} data-workspace-motion={workspaceAppearance.motion} data-workspace-compact={workspaceAppearance.compact} data-sw-layout="landscape" data-sw-visual="midnight">
+      <div className="sw-workspace-root sw-desktop-customer-cockpit" data-workspace-theme={officeTheme} data-workspace-motion={workspaceAppearance.motion} data-workspace-compact={workspaceAppearance.compact} data-sw-layout="landscape" data-sw-visual="midnight">
         <CustomerWorkspace settings={workspaceAppearance} update={updateWorkspaceAppearance} dayTradingEnabled={dayTradingEnabled} />
-        <CustomerDashboard workspaceTheme={workspaceAppearance.theme} />
-        {workspaceAppearance.theme === "legacy" ? <SyncAssistantStickyDock displayName={firstName(user)} defaultMinimized /> : null}
+        <CustomerDashboard workspaceTheme={officeTheme} homeWeather={weatherState==="forecast"?forecast:liveWeather} homeWeatherState={weatherState} />
         {conciergeOverlay}
       </div>
     );

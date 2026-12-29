@@ -157,9 +157,9 @@ test("mobile Home mount is read-only with private, bounded and account-matched r
  const client=readFileSync("src/api/client.js","utf8");
  const requests=readFileSync("src/pages/CustomerTickets.jsx","utf8");
  const calendar=readFileSync("src/api/personalCalendarAgenda.js","utf8");
- const body=responsive.slice(responsive.indexOf("async function loadMobileSnapshot"),responsive.indexOf("const load=()=>phoneMode"));
+ const body=responsive.slice(responsive.indexOf("async function loadMobileSnapshot"),responsive.indexOf("const load=()=>simpleHome"));
  assert.doesNotMatch(body,/api\.(post|patch|put|delete)\(/);
- assert.match(responsive,/if \(phoneMode \|\| String\(user\?\.email/);
+ assert.match(responsive,/if \(!desktopOffice \|\| String\(user\?\.email/);
  assert.match(body,/params:\{scope:"customer"\}/);
  assert.match(body,/fetchHomeSnapshot\(snapshotOwner,options\)/);
  assert.match(body,/getToken\(\)===token/);
@@ -609,7 +609,7 @@ test("Home today task count uses Tasks due-date views and truthful partial/stale
  assert.match(readFileSync("src/api/homeSnapshotCache.mjs","utf8"),/5\*60\*1000/);assert.doesNotMatch(api,/localStorage|api.post/);
 });
 
-test("desktop customer cockpit never mounts mobile Home or redundant wrapper reads",()=>{
+test("desktop customer cockpit keeps office optional and never duplicates the mobile Home",()=>{
  const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8");
  const desktop=readFileSync("src/pages/CustomerDashboard.jsx","utf8");
  const desktopBranch=responsive.slice(responsive.indexOf("  if (!phoneMode) {"),responsive.indexOf("  return (\n    <div className=\"sw-workspace-root sw-customer-mobile-viewport"));
@@ -617,6 +617,8 @@ test("desktop customer cockpit never mounts mobile Home or redundant wrapper rea
  assert.equal(isCustomerPhoneViewport(1440,900),false);
  assert.equal(isCustomerPhoneViewport(390,844,true,true),true);
  assert.match(desktopBranch,/<CustomerDashboard workspaceTheme/);
+ assert.match(desktopBranch,/if\(!desktopOffice\)return[\s\S]*?<DesktopCustomerHome/);
+ assert.match(responsive,/if\(!simpleHome\)return;\s*void loadMobileSnapshot/);
  assert.doesNotMatch(desktopBranch,/<MobileCustomerCommandCenter/);
  assert.doesNotMatch(desktop,/<MobileCustomerCommandCenter/);
  assert.match(desktop,/<ImmersiveWorkspaceHome/);
@@ -861,4 +863,26 @@ test("Property app folder clearly distinguishes dashboard from property records"
  assert.equal(mobileAppGroupForPath("/pm"),"Property");
  assert.equal(mobileAppGroupForPath("/pm/properties"),"Property");
  assert.equal(matchesMobileApp("Portfolio Dashboard","/pm","property management"),true);
+});
+
+
+test("desktop app Home opt in office routing, verified reads and neutral shell remain isolated",async()=>{
+ const {isDesktopOfficeView}=await import("../src/components/customer/desktopHomeView.mjs");
+ for(const [path,search,expected] of [["/customer","",false],["/customer","?concierge=1",false],["/customer","?workspace=apps",false],["/customer","?view=immersive",true],["/customer/","?view=office",true],["/private","?view=office",false],["/customer/health","?view=immersive",false]])assert.equal(isDesktopOfficeView(path,search),expected);
+ const responsive=readFileSync("src/pages/CustomerDashboardResponsive.jsx","utf8"),desktop=readFileSync("src/components/customer/DesktopCustomerHome.jsx","utf8"),legacy=readFileSync("src/pages/CustomerDashboard.jsx","utf8"),local=readFileSync("src/components/customer/AroundYouPanel.jsx","utf8"),main=readFileSync("src/main.jsx","utf8"),css=readFileSync("src/styles/DesktopWorkspaceGlass.css","utf8"),homeCss=readFileSync("src/components/customer/DesktopCustomerHome.css","utf8"),lab=readFileSync("src/pages/OnboardingLab.css","utf8");
+ assert.match(responsive,/const desktopOffice=!phoneMode&&isDesktopOfficeView/);
+ assert.match(responsive,/setSnapshotProof\(\{owner:snapshotOwner,session:token,calendar:previous/);
+ assert.match(responsive,/if \(!desktopOffice \|\| String\(user\?\.email/);
+ assert.match(responsive,/snapshotSession===getToken\(\)&&result/);
+ assert.doesNotMatch(desktop+legacy,/getBrowserCurrentLocation|getLiveWeather\(|api\.post/);
+ assert.match(legacy,/<AroundYouPanel autoLocate=\{false\}/);
+ assert.match(local,/if\(autoLocate\)requestLocation\(\)/);
+ for(const route of ["/customer/tasks","/customer/tickets","/calendar","/customer/inbox","/connect","/customer?concierge=1"])assert.ok(desktop.includes(route));
+ assert.match(desktop,/useSydneyLauncherAccess\(\)/);assert.match(desktop,/homeWeatherGlance\(weatherState,weather/);assert.match(desktop,/todayCalendarSnapshot\(calendarEvents/);
+ assert.match(main,/const desktopApp=isWork&&!phoneMode&&!desktopOffice/);
+ assert.match(css,/body\[data-sw-desktop-workspace=glass\]/);assert.match(css,/@media\(min-width:768px\)/);assert.doesNotMatch(css,/filter:invert|\.text-emerald|\.bg-green/);
+ assert.match(homeCss,/height:calc\(100dvh - 57px\)/);assert.match(homeCss,/data-desktop-home-theme=light/);assert.match(homeCss,/@media\(max-width:940px\)/);
+ assert.match(lab,/\.sw-onboard-lab:not\(\.sw-blank-frame\)/);
+ const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8"),launcher=readFileSync("src/components/sync/SyncAssistantLauncher.jsx","utf8");
+ assert.match(header,/showDesktopSyncAlertSlot=!phoneMode&&!desktopOffice/);assert.match(launcher,/createPortal\(syncAlertButton,headerSlot\)/);assert.match(launcher,/!headerSlot&&syncAlertButton/);assert.equal((launcher.match(/data-floating-sync-alert=/g)||[]).length,1);
 });
