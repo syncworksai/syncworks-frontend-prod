@@ -78,7 +78,7 @@ export function buildFinanceOverview({accounts,liabilities,obligations,incomeSou
    summaryMembers:householdFinance.summary.shared_summary_members??null,
    hasOtherVisible:householdFinance.members.some(member=>!member.is_self&&member.summary&&Object.keys(member.summary).length>0),
  }:null;
- return {metrics,categories,scheduled,review,paidRows,inventory,nextIncome,household,creditUtilization:knownAmount(credit?.utilization_percent),counts:{unknownDates:rows.filter(r=>!r.date&&!r.reason).length,unknownAmounts:rows.filter(r=>r.amount===null&&!r.reason).length,passedDates:rows.filter(r=>r.date&&r.date<today&&!r.markedPaid&&!r.reason).length}};
+ return {today,metrics,categories,scheduled,review,paidRows,inventory,nextIncome,household,creditUtilization:knownAmount(credit?.utilization_percent),counts:{unknownDates:rows.filter(r=>!r.date&&!r.reason).length,unknownAmounts:rows.filter(r=>r.amount===null&&!r.reason).length,passedDates:rows.filter(r=>r.date&&r.date<today&&!r.markedPaid&&!r.reason).length}};
 }
 export function planComparison(plan={},liabilities=[]){
  const rows=list(liabilities),lookup=new Map(rows.map(item=>[String(item.id),item]));
@@ -102,4 +102,29 @@ export function planComparison(plan={},liabilities=[]){
  const priority=list(plan.priority).filter(eligible).map((item,index)=>({...item,rank:index+1}));
  const first= !incomplete&&!plan.comparison_incomplete&&eligible(plan.first_target)?plan.first_target:null;
  return {priority,review,first,comparisonIncomplete:incomplete||plan.comparison_incomplete===true};
+}
+
+/* Read-only calendar dates use UTC arithmetic on recorded YYYY-MM-DD values,
+ * avoiding local-time/DST shifts and never creating a payment record. */
+export function addCalendarDays(value,amount){
+ const key=dateKey(value);if(!key||!Number.isInteger(amount))return null;
+ const day=new Date(key+"T12:00:00Z");day.setUTCDate(day.getUTCDate()+amount);
+ return day.toISOString().slice(0,10);
+}
+export function calendarWeek(value){
+ const key=dateKey(value);if(!key)return [];
+ const weekday=new Date(key+"T12:00:00Z").getUTCDay();
+ const first=addCalendarDays(key,-weekday);
+ return Array.from({length:7},(_,i)=>addCalendarDays(first,i));
+}
+export function calendarRowCategory(row){
+ if(row.type==="DEBT")return ({CREDIT_CARD:"Credit card",AUTO_LOAN:"Car loan",MORTGAGE:"Mortgage",OTHER:"Other debt"})[row.category]||"Other debt";
+ if(row.category==="MORTGAGE")return "Mortgage bill";
+ if(row.category==="VEHICLE")return "Car / vehicle bill";
+ const category=String(row.category||"").replaceAll("_"," ").toLowerCase().replace(/^./,c=>c.toUpperCase());
+ return !category||category==="Bill"?"Bill":category+" bill";
+}
+export function calendarDateEntries(model,date){
+ const key=dateKey(date);if(!key)return [];
+ return [["review",model.review],["scheduled",model.scheduled],["paid",model.paidRows]].flatMap(([status,rows])=>list(rows).filter(row=>row.date===key).map(row=>({...row,calendarStatus:status})));
 }

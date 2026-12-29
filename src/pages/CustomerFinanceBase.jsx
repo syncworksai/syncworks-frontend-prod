@@ -596,7 +596,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
   const currentTarget=comparison.first;
   const overviewModel=buildFinanceOverview({accounts,liabilities,obligations,incomeSources,planned,householdFinance,credit});
   const editInventory=(type,item)=>type==="DEBT"?openDebtEdit(item):openGenericEdit(type,item);
-  const quickAdd=type=>openManual(type,type==="DEBT"?{account_kind:"CREDIT_CARD"}:{});
+  const quickAdd=(type,defaults={})=>openManual(type,{...(type==="DEBT"?{account_kind:"CREDIT_CARD"}:{}),...defaults});
   const openInventoryCategory=key=>{
     setInventoryCategory(key);setOverviewDrawerOpen(false);setTab("accounts");
   };

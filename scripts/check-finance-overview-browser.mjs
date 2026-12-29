@@ -32,7 +32,7 @@ try{
  function Fixture(){
   const [tab,setTab]=useState("Overview"),[category,setCategory]=useState("ALL"),[details,setDetails]=useState(false);
   const openCategory=key=>{setCategory(key);setDetails(false);setTab("Accounts");};
-  const add=type=>events.push(["add",type]),edit=(type,item)=>events.push(["edit",type,item.id]);
+  const add=(type,defaults)=>events.push(["add",type,defaults]),edit=(type,item)=>events.push(["edit",type,item.id]);
   return <div className="sw-finance-page" data-finance-theme="classic"><main className="sw-finance-main"><header className="sw-finance-header" style={{minHeight:70,padding:9,borderRadius:12}}><h1 style={{fontSize:17,margin:"0 0 5px"}}>Financial Command Center</h1><div className="grid" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)"}}>{["Overview","Plan","Accounts","Household"].map(t=><button key={t} type="button" aria-current={t===tab?"page":undefined} onClick={()=>{setDetails(false);setTab(t)}}>{t}</button>)}</div></header><div className="sw-finance-viewport-body">
    {cfg.w<768&&<div style={{height:44}} className="sw-finance-mobile-payment">Existing payment record shortcut (fixture)</div>}
    {tab==="Overview"&&(details?<section className="sw-finance-panel"><FinanceOverviewCategories model={model} onCategory={openCategory}/><button onClick={()=>setDetails(false)}>Back to overview</button></section>:<FinanceOverview model={model} onAdd={add} onEdit={edit} onCategory={openCategory} onDetails={()=>setDetails(true)} onHousehold={()=>setTab("Household")} onPlan={()=>setTab("Plan")}/>)}
@@ -56,14 +56,26 @@ try{
    check(document.documentElement.scrollWidth<=innerWidth+1,"Horizontal overflow");
    if(cfg.h>=840)check(measured.bodyOver<=12,"Normal viewport needs extra vertical scroll: "+measured.bodyOver);
    check(q(".sw-finance-segment"),"Scheduled/review filters missing");
-   const first=q(".sw-finance-scheduled .sw-finance-compact-row").textContent;
-   await tap("Next page",q(".sw-finance-scheduled"));
-   for(let i=0;i<30&&q(".sw-finance-scheduled .sw-finance-compact-row").textContent===first;i++)await wait();
-   check(q(".sw-finance-scheduled .sw-finance-compact-row").textContent!==first,"Review paging did not change visible row");
-   const scheduled=buttons(q(".sw-finance-scheduled")).find(b=>b.textContent.startsWith("Scheduled"));
-   check(!!scheduled,"Scheduled tab absent");scheduled.click();await wait();
-   check(q(".sw-finance-scheduled").textContent.includes("Phone fixture"),"Scheduled date missing");
-   q(".sw-finance-scheduled .sw-finance-compact-row").click();await wait();check(events.some(e=>e[0]==="edit"&&e[1]==="BILL"&&e[2]==="bill"),"Bill row edit not bound");
+   check(q(".sw-finance-week-grid").querySelectorAll("button").length===7,"Calendar week cells missing");
+   const dates=()=>Array.from(q(".sw-finance-week-grid").querySelectorAll("button")).map(b=>b.dataset.calendarDate);
+   const initial=dates().join("|");await tap("Next week",q(".sw-finance-week-nav"));check(dates().join("|")!==initial,"Week navigation failed");await tap("Today",q(".sw-finance-week-nav"));check(dates().join("|")===initial,"Today did not restore recorded week");
+   const review=buttons(q(".sw-finance-calendar-filters")).find(b=>b.textContent.startsWith("Review"));
+   review.click();await wait();
+   const drawer=()=>q("[data-finance-calendar-drawer]");
+   check(!!drawer(),"Review drawer did not open");
+   const first=drawer().querySelector(".sw-finance-calendar-record").textContent;
+   const reviewNext=btn("Next page",drawer());if(reviewNext&&!reviewNext.disabled){await tap("Next page",drawer());check(drawer().querySelector(".sw-finance-calendar-record").textContent!==first,"Review pagination did not advance");}
+   const noDate=buttons(drawer()).find(b=>b.textContent.startsWith("No date ("));check(!!noDate,"Missing date filter absent");noDate.click();await wait();check(drawer().innerText.includes("Missing date fixture")||drawer().innerText.includes("Second missing date fixture"),"Missing date records inaccessible");
+   await tap("Close payment calendar",drawer());
+   const scheduled=buttons(q(".sw-finance-calendar-filters")).find(b=>b.textContent.startsWith("Scheduled"));scheduled.click();await wait();const original=drawer().querySelector(".sw-finance-calendar-record").textContent;await tap("Next page",drawer());check(drawer().querySelector(".sw-finance-calendar-record").textContent!==original,"Scheduled pages lost records");await tap("Close payment calendar",drawer());
+   q('[data-calendar-date="2027-02-02"]').click();await wait();
+   check(drawer().innerText.includes("Phone fixture"),"Dated record missing from calendar drawer");
+   check(drawer().innerText.includes("Scheduled"),"Date status missing");
+   drawer().querySelector(".sw-finance-calendar-record").click();await wait();
+   check(events.some(e=>e[0]==="edit"&&e[1]==="BILL"&&e[2]==="bill"),"Calendar row edit not bound");
+   q('[data-calendar-date="2027-02-02"]').click();await wait();
+   await tap("Add for this date",drawer());await tap("Add bill / recurring expense",drawer());
+   check(events.some(e=>e[0]==="add"&&e[1]==="BILL"&&e[2].due_date==="2027-02-02"),"Calendar did not pass selected date to existing add action");
    await tap("Add income");check(events.some(e=>e[0]==="add"&&e[1]==="INCOME"),"Quick add callback lost");
    await tap("Household",q(".sw-finance-scope-line"));check(document.body.innerText.includes("authorized visible summary only"),"Household summary not distinct");
    await tap("Overview",q(".sw-finance-header"));

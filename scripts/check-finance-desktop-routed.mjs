@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 const chrome=["google-chrome","google-chrome-stable","chromium","chromium-browser"].find(cmd=>spawnSync(cmd,["--version"],{stdio:"ignore"}).status===0);
 assert.ok(chrome,"Existing runner Chromium required");
 const root=path.resolve("dist"),index=fs.readFileSync(path.join(root,"index.html"),"utf8");
-const liabilities=[{id:1,name:"Closed synthetic card",kind:"CREDIT_CARD",metadata:{account_status:"CLOSED"},outstanding_balance:"600",apr:"20",minimum_payment:"10"},{id:2,name:"Unknown synthetic card",kind:"CREDIT_CARD",outstanding_balance:"700",apr:null,minimum_payment:null},...Array.from({length:29},(_,i)=>({id:10+i,name:"Synthetic card "+String(i+1).padStart(2,"0"),kind:"CREDIT_CARD",outstanding_balance:String(i+200),apr:"10",minimum_payment:"11",next_payment_date:"2031-06-12"})),{id:81,name:"Synthetic mortgage",kind:"MORTGAGE",outstanding_balance:"99999",minimum_payment:"900",apr:"6",next_payment_date:"2031-06-12"},{id:82,name:"Synthetic car",kind:"AUTO_LOAN",outstanding_balance:"12000",minimum_payment:"300",apr:"8",next_payment_date:"2031-06-12"}];
+const fixtureToday=new Date().toISOString().slice(0,10);
+const liabilities=[{id:1,name:"Closed synthetic card",kind:"CREDIT_CARD",metadata:{account_status:"CLOSED"},outstanding_balance:"600",apr:"20",minimum_payment:"10"},{id:2,name:"Unknown synthetic card",kind:"CREDIT_CARD",outstanding_balance:"700",apr:null,minimum_payment:null},...Array.from({length:29},(_,i)=>({id:10+i,name:"Synthetic card "+String(i+1).padStart(2,"0"),kind:"CREDIT_CARD",outstanding_balance:String(i+200),apr:"10",minimum_payment:"11",metadata:i===0?{disputed:true}:{},next_payment_date:i===1?fixtureToday:"2031-06-12"})),{id:81,name:"Synthetic mortgage",kind:"MORTGAGE",outstanding_balance:"99999",minimum_payment:"900",apr:"6",next_payment_date:"2031-06-12"},{id:82,name:"Synthetic car",kind:"AUTO_LOAN",outstanding_balance:"12000",minimum_payment:"300",apr:"8",next_payment_date:"2031-06-12"}];
 const accounts=[{id:40,name:"Synthetic cash",kind:"CHECKING",current_balance:"900"},{id:41,name:"Unknown savings",kind:"SAVINGS",current_balance:null}];
-const obligations=Array.from({length:6},(_,i)=>({id:60+i,name:"Synthetic bill "+i,category:i===0?"HOUSING":"UTILITIES",expected_amount:"25",next_due_date:i%2===0?null:"2031-06-01",cadence:"MONTHLY"}));
+const obligations=Array.from({length:6},(_,i)=>({id:60+i,name:"Synthetic bill "+i,category:i===0?"HOUSING":"UTILITIES",expected_amount:"25",next_due_date:i===1?fixtureToday:i%2===0?null:"2031-06-01",cadence:"MONTHLY"}));
 const income_sources=[{id:91,name:"Synthetic income",kind:"PAYCHECK",amount:"2000",next_income_date:"2031-06-01",cadence:"MONTHLY"}];
 const dashboard={accounts,liabilities,obligations,income_sources,planned_month:{expected_income:"2000",expected_outflow:"1400",expected_bills:"150"},connections:[],budgets:[],goals:[]};
 const user={id:101,email:"fixture@example.invalid",username:"fixture",first_name:"Synthetic",last_name:"User",entitlements:{finance_access:true},customer_settings:{},is_platform_admin:false};
@@ -67,6 +68,25 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
     await tap("Close debt payment accounts");
     await until(()=>!d().body.innerText.includes("Which account did you pay?"),"payment picker closed");
    }
+   const calendar=q("[data-finance-calendar]"),day=()=>q('[data-calendar-date][aria-current="date"]'),calDrawer=()=>q("[data-finance-calendar-drawer]");
+   check(calendar&&qa("[data-calendar-date]").length===7,"Calendar week missing");
+   const date=day().dataset.calendarDate,week=qa("[data-calendar-date]").map(b=>b.dataset.calendarDate).join("|");
+   await tap("Next week",calendar);check(qa("[data-calendar-date]").map(b=>b.dataset.calendarDate).join("|")!==week,"Week did not advance");
+   await tap("Today",calendar);check(day()?.dataset.calendarDate===date,"Today control lost the current date");
+   day().click();await until(()=>calDrawer()?.open,"Calendar day drawer");
+   check(calDrawer().innerText.includes("Credit card")&&calDrawer().innerText.includes("Utilities bill"),"Category labels missing on selected day");
+   const bill=qa(".sw-finance-calendar-record").find(b=>b.textContent.includes("Synthetic bill 1"));check(bill,"Selected bill missing");bill.click();
+   await until(()=>d().body.innerText.includes("Edit bill")&&q('input[type="date"]'),"Existing edit drawer");
+   check(q('input[type="date"]').value===date,"Existing edit date lost");await tap("Close edit financial record");
+   await until(()=>!d().body.innerText.includes("Edit bill"),"Close edit drawer");
+   day().click();await until(()=>calDrawer()?.open,"Calendar date drawer reopened");
+   await tap("Add for this date",calDrawer());await tap("Add bill / recurring expense",calDrawer());
+   await until(()=>d().body.innerText.includes("Add Finance record")&&q('input[type="date"]'),"Existing add bill drawer");
+   check(q('input[type="date"]').value===date,"Selected date not carried to manual add");await tap("Close add finance record");
+   await until(()=>!d().body.innerText.includes("Add Finance record"),"Close add drawer");
+   const openFilter=async label=>{const b=qa(".sw-finance-calendar-filters button").find(x=>x.textContent.startsWith(label));check(b,"Missing "+label);b.click();await until(()=>calDrawer()?.open,"Open "+label+" drawer")};
+   await openFilter("Review");check(calDrawer().innerText.includes("Closed")||calDrawer().innerText.includes("Disputed"),"Review labels are missing");const missing=qa("[data-finance-calendar-drawer] button").find(b=>b.textContent.startsWith("No date ("));check(missing,"Missing-date filter absent");missing.click();await wait();check(calDrawer().innerText.includes("Date not recorded"),"No-date review missing");await tap("Close payment calendar",calDrawer());
+   await openFilter("Scheduled");const namesDue=new Set();for(let i=0;i<40;i++){for(const row of qa("[data-finance-calendar-drawer] .sw-finance-calendar-record strong"))namesDue.add(row.textContent);const nx=btn("Next page",calDrawer());if(!nx||nx.disabled)break;nx.click();await wait()}check(namesDue.size>25,"Scheduled calendar pagination lost records");await tap("Close payment calendar",calDrawer());
    // Category, pages, actual edit/add, plan, household are the real route
    // controls, not isolated JSX fixture callbacks.
    if(cfg.phone){await tap("Cash-flow details & categories");await until(()=>qa(".sw-finance-category-grid .sw-finance-category").some(visible),"category drawer")}

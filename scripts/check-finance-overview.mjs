@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {buildFinanceOverview,knownAmount,knownMoney,dateKey,planComparison} from "../src/pages/financeOverviewModel.mjs";
+import {buildFinanceOverview,knownAmount,knownMoney,dateKey,planComparison,calendarWeek,addCalendarDays,calendarDateEntries,calendarRowCategory} from "../src/pages/financeOverviewModel.mjs";
 const today="2027-02-01";
 const liabilities=[
  {id:1,name:"Test mortgage",kind:"MORTGAGE",outstanding_balance:"25000",minimum_payment:"200",apr:"5",next_payment_date:"2027-02-03"},
@@ -70,4 +70,17 @@ test("actual personal Finance route integrates compact read-only components, pre
  assert.doesNotMatch(ui,/api\.|createPayment|transferFunds|navigator\.share/);
  assert.match(ui,/A passed date alone does not prove an unpaid balance/);
  assert.match(css,/sw-finance-overview-columns/);assert.match(css,/@media\(max-width:767px\)/);
+});
+
+test("calendar dates remain read-only, consistent across month boundaries, and retain categories and status",()=>{
+ const m=buildFinanceOverview(fixture);
+ assert.deepEqual(calendarWeek("2027-02-01"),["2027-01-31","2027-02-01","2027-02-02","2027-02-03","2027-02-04","2027-02-05","2027-02-06"]);
+ assert.equal(addCalendarDays("2027-01-01",-1),"2026-12-31");
+ assert.equal(addCalendarDays("invalid",1),null);
+ assert.deepEqual(calendarDateEntries(m,"2027-01-25").map(r=>[r.calendarStatus,calendarRowCategory(r)]),[["review","Car loan"]]);
+ assert.deepEqual(calendarDateEntries(m,"2027-02-03").map(r=>[r.calendarStatus,calendarRowCategory(r)]),[["scheduled","Mortgage"]]);
+ assert.equal(calendarDateEntries(m,"2027-01-30").find(r=>r.name==="Paid fixture")?.calendarStatus,"paid");
+ assert.equal(calendarDateEntries(m,null).length,0);
+ assert.ok(m.review.some(r=>r.date===null));
+ assert.equal(m.today,today);
 });

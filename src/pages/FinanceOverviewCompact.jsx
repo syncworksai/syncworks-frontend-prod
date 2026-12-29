@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from "react";
-import {CalendarClock,ChevronLeft,ChevronRight,CreditCard,DollarSign,Pencil,Wallet,Users} from "lucide-react";
-import {knownMoney,readableDate,debtReviewReason,knownAmount} from "./financeOverviewModel.mjs";
+import {CalendarClock,ChevronLeft,ChevronRight,CreditCard,DollarSign,Pencil,Wallet,Users,Plus,X} from "lucide-react";
+import {knownMoney,readableDate,debtReviewReason,knownAmount,calendarWeek,addCalendarDays,calendarDateEntries,calendarRowCategory,dateKey,localYmd} from "./financeOverviewModel.mjs";
 import "./FinanceOverviewCompact.css";
+import WorkspaceDrawer from "../components/shell/WorkspaceDrawer";
 
 const amountKnown=value=>knownAmount(value)!==null;
 function useRowsPerPage(phone,desktop,phoneCompact=phone,desktopCompact=desktop,desktopShort=desktopCompact){
@@ -31,17 +32,53 @@ export function FinanceQuickActions({onAdd}){
 export function FinanceOverviewCategories({model,onCategory}){
  return <div className="sw-finance-category-grid">{model.categories.map(category=><button type="button" className="sw-finance-category" key={category.key} onClick={()=>onCategory(category.key)}><strong>{category.name}</strong><span>{knownMoney(category.value)}</span><small>{category.label} · {category.count} records{category.expenseCount?" incl. "+category.expenseCount+" bills":""}{category.unknown?" · "+category.unknown+" unknown":""}</small></button>)}</div>;
 }
-function SchedulePanel({model,onEdit}){
- const [view,setView]=useState(()=>model.review.length?"review":"scheduled");
- const lists={scheduled:model.scheduled,review:model.review,paid:model.paidRows};
- const rows=lists[view]||[],pageSize=useRowsPerPage(2,3,1,2,1),page=usePage(rows,pageSize,view);
- return <section className="sw-finance-panel sw-finance-scheduled">
-   <header><h2>Payment dates & review</h2><span>Recorded only</span></header>
-   <div className="sw-finance-segment" aria-label="Payment date filters">{[["review","Review"],["scheduled","Scheduled"],["paid","Marked paid"]].map(([key,label])=><button type="button" key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label} ({lists[key].length})</button>)}</div>
-   {rows.length?<div className="sw-finance-compact-rows">{page.items.map(row=><button key={row.id} type="button" className="sw-finance-compact-row" onClick={()=>onEdit(row.type,row.item)}>
-    <span className="sw-finance-row-name"><strong>{row.name}</strong><small>{readableDate(row.date)} · {row.label}</small></span><span>{knownMoney(row.amount)}</span><Pencil size={15}/></button>)}</div>:<p className="sw-finance-empty">No records in this view. Add dates or verify payment status before deciding what is due.</p>}
-   <Pager {...page} label="Payment date pages"/>
-   <p className="sw-finance-note">A passed date alone does not prove an unpaid balance.</p>
+const calendarShortDay=value=>new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z"));
+const calendarShortDate=value=>new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z"));
+const statusLabels={review:"Review",scheduled:"Scheduled",paid:"Marked paid"};
+function SchedulePanel({model,onEdit,onAdd}){
+ const today=dateKey(model.today)||localYmd(),[anchor,setAnchor]=useState(today),[drawer,setDrawer]=useState(null),[noDate,setNoDate]=useState(false);
+ const days=calendarWeek(anchor),lists={review:model.review,scheduled:model.scheduled,paid:model.paidRows};
+ const allRows=drawer?.kind==="day"?calendarDateEntries(model,drawer.date):drawer?.kind==="status"?(lists[drawer.status]||[]).map(row=>({...row,calendarStatus:drawer.status})):[];
+ const rows=noDate&&drawer?.status==="review"?allRows.filter(row=>!row.date):allRows;
+ const page=usePage(rows,useRowsPerPage(4,7,4,5,4),(drawer?.kind||"closed")+"-"+(drawer?.date||drawer?.status||"")+"-"+noDate);
+ const missing=model.review.filter(row=>!row.date).length;
+ const close=()=>{setDrawer(null);setNoDate(false)};
+ const openStatus=status=>{setNoDate(false);setDrawer({kind:"status",status})};
+ const beginAdd=date=>{setNoDate(false);setDrawer({kind:"add",date})};
+ const add=(type,date)=>{close();onAdd(type,{due_date:dateKey(date)||""})};
+ const title=drawer?.kind==="day"?readableDate(drawer.date):drawer?.kind==="add"?"Add a payment date":statusLabels[drawer?.status]||"Payment dates";
+ return <section className="sw-finance-panel sw-finance-scheduled" data-finance-calendar="true">
+  <header><h2>Payment dates & review</h2><button className="sw-finance-calendar-add" type="button" onClick={()=>beginAdd(null)} aria-label="Add a payment date"><Plus size={17}/>Add</button></header>
+  <div className="sw-finance-week-nav" aria-label="Payment calendar week">
+   <button type="button" onClick={()=>setAnchor(addCalendarDays(anchor,-7))} aria-label="Previous week"><ChevronLeft size={18}/></button>
+   <strong>{calendarShortDate(days[0])} – {calendarShortDate(days[6])}<small>{days[6].slice(0,4)}</small></strong>
+   <button type="button" className="sw-finance-calendar-today" onClick={()=>setAnchor(today)}>Today</button>
+   <button type="button" onClick={()=>setAnchor(addCalendarDays(anchor,7))} aria-label="Next week"><ChevronRight size={18}/></button>
+  </div>
+  <div className="sw-finance-week-grid" aria-label="Recorded payment dates">
+   {days.map(date=>{const entries=calendarDateEntries(model,date),counts={review:0,scheduled:0,paid:0};entries.forEach(row=>counts[row.calendarStatus]++);return <button key={date} type="button" data-calendar-date={date} aria-current={date===today?"date":undefined} aria-label={readableDate(date)+": "+counts.scheduled+" scheduled, "+counts.review+" review, "+counts.paid+" marked paid"} onClick={()=>{setNoDate(false);setDrawer({kind:"day",date})}}><small>{calendarShortDay(date)}</small><strong>{Number(date.slice(8))}</strong><span className="sw-finance-day-marks">{Object.entries(counts).filter(([,count])=>count).map(([status,count])=><span key={status} data-calendar-status={status} aria-hidden="true">{count}</span>)}</span></button>})}
+  </div>
+  <div className="sw-finance-segment sw-finance-calendar-filters" aria-label="Payment date filters">{Object.entries(statusLabels).map(([key,label])=><button type="button" key={key} data-calendar-status={key} onClick={()=>openStatus(key)}>{label} ({lists[key].length}){key==="review"&&missing>0?<small>{missing} no date</small>:null}</button>)}</div>
+  <p className="sw-finance-note">Recorded dates only. Past date ≠ confirmed unpaid.</p>
+  {drawer&&<WorkspaceDrawer label={title} onDismiss={close} variant="side" data-finance-calendar-drawer="true">
+   <div className="sw-finance-calendar-drawer" data-flow-content>
+    <header><div><small>Personal Finance · recorded only</small><h2>{title}</h2></div><button type="button" onClick={close} aria-label="Close payment calendar"><X size={20}/></button></header>
+    {drawer.kind==="add"?<div className="sw-finance-calendar-drawer-body">
+      <p className="sw-finance-note">{drawer.date?"Selected date: "+readableDate(drawer.date)+". ":""}Add a bill or debt record with a date you choose. No funds will be moved.</p>
+      <button className="sw-finance-calendar-choice" type="button" onClick={()=>add("BILL",drawer.date)}><CalendarClock size={18}/>Add bill / recurring expense</button>
+      <button className="sw-finance-calendar-choice" type="button" onClick={()=>add("DEBT",drawer.date)}><CreditCard size={18}/>Add debt / payment date</button>
+     </div>:<>
+      <div className="sw-finance-calendar-drawer-toolbar">{drawer.kind==="day"?<button type="button" onClick={()=>beginAdd(drawer.date)} className="sw-finance-calendar-add"><Plus size={17}/>Add for this date</button>:<button type="button" onClick={()=>beginAdd(null)} className="sw-finance-calendar-add"><Plus size={17}/>Add record</button>}
+       {drawer.status==="review"&&<button type="button" className="sw-finance-calendar-add" aria-pressed={noDate} onClick={()=>setNoDate(v=>!v)}>{noDate?"All review records":"No date ("+missing+")"}</button>}
+      </div>
+      <div className="sw-finance-calendar-drawer-body">
+       {rows.length?<div className="sw-finance-compact-rows">{page.items.map(row=><button key={row.id} type="button" className="sw-finance-compact-row sw-finance-calendar-record" onClick={()=>{close();onEdit(row.type,row.item)}}>
+        <span className="sw-finance-row-name"><strong>{row.name}</strong><small>{calendarRowCategory(row)} · {readableDate(row.date)}</small><small>{statusLabels[row.calendarStatus]} · {row.label}</small></span><span>{knownMoney(row.amount)}</span><Pencil size={15}/></button>)}</div>:<p className="sw-finance-empty">Nothing recorded in this view. Add or verify dates, amounts and status as needed.</p>}
+       <p className="sw-finance-note">A passed date alone does not prove an unpaid balance. Editing a record never sends funds.</p>
+      </div><Pager {...page} label="Payment date pages"/>
+     </>}
+   </div>
+  </WorkspaceDrawer>}
  </section>;
 }
 export default function FinanceOverview({model,onAdd,onEdit,onCategory,onDetails,onHousehold,onPlan}) {
@@ -50,7 +87,7 @@ export default function FinanceOverview({model,onAdd,onEdit,onCategory,onDetails
    <div className="sw-finance-metric-grid">{model.metrics.map(metric=><div className="sw-finance-metric" key={metric.label}><small>{metric.label}</small><strong>{knownMoney(metric.value)}</strong><span>{metric.detail}</span></div>)}</div>
    <FinanceQuickActions onAdd={onAdd}/>
    <div className="sw-finance-overview-columns">
-     <SchedulePanel model={model} onEdit={onEdit}/>
+     <SchedulePanel model={model} onEdit={onEdit} onAdd={onAdd}/>
      <section className="sw-finance-panel sw-finance-categories-panel"><header><h2>Financial categories</h2><span>{model.creditUtilization!==null?model.creditUtilization+"% recorded utilization":"Private"}</span></header><FinanceOverviewCategories model={model} onCategory={onCategory}/>
        {model.nextIncome?<p className="sw-finance-note">Expected income: {model.nextIncome.name} · {readableDate(model.nextIncome.date)} · {knownMoney(model.nextIncome.amount)} (not confirmed received)</p>:<p className="sw-finance-note">Next income date not recorded.</p>}
        <p className="sw-finance-note">{model.household?.hasOtherVisible?"A separate consented household summary is available.": "Household records are separate; no partner data is assumed."}</p>
