@@ -115,7 +115,7 @@ test("PM mobile landing links to monthly cards before optional bank setup and pr
  assert.match(page,/a.balance==null\?"Unavailable"/);
  const shell=read("src/components/pm/PMShell.jsx");
  assert.match(shell,/data-syncworks-global-header/);
- assert.match(read("src/components/navigation/RoleAwareMobileNav.jsx"),/brands\/syncworks new logo.jpg/);
+ assert.match(read("src/components/navigation/RoleAwareMobileNav.jsx"),/brands\/syncworks-metallic-s-desktop\.webp/);
  const dock=read("src/components/sync/BusinessAssistantDock.jsx");assert.match(dock,/visibleAgents=agents.slice\(0,1\)/);assert.match(dock,/expanded&&/);
  const css=read("src/components/pm/PMThemeRefinements.css");assert.match(css,/pm-header-overlap/);assert.match(css,/pm-simple-grid/);
 });
@@ -132,7 +132,7 @@ test("PM phone chrome, current Request mark, and persistent month navigation hav
  assert.match(css,/\.pm-month-ledger article\{background:#19232e!important/);
  const nav=read("src/components/navigation/RoleAwareMobileNav.jsx");
  assert.doesNotMatch(nav,/syncworks-icon-192\.png/);
- assert.match(nav,/sw-role-mobile-nav-center-orb[\s\S]*?brands\/syncworks new logo.jpg/);
+ assert.match(nav,/sw-role-mobile-nav-center-orb[\s\S]*?brands\/syncworks-metallic-s-desktop\.webp/);
  const monthly=read("src/components/pm/PMMonthlyLedger.jsx");
  assert.match(monthly,/Jump to rent month/);
  assert.match(monthly,/Month charges cleared/);
