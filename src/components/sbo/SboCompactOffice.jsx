@@ -10,6 +10,7 @@ import api from "../../api/client";
 import { getLiveOperations } from "../../api/dispatch";
 import TicketQuickMessage from "../tickets/TicketQuickMessage";
 import { useAuth } from "../../auth/AuthContext";
+import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import SubcontractorQuickInvite from "./SubcontractorQuickInvite";
 import SboBusinessQr from "./SboBusinessQr";
 
@@ -46,9 +47,10 @@ function MiniBars({rows}) {
   </div>;
 }
 
-export default function SboCompactOffice({businessName,loading,err,ticketRows=[],kpiRows=[],openTickets,kpiProof,revenueThisMonth,completedJobs,onRefresh,activeBusinessId}) {
+export default function SboCompactOffice({businessName,loading,err,ticketRows=[],ticketProof,kpiRows=[],openTickets,kpiProof,revenueThisMonth,completedJobs,onRefresh,activeBusinessId}) {
   const nav=useNavigate();
   const {user,myBusinesses=[]}=useAuth();
+  const phoneMode=useCustomerPhoneMode();
   const [showBusinessQr,setShowBusinessQr]=useState(false);
   const selectedBusiness=Array.isArray(myBusinesses)?myBusinesses.find(b=>String(b?.business_id||b?.id||b?.business?.id)===String(activeBusinessId)):null;
   const isBusinessOwner=Boolean(selectedBusiness&&(selectedBusiness.is_owner===true||String(selectedBusiness.role||"").toUpperCase()==="OWNER"));
@@ -207,6 +209,11 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
   const summary=ops?.summary||{};
   const mobileKpiReady=!loading&&Boolean(activeBusinessId)&&kpiProof?.ready===true&&kpiProof.business===String(activeBusinessId);
   const mobileOpsReady=Boolean(activeBusinessId)&&String(ops?.business_id||"")===String(activeBusinessId);
+  // Desktop summaries use the same current-business proof as the phone.
+  // A missing/old response is unavailable, not a zero or another workspace.
+  const desktopKpiReady=mobileKpiReady;
+  const desktopOpsReady=mobileOpsReady;
+  const desktopTicketReady=!loading&&Boolean(activeBusinessId)&&ticketProof?.ready===true&&ticketProof.business===String(activeBusinessId);
   const unassignedStaff=ops ? staff.filter(person=>!(person.jobs||[]).length) : [];
   const assignedStaff=ops ? staff.filter(person=>(person.jobs||[]).length>0) : [];
   const leaderboard=useMemo(()=>{
@@ -226,6 +233,9 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
   ];
   const lastTicket=ticketRows.find(t=>t?.id||t?.ticket_id);
   const lastTicketId=lastTicket?.id||lastTicket?.ticket_id;
+  const visibleLastTicketId=phoneMode||desktopTicketReady?lastTicketId:undefined;
+  // A former workspace selection must never power a desktop message action.
+  const visibleQuickMessageTicket=phoneMode||desktopTicketReady&&ticketRows.some(row=>String(row?.id||row?.ticket_id||"")===String(quickMessageTicket||""))?quickMessageTicket:null;
   const room=({future:"syncworks-future",classic:"classic-office",modern:"modern-dark",light:"clean-light",legacy:"syncworks-future"}[theme]||"syncworks-future");
   const tile="sw-sbo-glass-tile rounded-2xl px-3 py-3 text-left transition hover:border-cyan-300/70";
   const button=(label,url,i=0)=><button key={url} style={{"--sw-motion-order":Math.min(i,10)}} type="button" onClick={()=>go(url)} className="flex items-center justify-between rounded-xl border border-cyan-400/20 bg-white/[.045] px-3 py-3 text-left text-sm text-white hover:bg-cyan-500/10">{label}<ChevronRight size={16} className="text-cyan-200"/></button>;
@@ -239,19 +249,19 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
       </aside>
       <main className="sw-sbo-office-canvas flex min-h-0 flex-col gap-3">
         <header className="sw-sbo-topbar flex shrink-0 items-start justify-between gap-2 rounded-2xl p-3">
-          <div className="sw-sbo-title min-w-0 flex-1"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-cyan-300">Your office · Today</span><h1 title={businessName||"Business"} className="truncate text-xl font-semibold sm:text-2xl">{businessName||"Business"}</h1><p className="hidden text-xs text-slate-300 sm:block">One command center. Your next action is one tap away.</p></div>
-          <div className="sw-sbo-topbar-actions flex gap-2">{isPilot&&<button type="button" title="Assign ticket or business task to AI for review" onClick={()=>nav(lastTicketId?`/sync/assist/assignments?ticket=${lastTicketId}`:"/sync/assist/assignments")} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Assign to AI</button>}{lastTicketId&&<button type="button" title="Message latest ticket" onClick={()=>setQuickMessageTicket(lastTicketId)} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Message</button>}<button aria-label="Refresh dashboard" title="Refresh metrics" onClick={()=>{onRefresh?.();setRefreshKey(v=>v+1);}} className="sw-sbo-refresh rounded-xl border border-white/15 p-2"><RefreshCw size={17} className={loading?"animate-spin":""}/></button><button onClick={()=>go("/sbo/quick-intake")} className="hidden items-center gap-1.5 rounded-xl border border-cyan-300/60 bg-cyan-500/25 px-3 py-2 text-xs font-bold text-cyan-50 md:flex"><Plus size={17}/>New Call</button></div>
+          <div className="sw-sbo-title min-w-0 flex-1"><span className="text-[10px] font-bold uppercase tracking-[.16em] text-cyan-300"><span className="md:hidden">Your office · Today</span><span className="hidden md:inline">Business workspace · Today</span></span><h1 title={businessName||"Business"} className="truncate text-xl font-semibold sm:text-2xl">{businessName||"Business"}</h1><p className="hidden text-xs text-slate-300 sm:block">One command center. Your next action is one tap away.</p></div>
+          <div className="sw-sbo-topbar-actions flex gap-2">{isPilot&&<button type="button" title="Assign ticket or business task to AI for review" onClick={()=>nav(visibleLastTicketId?`/sync/assist/assignments?ticket=${visibleLastTicketId}`:"/sync/assist/assignments")} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Assign to AI</button>}{visibleLastTicketId&&<button type="button" title="Message latest ticket" onClick={()=>setQuickMessageTicket(visibleLastTicketId)} className="sw-sbo-header-action rounded-xl border border-cyan-400/35 px-3 py-2 text-xs text-cyan-200">Message</button>}<button aria-label="Refresh dashboard" title="Refresh metrics" onClick={()=>{onRefresh?.();setRefreshKey(v=>v+1);}} className="sw-sbo-refresh rounded-xl border border-white/15 p-2"><RefreshCw size={17} className={loading?"animate-spin":""}/></button><button onClick={()=>go("/sbo/quick-intake")} className="hidden items-center gap-1.5 rounded-xl border border-cyan-300/60 bg-cyan-500/25 px-3 py-2 text-xs font-bold text-cyan-50 md:flex"><Plus size={17}/>New Call</button></div>
 
         </header>
         {err&&<p role="alert" className="shrink-0 truncate rounded-lg bg-rose-900/45 p-2 text-xs">{err}</p>}
         <section className="sw-sbo-briefing flex shrink-0 items-center justify-between gap-2 rounded-2xl p-3">
-          <div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Operations pulse</div><div className="hidden md:block truncate text-xs text-slate-200">{summary.at_risk_or_late ? `${summary.at_risk_or_late} job(s) at risk` : ops && unassignedStaff.length ? `${unassignedStaff.length} schedulable technician(s) have no assigned jobs today` : "Review calls, scheduling and team performance"}</div><div className="md:hidden truncate text-xs text-slate-200">{!mobileOpsReady?"Live operations unavailable":summary.at_risk_or_late?`${summary.at_risk_or_late} job(s) at risk`:unassignedStaff.length?`${unassignedStaff.length} schedulable technician(s) unassigned`:"Review calls, scheduling and team performance"}</div><div className="md:hidden text-[10px] text-slate-300">Active clocks: {mobileOpsReady&&summary.active_clocks!=null?fmt(summary.active_clocks):"—"}</div></div>
+          <div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Operations pulse</div><div className="hidden md:block truncate text-xs text-slate-200">{!desktopOpsReady?"Live operations unavailable":summary.at_risk_or_late ? `${summary.at_risk_or_late} job(s) at risk` : unassignedStaff.length ? `${unassignedStaff.length} schedulable technician(s) have no assigned jobs today` : "Review calls, scheduling and team performance"}</div><div className="md:hidden truncate text-xs text-slate-200">{!mobileOpsReady?"Live operations unavailable":summary.at_risk_or_late?`${summary.at_risk_or_late} job(s) at risk`:unassignedStaff.length?`${unassignedStaff.length} schedulable technician(s) unassigned`:"Review calls, scheduling and team performance"}</div><div className="md:hidden text-[10px] text-slate-300">Active clocks: {mobileOpsReady&&summary.active_clocks!=null?fmt(summary.active_clocks):"—"}</div></div>
           <button onClick={event=>openPanel("operations",event)} className="shrink-0 text-xs font-semibold text-cyan-200">Details →</button>
         </section>
         <div className="sw-sbo-kpis hidden md:grid shrink-0 grid-cols-3 gap-2">
-          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("jobs",event)}><strong className="block text-lg text-cyan-200">{fmt(openTickets)}</strong><small className="text-[10px] text-slate-300">Open jobs</small></button>
-          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-amber-200">{ops?fmt(summary.at_risk_or_late):"—"}</strong><small className="text-[10px] text-slate-300">At risk</small></button>
-          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-emerald-200">{ops?fmt(summary.active_clocks):"—"}</strong><small className="text-[10px] text-slate-300">Active clocks</small></button>
+          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("jobs",event)}><strong className="block text-lg text-cyan-200">{desktopKpiReady&&kpiRows.some(row=>row?.tickets_open_count!=null)?fmt(openTickets):"—"}</strong><small className="text-[10px] text-slate-300">Open jobs</small></button>
+          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-amber-200">{desktopOpsReady&&summary.at_risk_or_late!=null?fmt(summary.at_risk_or_late):"—"}</strong><small className="text-[10px] text-slate-300">At risk</small></button>
+          <button className="sw-sbo-stat rounded-xl p-2 text-left" onClick={event=>openPanel("operations",event)}><strong className="block text-lg text-emerald-200">{desktopOpsReady&&summary.active_clocks!=null?fmt(summary.active_clocks):"—"}</strong><small className="text-[10px] text-slate-300">Active clocks</small></button>
         </div>
         <div className="sw-sbo-glance" aria-label="Business at a glance">
           <button className="sw-sbo-stat" type="button" onClick={event=>openPanel("jobs",event)}><strong>{mobileKpiReady&&kpiRows.some(row=>row?.tickets_open_count!=null)?fmt(openTickets):"—"}</strong><small>Open jobs</small></button>
@@ -263,23 +273,23 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
           <section className="sw-sbo-ops-panel flex min-h-0 flex-col overflow-hidden rounded-2xl border p-3">
             <div className="mb-2 flex shrink-0 items-center justify-between"><h2 className="font-semibold">Live dispatch & assignments</h2><button type="button" className="text-xs text-cyan-200" onClick={()=>go("/sbo/dispatch")}>Open dispatch →</button></div>
             <div className="mb-3 grid shrink-0 grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{ops?fmt(summary.scheduled_jobs):"—"}</strong>Scheduled</div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{ops?fmt(assignedStaff.length):"—"}</strong>Assigned techs</div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{ops?fmt(unassignedStaff.length):"—"}</strong>Unassigned</div>
+              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{desktopOpsReady&&summary.scheduled_jobs!=null?fmt(summary.scheduled_jobs):"—"}</strong>Scheduled</div>
+              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{desktopOpsReady?fmt(assignedStaff.length):"—"}</strong>Assigned techs</div>
+              <div className="rounded-lg border border-white/10 bg-white/5 p-2"><strong className="block text-lg">{desktopOpsReady?fmt(unassignedStaff.length):"—"}</strong>Unassigned</div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {opsError&&<p className="text-xs text-amber-200">{opsError}</p>}
-              {staff.length?staff.slice(0,8).map(person=><button type="button" key={person.user_id||person.member_id||person.name} onClick={()=>go("/sbo/tech-board")} className="flex w-full items-center justify-between gap-2 border-t border-white/10 py-2 text-left text-xs">
+              {desktopOpsReady&&staff.length?staff.slice(0,8).map(person=><button type="button" key={person.user_id||person.member_id||person.name} onClick={()=>go("/sbo/tech-board")} className="flex w-full items-center justify-between gap-2 border-t border-white/10 py-2 text-left text-xs">
                 <span className="truncate font-semibold">{person.name||"Team member"}</span><span className="shrink-0 text-slate-300">{(person.jobs||[]).length} assigned</span>
-              </button>):<div className="py-3">{!ops&&!opsError&&motionEnabled?<div aria-label="Loading technician assignments" role="status" className="space-y-3"><div className="sw-sbo-motion-skeleton h-4 w-3/4"/><div className="sw-sbo-motion-skeleton h-4 w-2/3"/><div className="sw-sbo-motion-skeleton h-4 w-1/2"/></div>:<p className="text-xs text-slate-400">{ops?"No schedulable technicians returned. Solo owners can open dispatch to manage work.":opsError||"Loading technician assignments…"}</p>}</div>}
+              </button>):<div className="py-3">{!ops&&!opsError&&motionEnabled?<div aria-label="Loading technician assignments" role="status" className="space-y-3"><div className="sw-sbo-motion-skeleton h-4 w-3/4"/><div className="sw-sbo-motion-skeleton h-4 w-2/3"/><div className="sw-sbo-motion-skeleton h-4 w-1/2"/></div>:<p className="text-xs text-slate-400">{desktopOpsReady?"No schedulable technicians returned. Solo owners can open dispatch to manage work.":opsError||(ops?"Current business technician assignments unavailable.":"Checking technician assignments…")}</p>}</div>}
             </div>
           </section>
           <section className="sw-sbo-ops-panel flex min-h-0 flex-col overflow-hidden rounded-2xl border p-3">
             <div className="mb-2 flex shrink-0 items-center justify-between"><h2 className="font-semibold">Active work queue</h2><button type="button" className="text-xs text-cyan-200" onClick={()=>go("/tickets")}>All tickets →</button></div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {priorityTickets.length?priorityTickets.map(ticket=><button type="button" key={ticket.id||ticket.ticket_id} onClick={()=>go(`/tickets/${ticket.id||ticket.ticket_id}`)} className="flex w-full items-center justify-between gap-3 border-b border-white/10 py-3 text-left text-xs">
+              {desktopTicketReady&&priorityTickets.length?priorityTickets.map(ticket=><button type="button" key={ticket.id||ticket.ticket_id} onClick={()=>go(`/tickets/${ticket.id||ticket.ticket_id}`)} className="flex w-full items-center justify-between gap-3 border-b border-white/10 py-3 text-left text-xs">
                 <span className="min-w-0"><strong className="block truncate">{ticket.title||ticket.summary||ticket.service_name||`Ticket #${ticket.id||ticket.ticket_id}`}</strong><span className="block truncate text-slate-400">{String(ticket.status||"NEW").replaceAll("_"," ")}</span></span><ChevronRight className="shrink-0 text-cyan-200" size={15}/>
-              </button>):<p className="py-3 text-xs text-slate-400">{loading?"Loading tickets…":"No active tickets in the loaded records."}</p>}
+              </button>):<p className="py-3 text-xs text-slate-400">{loading?"Loading tickets…":desktopTicketReady?"No active tickets in the loaded records.":"Current business tickets unavailable. Open the job board or retry."}</p>}
             </div>
             <button type="button" onClick={()=>go("/sbo/quick-intake")} className="mt-2 shrink-0 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-100">+ New customer call</button>
           </section>
@@ -301,19 +311,20 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
       </main>
       <aside className="sw-sbo-rail hidden min-h-0 flex-col gap-3 overflow-hidden rounded-2xl p-3 md:flex">
         <div className="flex items-center justify-between"><strong className="text-sm">Quick intelligence</strong><button onClick={event=>openPanel("operations",event)} aria-label="Open KPI details" className="text-cyan-200"><ChevronRight size={17}/></button></div>
-        <section className="sw-sbo-stat shrink-0 rounded-xl p-3"><div className="mb-2 flex justify-between text-xs"><strong>Needs Attention</strong><span className={attentionEntries.length?"text-amber-200":"text-emerald-200"}>{ops?attentionEntries.length:"—"}</span></div>
-          <div className="space-y-2">{attentionEntries.length?attentionEntries.slice(0,3).map((entry,i)=><button type="button" key={i} onClick={event=>openPanel(entry.panel,event)} className="w-full rounded-lg border border-amber-300/20 bg-amber-400/5 px-2 py-2 text-left text-xs text-amber-100">{entry.label} →</button>):<p className="text-xs text-slate-400">{ops?"No operational alerts detected.":"Operations alerts not yet available."}</p>}</div>
+        <section className="sw-sbo-stat shrink-0 rounded-xl p-3"><div className="mb-2 flex justify-between text-xs"><strong>Needs Attention</strong><span className={!desktopOpsReady?"text-slate-400":attentionEntries.length?"text-amber-200":"text-emerald-200"}>{desktopOpsReady?attentionEntries.length:"—"}</span></div>
+          <div className="space-y-2">{desktopOpsReady&&attentionEntries.length?attentionEntries.slice(0,3).map((entry,i)=><button type="button" key={i} onClick={event=>openPanel(entry.panel,event)} className="w-full rounded-lg border border-amber-300/20 bg-amber-400/5 px-2 py-2 text-left text-xs text-amber-100">{entry.label} →</button>):<p className="text-xs text-slate-400">{desktopOpsReady?"No operational alerts detected.":"Operations alerts not yet available."}</p>}</div>
         </section>
-        <div className="sw-sbo-stat min-h-0 flex-1 overflow-hidden rounded-xl p-3"><div className="mb-2 text-xs font-semibold">Technician leaderboard</div>{leaderboard.length?leaderboard.map((person,i)=><div key={i} className="flex justify-between border-b border-white/10 py-2 text-xs"><span className="truncate">{i+1}. {person.name}</span><strong className="ml-2">{person.count}</strong></div>):<p className="text-xs text-slate-400">No completed assignments in the loaded job records.</p>}<p className="mt-2 text-[10px] text-slate-400">Completed jobs in loaded records, not all-time totals</p></div>
-        <button onClick={event=>openPanel("operations",event)} className="sw-sbo-stat shrink-0 rounded-xl px-3 py-2 text-left text-xs">Route conflicts: {ops?fmt(summary.route_conflicts):"—"} · Travel delay: {ops?fmt(summary.traffic_delay_minutes):"—"} min</button>
+        <div className="sw-sbo-stat min-h-0 flex-1 overflow-hidden rounded-xl p-3"><div className="mb-2 text-xs font-semibold">Technician leaderboard</div>{desktopOpsReady&&desktopTicketReady&&leaderboard.length?leaderboard.map((person,i)=><div key={i} className="flex justify-between border-b border-white/10 py-2 text-xs"><span className="truncate">{i+1}. {person.name}</span><strong className="ml-2">{person.count}</strong></div>):<p className="text-xs text-slate-400">{desktopOpsReady&&desktopTicketReady?"No completed assignments in the loaded job records.":"Current business assignments unavailable."}</p>}<p className="mt-2 text-[10px] text-slate-400">Completed jobs in loaded records, not all-time totals</p></div>
+        <button onClick={event=>openPanel("operations",event)} className="sw-sbo-stat shrink-0 rounded-xl px-3 py-2 text-left text-xs">Route conflicts: {desktopOpsReady&&summary.route_conflicts!=null?fmt(summary.route_conflicts):"—"} · Travel delay: {desktopOpsReady&&summary.traffic_delay_minutes!=null?fmt(summary.traffic_delay_minutes):"—"} min</button>
       </aside>
     </div>
     {isBusinessOwner&&showBusinessQr&&<SboBusinessQr businessId={activeBusinessId} businessName={businessName} onClose={()=>setShowBusinessQr(false)}/>}
-    {quickMessageTicket&&<TicketQuickMessage ticketId={quickMessageTicket} onClose={()=>setQuickMessageTicket(null)}/>}
+    {visibleQuickMessageTicket&&<TicketQuickMessage ticketId={visibleQuickMessageTicket} onClose={()=>setQuickMessageTicket(null)}/>}
     {panel&&<ResponsiveWorkspaceDrawer motionEnabled={motionEnabled} label={panel==="subcontractors"?"Subcontractors":menu.find(m=>m.id===panel)?.title||"Operations"} onDismiss={()=>setPanel(null)} desktopProps={{className:"sw-sbo-panel-shade absolute inset-0 z-40 flex items-end justify-end bg-[#010513]/65 p-2 backdrop-blur-sm sm:p-4",onClick:()=>setPanel(null)}}>
       {phoneDrawer=><section data-flow-content={phoneDrawer?"true":undefined} role={phoneDrawer?undefined:"dialog"} aria-modal={phoneDrawer?undefined:"true"} aria-label={phoneDrawer?undefined:panel==="subcontractors"?"Subcontractors":menu.find(m=>m.id===panel)?.title||"Operations"} onClick={e=>e.stopPropagation()} className={`sw-sbo-drawer flex h-auto max-h-[96%] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-cyan-300/40 p-4 text-white shadow-2xl ${!phoneDrawer&&popoverPosition?"sw-sbo-contextual-popout":""}`} data-arrow-side={popoverPosition?.side} style={!phoneDrawer&&popoverPosition?{"--sbo-popout-left":`${popoverPosition.left}px`,"--sbo-popout-top":`${popoverPosition.top}px`,"--sbo-popout-width":`${popoverPosition.width}px`,"--sbo-popout-height":`${popoverPosition.height}px`,"--sbo-arrow-top":`${popoverPosition.arrowTop}px`,"--sw-motion-origin-x":popoverPosition.side==="right"?"100%":"0%","--sw-motion-origin-y":`${Math.round(popoverPosition.arrowTop/popoverPosition.height*100)}%`,"--sw-motion-enter-x":popoverPosition.side==="right"?"12px":"-12px",viewTransitionName:motionEnabled&&popoverPosition?"sw-sbo-shared-panel":undefined}:undefined}>
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">{panel==="subcontractors"?"Subcontractors":menu.find(m=>m.id===panel)?.title||"Operations"}</h2><button aria-label="Close drawer" autoFocus={phoneDrawer} onClick={()=>setPanel(null)} className="rounded-xl border border-white/15 p-2"><X size={18}/></button></div>
-        {panel==="operations"&&<div className="mb-3 space-y-3 overflow-y-auto text-sm">
+        {panel==="operations"&&!phoneMode&&!desktopOpsReady&&<p role="status" className="mb-3 rounded-xl border border-white/10 p-3 text-sm text-slate-300">Current business operations unavailable. Retry the dashboard or open dispatch to verify the latest work.</p>}
+        {panel==="operations"&&(phoneMode||desktopOpsReady)&&<div className="mb-3 space-y-3 overflow-y-auto text-sm">
           <div className="grid grid-cols-3 gap-2 text-center"><div className="rounded-xl bg-white/5 p-2"><strong className="block text-xl">{ops?summary.scheduled_jobs:"—"}</strong><small>Scheduled</small></div><div className="rounded-xl bg-white/5 p-2"><strong className="block text-xl">{ops?summary.route_conflicts:"—"}</strong><small>Conflicts</small></div><div className="rounded-xl bg-white/5 p-2"><strong className="block text-xl">{averageMinutes??"—"}</strong><small>Avg clock min*</small></div></div>
           {opsError&&<div className="text-xs text-amber-200">{opsError}</div>}
           <div className="text-xs text-slate-400">*Average elapsed time across available job clocks. Not a completed-call average.</div>

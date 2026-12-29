@@ -1487,7 +1487,7 @@ async function onArchiveToggle(ticketId, archived) {
       ];
 
   return (
-    <div className={cx("min-h-screen overflow-hidden bg-[#020617] text-slate-100", view === "marketplace" && "sw-marketplace-board")}>
+    <div data-sbo-desktop-jobs={businessOrigin||mode==="SBO"?"true":undefined} className={cx("min-h-screen overflow-hidden bg-[#020617] text-slate-100", view === "marketplace" && "sw-marketplace-board")}>
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute inset-0 bg-[#020617]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_top_right,rgba(217,70,239,0.14),transparent_34%),radial-gradient(circle_at_bottom,rgba(99,102,241,0.15),transparent_38%)]" />

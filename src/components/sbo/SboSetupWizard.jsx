@@ -683,7 +683,7 @@ export default function SboSetupWizard({
       : true;
 
   return (
-    <ResponsiveWorkspaceDrawer label="Set up your business" variant="side" onDismiss={()=>{if(!saving)onClose?.()}} drawerProps={{"data-sbo-setup-flow":true}} desktopProps={{className:"fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm"}}>{phoneLayout=><div data-flow-content={phoneLayout?true:undefined} className="sw-sbo-setup-screen max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
+    <ResponsiveWorkspaceDrawer label="Set up your business" variant="side" onDismiss={()=>{if(!saving)onClose?.()}} drawerProps={{"data-sbo-setup-flow":true}} desktopProps={{className:"fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm"}}>{phoneLayout=><div data-flow-content={phoneLayout?true:undefined} data-sbo-desktop-setup={!phoneLayout?"true":undefined} className="sw-sbo-setup-screen max-h-[92vh] w-full max-w-5xl overflow-auto rounded-[2.25rem] border border-fuchsia-500/25 bg-[#020617] shadow-[0_0_80px_rgba(76,29,149,0.35)]">
         <header className="sw-sbo-setup-head sticky top-0 z-10 border-b border-slate-800 bg-[#020617]/95 px-6 py-5 backdrop-blur-xl">
           <div className="flex items-start justify-between gap-4">
             <div>

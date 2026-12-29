@@ -100,7 +100,7 @@ export default function AddBusiness() {
     <input className={cls} type={options.type||"text"} value={form[key]} onChange={e=>set(key,options.upper?e.target.value.toUpperCase():e.target.value)} required={options.required||false} autoComplete={options.autoComplete} inputMode={options.inputMode} maxLength={options.maxLength} placeholder={options.placeholder||""}/>
   </label>;
 
-  if (createdId) return <div className="min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(12rem,env(safe-area-inset-bottom))] text-white">
+  if (createdId) return <div data-sbo-desktop-onboarding={!phone?"created":undefined} className="min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(12rem,env(safe-area-inset-bottom))] text-white">
     <main className="mx-auto max-w-lg rounded-3xl border border-amber-400/25 bg-[#081525] p-6">
       <h1 className="text-2xl font-black">Business created</h1>
       <p className="mt-3 text-sm text-slate-300">Your business profile exists. Complete company settings and then review subscription billing. Promotional subscription codes are applied only at the final billing step.</p>
@@ -108,7 +108,7 @@ export default function AddBusiness() {
       <Link to="/sbo/settings/general?setup=1&return=%2Fsbo" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-cyan-400 px-4 font-bold text-slate-950">Continue Business setup</Link>
     </main>
   </div>;
-  return <div data-sw-business-onboarding className="relative min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(14rem,env(safe-area-inset-bottom))] text-white">
+  return <div data-sw-business-onboarding data-sbo-desktop-onboarding={!phone?"true":undefined} className="relative min-h-dvh bg-[#030712] px-4 pt-8 pb-[max(14rem,env(safe-area-inset-bottom))] text-white">
     <main ref={layoutRef} className="sw-add-business-main mx-auto max-w-xl">
       <Link to="/get-started" className="sw-add-business-back text-sm font-bold text-cyan-300">← All onboarding options</Link>
       <div className="sw-add-business-card mt-6 rounded-3xl border border-cyan-400/25 bg-[#081525]/90 p-5 shadow-2xl sm:p-7">

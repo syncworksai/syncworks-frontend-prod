@@ -101,3 +101,57 @@ test("Business finance setup, details and actual billing/profit forms share phon
  assert.match(css,/overflow-y:auto!important;overscroll-behavior:contain/);
  assert.match(css,/font-size:16px/);
 });
+
+
+test("Desktop Business design is locally imported, desktop & role scoped, preserving Light and phone",()=>{
+ const dashboard=readFileSync("src/pages/SboDashboard.jsx","utf8");
+ const desktop=readFileSync("src/components/sbo/SboDesktopWorkspace.css","utf8");
+ const header=readFileSync("src/components/navigation/GlobalModeBar.jsx","utf8");
+ assert.match(dashboard,/import "\.\.\/components\/sbo\/SboDesktopWorkspace\.css"/);
+ assert.match(header,/data-business-mobile-chrome/);
+ assert.match(desktop,/@media \(min-width:768px\)/);
+ assert.match(desktop,/body\[data-sw-desktop-workspace="glass"\]:has\(\[data-syncworks-global-header="true"\]\[data-business-mobile-chrome="true"\]:not\(\[data-phone-menu="true"\]\)\)/);
+ assert.doesNotMatch(desktop,/@media\s*\(max-width:767px\)|filter:invert|\.bg-emerald-|\.text-emerald-/);
+ assert.match(desktop,/\.sw-business-locked-shell\{height:calc\(100dvh - 57px\)/);
+ assert.match(desktop,/\.sw-sbo-compact:not\(\.sw-sbo-light\)/);
+ assert.match(desktop,/\.sw-sbo-rail\{[^}]*overflow-y:auto/);
+ assert.match(desktop,/\.sw-sbo-settings-simple>\.grid\{grid-template-columns:repeat\(auto-fit/);
+ assert.match(desktop,/\.sw-sbo-finance-cockpit/);
+ assert.match(desktop,/\.sw-invoice-detail-drawer/);
+ assert.match(desktop,/--sbo-web-accent:#dfc18d/);
+ assert.match(desktop,/not\(\[class\*="border-emerald-"\]\)/);
+});
+
+test("Desktop job styling is business-scoped and guided setup keeps its real action path",()=>{
+ const board=readFileSync("src/pages/TicketsBoard.jsx","utf8");
+ const ticket=readFileSync("src/pages/TicketDetail.jsx","utf8");
+ const add=readFileSync("src/pages/AddBusiness.jsx","utf8");
+ const setup=readFileSync("src/components/sbo/SboSetupWizard.jsx","utf8");
+ const desktop=readFileSync("src/components/sbo/SboDesktopWorkspace.css","utf8");
+ assert.match(board,/data-sbo-desktop-jobs=\{businessOrigin\|\|mode==="SBO"\?"true":undefined\}/);
+ assert.match(ticket,/data-sbo-desktop-ticket=\{mode==="SBO"\?"true":undefined\}/);
+ assert.match(add,/data-sbo-desktop-onboarding=\{!phone\?"true":undefined\}/);
+ assert.match(add,/onSubmit=\{submit\}/);
+ assert.match(setup,/data-sbo-desktop-setup=\{!phoneLayout\?"true":undefined\}/);
+ assert.match(setup,/ResponsiveWorkspaceDrawer label="Set up your business"/);
+ assert.match(desktop,/\.sw-add-business-scroll\{[^}]*overflow-y:auto/);
+ assert.match(desktop,/\.sw-sbo-setup-body\{[^}]*overflow-y:auto/);
+ assert.match(desktop,/\.sw-sbo-setup-foot button\{min-height:42px/);
+});
+
+test("Desktop Business Home displays current-business verification instead of unavailable zeroes",()=>{
+ const dashboard=readFileSync("src/pages/SboDashboard.jsx","utf8");
+ const office=readFileSync("src/components/sbo/SboCompactOffice.jsx","utf8");
+ assert.match(dashboard,/String\(ticketScopeHeader\|\|""\)===String\(activeBusinessId\)/);
+ assert.match(dashboard,/ticketProof=\{ticketProof\}/);
+ assert.match(office,/desktopTicketReady=!loading&&Boolean\(activeBusinessId\)&&ticketProof\?\.ready===true&&ticketProof\.business===String\(activeBusinessId\)/);
+ assert.match(office,/desktopKpiReady=mobileKpiReady/);
+ assert.match(office,/desktopOpsReady=mobileOpsReady/);
+ assert.match(office,/desktopTicketReady&&priorityTickets\.length/);
+ assert.match(office,/desktopOpsReady&&staff\.length/);
+ assert.match(office,/Current business tickets unavailable/);
+ assert.match(office,/visibleLastTicketId=phoneMode\|\|desktopTicketReady\?lastTicketId:undefined/);
+ assert.match(office,/visibleQuickMessageTicket=phoneMode\|\|desktopTicketReady&&ticketRows\.some/);
+ assert.match(office,/panel==="operations"&&\(phoneMode\|\|desktopOpsReady\)/);
+ assert.match(office,/Current business operations unavailable/);
+});
