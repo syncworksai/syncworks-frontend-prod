@@ -100,7 +100,7 @@ const inventoryFilters=[["ALL","All records"],["MORTGAGE","Mortgages"],["AUTO_LO
 const filterInventory=(row,key)=>key==="ALL"||key==="BILLS"&&row.type==="BILL"||key==="INCOME"&&row.type==="INCOME"||key==="CASH"&&["ACCOUNT","INCOME"].includes(row.type)||row.type==="DEBT"&&row.category===key||row.type==="BILL"&&(key==="MORTGAGE"&&row.category==="MORTGAGE"||key==="AUTO_LOAN"&&row.category==="VEHICLE");
 export function FinanceInventory({model,category,onCategory,onEdit}){
  const rows=category==="CONNECTIONS"?[]:model.inventory.filter(row=>filterInventory(row,category));
- const page=usePage(rows,useRowsPerPage(7,8,6,5,5,3),category);
+ const page=usePage(rows,useRowsPerPage(7,7,6,5,5,3),category);
  return <section className="sw-finance-panel sw-finance-inventory"><header><h2>Personal records</h2><span>{model.creditUtilization!==null?model.creditUtilization+"% recorded utilization":"Manual / recorded"}</span></header>
    <label className="sw-finance-inventory-filter"><span>Category</span><select value={category} onChange={e=>onCategory(e.target.value)}>{inventoryFilters.map(([key,label])=><option key={key} value={key}>{label}{key==="CONNECTIONS"?"":" ("+model.inventory.filter(row=>filterInventory(row,key)).length+")"}</option>)}</select></label>
    {category!=="CONNECTIONS"&&(rows.length?<div className="sw-finance-compact-rows">{page.items.map(row=>{
@@ -111,9 +111,9 @@ export function FinanceInventory({model,category,onCategory,onEdit}){
    {category!=="CONNECTIONS"&&<Pager {...page} label="Financial record pages"/>}
  </section>;
 }
-export function FinancePlanRows({comparison,onEdit}){
+export function FinancePlanRows({comparison,onEdit,hasScenario=false}){
  const [view,setView]=useState(()=>comparison.review.length?"review":"compare");
- const rows=view==="review"?comparison.review:comparison.priority,page=usePage(rows,useRowsPerPage(4,6,3,4,3,2),view);
+ const rows=view==="review"?comparison.review:comparison.priority,baseSize=useRowsPerPage(4,5,3,4,3,2),page=usePage(rows,Math.max(1,baseSize-(hasScenario?1:0)),view);
  return <div className="sw-finance-plan-list"><div className="sw-finance-segment" aria-label="Debt planning views"><button type="button" aria-pressed={view==="review"} onClick={()=>setView("review")}>Needs review ({comparison.review.length})</button><button type="button" aria-pressed={view==="compare"} onClick={()=>setView("compare")}>Recorded-rate comparison ({comparison.priority.length})</button></div>
    {rows.length?<div className="sw-finance-compact-rows">{page.items.map(item=><button type="button" key={item.id} className="sw-finance-compact-row" onClick={()=>onEdit(item.id)}><span className="sw-finance-row-name"><strong>{item.name}</strong><small>{view==="review"?(item.review_reason||debtReviewReason(item)||"Verify information"):(item.priority_reason||"Recorded comparison only")}</small></span><span>{knownMoney(item.balance??item.outstanding_balance)}</span><Pencil size={15}/></button>)}</div>:<p className="sw-finance-empty">No records in this view.</p>}
    <Pager {...page} label="Debt plan pages"/>
@@ -131,7 +131,7 @@ export function HouseholdFinanceOverview({finance}){
  * Existing manual entry callbacks and sharing route remain the only mutations. */
 export function FinancePlanningGroups({budgets,goals,onAdd}){
  const [view,setView]=useState("budgets"),lists={budgets,goals},rows=lists[view]||[];
- const page=usePage(rows,useRowsPerPage(6,8,5,6,4,3),view);
+ const page=usePage(rows,useRowsPerPage(6,7,5,5,4,3),view);
  return <section className="sw-finance-panel sw-finance-planning-groups">
    <header><h2>Budgets & goals</h2><button type="button" className="sw-finance-calendar-add" aria-label={view==="budgets"?"Add budget":"Add goal"} onClick={()=>onAdd(view==="budgets"?"BUDGET":"GOAL")}><Plus size={16}/>Add</button></header>
    <div className="sw-finance-segment" aria-label="Budget and goal views"><button type="button" aria-pressed={view==="budgets"} onClick={()=>setView("budgets")}>Budgets ({budgets.length})</button><button type="button" aria-pressed={view==="goals"} onClick={()=>setView("goals")}>Goals ({goals.length})</button></div>

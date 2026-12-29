@@ -316,3 +316,9 @@ dialog[data-finance-tab-drawer] .sw-finance-calendar-drawer{display:flex;flex-di
  .sw-finance-planning-groups .sw-finance-readonly-row>span:nth-child(2){font-size:11px}
  dialog[data-finance-tab-drawer] .sw-finance-calendar-drawer{padding:12px!important}
 }
+
+@media(min-width:768px) and (max-height:760px){
+ body[data-sw-desktop-workspace] .sw-finance-page[data-finance-tab="plan"] .sw-finance-viewport-body{gap:6px}
+ body[data-sw-desktop-workspace] .sw-finance-debt-plan{padding:10px!important}
+ body[data-sw-desktop-workspace] .sw-finance-debt-plan .sw-finance-section-body{margin-top:5px!important}
+}
