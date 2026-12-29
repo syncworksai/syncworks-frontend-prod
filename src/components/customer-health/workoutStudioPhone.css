@@ -68,3 +68,20 @@ body>.sw-workout-studio-phone--editor .sw-health-drawer-body{flex:1 1 0!importan
 .sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,article)[class*="bg-fuchsia"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,article)[class*="bg-cyan"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,article)[class*="bg-slate"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,article)[class*="bg-emerald"]{background:#15120e!important;border-color:#5e4b36!important;color:#e7d4bd!important}
 .sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,span)[class*="text-fuchsia"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,span)[class*="text-cyan"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,span)[class*="text-lime"],.sw-workout-studio-phone--editor .sw-health-drawer-body :is(div,span)[class*="text-emerald"]{color:#e0c28f!important}
 }
+
+/* The saved/upcoming library is paged, never vertically scrolled during
+ * normal phone use. Only the selected detail/editor can scroll. */
+@media(max-width:1023px){
+.sw-workout-phone-content{--workout-phone-row-height:72px;--workout-phone-row-gap:8px}
+.sw-workout-phone-content[data-workout-list-view="list"][data-workout-list-fallback="false"]{overflow:hidden!important;overscroll-behavior:none;padding:8px 12px!important}
+.sw-workout-phone-content[data-workout-list-view="list"][data-workout-list-fallback="true"]{overflow-y:auto!important;overscroll-behavior:contain}
+.sw-workout-phone-list{gap:var(--workout-phone-row-gap,8px)}
+.sw-workout-phone-content[data-workout-list-fallback="false"] .sw-workout-phone-row{height:var(--workout-phone-row-height,72px);min-height:var(--workout-phone-row-height,72px);max-height:var(--workout-phone-row-height,72px);box-sizing:border-box;overflow:hidden}
+.sw-workout-phone-content[data-workout-list-fallback="false"] .sw-workout-phone-row-copy small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.sw-workout-phone-search{display:flex;align-items:center;gap:8px;padding:5px 12px 7px;background:#080808;border-bottom:1px solid #352e25;flex:none;min-width:0;color:#d8bc90}
+.sw-workout-phone-library .sw-workout-phone-search input{flex:1 1 auto;min-width:0;font-size:16px;height:44px;padding:5px 9px}
+.sw-workout-phone-library .sw-workout-phone-search button{flex:none;padding:5px 8px}
+.sw-workout-phone-pagination{display:grid!important;grid-template-columns:minmax(65px,1fr) auto minmax(65px,1fr);align-items:center;gap:6px;flex:none;min-width:0;background:#080808;border-top:1px solid #493d2f;padding:5px 12px}
+.sw-workout-phone-library .sw-workout-phone-pagination button{display:flex;align-items:center;justify-content:center;gap:3px;padding:4px 6px;min-height:44px}
+.sw-workout-phone-pagination span{font-size:12px;line-height:1.2;color:#e8d1af;text-align:center;white-space:nowrap;min-width:0}
+}
