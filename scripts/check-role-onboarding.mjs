@@ -381,3 +381,13 @@ test("Current location setup explains benefits, optional one-time check, saved H
  assert.match(api,/navigator\.geolocation\.getCurrentPosition\(/);
  assert.doesNotMatch(api,/watchPosition/);
 });
+
+test("desktop public authentication presentation is scoped and leaves signup gates and simulation intact",()=>{
+ const css=read("src/pages/AuthDesktopGlass.css"),login=read("src/pages/Login.jsx"),register=read("src/pages/Register.jsx"),join=read("src/pages/GetStarted.jsx"),privateCss=read("src/pages/PrivateSterlingWorkspace.css"),privatePage=read("src/pages/PrivateShowcase.jsx"),lab=read("src/pages/OnboardingLab.css");
+ assert.match(css,/@media\(min-width:768px\)/);assert.match(css,/sw-auth-desktop-login/);assert.match(css,/data-guided-registration=true/);assert.match(css,/syncworks-metallic-s-desktop\.webp/);
+ assert.doesNotMatch(css,/bg-emerald-|bg-red-|bg-rose-|bg-amber-|filter:invert/);
+ assert.match(login,/sw-auth-desktop-form/);assert.match(register,/data-guided-registration="true"/);assert.match(join,/sw-auth-desktop-join/);
+ assert.match(privateCss,/\.sterling-workspace\[data-theme="legacy"\]\{[^}]+background:#000!important/);
+ assert.match(privateCss,/\.sterling-workspace\[data-theme="light"\]/);assert.match(privateCss,/\.sterling-workspace\[data-theme="classic"\]/);
+ assert.match(privatePage,/Private Sterling business simulator/);assert.match(lab,/\.sw-onboard-lab\{[^}]+background:#000/);
+});

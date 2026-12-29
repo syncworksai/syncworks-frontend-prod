@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import SyncStartupScreen from "../components/SyncStartupScreen";
+import "./AuthDesktopGlass.css";
 
 const ROLE_OPTIONS = [
   {
@@ -78,7 +79,7 @@ function cx(...parts) {
 
 function LoginPanel({ emailOrUser, setEmailOrUser, password, setPassword, err, loading, onSubmit, onClose, signupPath = "/get-started", showClose = true }) {
   return (
-    <div className="w-full rounded-[28px] border border-cyan-400/20 bg-[#07111f]/95 p-5 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl sm:p-6">
+    <div className="sw-auth-desktop-form w-full rounded-[28px] border border-cyan-400/20 bg-[#07111f]/95 p-5 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">One secure login</p>
@@ -203,7 +204,7 @@ export default function Login({ backgroundOnly = false }) {
   if (!backgroundOnly && booting && hasStoredToken) return <SyncStartupScreen message="Restoring your SyncWorks session…" />;
 
   return (
-    <div className="min-h-screen bg-[#05080f] text-slate-100">
+    <div className="sw-auth-desktop-login min-h-screen bg-[#05080f] text-slate-100">
       <header className="sticky top-0 z-40 border-b border-cyan-300/15 bg-[#05080f]/95 backdrop-blur-xl" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <a href="#top" className="inline-flex items-center gap-3 text-lg font-black tracking-tight sm:text-xl" aria-label="SyncWorks — back to top">
