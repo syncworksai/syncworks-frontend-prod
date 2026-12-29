@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import SyncStartupScreen from "../components/SyncStartupScreen";
 
 const ROLE_OPTIONS = [
   {
@@ -199,7 +200,7 @@ export default function Login({ backgroundOnly = false }) {
   }
 
   const selectedRole = ROLE_OPTIONS.find((role) => role.id === activeRole) || ROLE_OPTIONS[0];
-  if (!backgroundOnly && booting && hasStoredToken) return <main className="flex min-h-dvh items-center justify-center bg-[#020817] text-sm text-cyan-100">Restoring your SyncWorks session…</main>;
+  if (!backgroundOnly && booting && hasStoredToken) return <SyncStartupScreen message="Restoring your SyncWorks session…" />;
 
   return (
     <div className="min-h-screen bg-[#05080f] text-slate-100">
