@@ -31,7 +31,7 @@ const bootstrap=`<script>
  XMLHttpRequest.prototype.open=function(method,url,...rest){const u=new URL(url,location.href);if(u.pathname.includes("/api/v1/"))url=u.pathname+u.search;return nativeOpen.call(this,method,url,...rest)};
  const nativeFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const u=new URL(input instanceof Request?input.url:input,location.href);return nativeFetch(u.pathname.includes("/api/v1/")?u.pathname+u.search:input,init)};
  </script>`;
-const configs=[{w:1881,h:856},{w:1500,h:688},{w:1366,h:768},{w:1280,h:800},{w:1024,h:600,short:true},{w:390,h:844,phone:true}];
+const configs=[{w:1881,h:856},{w:1500,h:688},{w:1366,h:768},{w:1280,h:800},{w:1024,h:600,short:true},{w:390,h:844,phone:true},{w:430,h:932,phone:true},{w:375,h:667,phone:true,short:true}];
 const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
  const configs=${JSON.stringify(configs)},wait=(ms=75)=>new Promise(r=>setTimeout(r,ms)),results=[];
  async function until(predicate,label){for(let i=0;i<100;i++){if(predicate())return;await wait()}throw Error("Timed out "+label)}
@@ -51,6 +51,7 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    check(!r.rootScroll,"Root scroll escaped protected route");
    check(d().documentElement.scrollWidth<=w().innerWidth+1,"Horizontal overflow");
    check(r.main.top>=r.header.bottom-1,"Global header covers Finance");
+   if(cfg.phone&&!cfg.short){check(r.bodyOver<=2,"Normal phone actual route still scrolls: "+JSON.stringify(r));const record=btn("Record a debt payment",q(".sw-finance-header"));check(record,"Phone record action missing");}
    if(!cfg.phone){
     check(r.desktop==="glass","Actual desktop workspace missing");
     check(r.main.width>cfg.w*.88,"Unnecessary desktop side gutters");
