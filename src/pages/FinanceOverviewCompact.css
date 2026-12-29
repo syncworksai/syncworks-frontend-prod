@@ -254,3 +254,17 @@ dialog[data-finance-calendar-drawer] .sw-finance-calendar-drawer{display:flex;fl
  .sw-finance-calendar-add{padding:3px 7px}
  .sw-finance-calendar-drawer{padding:12px!important}
 }
+
+@media(max-width:767px){
+ /* Keep four 44px controls without a redundant full-height Add heading row.
+    The title remains readable, and Add shares the week navigation line. */
+ .sw-finance-calendar-add{min-width:44px}
+ .sw-finance-scheduled[data-finance-calendar]{grid-template-columns:minmax(0,1fr) auto;column-gap:4px!important}
+ .sw-finance-scheduled[data-finance-calendar]>header{display:contents}
+ .sw-finance-scheduled[data-finance-calendar]>header h2{grid-column:1/-1;grid-row:1}
+ .sw-finance-scheduled[data-finance-calendar]>header .sw-finance-calendar-add{grid-column:2;grid-row:2}
+ .sw-finance-scheduled[data-finance-calendar]>.sw-finance-week-nav{grid-column:1;grid-row:2}
+ .sw-finance-scheduled[data-finance-calendar]>:is(.sw-finance-week-grid,.sw-finance-calendar-filters,.sw-finance-note){grid-column:1/-1}
+ .sw-finance-week-nav strong{font-size:11px}
+ .sw-finance-calendar-today{padding:3px 5px!important;font-size:11px!important}
+}
