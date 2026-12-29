@@ -205,7 +205,7 @@ test("desktop PM accounting and directory keep semantic status classes and a rea
 });
 
 test("linked resident detail views use one native reading panel without changing scoped writes",()=>{
- const tenant=read("src/pages/TenantDashboard.jsx"),owner=read("src/components/pm/PMTenantPilotPreview.jsx"),css=read("src/pages/PropertyPortalPhone.css");
+ const tenant=readFileSync("src/pages/TenantDashboard.jsx","utf8"),owner=readFileSync("src/components/pm/PMTenantPilotPreview.jsx","utf8"),css=readFileSync("src/pages/PropertyPortalPhone.css","utf8");
  assert.match(tenant,/WorkspaceDrawer label=\{READ_PANEL_TITLES\[view\]\}/);
  assert.match(tenant,/if\(!phone\)return <>{children}<\/>/);
  assert.match(tenant,/if\(phone\)changeView\("rent"\);setMessageOpen\(true\)/);
