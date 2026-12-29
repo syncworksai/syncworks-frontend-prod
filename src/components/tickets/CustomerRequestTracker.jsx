@@ -1,34 +1,6 @@
 import React, { useMemo } from "react";
 
-const upper = (value) => String(value || "NEW").toUpperCase();
-
-const STAGES = [
-  { key: "REQUESTED", label: "Request received", description: "Your request is in SyncWorks.", fields: ["created_at"] },
-  { key: "ASSIGNED", label: "Provider assigned", description: "A business or technician has been connected.", fields: ["assigned_at", "accepted_at"] },
-  { key: "SCHEDULED", label: "Service scheduled", description: "Your appointment time has been set.", fields: ["scheduled_at", "scheduled_start"] },
-  { key: "EN_ROUTE", label: "Provider en route", description: "Your provider is traveling to the service location.", fields: ["en_route_at"] },
-  { key: "ON_SITE", label: "Provider arrived", description: "Your provider has reached the service location.", fields: ["on_site_at"] },
-  { key: "IN_PROGRESS", label: "Work in progress", description: "The service is actively being completed.", fields: ["started_at"] },
-  { key: "COMPLETED", label: "Service completed", description: "The provider marked the work complete.", fields: ["completed_at"] },
-  { key: "INVOICED", label: "Invoice ready", description: "Review the final amount and payment options.", fields: ["invoiced_at"] },
-  { key: "PAID", label: "Payment complete", description: "This request is paid and complete.", fields: ["paid_at", "closed_at"] },
-];
-
-const STATUS_INDEX = {
-  NEW: 0,
-  ASSIGNED: 1,
-  ACCEPTED: 1,
-  SCHEDULED: 2,
-  EN_ROUTE: 3,
-  ON_SITE: 4,
-  IN_PROGRESS: 5,
-  COMPLETED: 6,
-  INVOICED: 7,
-  SENT: 7,
-  READY_FOR_PAYMENT: 7,
-  PAID: 8,
-  CLOSED: 8,
-};
+import {customerTicketProgress} from "./customerTicketProgress.mjs";
 
 function formatTime(value) {
   if (!value) return "";
@@ -42,13 +14,6 @@ function formatTime(value) {
   } catch {
     return "";
   }
-}
-
-function firstTime(ticket, fields) {
-  for (const field of fields) {
-    if (ticket?.[field]) return ticket[field];
-  }
-  return "";
 }
 
 function providerName(ticket) {
@@ -141,36 +106,9 @@ export default function CustomerRequestTracker({
   onOpenFiles,
   onOpenInvoice,
 }) {
-  const status = upper(ticket?.status);
-  const cancelled = ["CANCELLED", "VOID"].includes(status);
-  const currentIndex = STATUS_INDEX[status] ?? 0;
-  const provider = providerName(ticket);
-  const amount = invoiceAmount(ticket);
-
-  const stages = useMemo(
-    () =>
-      STAGES.map((stage, index) => {
-        const time = firstTime(ticket, stage.fields);
-        let state = "upcoming";
-
-        if (cancelled) {
-          state = index < currentIndex ? "complete" : "upcoming";
-        } else if (index < currentIndex) {
-          state = "complete";
-        } else if (index === currentIndex) {
-          state = "current";
-        }
-
-        if (time && index <= currentIndex) {
-          state = index === currentIndex ? "current" : "complete";
-        }
-
-        return { ...stage, time, state };
-      }),
-    [ticket, currentIndex, cancelled]
-  );
-
-  const currentStage = stages.find((stage) => stage.state === "current") || stages[0];
+  const {status,phase,description,stages}=useMemo(()=>customerTicketProgress(ticket),[ticket]);
+  const provider=providerName(ticket);
+  const amount=invoiceAmount(ticket);
 
   return (
     <div className="rounded-[2rem] border border-cyan-400/20 bg-slate-950/75 p-4 shadow-[0_0_50px_rgba(34,211,238,0.08)] lg:hidden">
@@ -179,10 +117,10 @@ export default function CustomerRequestTracker({
           Live service tracking
         </div>
         <div className="mt-2 text-2xl font-black text-white">
-          {cancelled ? "Request cancelled" : currentStage.label}
+          {phase}
         </div>
         <div className="mt-2 text-sm leading-6 text-slate-400">
-          {cancelled ? "This service request is no longer active." : currentStage.description}
+          {description}
         </div>
 
         {provider ? (

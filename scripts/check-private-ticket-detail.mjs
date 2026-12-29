@@ -33,3 +33,29 @@ test("detail and list use personal scope and token guard; unverified ticket does
  assert.ok(client.includes('^\\/tickets(?:\\/\\d+)?\\/?$'));
  assert.match(css,/inset:var\(--ticket-top,115px\) 0 var\(--ticket-bottom,84px\)/);
 });
+
+import {customerTicketProgress} from "../src/components/tickets/customerTicketProgress.mjs";
+test("canonical quote, closed, payment and unknown phases never imply false milestones",()=>{
+ for(const [status,label] of [["NEEDS_QUOTE","Quote needed"],["QUOTED","Quote ready"],["QUOTE_REJECTED","Quote revision needed"],["APPROVED","Quote approved"]]){
+   const progress=customerTicketProgress({status,created_at:"2026-12-01T00:00:00Z",workflow:{status,phase_label:label}});
+   assert.equal(progress.phase,label);
+   assert.equal(progress.stages.some(row=>row.state==="current"),false);
+   assert.equal(progress.stages.find(row=>row.key==="REQUESTED").state,"complete");
+ }
+ const closed=customerTicketProgress({status:"CLOSED",closed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(closed.phase,"Request closed");
+ assert.equal(closed.stages.find(row=>row.key==="PAID").state,"upcoming");
+ assert.equal(closed.stages.find(row=>row.key==="PAID").time,"");
+ const paidBeforeClose=customerTicketProgress({status:"CLOSED",paid_at:"2026-10-01T00:00:00Z",closed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(paidBeforeClose.stages.find(row=>row.key==="PAID").state,"complete");
+ const unknown=customerTicketProgress({status:"SURPRISE",workflow:{status:"SURPRISE",phase_label:"Paid"},created_at:"bad"});
+ assert.equal(unknown.phase,"Status not recognized");
+ assert.equal(unknown.stages.some(row=>row.state==="current"||row.state==="complete"),false);
+ const paid=customerTicketProgress({status:"PAID",workflow:{status:"PAID",phase_label:"Payment received"}});
+ assert.equal(paid.phase,"Payment received");
+ assert.equal(paid.stages.find(row=>row.key==="PAID").state,"current");
+ const payable=customerTicketProgress({status:"COMPLETED",completed_at:"2026-12-01T00:00:00Z",workflow:{status:"COMPLETED",phase:"PAYMENT",phase_label:"Payment due"}});
+ assert.equal(payable.phase,"Payment due");
+ assert.equal(payable.stages.find(row=>row.key==="INVOICED").state,"current");
+ assert.equal(payable.stages.find(row=>row.key==="PAID").state,"upcoming");
+});
