@@ -29,7 +29,7 @@ export function FinanceQuickActions({onAdd}){
  </div>;
 }
 export function FinanceOverviewCategories({model,onCategory}){
- return <div className="sw-finance-category-grid">{model.categories.map(category=><button type="button" className="sw-finance-category" key={category.key} onClick={()=>onCategory(category.key)}><strong>{category.name}</strong><span>{knownMoney(category.value)}</span><small>{category.count} records{category.unknown?" · "+category.unknown+" unknown":""}</small></button>)}</div>;
+ return <div className="sw-finance-category-grid">{model.categories.map(category=><button type="button" className="sw-finance-category" key={category.key} onClick={()=>onCategory(category.key)}><strong>{category.name}</strong><span>{knownMoney(category.value)}</span><small>{category.label} · {category.count} records{category.expenseCount?" incl. "+category.expenseCount+" bills":""}{category.unknown?" · "+category.unknown+" unknown":""}</small></button>)}</div>;
 }
 function SchedulePanel({model,onEdit}){
  const [view,setView]=useState(()=>model.review.length?"review":"scheduled");
@@ -60,7 +60,7 @@ export default function FinanceOverview({model,onAdd,onEdit,onCategory,onDetails
  </div>;
 }
 const inventoryFilters=[["ALL","All records"],["MORTGAGE","Mortgages"],["AUTO_LOAN","Car loans"],["CREDIT_CARD","Credit cards"],["OTHER","Other debts"],["INCOME","Income"],["CASH","Cash & income"],["BILLS","Recurring bills"],["CONNECTIONS","Connections"]];
-const filterInventory=(row,key)=>key==="ALL"||key==="BILLS"&&row.type==="BILL"||key==="INCOME"&&row.type==="INCOME"||key==="CASH"&&["ACCOUNT","INCOME"].includes(row.type)||row.type==="DEBT"&&row.category===key;
+const filterInventory=(row,key)=>key==="ALL"||key==="BILLS"&&row.type==="BILL"||key==="INCOME"&&row.type==="INCOME"||key==="CASH"&&["ACCOUNT","INCOME"].includes(row.type)||row.type==="DEBT"&&row.category===key||row.type==="BILL"&&(key==="MORTGAGE"&&row.category==="MORTGAGE"||key==="AUTO_LOAN"&&row.category==="VEHICLE");
 export function FinanceInventory({model,category,onCategory,onEdit}){
  const rows=category==="CONNECTIONS"?[]:model.inventory.filter(row=>filterInventory(row,category));
  const page=usePage(rows,useRowsPerPage(4,8),category);

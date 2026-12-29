@@ -57,9 +57,15 @@ export function buildFinanceOverview({accounts,liabilities,obligations,incomeSou
    {label:"Listed outflow",value:bills.some(i=>billValue(i)!==null)||debts.some(i=>debtMinimum(i)!==null)?knownAmount(planned?.expected_outflow):null,detail:"Monthly estimates · verify gaps / overlap"},
    {label:"Recorded debt",value:sumKnown(debts.map(item=>item.outstanding_balance)),detail:debts.length?debts.length+" records · "+countUnknown(debts.map(item=>item.outstanding_balance))+" unknown":"No debt balances recorded"},
  ];
- const categories=Object.entries(typeLabels).map(([key,name])=>{const rows=debts.filter(item=>debtCategory(item)===key);return {key,name,count:rows.length,value:sumKnown(rows.map(row=>row.outstanding_balance)),unknown:countUnknown(rows.map(row=>row.outstanding_balance))};});
- categories.push({key:"CASH",name:"Cash / income",count:cash.length+income.length,value:metrics[0].value,unknown:countUnknown(cash.map(i=>i.current_balance))});
- categories.push({key:"BILLS",name:"Recurring bills",count:bills.length,value:bills.some(item=>billValue(item)!==null)?knownAmount(planned?.expected_bills):null,unknown:countUnknown(bills.map(billValue))});
+ const categories=Object.entries(typeLabels).map(([key,name])=>{
+   const debtRows=debts.filter(item=>debtCategory(item)===key);
+   const expenseRows=bills.filter(item=>key==="MORTGAGE"&&item.category==="MORTGAGE"||key==="AUTO_LOAN"&&item.category==="VEHICLE");
+   return {key,name,count:debtRows.length+expenseRows.length,value:sumKnown(debtRows.map(row=>row.outstanding_balance)),
+     unknown:countUnknown(debtRows.map(row=>row.outstanding_balance)),label:"Recorded loan balance",expenseCount:expenseRows.length};
+ });
+
+ categories.push({key:"CASH",name:"Cash / income",count:cash.length+income.length,value:metrics[0].value,unknown:countUnknown(cash.map(i=>i.current_balance)),label:"Recorded cash"});
+ categories.push({key:"BILLS",name:"Recurring bills",count:bills.length,value:bills.some(item=>billValue(item)!==null)?knownAmount(planned?.expected_bills):null,unknown:countUnknown(bills.map(billValue)),label:"Listed monthly bill plan"});
  const inventory=[
   ...income.map(item=>({id:"INCOME-"+item.id,name:String(item.name||"Income"),type:"INCOME",category:"INCOME",amount:knownAmount(item.amount),detail:[item.cadence,readableDate(item.next_income_date)].filter(Boolean).join(" · "),item})),
   ...ordered,

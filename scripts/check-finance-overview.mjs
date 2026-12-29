@@ -13,7 +13,7 @@ const liabilities=[
  {id:7,name:"Recorded arrears",kind:"OTHER",outstanding_balance:"0.01",minimum_payment:"0",apr:"5",past_due_amount:"5",next_payment_date:"2027-02-10"},
  {id:8,name:"Unverified balance",kind:"OTHER",outstanding_balance:null,minimum_payment:"10",apr:"5"},
 ];
-const fixture={today,accounts:[{id:1,kind:"CHECKING",current_balance:"10"},{id:2,kind:"SAVINGS",current_balance:null},{id:3,kind:"CREDIT_CARD",current_balance:"99999"},{id:4,kind:"INVESTMENT",current_balance:"77777"}],incomeSources:[{id:10,name:"Expected pay",amount:"500",next_income_date:"2027-02-02",active:true}],obligations:[{id:2,name:"Bill fixture",expected_amount:"31",next_due_date:"2027-02-01"},{id:3,name:"Unknown amount",expected_amount:null,next_due_date:"2027-02-07"},{id:4,name:"No date",expected_amount:"0",next_due_date:"2027-02-31"}],liabilities,planned:{expected_income:"500",expected_outflow:"300",expected_bills:"31"},credit:{utilization_percent:48.1}};
+const fixture={today,accounts:[{id:1,kind:"CHECKING",current_balance:"10"},{id:2,kind:"SAVINGS",current_balance:null},{id:3,kind:"CREDIT_CARD",current_balance:"99999"},{id:4,kind:"INVESTMENT",current_balance:"77777"}],incomeSources:[{id:10,name:"Expected pay",amount:"500",next_income_date:"2027-02-02",active:true}],obligations:[{id:2,name:"Bill fixture",expected_amount:"31",next_due_date:"2027-02-01"},{id:3,name:"Unknown amount",expected_amount:null,next_due_date:"2027-02-07"},{id:4,name:"No date",expected_amount:"0",next_due_date:"2027-02-31"},{id:6,name:"Mortgage bill fixture",category:"MORTGAGE",expected_amount:"125"}],liabilities,planned:{expected_income:"500",expected_outflow:"300",expected_bills:"31"},credit:{utilization_percent:48.1}};
 test("recorded cash excludes cards and investments, missing data is never represented as confirmed zero",()=>{
  const empty=buildFinanceOverview({today,planned:{expected_income:0,expected_outflow:0}});
  assert.ok(empty.metrics.every(m=>m.value===null));
@@ -26,11 +26,13 @@ test("recorded cash excludes cards and investments, missing data is never repres
  assert.equal(m.metrics[1].value,500);
  assert.equal(m.metrics[2].value,300);
  assert.equal(m.categories.find(c=>c.key==="MORTGAGE").value,25000);
+ assert.equal(m.categories.find(c=>c.key==="MORTGAGE").count,2);
+ assert.equal(m.categories.find(c=>c.key==="MORTGAGE").expenseCount,1);
  assert.equal(m.categories.find(c=>c.key==="CREDIT_CARD").count,4);
  assert.equal(m.creditUtilization,48.1);
  assert.equal(m.nextIncome.amount,500);
  assert.equal(m.household,null);
- assert.equal(m.inventory.length,15);
+ assert.equal(m.inventory.length,16);
 });
 test("pay date review separates scheduled, passed date not confirmed overdue, explicit arrears, unknown, closed and paid",()=>{
  const m=buildFinanceOverview(fixture);
