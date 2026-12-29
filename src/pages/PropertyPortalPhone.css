@@ -76,3 +76,14 @@
 @media(max-width:767px){
  body:not([data-sw-office-theme=light]):not(:has([data-syncworks-global-header][data-menu-theme=light])) [data-property-portal=tenant][data-portal-phone=true] .property-portal-screen .tenant-home-week button[data-week-tone]{border-inline-start:3px solid var(--week-tone)!important;background:var(--week-fill)!important;border-radius:6px}
 }
+
+@media(max-width:767px){
+[data-tenant-reading-panel] .tenant-reading-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:0;background:#090909;color:#eee}
+[data-tenant-reading-panel] .tenant-reading-panel>header,[data-tenant-reading-panel] .tenant-reading-panel>footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid #ffffff20}
+[data-tenant-reading-panel] .tenant-reading-panel>footer{border-bottom:0;border-top:1px solid #ffffff20}[data-tenant-reading-panel] .tenant-reading-body{overflow:auto;min-height:0;padding:10px 12px;overscroll-behavior:contain}
+[data-tenant-reading-panel] .tenant-reading-panel>header button,[data-tenant-reading-panel] .tenant-reading-panel>footer button{min-height:44px;min-width:44px;border:1px solid #dfc18d55;color:#dfc18d;background:#15120c;border-radius:12px;padding:8px 12px}
+[data-tenant-reading-panel] .tenant-reading-panel>footer button{width:100%;background:#dfc18d;color:#16110b;font-weight:700}
+[data-tenant-reading-panel] .portal-card{background:#111!important;border:1px solid #ffffff20!important;box-shadow:none!important;padding:12px!important;border-radius:14px!important}
+[data-tenant-reading-panel] [hidden]{display:none!important}[data-tenant-reading-panel] .portal-card h2{font-size:16px}
+[data-tenant-reading-panel] .tenant-home-back{min-height:44px;color:#dfc18d}
+}
