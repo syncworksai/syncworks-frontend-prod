@@ -185,7 +185,7 @@ const SocialEventDetail = lazy(() => import("./pages/SocialEventDetail"));
 const SocialGroupDashboard = lazy(() => import("./pages/SocialGroupDashboard"));
 
 function RouteLoading() {
-  return <div className="sw-route-loading" role="status" aria-live="polite"><span className="sw-route-loading-spinner" aria-hidden="true" /><strong>SYNCWORKS</strong><small>Opening your workspace…</small></div>
+  return <div className="sw-route-loading" role="status" aria-live="polite"><img className="sw-route-loading-logo" src="/brands/syncworks-metallic-s-desktop.webp" alt="" /><span className="sw-route-loading-spinner" aria-hidden="true" /><strong>SYNCWORKS</strong><small>Opening your workspace…</small></div>
 }
 
 

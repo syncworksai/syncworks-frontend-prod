@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#06172f" />
+    <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="SyncWorks" />
@@ -17,9 +17,53 @@
     <link rel="manifest" href="/manifest.webmanifest" />
 
     <title>SyncWorks</title>
+    <style>
+      .sw-boot-start, .sw-boot-recovery {
+        box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+        background: #000; color: #f4f2ed;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      }
+      .sw-boot-start {
+        position: fixed; inset: 0; z-index: 99999; padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      #root:not(:empty) + #sw-boot-screen { display: none; }
+      .sw-boot-inner { width: min(100%, 450px); display: grid; justify-items: center; gap: 12px; }
+      .sw-boot-logo { width: clamp(122px, 24vw, 210px); height: auto; object-fit: contain; margin-bottom: 7px; }
+      .sw-boot-brand { font-size: clamp(28px, 6vw, 48px); font-weight: 850; letter-spacing: .045em; line-height: 1.05; }
+      .sw-boot-brand span { color: #e1c28f; }
+      .sw-boot-tagline { font-size: 11px; letter-spacing: .2em; color: #b7b0a6; }
+      .sw-boot-progress { margin-top: clamp(20px, 4vh, 36px); width: min(84%, 385px); height: 8px; overflow: hidden; border: 1px solid #6a5a42; border-radius: 999px; background: #141210; }
+      .sw-boot-progress span { display: block; width: 57%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#a98752,#e1c28f 50%,#f2deaf); animation: sw-boot-travel 2.4s ease-in-out infinite; }
+      .sw-boot-status { margin: 3px 0 0; font-size: 14px; color: #ddd7ce; }
+      @keyframes sw-boot-travel { 0% { transform: translateX(-105%); } 100% { transform: translateX(180%); } }
+      @media (prefers-reduced-motion: reduce) { .sw-boot-progress span { animation: none; transform: translateX(37%); } }
+      .sw-boot-recovery { min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+      .sw-boot-recovery-card { width: min(100%,420px); box-sizing: border-box; border: 1px solid #65543d; border-radius: 22px; background: #111; padding: 24px; }
+      .sw-boot-recovery-card img { display: block; width: 104px; margin: 0 auto 18px; height: auto; }
+      .sw-boot-recovery-card h1 { font-size: 22px; margin: 10px 0 0; color: #f4f2ed; }
+      .sw-boot-recovery-card p { font-size: 14px; line-height: 1.6; color: #ddd7ce; }
+      .sw-boot-recovery-card .sw-boot-note { font-size: 12px; color: #b7b0a6; }
+      .sw-boot-diagnostic { margin-top: 14px; border: 1px solid #5d4d37; border-radius: 10px; padding: 10px; color: #b7b0a6; font-size: 12px; overflow-wrap: anywhere; }
+      #sw-emergency-reset { margin-top: 18px; width: 100%; min-height: 44px; border: 1px solid #8a7354; border-radius: 12px; background: #201b15; color: #f3d9aa; font-weight: 650; cursor: pointer; }
+      #sw-emergency-reset:focus-visible { outline: 2px solid #f2deaf; outline-offset: 4px; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="sw-boot-screen" class="sw-boot-start">
+      <div class="sw-boot-inner">
+        <img class="sw-boot-logo" src="/brands/syncworks-metallic-s-desktop.webp" alt="" />
+        <strong class="sw-boot-brand">SYNC<span>WORKS</span></strong>
+        <span class="sw-boot-tagline">YOUR WORLD. CONNECTED.</span>
+        <div class="sw-boot-progress" role="progressbar" aria-label="Loading SyncWorks"><span></span></div>
+        <p class="sw-boot-status" role="status" aria-live="polite">Loading SyncWorks...</p>
+      </div>
+    </div>
+    <noscript>
+      <style>#sw-boot-screen { display: none; }</style>
+      <main class="sw-boot-recovery"><section class="sw-boot-recovery-card"><h1>JavaScript is required.</h1><p>Enable JavaScript in your browser to open SyncWorks.</p></section></main>
+    </noscript>
     <script>
       (function () {
         var bootError = "";
@@ -36,15 +80,18 @@
           if (!root || root.childNodes.length) return;
 
           root.innerHTML =
-            '<main style="min-height:100dvh;background:#020617;color:#e2e8f0;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">' +
-              '<section style="width:100%;max-width:420px;border:1px solid rgba(34,211,238,.25);border-radius:28px;background:#020b1a;padding:22px">' +
-                '<div style="font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#67e8f9">SyncWorks recovery</div>' +
-                '<h1 style="font-size:22px;margin:10px 0 0;color:white">The app did not finish loading.</h1>' +
-                '<p style="font-size:14px;line-height:1.6;color:#94a3b8">Tap below to clear the old iPhone web-app shell and reload the current production build. Your account data is not deleted.</p>' +
-                '<div style="margin-top:12px;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:12px;color:#64748b;font-size:11px;word-break:break-word">' + (bootError || "No React screen mounted.") + '</div>' +
-                '<button id="sw-emergency-reset" style="margin-top:16px;width:100%;height:48px;border:0;border-radius:16px;background:#22d3ee;color:#020617;font-weight:900">Reset app shell & reload</button>' +
+            '<main class="sw-boot-recovery">' +
+              '<section class="sw-boot-recovery-card" aria-labelledby="sw-boot-recovery-title">' +
+                '<img src="/brands/syncworks-metallic-s-desktop.webp" alt="" />' +
+                '<div class="sw-boot-note">SyncWorks recovery</div>' +
+                '<h1 id="sw-boot-recovery-title">The app did not finish loading.</h1>' +
+                '<p>Tap below to clear the old web-app shell and reload the current production build. Your account data is not deleted.</p>' +
+                '<div id="sw-boot-diagnostic" class="sw-boot-diagnostic"></div>' +
+                '<button id="sw-emergency-reset" type="button">Reset app shell & reload</button>' +
               '</section>' +
             '</main>';
+          var diagnostic = document.getElementById("sw-boot-diagnostic");
+          if (diagnostic) diagnostic.textContent = bootError || "No React screen mounted.";
 
           var button = document.getElementById("sw-emergency-reset");
           if (button) button.onclick = function () {
