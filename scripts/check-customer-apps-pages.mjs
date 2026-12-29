@@ -188,7 +188,7 @@ test("simple three-button navigation expands only to explicit personal phone rou
  for(const [path,kind] of [["/calendar","calendar"],["/customer/tasks","tasks"],["/customer/inbox","inbox"],["/inbox","inbox"],["/customer/tickets","requests"],["/customer/settings","settings"],["/settings","settings-hub"],["/profile","identity"]])assert.equal(simpleCustomerModule(path,"CUSTOMER"),kind,path);
  for(const path of ["/pm","/pm/calendar","/sbo","/tenant","/investor","/customer/health","/customer/games/softball","/customer/forge","/tickets/123","/connect/groups/123/sports/games/456","/customer/tasks/other"])assert.equal(simpleCustomerModule(path,"CUSTOMER"),"",path);
  for(const mode of ["PM","SBO","EMPLOYEE","PLATFORM"])for(const path of ["/settings","/profile","/inbox","/calendar"])assert.equal(simpleCustomerModule(path,mode),"");
- assert.match(nav,/const moduleSurface=phoneMode\?simpleCustomerModule\(pathname,navMode\):""/);
+ assert.match(nav,/const moduleSurface=phoneMode\?\(simpleCustomerModule\(pathname,navMode\)/);assert.match(nav,/validatedReturn\(location.search,availableModes\)==="\/customer\/tickets"/);
  assert.match(nav,/APPROVED_PERSONAL_DOCK\.map/);
  assert.match(nav,/data-simple-customer-surface=\{moduleSurface\|\|undefined\}/);
  assert.match(nav,/--sw-module-top/);

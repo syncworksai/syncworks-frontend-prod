@@ -2,11 +2,12 @@ import React, {useEffect,useState} from "react";
 import {ChevronDown,Volume2,VolumeX} from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import "./JarvisAvatar.css";
+import {SYDNEY_PORTRAIT,resolveSydneyPortrait} from "./sydneyPortrait.mjs";
 import { isFounderPilot, PILOT_AGENTS } from "./pilotAgentRoster";
 
 export const AVATAR_STORAGE_KEY="sw-jarvis-avatar-v1";
 export const AVATARS=[
-  {id:"executive-female",name:"Victoria",role:"Chief of Staff",style:"Executive",presentation:"Female",photo:"/jarvis-avatars/victoria.jpeg",mouthX:"49%",mouthY:"34%",skin:"#d8a17f",shade:"#a36b51",hair:"#261d24",outfit:"#172b50",accent:"#d8b271"},
+  {id:"executive-female",name:"Victoria",role:"Chief of Staff",style:"Executive",presentation:"Female",photo:SYDNEY_PORTRAIT,mouthX:"49%",mouthY:"34%",skin:"#d8a17f",shade:"#a36b51",hair:"#261d24",outfit:"#172b50",accent:"#d8b271"},
   {id:"executive-male",name:"Scarlett",role:"Sales Manager",style:"Executive",presentation:"Male",photo:"/jarvis-avatars/james.jpeg",mouthX:"49%",mouthY:"43%",skin:"#bc8263",shade:"#895641",hair:"#211e21",outfit:"#152133",accent:"#c3ab86"},
   {id:"future-female",name:"Elizabeth",role:"Marketing Manager",style:"Modern",presentation:"Female",photo:"/jarvis-avatars/elizabeth.jpeg",mouthX:"49%",mouthY:"39%",skin:"#e8b398",shade:"#b07965",hair:"#cbb9a9",outfit:"#102f48",accent:"#52defd"},
   {id:"future-male",name:"Sophia",role:"Research Analyst",style:"Modern",presentation:"Male",photo:"/jarvis-avatars/william.jpeg",mouthX:"50%",mouthY:"38%",skin:"#bb8a70",shade:"#855844",hair:"#151c2c",outfit:"#2d2055",accent:"#ad65ff"},
@@ -14,13 +15,13 @@ export const AVATARS=[
 
 // Pilot-specific portrait only. Do not change the shared avatar manifest for customers.
 export const getAvatarPhotoForUser = (avatar, user) =>
-  isFounderPilot(user)
+  resolveSydneyPortrait(avatar?.id,isFounderPilot(user)
     ? PILOT_AGENTS.find((item) => item.id === avatar?.id)?.photo || avatar?.photo
-    : avatar?.photo;
+    : avatar?.photo);
 export const getAvatarFallbackPhotoForUser = (avatar, user) =>
-  isFounderPilot(user)
+  resolveSydneyPortrait(avatar?.id,isFounderPilot(user)
     ? PILOT_AGENTS.find((item) => item.id === avatar?.id)?.fallbackPhoto || avatar?.photo
-    : avatar?.photo;
+    : avatar?.photo);
 
 export function loadAvatarChoice(){
   try {const value=window.localStorage.getItem(AVATAR_STORAGE_KEY);return AVATARS.some(a=>a.id===value)?value:AVATARS[0].id;}
@@ -50,7 +51,7 @@ export function JarvisAvatar({id="executive-female",state="idle",size="hero",lab
   const config=pilotConfig?{...defaultConfig,...pilotConfig,presentation:"Female"}:defaultConfig;
   const photo = getAvatarPhotoForUser(config, user);
   // A static headshot has no tracked lip landmarks: keep the photo intact and use the speaking waveform.
-  const usePhotoMouthOverlay = !isFounderPilot(user) && !photo.startsWith("/lady10.png");
+  const usePhotoMouthOverlay = !isFounderPilot(user) && photo!==SYDNEY_PORTRAIT && !photo.startsWith("/lady10.png");
   const assistantName=displayName||config.name;
   const assistantRole=displayRole||config.role;
   const [photoReady,setPhotoReady]=useState(false);

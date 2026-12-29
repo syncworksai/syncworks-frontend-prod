@@ -11,6 +11,7 @@ import "./CustomerSimpleMobile.css";
 import useSydneyLauncherAccess from "./useSydneyLauncherAccess";
 import SydneyQuickChat from "./SydneyQuickChat";
 import SydneyFreeGuide from "./SydneyFreeGuide";
+import {SYDNEY_PORTRAIT} from "../sync/sydneyPortrait.mjs";
 import {getToken} from "../../api/client";
 import {quickUpdateLabel,todayCalendarSnapshot,homeTaskGlance,homeTodayTaskCount,nextHomeAppointment,mobileBusinessChoices,homeGreeting} from "./customerMobileLayout.mjs";
 import {homeWeatherGlance} from "./homeWeatherGlance.mjs";
@@ -32,7 +33,7 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
   useEffect(()=>{setSydneyQuick(null);setFreeGuide(null)},[cardsOwner,quickSession]);
   function openSydneyQuick(){const owner=cardsOwner,session=getToken();if(!sydneyLauncherVisible||!owner||!session||owner!==quickOwnerRef.current||session!==getToken())return;setSydneyQuick(current=>current?.open&&current.owner===owner&&current.session===session?current:{owner,session,open:true,draft:current?.owner===owner&&current?.session===session?current.draft:"",receipt:current?.owner===owner&&current?.session===session?current.receipt:null});}
   const closeSydneyQuick=()=>setSydneyQuick(current=>current?{...current,open:false}:null);
-  const sydneyPhoto="/brands/sydney-desktop-portrait.webp";
+  const sydneyPhoto=SYDNEY_PORTRAIT;
   const sydneyFallback="";
   const [sydneyPhotoFailed,setSydneyPhotoFailed]=useState(false);
   useEffect(()=>setSydneyPhotoFailed(false),[sydneyPhoto,user?.id]);
@@ -144,10 +145,10 @@ export default function MobileCustomerCommandCenter({ name, brief, attentionCoun
       </div>
       {sydneyLauncherVisible&&<div className="sw-simple-sydney-footer"><button type="button" aria-label="Open Sydney conversation" title="Sydney" onClick={openSydneyQuick}>{sydneyPhoto&&!sydneyPhotoFailed?<img className="sw-simple-sydney-portrait" src={sydneyPhoto} alt="" onError={event=>{if(sydneyFallback&&event.currentTarget.src!==new URL(sydneyFallback,window.location.href).href)event.currentTarget.src=sydneyFallback;else setSydneyPhotoFailed(true)}}/>:<UserRound size={28} aria-hidden="true"/>}</button></div>}
       {sydneyFreeVerified&&<div className="sw-simple-sydney-footer sw-simple-sydney-free"><button type="button" aria-label="Meet Sydney, free SyncWorks guide" onClick={()=>{if(cardsOwner&&quickSession&&quickSession===getToken())setFreeGuide({owner:cardsOwner,session:quickSession})}}><Sparkles size={19}/><span><strong>Meet Sydney</strong><small>Free setup &amp; navigation help</small></span><ChevronRight size={16}/></button></div>}
-      {sydneyFreeVerified&&freeGuide?.owner===cardsOwner&&freeGuide?.session===quickSession&&<SydneyFreeGuide key={cardsOwner} portrait={sydneyPhoto} onDismiss={()=>setFreeGuide(null)} onViewPlans={()=>{setFreeGuide(null);open("/upgrade?product=assistant")}}/>}
+      {sydneyFreeVerified&&freeGuide?.owner===cardsOwner&&freeGuide?.session===quickSession&&<SydneyFreeGuide key={`${cardsOwner}:${freeGuide.session}`} portrait={sydneyPhoto} onDismiss={()=>setFreeGuide(null)} onViewPlans={()=>{setFreeGuide(null);open("/upgrade?product=assistant")}}/>}
       {activePanel && createPortal(<dialog ref={attentionDialog} data-attention-theme={theme} className="sw-home-attention-dialog" aria-labelledby="sw-home-attention-title" onCancel={e=>{e.preventDefault();closePanel()}} onClick={e=>{if(e.target===e.currentTarget)closePanel()}}>
         <div className="sw-home-attention-inner">
-          <header className="sw-home-attention-head"><div>{!["updates","brief","businesses"].includes(activePanel)&&<button type="button" aria-label="Back to attention" onClick={()=>showPanel("updates")}>‹</button>}<h2 id="sw-home-attention-title">{panelTitle}</h2></div><button ref={attentionClose} type="button" onClick={closePanel} aria-label="Close notifications"><X size={19}/></button></header>
+          <header className="sw-home-attention-head"><div>{!["updates","brief","businesses"].includes(activePanel)&&<button type="button" aria-label="Back to attention" onClick={()=>showPanel("updates")}>‹</button>}<h2 id="sw-home-attention-title">{panelTitle}</h2></div><button ref={attentionClose} type="button" onClick={closePanel} aria-label={activePanel==="businesses"?"Close businesses":activePanel==="brief"?"Close Daily Brief":"Close notifications"}><X size={19}/></button></header>
           <div className="sw-home-attention-body">
             {activePanel==="businesses"?<div className="sw-home-business-list">{businessChoices.length?businessChoices.map(row=><button type="button" key={row.id} onClick={()=>selectBusiness(row.id)}><BriefcaseBusiness size={18}/><span>{row.name}</span><ChevronRight size={16}/></button>):<><p>No connected businesses are available. Create or connect a business to open its dashboard.</p><button type="button" onClick={()=>open("/onboarding/business")}>Add a business <ChevronRight size={16}/></button></>}</div>:activePanel==="brief"?<>
               <p className="sw-simple-brief-explainer">Your free daily overview from SyncWorks records. No AI credits used.</p><p>{brief}</p>

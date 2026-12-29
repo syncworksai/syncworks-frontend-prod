@@ -28,7 +28,7 @@ import {
 import api from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import "./RoleAwareMobileNav.css";
-import {contextualRouteMode} from "./routeOwnership.mjs";
+import {contextualRouteMode,validatedReturn} from "./routeOwnership.mjs";
 import {DEFAULTS,ALLOWED,mobileDockMode,mobileDockItems,mobileDockPreference} from "./mobileDockPolicy.mjs";
 import "./SimpleCustomerModuleShell.css";
 
@@ -203,7 +203,7 @@ function AccountScopedMobileNav({passive=false}) {
   },[healthRoute,phoneMode]);
   const simpleHome=phoneMode&&navMode==="CUSTOMER"&&pathname==="/customer";
   const simpleSydney=phoneMode&&navMode==="CUSTOMER"&&pathname==="/sync"&&new URLSearchParams(location.search).get("return")==="/customer";
-  const moduleSurface=phoneMode?simpleCustomerModule(pathname,navMode):"";
+  const moduleSurface=phoneMode?(simpleCustomerModule(pathname,navMode)||(navMode==="CUSTOMER"&&/^\/tickets\/[^/]+\/?$/.test(pathname)&&validatedReturn(location.search,availableModes)==="/customer/tickets"?"requests":"")):"";
   const simpleNav=simpleHome||simpleSydney||Boolean(moduleSurface);
   const chiefAvatar = AVATARS.find(a => a.role === "Chief of Staff") || AVATARS[0];
   const [items, setItems] = useState(() => navMode ? readPreference(navMode, user) : []);
