@@ -269,7 +269,7 @@ export default function WorkoutFocusCompactPanel({
         <div className="border-b border-white/8 px-3 py-2">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-[#c99b83]">{manualMode ? "WORKOUT LOG" : sarahAllowed ? "SARAH · SYNCFIT" : "SYNCFIT COACH"}</div>
+              <div className="text-[7px] font-black uppercase tracking-[0.14em] text-[#c99b83]">{manualMode ? "WORKOUT LOG" : sarahAllowed ? "SOPHIE · SYNCFIT" : "SYNCFIT COACH"}</div>
               <div className="mt-0.5 truncate text-[12px] font-black text-white">{cleanText(session.workout_name, "Workout")}</div>
             </div>
             <button type="button" onClick={onEndWorkout} disabled={session.set_active} className="h-8 rounded-lg border border-rose-300/20 bg-rose-300/8 px-3 text-[8px] font-black text-rose-100 disabled:opacity-35">Finish</button>
@@ -291,7 +291,7 @@ export default function WorkoutFocusCompactPanel({
             <button type="button" onClick={() => setDrawerMode("insight")} className="h-8 rounded-lg border border-[#9e6e56]/40 bg-[#291d17] px-3 text-[8px] font-black text-[#e2b5a0]">Info</button>
           </div>
 
-          {image && <div className="mt-1 flex items-center gap-2 text-xs text-[#e2b5a0]"><img src={image} alt="" className="h-8 w-8 rounded-full object-cover object-top"/> Sarah · local guidance when enabled</div>}
+          {image && <div className="mt-1 flex items-center gap-2 text-xs text-[#e2b5a0]"><img src={image} alt="" className="h-8 w-8 rounded-full object-cover object-top"/> Sophie · local guidance when enabled</div>}
 
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <div className="rounded-lg border border-white/10 bg-black/25 p-1.5 text-center"><div className="text-[6px] font-black uppercase tracking-wider text-slate-500">{timed ? "Duration" : "Reps"}</div><div className="mt-0.5 text-[15px] font-black text-white">{reps}</div></div>
