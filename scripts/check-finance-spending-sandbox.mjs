@@ -1,0 +1,64 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {buildSync} from "esbuild";
+import {bankLinkVerified,bankLinkReceipt} from "../src/pages/financeEntrySafety.mjs";
+assert.equal(bankLinkVerified({configured:true}),false);
+assert.equal(bankLinkVerified({configured:true,provider:"PLAID",environment:"production",sandbox_only:true,read_only:true}),false);
+assert.equal(bankLinkVerified({configured:true,provider:"PLAID",environment:"sandbox",sandbox_only:true,read_only:true}),true);
+assert.equal(bankLinkReceipt({link_token:"link-production-synthetic",environment:"sandbox",read_only:true,consent_intent:"synthetic"}),false);
+assert.equal(bankLinkReceipt({link_token:"link-sandbox-synthetic",environment:"sandbox",read_only:true,consent_intent:"synthetic"}),true);
+const route=fs.readFileSync("src/pages/CustomerFinanceBase.jsx","utf8");
+assert.match(route,/SpendingSummary api=\{api\} getToken=\{getToken\}/);
+assert.match(route,/consent_intent: receipt\.consent_intent/);
+assert.match(route,/Connect a fictional Plaid Sandbox account/);
+const chrome=["google-chrome","google-chrome-stable","chromium","chromium-browser"].find(cmd=>spawnSync(cmd,["--version"],{stdio:"ignore"}).status===0);
+if(!chrome)throw Error("Existing Chromium required; no browser install.");
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),"sw-spending-"));
+try{
+ const source=path.resolve("src/components/finance/SpendingSummary.jsx");
+ const entry=`
+ import React from "react";
+ import {createRoot} from "react-dom/client";
+ import SpendingSummary from ${JSON.stringify(source)};
+ const config=window.__CONFIG||{},calls=[];
+ let token="synthetic-session";
+ const data=days=>({scope:"personal_recorded_history",currency:"USD",days,posted_classification_count:4,gross_categorized_purchases:"125.00",average_daily_purchases:"4.17",recorded_income:"450.00",categorized_refunds:"5.00",debt_payments:"50.00",transfer_activity:"120.00",review_count:1,review_activity:"2.00",excluded_pending_count:1,excluded_non_usd_count:0,categories:[{category:"GROCERIES",label:"Groceries",amount:"100.00"},{category:"TRANSPORTATION",label:"Transportation",amount:"25.00"}],daily:Array.from({length:days},(_,i)=>({date:"Synthetic day "+i,amount:i===0?"125.00":"0.00"}))});
+ const api={get:(url,opts)=>{calls.push([url,opts.params.days]);return config.fail?Promise.reject(new Error("fixture unavailable")):Promise.resolve({data:config.empty?{...data(opts.params.days),posted_classification_count:0,categories:[]}:data(opts.params.days)})}};
+ createRoot(document.getElementById("root")).render(<SpendingSummary api={api} getToken={()=>token}/>);
+ const wait=()=>new Promise(r=>setTimeout(r,35));
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const button=t=>Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()===t);
+ window.runFixture=async()=>{
+  for(let i=0;i<40&&!document.body.innerText.includes(config.fail?"unavailable":config.empty?"No posted":"Groceries");i++)await wait();
+  check(calls.length===1,"Initial GET missing or repeated");
+  check(calls[0][0]==="/personal-finance/transactions/spending-summary/"&&calls[0][1]===30,"Unexpected route or period");
+  if(config.fail||config.empty){check(!document.body.innerText.includes("$125.00"),"Unavailable or empty history rendered invented amount");return {passed:true,width:innerWidth,empty:!!config.empty,fail:!!config.fail};}
+  check(document.body.innerText.includes("Groceries")&&document.body.innerText.includes("$125.00")&&document.body.innerText.includes("Transfer activity"),"Recorded spending breakdown missing");
+  check(document.documentElement.scrollWidth<=innerWidth+1,"Horizontal overflow");
+  check(button("Older")&&!button("Older").disabled,"Daily history not paginated");
+  button("Older").click();await wait();check(document.body.innerText.includes("2 / 5"),"Older page missing");
+  button("Newer").click();await wait();check(document.body.innerText.includes("1 / 5"),"Newer page missing");
+  button("7d").click();for(let i=0;i<20&&calls.length<2;i++)await wait();
+  check(calls.at(-1)[1]===7,"Period did not use owner summary route");
+  for(let i=0;i<20&&!document.body.innerText.includes("1 / 1");i++)await wait();
+  check(document.body.innerText.includes("1 / 1")&&button("Older").disabled,"Period page not reset");
+  return {passed:true,width:innerWidth,calls};
+ };
+ `;
+ const out=buildSync({stdin:{contents:entry,resolveDir:process.cwd(),sourcefile:"finance-spending-fixture.jsx",loader:"jsx"},bundle:true,write:false,format:"iife",platform:"browser",outfile:path.join(dir,"fixture.js"),minify:true,define:{"process.env.NODE_ENV":'"production"'}});
+ const js=out.outputFiles.find(f=>f.path.endsWith(".js"))?.text;
+ assert.ok(js);
+ const fixture="<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><style>*{box-sizing:border-box}html,body{margin:0;background:black;color:white;font-family:Arial,sans-serif}button{font:inherit;cursor:pointer}button:disabled{opacity:.5}</style></head><body><div id='root'></div><script>window.__CONFIG=__CONFIG__;<"+"/script><script>"+js.replace(/<\/script/gi,"<\\/script")+"<"+"/script></body></html>";
+ const configs=[{w:320,h:568},{w:390,h:844},{w:1280,h:800},{w:390,h:844,empty:true},{w:390,h:844,fail:true}];
+ const page="<html><body><pre id='result'></pre><script>const fixture="+JSON.stringify(fixture).replace(/<\/script/gi,"<\\/script")+",cases="+JSON.stringify(configs)+"; (async()=>{const results=[];for(const cfg of cases){const f=document.createElement('iframe');f.style.cssText='width:'+cfg.w+'px;height:'+cfg.h+'px;border:0';await new Promise(resolve=>{f.onload=resolve;f.srcdoc=fixture.replace('__CONFIG__',JSON.stringify(cfg));document.body.append(f)});try{for(let i=0;i<30&&!f.contentWindow.runFixture;i++) await new Promise(r=>setTimeout(r,30));results.push(await f.contentWindow.runFixture());}catch(e){results.push({passed:false,error:String(e),width:cfg.w});}f.remove();}document.getElementById('result').textContent=JSON.stringify(results);})();<"+"/script></body></html>";
+ const file=path.join(dir,"index.html");fs.writeFileSync(file,page);
+ const browser=spawnSync(chrome,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking","--virtual-time-budget=20000","--dump-dom","file://"+file],{encoding:"utf8",timeout:90000,maxBuffer:20*1024*1024});
+ assert.equal(browser.status,0,browser.stderr?.slice(-2000));
+ const encoded=browser.stdout.match(/<pre id="result">([^<]*)<\/pre>/)?.[1];assert.ok(encoded,"No synthetic spending receipt");
+ const results=JSON.parse(encoded.replaceAll("&quot;",'"').replaceAll("&amp;","&"));
+ console.log("Actual spending component synthetic receipts",JSON.stringify(results));
+ assert.ok(results.length===configs.length&&results.every(r=>r.passed),JSON.stringify(results));
+}finally{fs.rmSync(dir,{recursive:true,force:true})}
