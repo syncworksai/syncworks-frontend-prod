@@ -65,7 +65,7 @@ export default function CalendarConnectionsDrawer({ open, onClose, returnTo = "/
 
   if (!open) return null;
   return (
-    <ResponsiveWorkspaceDrawer label="Calendars and email" variant="side" onDismiss={onClose} desktopProps={{className:"fixed inset-0 z-[220] flex justify-end bg-black/70 backdrop-blur-sm",onMouseDown:onClose}} drawerProps={{"data-connection-flow":true}}>{phone=><aside data-flow-content={phone?true:undefined} className="h-full w-full max-w-xl overflow-y-auto border-l border-cyan-400/20 bg-[#020617] p-5 text-slate-100" onMouseDown={(event) => event.stopPropagation()}>
+    <ResponsiveWorkspaceDrawer label="Calendars and email" variant="side" onDismiss={onClose} desktopProps={{className:"fixed inset-0 z-[220] flex justify-end bg-black/70 backdrop-blur-sm",onMouseDown:onClose}} drawerProps={{"data-connection-flow":true}}>{phone=><aside data-flow-content={phone?true:undefined} data-personal-calendar-connections="true" className="h-full w-full max-w-xl overflow-y-auto border-l border-cyan-400/20 bg-[#020617] p-5 text-slate-100" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">SYNC Assistant Connections</div>
