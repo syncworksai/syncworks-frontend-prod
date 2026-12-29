@@ -1,4 +1,5 @@
 import "./CustomerTasksMobileV34.css";
+import "../styles/DesktopPersonalPages.css";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Archive, CheckCircle2, ChevronLeft, ChevronRight, Circle, Mic, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";

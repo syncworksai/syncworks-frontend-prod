@@ -165,7 +165,7 @@ function InboxScope() {
 
   const title = scope === "BUSINESS" ? "Business Inbox" : "Personal Inbox";
   return (
-    <div ref={host} data-sw-inbox="true" data-sw-inbox-view={mobileConversationOpen ? "conversation" : "list"} data-sw-inbox-source={mobileSource} className="sw-inbox-shell min-h-dvh bg-[#020617] text-slate-100">
+    <div ref={host} data-sw-inbox="true" data-sw-inbox-view={mobileConversationOpen ? "conversation" : "list"} data-sw-inbox-source={mobileSource} data-sw-inbox-scope={scope} className="sw-inbox-shell min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title={title} subtitle={scope === "BUSINESS" ? "Customer conversations routed by ticket and role" : "One place for conversations that need you"} rightActions={<div className="flex gap-2">{scope === "BUSINESS" ? <BusinessPicker /> : null}<button type="button" onClick={() => navigate(scope === "BUSINESS" ? "/sbo" : "/customer")} className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-black text-slate-200">Back</button></div>} />
 
       <main className="sw-inbox-main mx-auto max-w-[1500px] space-y-4 px-4 py-5 pb-28 lg:px-8">

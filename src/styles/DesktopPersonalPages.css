@@ -1,0 +1,505 @@
+/* Desktop Personal route pass. Shared theme routing, mobile layouts and
+ * explicit office/light looks stay owned by DesktopWorkspaceGlass and main.
+ * Only audited Personal page roots below receive this palette. Status badges,
+ * event categories, charts, gameplay art and native focus remain intact. */
+@media(min-width:768px){
+ /* Reference Home tokens, isolated to actual Personal pages. */
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])){
+  --pweb-ink:#f5f5f5;--pweb-muted:#c4c0b9;--pweb-gold:#dfc18d;--pweb-edge:#39352f;--pweb-panel:linear-gradient(145deg,#151515,#090909 70%,#101010);--pweb-selected:#252017;--pweb-control:#101010;
+  background:#000!important;color:var(--pweb-ink);color-scheme:dark;
+ }
+ body[data-sw-desktop-workspace="glass"] [data-sw-shell="dashboard"]:has(.sw-todo-workspace,[data-simple-customer-transactions="appointments"],[data-simple-customer-transactions="invoices"],[data-simple-marketplace="true"],[data-classic-utility="discover"],[data-classic-utility="professional"]){background:#000!important}
+ body[data-sw-desktop-workspace="glass"] [data-sw-shell="dashboard"]:has(.sw-todo-workspace,[data-simple-customer-transactions="appointments"],[data-simple-customer-transactions="invoices"],[data-simple-marketplace="true"],[data-classic-utility="discover"],[data-classic-utility="professional"]) .sw-modebar{background:#080808!important;border-color:#39352f!important}
+ /* Only large/structural legacy cards, no badge/span or status overrides. */
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(section,article,aside,form,nav,div[class*="rounded-"])[class~="border"]:is([class*="bg-slate-"],[class*="bg-[#0"],[class*="bg-cyan-"],[class*="bg-blue-"],[class*="bg-violet-"],[class*="bg-indigo-"],[class*="bg-fuchsia-"],[class*="radial-gradient"],[class*="from-cyan-"],[class*="from-indigo-"],[class*="from-violet-"]):not([role="alert"]):not([role="status"]):not([data-status]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-rose-"]):not([class*="text-red-"]):not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-orange-"]){
+  background:var(--pweb-panel)!important;border-color:var(--pweb-edge)!important;box-shadow:inset 0 1px #ffffff0b!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(section,article,div)[class*="rounded-"][class~="border"][class*="bg-white/"]:not([role="alert"]):not([role="status"]):not([data-status]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-rose-"]):not([class*="text-red-"]):not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-orange-"]){
+  border-color:var(--pweb-edge)!important;
+ }
+ /* Decorative headings, icons and ordinary action controls—not status pills. */
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(svg,h1,h2,h3,header label,header span,div[class~="uppercase"][class*="tracking"]):is([class*="text-cyan-"],[class*="text-blue-"],[class*="text-violet-"],[class*="text-indigo-"],[class*="text-fuchsia-"]):not([role="alert"]):not([role="status"]):not([data-status]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-rose-"]):not([class*="text-red-"]):not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-orange-"]){color:var(--pweb-gold)!important}
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(button,a):is([class*="bg-cyan-"],[class*="bg-blue-"],[class*="bg-violet-"],[class*="bg-indigo-"],[class*="border-cyan-"],[class*="border-blue-"],[class*="border-violet-"],[class*="border-indigo-"]):not([role="alert"]):not([role="status"]):not([data-status]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-rose-"]):not([class*="text-red-"]):not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-orange-"]){background:var(--pweb-selected)!important;color:var(--pweb-gold)!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(button,a):is([class~="bg-cyan-400"],[class~="bg-cyan-500"],[class~="bg-blue-500"],[class*="from-cyan-"],[class*="from-indigo-"]):not([role="alert"]):not([role="status"]):not([data-status]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-rose-"]):not([class*="text-red-"]):not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-orange-"]){
+  background:var(--pweb-gold)!important;color:#17130d!important;border-color:var(--pweb-gold)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(button,a)[aria-current="page"],body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) button[aria-pressed="true"]{
+  outline-color:var(--pweb-gold);
+ }
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]){
+  background-color:#101010!important;color:#f5f5f5;border-color:#433e35!important;
+ }
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #dfc18d!important;outline-offset:2px}
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) :is(.text-slate-400,.text-slate-500,.text-slate-600){color:var(--pweb-muted)!important}
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) [class~="pointer-events-none"][aria-hidden="true"][class*="bg-"]{background-image:none!important}
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],
+   .sw-new-request-page:not(.sw-concierge-embedded-request),
+   .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"],
+   [data-identity-theme]:not([data-identity-theme="light"]),
+   [data-simple-customer-settings="true"]:not([data-workspace-theme="light"]),
+   [data-simple-settings-hub="true"],
+   [data-personal-desktop-help="true"],
+   [data-classic-utility="support"],
+   [data-simple-customer-transactions="appointments"],
+   [data-simple-customer-transactions="invoices"],
+   [data-classic-utility="discover"],
+   [data-classic-utility="professional"],
+   [data-classic-utility="weather"],
+   [data-classic-utility="traffic"],
+   [data-classic-utility="favorites"],
+   [data-classic-utility="plans"],
+   [data-classic-utility="sync-history"],
+   [data-simple-marketplace="true"],
+   [data-classic-specialty="store"],
+   .sw-finance-page:not([data-finance-theme="light"]),
+   [data-finance-signup="true"],
+   [data-simple-connect="true"],
+   [data-simple-sports-hub="true"],
+   .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])) div[class*="blur-3xl"][class*="rounded-full"]:is([class*="bg-cyan-"],[class*="bg-violet-"],[class*="bg-indigo-"],[class*="bg-fuchsia-"]){background-color:transparent!important}
+
+ /* Tasks uses its existing bounded shell and purpose-specific state tokens. */
+ body[data-sw-desktop-workspace="glass"] .sw-business-locked-shell:has(.sw-todo-workspace){background:#000!important}
+ body[data-sw-desktop-workspace="glass"] .sw-business-locked-shell:has(.sw-todo-workspace) .sw-todo-workspace{--task-text:#f5f5f5;--task-muted:#c4c0b9;--task-surface:linear-gradient(145deg,#151515,#090909 70%,#101010);--task-control:#101010;--task-border:#39352f;--task-accent:#dfc18d;--task-active:#252017}
+ body[data-sw-desktop-workspace="glass"] .sw-business-locked-shell:has(.sw-todo-workspace) .sw-todo-workspace .sw-todo-primary{background:#dfc18d!important;color:#17130d!important;border-color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-business-locked-shell:has(.sw-todo-workspace) .sw-todo-workspace button[aria-pressed="true"]{background:#252017!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-todo-workspace) .sw-todo-details{background:#101010!important;border-color:#514636!important;color:#f5f5f5}
+
+ /* New Request uses its existing customer-only viewport and staged creator. */
+ body[data-sw-desktop-workspace="glass"] .sw-new-request-page:not(.sw-concierge-embedded-request):not([data-theme="light"]){
+  --nr-accent:#dfc18d!important;--nr-line:#39352f!important;--nr-text:#f5f5f5!important;--nr-muted:#c4c0b9!important;
+  --nr-panel:#101010!important;--nr-tile:#151515!important;--nr-photo:none!important;background:#000!important;background-image:none!important;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-new-request-page:not(.sw-concierge-embedded-request):not([data-theme="light"]) :is(.sw-new-request-header,.sw-new-request-bottom-actions,.sw-request-compact-routing){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-new-request-page:not(.sw-concierge-embedded-request)) .sw-request-provider-drawer{background:#101010!important;border-color:#514636!important;color:#f5f5f5}
+
+ /* Personal Calendar: no default room behind the command center. Existing
+    category-specific event colors and green/error notices are untouched. */
+ body[data-sw-desktop-workspace="glass"] .sw-calendar-page:not(:has(.sw-cal-cockpit[data-theme="light"])){
+  --cal-accent:#dfc18d!important;--cal-ink:#f5f5f5!important;--cal-muted:#c4c0b9!important;
+  --cal-glass:#101010!important;--cal-line:#39352f!important;--cal-image:none!important;
+  background:#000!important;color:#f5f5f5!important;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-calendar-page:not(:has(.sw-cal-cockpit[data-theme="light"])) .sw-cal-cockpit{background:#000!important;background-image:none!important;border-color:#39352f}
+ body[data-sw-desktop-workspace="glass"] .sw-calendar-page:not(:has(.sw-cal-cockpit[data-theme="light"])) :is(.sw-cal-titlebar,.sw-cal-bottom-actions,.sw-cal-agenda,.sw-cal-day-row){box-shadow:inset 0 1px #ffffff0b}
+ body[data-sw-desktop-workspace="glass"] .sw-calendar-page:not(:has(.sw-cal-cockpit[data-theme="light"])) :is(.sw-cal-views,.sw-cal-filters) button.selected{background:#dfc18d!important;color:#17130d!important;border-color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-calendar-page:not(:has(.sw-cal-cockpit[data-theme="light"])) .sw-cal-drawer{background:#101010!important;color:#f5f5f5;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) :is(.sw-calendar-composer,.sw-calendar-route-drawer):not([data-calendar-theme="light"]){background:#101010!important;color:#f5f5f5;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) :is(.sw-calendar-composer,.sw-calendar-route-drawer):not([data-calendar-theme="light"]) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]){background:#101010!important;color:#f5f5f5;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) :is(.sw-calendar-composer,.sw-calendar-route-drawer):not([data-calendar-theme="light"]) :is(button,input,select,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) .sw-cal-time-grid{background-color:#0b0b0b}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) aside[data-personal-calendar-connections="true"]{
+  background:#101010!important;color:#f5f5f5;border-color:#514636!important;
+ }
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) aside[data-personal-calendar-connections="true"] :is(button[class*="border-cyan-"],button[class*="border-violet-"]){
+  background:#151515!important;color:#dfc18d!important;border-color:#514636!important;
+ }
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) aside[data-personal-calendar-connections="true"] :is(svg[class*="text-cyan-"],svg[class*="text-violet-"]){color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) aside[data-personal-calendar-connections="true"] :is(button,a,input,select):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-calendar-page) :is(.sw-calendar-composer,.sw-calendar-route-drawer) button:is([class*="border-cyan-"],[class*="bg-cyan-"],[class*="from-cyan-"]):not([class*="border-rose-"]):not([class*="border-amber-"]):not([class*="border-emerald-"]){
+  background:#252017!important;color:#dfc18d!important;border-color:#66583f!important;
+ }
+
+ 
+ /* Personal ticket inbox only; business-mode Inbox uses a separate scope. */
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"]{
+  --inbox-room:none!important;--inbox-glass:#101010;--inbox-border:#39352f;--inbox-accent:#dfc18d;
+  background:#000!important;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] :is(.sw-inbox-thread-list,.sw-inbox-conversation,.sw-inbox-intro>div,.sw-inbox-preferences){
+  background:var(--pweb-panel)!important;border-color:var(--pweb-edge)!important;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-thread-list button[class*="border-cyan-"]{background:#252017!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-conversation div[class~="ml-auto"][class*="bg-cyan-"]{background:#211d16!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-thread-list span[class~="bg-cyan-400"][class~="rounded-full"]{background:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-main{padding-bottom:12px!important;min-width:0}
+
+ /* Apps launcher is already hooked to the desktop body theme. Pin its legacy
+    drawer variables to the same palette, without altering folders or routing. */
+ body[data-sw-desktop-workspace="glass"] .sw-workspace-overlay[data-motion-layout="desktop"][data-workspace-panel="apps"]:not([data-office-drawer-theme="light"]){
+  --office-drawer-bg:#0b0b0b;--office-drawer-text:#f5f5f5;--office-drawer-muted:#c4c0b9;
+  --office-drawer-accent:#dfc18d;--office-drawer-border:#39352f;--office-drawer-tile:#101010;--office-drawer-tile-hover:#252017;--office-drawer-photo:none;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-workspace-overlay[data-motion-layout="desktop"][data-workspace-panel="apps"]:not([data-office-drawer-theme="light"]) .sw-workspace-drawer{background:#090909!important;background-image:none!important;border-color:#39352f!important}
+ body[data-sw-desktop-workspace="glass"] .sw-workspace-overlay[data-motion-layout="desktop"][data-workspace-panel="apps"]:not([data-office-drawer-theme="light"]) :is(.sw-workspace-app-grid button,.sw-workspace-app-pagination button){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important;color:#f5f5f5!important}
+ body[data-sw-desktop-workspace="glass"] .sw-workspace-overlay[data-motion-layout="desktop"][data-workspace-panel="apps"]:not([data-office-drawer-theme="light"]) .sw-workspace-app-grid button svg{color:#dfc18d}
+ body[data-sw-desktop-workspace="glass"] .sw-workspace-overlay[data-motion-layout="desktop"][data-workspace-panel="apps"]:not([data-office-drawer-theme="light"]) :is(button,a,input):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Identity/Profile and Settings preserve actual controls and saved theme. */
+ body[data-sw-desktop-workspace="glass"] [data-identity-theme]:not([data-identity-theme="light"]) .sw-identity-summary{background:var(--pweb-panel)!important;border-color:var(--pweb-edge)!important}
+ body[data-sw-desktop-workspace="glass"] [data-identity-theme]:not([data-identity-theme="light"]) .sw-identity-readiness-track{background:#262626!important}
+ body[data-sw-desktop-workspace="glass"] [data-identity-theme]:not([data-identity-theme="light"]) .sw-identity-readiness-fill{background:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] [data-simple-customer-settings="true"]:not([data-workspace-theme="light"])>main{background-image:none!important;background:#000!important}
+ body[data-sw-desktop-workspace="glass"] [data-simple-customer-settings="true"]:not([data-workspace-theme="light"])>main>div{background:var(--pweb-panel)!important;border-color:var(--pweb-edge)!important}
+ body[data-sw-desktop-workspace="glass"] [data-simple-customer-settings="true"]:not([data-workspace-theme="light"])>main>div .grid>button{background:#101010!important;border-color:#39352f!important;color:#f5f5f5!important}
+ body[data-sw-desktop-workspace="glass"] [data-simple-customer-settings="true"]:not([data-workspace-theme="light"])>main>div .grid>button:hover{background:#252017!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] dialog[data-personal-settings-theme]:not([data-personal-settings-theme="light"]){background:#101010!important;color:#f5f5f5;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"] dialog[data-personal-settings-theme]:not([data-personal-settings-theme="light"]) :is(button,a,input,select,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ body[data-sw-desktop-workspace="glass"] [data-embedded-registry="true"] :is(button,a):focus-visible{outline-color:#dfc18d}
+
+ /* Finance retains the existing viewport and read-only/payment gates. */
+ body[data-sw-desktop-workspace="glass"] .sw-finance-page:not([data-finance-theme="light"]){--finance-glass:#101010!important;--finance-stroke:#39352f!important;background:#000!important}
+ body[data-sw-desktop-workspace="glass"] .sw-finance-page:not([data-finance-theme="light"])::before{background:none!important}
+ body[data-sw-desktop-workspace="glass"] .sw-finance-page:not([data-finance-theme="light"]) :is(.sw-finance-header,.sw-finance-viewport-body section,.sw-finance-overview-trigger,.sw-finance-overview-drawer){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace="glass"] .sw-finance-page:not([data-finance-theme="light"]) .sw-finance-header button[aria-current="page"]{background:#252017!important;border-color:#66583f!important;color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-finance-page:not([data-finance-theme="light"]) button:hover{box-shadow:none!important;border-color:#66583f}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-finance-page) :is(.sw-finance-payment-sheet,.sw-finance-flow-content){background:#101010!important;color:#f5f5f5;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-finance-page) .sw-finance-payment-backdrop{background:#000b!important}
+ body[data-sw-desktop-workspace="glass"]:has(.sw-finance-page) :is(.sw-finance-payment-sheet,.sw-finance-flow-content) :is(button,input,select,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Personal boards, not the founder Business project scope. */
+ body[data-sw-desktop-workspace="glass"] .sw-projects-root[data-projects-scope="PERSONAL"]{--pc-surface:#101010;--pc-ink:#f5f5f5;--pc-line:#39352f;--pc-accent:#dfc18d;background:#000!important}
+ body[data-sw-desktop-workspace="glass"] .sw-projects-root[data-projects-scope="PERSONAL"] :is(.sw-projects-top,.sw-projects-metrics>div,.sw-projects-column){background:linear-gradient(145deg,#151515,#090909 70%,#101010);border-color:#39352f}
+ body[data-sw-desktop-workspace="glass"]:has([data-projects-scope="PERSONAL"]) .sw-projects-drawer{--pc-surface:#101010;--pc-ink:#f5f5f5;--pc-line:#514636;--pc-accent:#dfc18d;background:#101010!important}
+ body[data-sw-desktop-workspace="glass"] .sw-projects-root[data-projects-scope="PERSONAL"] :is(input,select,textarea,button):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Rolodex and wallet card chrome only; leave QR art and business logos intact. */
+ body[data-sw-desktop-workspace="glass"] .sw-rolodex-page{--rolo-surface:#101010;--rolo-card:#151515;--rolo-border:#39352f;--rolo-accent:#dfc18d;--rolo-muted:#c4c0b9;background:#000!important;background-image:none!important;color:#f5f5f5}
+ body[data-sw-desktop-workspace="glass"] .sw-rolodex-page :is(.sw-rolodex-glass,.sw-rolo-toolbar,.sw-rolo-card){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important;box-shadow:none!important}
+ body[data-sw-desktop-workspace="glass"] .sw-rolodex-page .sw-rolodex-head p,body[data-sw-desktop-workspace="glass"] .sw-rolodex-page .sw-rolodex-note svg{color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-rolodex-page :is(.sw-rolodex-head button,.sw-rolodex-secondary){color:#dfc18d;background:#151515;border-color:#514636}
+ body[data-sw-desktop-workspace="glass"] .sw-rolodex-page :is(button,a,input,select):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Sports/social entry pages only: scorebook, player and active game visuals
+    are independent. Highlight navigation, not stats or health/result colors. */
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-connect="true"],[data-simple-sports-hub="true"]) .sw-sports-hub-intro{background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important}
+ body[data-sw-desktop-workspace="glass"] [data-simple-sports-hub="true"] .sw-sports-hub-link[class~="bg-lime-300"]{background:#dfc18d!important;color:#17130d!important;border-color:#dfc18d}
+ body[data-sw-desktop-workspace="glass"] [data-simple-connect="true"] .sw-social-tab-grid button[aria-current="page"]{background:#dfc18d!important;color:#17130d!important}
+ body[data-sw-desktop-workspace="glass"] .sw-connect-floating-sports{background:#101010!important;color:#dfc18d!important;border-color:#514636!important}
+ body[data-sw-desktop-workspace="glass"] .sg-page{background:#000!important;color:#f5f5f5}
+ body[data-sw-desktop-workspace="glass"] .sg-page section{background:#101010;border-color:#39352f}
+ body[data-sw-desktop-workspace="glass"] .sg-page :is(button,select,.sg-grid a){background:#151515;border-color:#39352f;color:#f5f5f5}
+ body[data-sw-desktop-workspace="glass"] .sg-page button[aria-pressed="true"]{background:#252017;color:#dfc18d;border-color:#66583f}
+ body[data-sw-desktop-workspace="glass"] .sg-page nav a{color:#dfc18d}
+ body[data-sw-desktop-workspace="glass"] .sg-page .sg-trial{border-top-color:#dfc18d}
+ body[data-sw-desktop-workspace="glass"] .sg-page :is(button,a,input,select):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Sydney personal chat, no changes to provider, voice or conversations. */
+ body[data-sw-desktop-workspace="glass"] .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"]){
+  --assist-accent:223,193,141;--assist-accent-soft:#252017;--assist-room-image:none;--assist-room-shade:none;background:#000!important;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-assist-themed.sw-sync-home:not([data-assist-theme="light"])>:is(.pointer-events-none[aria-hidden="true"],header){background:#080808!important;background-image:none!important;border-color:#39352f!important}
+ 
+ /* Trading controls only. No market action, chart, volume or signal colors. */
+ body[data-sw-desktop-workspace="glass"] [data-personal-desktop-trading="true"]{background:#000!important;color:#f5f5f5}
+ body[data-sw-desktop-workspace="glass"] [data-personal-desktop-trading="true"] [data-trading-workspace-tabs="true"]{background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important}
+ body[data-sw-desktop-workspace="glass"] [data-personal-desktop-trading="true"] [data-trading-workspace-tabs="true"] button[aria-pressed="true"]{background:#252017!important;color:#dfc18d!important;border-color:#66583f!important}
+ body[data-sw-desktop-workspace="glass"] [data-personal-desktop-trading="true"] [data-trading-workspace-tabs="true"] .text-cyan-200{color:#dfc18d!important}
+ body[data-sw-desktop-workspace="glass"] [data-personal-desktop-trading="true"] [data-trading-workspace-tabs="true"] button:focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Independent SYNCFIT route: desktop-only, keeps workouts and data colors,
+    real gym imagery assets untouched; only the decorative environment layer
+    becomes neutral on the default web surface. */
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]){
+  --pweb-ink:#f5f5f5;--pweb-muted:#c4c0b9;--pweb-gold:#dfc18d;--pweb-edge:#39352f;--pweb-panel:linear-gradient(145deg,#151515,#090909 70%,#101010);--pweb-selected:#252017;--pweb-control:#101010;--health-blue:223 193 141;--health-cyan:223 193 141;--health-indigo:183 154 110;--health-violet:183 154 110;
+  --sw-health-bg:#000;--sw-health-bg-soft:#080808;--sw-health-surface:#101010;--sw-health-surface-2:#151515;
+  --sw-health-green:#dfc18d;--sw-health-green-bright:#e7d2ac;--sw-health-green-deep:#9f8050;--sw-health-green-muted:#dfc18d;
+  --sw-health-cyan:#dfc18d;--sw-health-blue:#dfc18d;--sw-health-violet:#bfa47a;--sw-health-border:#39352f;--sw-health-border-strong:#66583f;
+  --sw-health-panel:#101010;background:#000!important;color:#f5f5f5;
+ }
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) .sw-health-environment-image{background:#000!important;background-image:none!important}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) .sw-health-environment-tint{background:#000!important}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) :is(.sw-health-hero,.sw-health-panel,.sw-health-shell-tab,.sw-health-tools-drawer,.sw-health-flow-action,.sw-health-quick-log,.syncfit-objectives,.syncfit-mission-grid button,.syncfit-head-actions button){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important;color:#f5f5f5}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) :is(.sw-health-eyebrow,.sw-health-section-head>span,.sw-health-flow-icon,.sw-health-quick-log__icon,.sw-health-ai-pill,.sw-health-voice-pill){color:#dfc18d!important}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) :is(.sw-health-ai-pill,.sw-health-voice-pill,.syncfit-sarah-plan-actions button,.syncfit-arena-neutral,.syncfit-coach-bubble){background:#101010!important;border-color:#514636!important;color:#dfc18d!important}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) .health-workout-start-button{background:#dfc18d!important;color:#17130d!important;border-color:#dfc18d!important;box-shadow:none!important}
+ .syncfit-theme[data-classic-health-theme]:not([data-classic-health-theme="light"]):not([data-syncfit-mobile-canvas="true"]) :is(button,a,input,select,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+
+ /* Independent Games catalog only, not active poker/softball/game playback. */
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) :is([data-simple-games-hub="true"],[data-classic-specialty="games-library"]){background:#000!important;color:#f5f5f5}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) :is([data-simple-games-hub="true"],[data-classic-specialty="games-library"]) :is(.sw-game-covers button,.sw-group-link,section[class~="border"]){background:linear-gradient(145deg,#151515,#090909 70%,#101010)!important;border-color:#39352f!important}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) :is([data-simple-games-hub="true"],[data-classic-specialty="games-library"]) .sw-group-link{color:#dfc18d!important}
+ body:has([data-syncworks-global-header="true"]:not([data-phone-menu="true"]):not([data-menu-theme="light"])) :is([data-simple-games-hub="true"],[data-classic-specialty="games-library"]) :is(button,a):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
+ 
+ /* Bounded desktop utility canvases: long lists/docs remain scrollable inside
+    the page. No content or controls are removed. The shared bar is 57px high. */
+ body[data-sw-desktop-workspace="glass"] :is([data-simple-requests-page="true"],[data-identity-theme]:not([data-identity-theme="light"]),[data-simple-settings-hub="true"],[data-personal-desktop-help="true"],[data-classic-utility="support"]){
+  min-height:0!important;height:calc(100dvh - 57px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ }
+}
+@media(min-width:1024px){
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"]{
+  position:fixed;inset:var(--sw-inbox-top,57px) 0 0;height:auto;min-height:0!important;
+  display:flex;flex-direction:column;overflow:hidden;
+ }
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-main{flex:1 1 auto;min-height:0;width:100%;overflow:auto;overscroll-behavior:contain}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-workspace{min-height:clamp(330px,54dvh,620px)!important}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-thread-list{max-height:max(330px,calc(100dvh - 260px));overflow:auto}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-conversation{min-height:330px!important;max-height:max(330px,calc(100dvh - 260px))}
+ body[data-sw-desktop-workspace="glass"] .sw-inbox-shell[data-sw-inbox-scope="PERSONAL"] .sw-inbox-conversation>div{min-height:0}
+}

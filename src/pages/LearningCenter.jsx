@@ -72,7 +72,7 @@ export default function LearningCenter() {
   if(phone)return <MobileHelpCenter requested={requested} navigate={navigate} back={back} permissions={permissions}/>;
 
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div className="min-h-screen bg-[#020617] text-slate-100" data-personal-desktop-help="true">
       <ModeBar title="Help & Learning" subtitle="Capabilities, step-by-step guides, FAQs, and best practices" rightActions={[{ label: "Back", onClick: () => navigate(back) }]} />
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-28 md:py-7">
         <section className="relative overflow-hidden rounded-[2rem] border border-cyan-500/20 bg-gradient-to-br from-cyan-500/12 via-indigo-500/8 to-fuchsia-500/10 p-5 md:p-8">
