@@ -410,3 +410,22 @@ body[data-sw-office-theme="light"] .sw-inbox-shell {
 }
 
 @media(max-width:767px){.sw-inbox-shell .sw-inbox-main{inset:var(--sw-inbox-top,108px) 0 var(--sw-inbox-bottom,84px) 0!important}.sw-inbox-shell .sw-inbox-conversation>form input{font-size:16px;min-width:0}.sw-inbox-shell .sw-inbox-conversation>form{flex-shrink:0}.sw-inbox-shell .sw-inbox-conversation>div{min-height:0;overscroll-behavior:contain}}
+
+/* Match the approved anchored black/champagne customer and business Inbox. */
+@media(max-width:767px){
+  html:has([data-sw-inbox="true"]),body:has([data-sw-inbox="true"]){overflow:hidden!important;background:#000!important}
+  body:has([data-sw-inbox="true"]) #root{background:#000!important}
+  body .sw-inbox-shell[data-sw-inbox="true"]{
+    --inbox-room:none;--inbox-glass:#171511;--inbox-border:#5c4c37;--inbox-accent:#e6d1ad;
+    background:#000!important;background-image:none!important;color:#fff;
+  }
+  .sw-inbox-shell[data-sw-inbox="true"] .sw-inbox-main{background:#000!important}
+  .sw-inbox-shell[data-sw-inbox="true"] :is(.sw-inbox-mobile-heading small,.sw-inbox-scope-note){color:#c5b8a5}
+  .sw-inbox-shell[data-sw-inbox="true"] :is(.sw-inbox-thread-list,.sw-inbox-conversation,.sw-inbox-email-view) :is([class*="bg-slate-950"],[class*="bg-cyan-"],[class*="bg-fuchsia-"],[class*="bg-violet-"],[class*="from-cyan-"]){background:#191611!important}
+  .sw-inbox-shell[data-sw-inbox="true"] :is(.sw-inbox-thread-list,.sw-inbox-conversation,.sw-inbox-email-view) :is([class*="border-cyan-"],[class*="border-fuchsia-"],[class*="border-violet-"]){border-color:#756044!important}
+  .sw-inbox-shell[data-sw-inbox="true"] :is(.sw-inbox-thread-list,.sw-inbox-conversation,.sw-inbox-email-view) :is([class*="text-cyan-"],[class*="text-violet-"],[class*="text-fuchsia-"]){color:#e6d1ad!important}
+  .sw-inbox-shell[data-sw-inbox="true"] .sw-message-sources{background:#151310!important;border-color:#584833!important}
+  .sw-inbox-shell[data-sw-inbox="true"] .sw-message-sources button{background:transparent!important;color:#c8bca9!important;border-color:transparent!important}
+  .sw-inbox-shell[data-sw-inbox="true"] .sw-message-sources button[aria-current="page"]{background:#2a2116!important;color:#f4dcb8!important;border-color:#947548!important}
+  .sw-inbox-shell[data-sw-inbox="true"] .sw-inbox-conversation>form{background:#14110f!important}
+}

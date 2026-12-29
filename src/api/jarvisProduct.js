@@ -40,8 +40,8 @@ export async function getSyncAssistantDailyState() {
   return response?.data || {};
 }
 
-export async function getSyncAssistantInboxState() {
-  const response = await api.get("/sync-ai/assistant/inbox-state/");
+export async function getSyncAssistantInboxState(options={}) {
+  const response = await api.get("/sync-ai/assistant/inbox-state/",options);
   return response?.data || {};
 }
 
