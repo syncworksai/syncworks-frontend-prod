@@ -15,6 +15,9 @@ import App from "./App";
 import AppCrashBoundary from "./components/AppCrashBoundary";
 import UniversalWorkspaceShell from "./components/shell/UniversalWorkspaceShell";
 import { usesUniversalWorkspaceStyle } from "./components/shell/routePolicy.mjs";
+import useCustomerPhoneMode from "./components/customer/useCustomerPhoneMode";
+import {isDesktopOfficeView} from "./components/customer/desktopHomeView.mjs";
+import "./styles/DesktopWorkspaceGlass.css";
 import FeatureResumeTracker from "./components/navigation/FeatureResumeTracker";
 import PlatformDirectEntry from "./pages/PlatformDirectEntry";
 import PMPropertyCreate from "./pages/PMPropertyCreate";
@@ -53,6 +56,8 @@ retireLegacyAppCaches();
 function RoutedApplication() {
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
+  const phoneMode=useCustomerPhoneMode();
+  const desktopOffice=!phoneMode&&isDesktopOfficeView(pathname,location.search);
   React.useEffect(() => {
     const applyAppearance = () => {
       let appearance = "legacy";
@@ -61,7 +66,10 @@ function RoutedApplication() {
         if (["classic", "future", "modern", "light"].includes(stored?.theme)) appearance = stored.theme;
       } catch { /* local storage unavailable */ }
       const isWork = usesUniversalWorkspaceStyle(pathname);
-      if (isWork && appearance !== "legacy") {
+      const desktopApp=isWork&&!phoneMode&&!desktopOffice;
+      if(desktopApp)document.body.dataset.swDesktopWorkspace=appearance==="light"?"light":"glass";
+      else delete document.body.dataset.swDesktopWorkspace;
+      if (isWork && appearance !== "legacy" && (!desktopApp||appearance==="light")) {
         document.body.dataset.swOfficeScope = "work";
         document.body.dataset.swOfficeTheme = appearance;
       } else {
@@ -77,8 +85,9 @@ function RoutedApplication() {
       window.removeEventListener("storage", applyAppearance);
       delete document.body.dataset.swOfficeScope;
       delete document.body.dataset.swOfficeTheme;
+      delete document.body.dataset.swDesktopWorkspace;
     };
-  }, [pathname]);
+  }, [pathname,phoneMode,desktopOffice]);
 
 
   // GOD MODE owns its route completely. Do not render the shared App shell,
