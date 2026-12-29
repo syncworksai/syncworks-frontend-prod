@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import CustomerNewRequest from "./CustomerNewRequest";
 import api, {getToken} from "../api/client";
 import {boundedHomeRead,validHomeList} from "../components/customer/mobileHomeReads.mjs";
+import {weatherTaskAdvisory} from "../components/customer/weatherTaskAdvisory.mjs";
 import {peekHomeSnapshot,fetchHomeSnapshot} from "../api/homeSnapshot";
 import { readCurrentWeatherSnapshot } from "../api/liveContext";
 import { getFreeHomeForecast } from "../api/homeForecast";
@@ -215,12 +216,16 @@ export default function CustomerDashboardResponsive() {
     ...(snapshotStatus.tasks==="ready" && calendarTasks.length ? [{ id: "todo-open", label: `${calendarTasks.length} open to-do${calendarTasks.length === 1 ? "" : "s"}`, route: "/customer/tasks", kind: "todo" }] : []),
     ...(snapshotStatus.calendar==="ready" && nextAppointment ? [{ id: `upcoming-${nextAppointment.id}`, label: `${nextAppointment.title || "Appointment"} · ${new Date(nextAppointment.start_at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`, route: "/calendar", kind: "calendar" }] : []),
   ];
+  // Read only from the already scoped, complete Home snapshot and cached forecast.
+  // No extra read/provider call, scheduler invocation or task write.
+  const weatherTip=weatherState==="forecast"?weatherTaskAdvisory({owner:snapshotOwner,session:snapshotSession,calendarProof:snapshotStatus,weatherProof,snapshot:peekHomeSnapshot(snapshotOwner),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}):null;
   // Brief is rules-based: do not call AI or claim an empty feed while a read failed.
   const mobileBrief = [
     snapshotStatus.calendar==="ready"?(todayEvents.length?`${todayEvents.length} event${todayEvents.length===1?"":"s"} today.`:"No scheduled events today."):"Calendar not yet verified.",
     snapshotStatus.invoices==="ready"?(overdueCount?`${overdueCount} overdue payment${overdueCount===1?"":"s"} need attention.`:dueInvoices.length?`${dueInvoices.length} payment item${dueInvoices.length===1?"":"s"} to review.`:"No urgent payment alerts."):"Payment summary not yet verified.",
-    snapshotStatus.tickets==="ready"?(openTickets.length?`${openTickets.length} active service request${openTickets.length===1?"":"s"}.`:"No active service requests."):"Requests not yet verified."
-  ].join(" ");
+    snapshotStatus.tickets==="ready"?(openTickets.length?`${openTickets.length} active service request${openTickets.length===1?"":"s"}.`:"No active service requests."):"Requests not yet verified.",
+    weatherTip?.text||""
+  ].filter(Boolean).join(" ");
 
   if (!phoneMode) {
     if(!desktopOffice)return <div className="sw-desktop-app-root" data-desktop-home="true">
