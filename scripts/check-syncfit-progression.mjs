@@ -184,3 +184,16 @@ test("Coach Pick filters the current Home equipment checklist before showing or 
  assert.match(source,/available_equipment:homeEquipment/);
  assert.match(source,/disabled=\{!\(plan\?\.exercises \|\| \[\]\).length\}/);
 });
+
+test("Sophie only replaces SYNCFIT coach display; other employee identities and old asset/keys remain",()=>{
+ const files=["src/components/customer-health/CoachChatDrawer.jsx","src/components/customer-health/HealthMobileHome.jsx","src/components/customer-health/WorkoutFocusCompactPanel.jsx","src/components/customer-health/GuidedRepPanel.jsx","src/components/customer-health/healthLocalWorkoutListener.mjs","src/components/customer-health/ActiveWorkoutSessionDrawer.jsx","src/pages/CustomerHealth.jsx"];
+ for(const path of files){const page=readFileSync(path,"utf8");assert.match(page,/Sophie|SOPHIE/,path);assert.doesNotMatch(page,/\bSarah\b|\bSARAH\b/,path);}
+ const roster=readFileSync("src/components/sync/pilotAgentRoster.js","utf8");
+ assert.match(roster,/name: "Sydney", role: "Chief of Staff"/);
+ assert.match(roster,/name: "Sarah", role: "Property Assistant"/);
+ assert.match(roster,/name: "Sophia", role: "Strategic Research"/);
+ assert.equal(SYNCFIT_SARAH_AVATAR,"/jarvis-avatars/sarahgym1.png");
+ const proof={owner:"A",healthAccess:true,sarahAllowed:true};
+ assert.equal(syncfitCenterConfig(proof,"A").ariaLabel,"Open Sophie, SYNCFIT coach");
+ assert.equal(syncfitCenterConfig({...proof,owner:"B"},"A").label,"Plan");
+});
