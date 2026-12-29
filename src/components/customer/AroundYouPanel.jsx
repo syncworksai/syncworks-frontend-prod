@@ -26,12 +26,12 @@ function ActionCard({ item, onClick }) {
   );
 }
 
-export default function AroundYouPanel() {
+export default function AroundYouPanel({autoLocate=true}={}) {
   const nav = useNavigate();
   const [location, setLocation] = useState(null);
   const [mapUrl, setMapUrl] = useState("");
   const [weather, setWeather] = useState(null);
-  const [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState(autoLocate?"loading":"location-required");
   const [permissionBlocked, setPermissionBlocked] = useState(false);
 
   const requestLocation = useCallback(async () => {
@@ -71,14 +71,14 @@ export default function AroundYouPanel() {
   }, []);
 
   useEffect(() => {
-    requestLocation();
+    if(autoLocate)requestLocation();
     return () => {
       setMapUrl((current) => {
         if (current) URL.revokeObjectURL(current);
         return "";
       });
     };
-  }, [requestLocation]);
+  }, [requestLocation,autoLocate]);
 
   const coordinateLabel = useMemo(() => {
     if (!location) return "Current location";
