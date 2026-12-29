@@ -1,0 +1,17 @@
+name: Sydney free guide (local and credit-free)
+on:
+  pull_request:
+    paths:
+      - 'src/components/customer/SydneyFreeGuide.jsx'
+      - 'src/components/customer/sydneyFreeGuide.mjs'
+      - 'scripts/check-sydney-free-guide.mjs'
+      - '.github/workflows/sydney-free-guide.yml'
+jobs:
+  local-guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/check-sydney-free-guide.mjs
