@@ -1,3 +1,4 @@
+import {modulePrice,BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT,MONTHLY_PLATFORM_FEE_REVIEW,OVERDUE_PLATFORM_FEE_REVIEW} from "../../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -63,7 +64,7 @@ function StatusPill({ ok, children, warning = false }) {
   );
 }
 
-function ReadinessRow({ icon, title, description, ok, actionLabel, onAction, busy }) {
+function ReadinessRow({ icon, title, description, ok, actionLabel, onAction, busy, disabled=false }) {
   return (
     <div
       className={cx(
@@ -103,7 +104,7 @@ function ReadinessRow({ icon, title, description, ok, actionLabel, onAction, bus
 
       <button
         type="button"
-        disabled={busy}
+        disabled={busy||disabled}
         onClick={onAction}
         className={cx(
           "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-black disabled:opacity-50",
@@ -231,27 +232,8 @@ export default function SboFinance() {
     ];
   }, [connect]);
 
-  async function startSubscription() {
-    setBusyAction("subscription");
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await api.post("/billing/subscription/subscribe/", {
-        modules: ["SBO"],
-      });
-      const url = response?.data?.url;
-      if (!url) throw new Error("Checkout URL missing.");
-      window.location.assign(url);
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.detail ||
-          requestError?.response?.data?.error ||
-          "Unable to start Business subscription checkout."
-      );
-    } finally {
-      setBusyAction("");
-    }
+  function startSubscription() {
+    setError("Business-specific plan checkout is pending verification.");
   }
 
   async function cancelSubscription() {
@@ -267,26 +249,6 @@ export default function SboFinance() {
       setError(
         requestError?.response?.data?.detail ||
           "Unable to update the subscription."
-      );
-    } finally {
-      setBusyAction("");
-    }
-  }
-
-  async function setupCard() {
-    setBusyAction("card");
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await api.post("/billing/setup-card/");
-      const url = response?.data?.url;
-      if (!url) throw new Error("Setup URL missing.");
-      window.location.assign(url);
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.detail ||
-          "Unable to start payment-method setup."
       );
     } finally {
       setBusyAction("");
@@ -469,10 +431,11 @@ export default function SboFinance() {
                 description={
                   subscriptionActive
                     ? `Status: ${statusLabel(subscription?.subscription_status)}`
-                    : "Activate the SyncWorks Business plan through Stripe Billing."
+                    : "Review the approved business tiers; business-specific checkout is pending verification."
                 }
                 ok={subscriptionActive}
-                actionLabel={subscriptionActive ? "Review plan" : "Subscribe"}
+                actionLabel={subscriptionActive ? "Review plan" : "Checkout pending"}
+                disabled={!subscriptionActive}
                 busy={busyAction === "subscription"}
                 onAction={
                   subscriptionActive
@@ -486,13 +449,14 @@ export default function SboFinance() {
                 title="Platform billing method"
                 description={
                   cardReady
-                    ? "A payment method is available for subscriptions and platform fees."
-                    : "Add a business card for recurring charges and reconciled platform fees."
+                    ? "A payment method is recorded. Autopay consent and fee eligibility must be verified separately."
+                    : "Optional Stripe-hosted payment setup is pending verification; this review will not authorize charges."
                 }
                 ok={cardReady}
-                actionLabel={cardReady ? "Card ready" : "Add card"}
+                actionLabel={cardReady ? "Card recorded" : "Payment setup held"}
+                disabled={!cardReady}
                 busy={busyAction === "card"}
-                onAction={cardReady ? () => {} : setupCard}
+                onAction={cardReady ? () => {} : () => setError("Payment setup is held pending commercial verification.")}
               />
 
               <ReadinessRow
@@ -538,10 +502,10 @@ export default function SboFinance() {
                       {statusLabel(subscription?.subscription_status)}
                     </div>
                   </div>
-                  <div className="text-3xl font-black text-white">$19.99</div>
+                  <div className="text-sm font-bold text-white">Current plan price not verified</div>
                 </div>
 
-                <div className="mt-4 text-xs text-slate-400">per month</div>
+                <div className="mt-4 text-xs text-slate-400">Approved review: Leads Only {modulePrice("LEADS")}; Full Business Metered {modulePrice("SBO")} ($20 more); Full Business Flat {modulePrice("SBO_FLAT")}.</div><p className="mt-2 text-xs">{BUSINESS_PLAN_REPLACEMENT} {BUSINESS_FEE_DISCLOSURE}</p>
 
                 {subscription?.current_period_end ? (
                   <div className="mt-3 text-xs text-slate-400">
@@ -568,12 +532,12 @@ export default function SboFinance() {
                 ) : (
                   <button
                     type="button"
-                    disabled={busyAction === "subscription"}
+                    disabled
                     onClick={startSubscription}
                     className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-violet-300/30 bg-violet-500/15 px-4 text-sm font-black text-violet-100 disabled:opacity-50"
                   >
                     <CreditCard aria-hidden="true" className="h-4 w-4" />
-                    Subscribe with Stripe
+                    Checkout pending verification
                   </button>
                 )}
               </div>
@@ -629,9 +593,17 @@ export default function SboFinance() {
 
           </BusinessFinanceDetail>
           <BusinessFinanceDetail active={financeTab==="reconciliation"} label="Fee reconciliation" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
+          <GlassCard title="Monthly business invoice review" subtitle="Policy preview · no verified monthly amount or payment status" tone="amber">
+            <p className="text-sm text-slate-300">{MONTHLY_PLATFORM_FEE_REVIEW}</p>
+            <p className="mt-3 text-sm text-slate-300">{OVERDUE_PLATFORM_FEE_REVIEW}</p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">One Stripe-hosted monthly invoice / payment link pending verification</button>
+              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">Optional Stripe payment method / autopay setup held</button>
+            </div>
+          </GlassCard>
           <GlassCard
             title="Platform fee reconciliation"
-            subtitle="SyncWorks tracks the 1% platform fee regardless of payment method."
+            subtitle={BUSINESS_FEE_DISCLOSURE}
             tone="amber"
           >
             <div className="grid gap-3 md:grid-cols-3">
@@ -647,16 +619,15 @@ export default function SboFinance() {
                 <Banknote className="h-6 w-6 text-cyan-200" />
                 <div className="mt-3 font-black text-white">External payments</div>
                 <div className="mt-2 text-sm leading-6 text-slate-400">
-                  Cash, check, Zelle, Venmo, Cash App, Square, and Clover still close
-                  the invoice inside SyncWorks.
+                  Cash, check, external POS, Venmo and Cash App can be recorded against eligible actual collections. Recording a payment is not authorization to charge.
                 </div>
               </div>
 
               <div className="rounded-3xl border border-slate-800 bg-slate-950/55 p-5">
                 <WalletCards className="h-6 w-6 text-violet-200" />
-                <div className="mt-3 font-black text-white">Cash fee invoices</div>
+                <div className="mt-3 font-black text-white">Historical cash fee records</div>
                 <div className="mt-2 text-sm leading-6 text-slate-400">
-                  Reconcile platform fees for off-platform collections without
+                  For verified metered plans, reconcile eligible recorded collections on the next monthly invoice without
                   charging the underlying customer twice.
                 </div>
               </div>
@@ -668,7 +639,7 @@ export default function SboFinance() {
               className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-500/15 px-4 text-sm font-black text-amber-100"
             >
               <Banknote aria-hidden="true" className="h-4 w-4" />
-              Open cash fee invoices
+              Open historical cash fee invoice records
             </button>
           </GlassCard>
           </BusinessFinanceDetail>
