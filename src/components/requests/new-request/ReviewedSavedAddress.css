@@ -1,0 +1,13 @@
+/* Scoped consent/review card, not a nested form or a global layout override. */
+.sw-reviewed-address{display:grid;gap:6px;min-width:0;padding:9px;border:1px solid #92754c;border-radius:12px;background:#15110e;color:#f0e9dd}
+.sw-reviewed-address *{box-sizing:border-box;min-width:0}.sw-reviewed-address h4{margin:0;font-size:14px;font-weight:700;color:#e5c78d}
+.sw-reviewed-address p{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.sw-reviewed-address label{display:grid;gap:3px;font-size:11px;color:#e4c997}
+.sw-reviewed-address input:not([type=checkbox]){width:100%;min-height:44px;border:1px solid #6e5739;border-radius:7px;background:#080807;color:white;padding:6px;font-size:16px}
+.sw-reviewed-address-area{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.65fr) minmax(0,.9fr);gap:4px}
+.sw-reviewed-address .sw-reviewed-address-consent{display:flex;align-items:flex-start;gap:7px;min-height:44px;line-height:1.4}
+.sw-reviewed-address-consent input{width:18px;height:18px;flex:none;accent-color:#dec18b;margin-top:2px}
+.sw-reviewed-address-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sw-reviewed-address-actions button{min-height:44px;border:1px solid #92754c;border-radius:8px;background:#211b14;color:#ecd2a6;padding:5px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.sw-reviewed-address-actions button:disabled{opacity:.45;cursor:not-allowed}.sw-reviewed-address [role=alert]{color:#ffd2b7}
+.sw-reviewed-address :is(input,button):focus-visible{outline:2px solid #e6c68d;outline-offset:2px}
