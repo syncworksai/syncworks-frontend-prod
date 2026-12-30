@@ -1,5 +1,5 @@
 import api, { getActiveBusinessId,getToken } from "./client";
-import {quickTaskIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
+import {quickTaskIntent,quickBriefIntent} from "../components/customer/sydneyQuickTaskIntent.mjs";
 
 // Keep SYNC status, commands and voice on the same authenticated Ohio service
 // used by the working multi-mailbox integration. Do not silently retry writes.
@@ -52,7 +52,7 @@ export async function sendSyncAiMessage({ message, workspace = "personal", reque
   const cleanMessage = String(message || "").trim();
 
   if(normalizedWorkspace==="personal"){
-    const quick=quickTaskIntent(cleanMessage),token=getToken();
+    const quick=quickTaskIntent(cleanMessage)||quickBriefIntent(cleanMessage),token=getToken();
     if(!quick&&!requestId)throw new Error("Personal chat needs a unique message receipt.");
     const response=await api.post("/sync-ai/assistant/quick-chat/",{message:cleanMessage,...(quick?{time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone}:{request_id:requestId})},{expectedAuthToken:token,timeout:quick?20000:40000});
     if(token!==getToken())throw new Error("Session changed");return response?.data||{};
