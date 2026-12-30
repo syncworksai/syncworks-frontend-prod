@@ -5,14 +5,15 @@ import {useAuth} from "../auth/AuthContext";
 import api,{getToken} from "../api/client";
 import {freshLab,labNext,labSteps,SAMPLE_PERSON,verifiedLabAccess,BLANK_DASHBOARDS,tenantDemoWeek} from "./onboardingLabModel.mjs";
 import "./OnboardingLab.css";
+import PrivateConciergeDemo from "./PrivateConciergeDemo";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
 
 // Reuse measured phone chrome without changing the shared nav or role demo dialogs.
-function LabShell({children,preview}){
+function LabShell({children,preview,conciergeDemo=false}){
  const ref=useRef(null),phone=useCustomerPhoneMode();
  useAnchoredPhoneDrawer(ref,phone);
- return <main ref={ref} className="sw-onboard-lab" data-lab-shell="true" data-lab-phone={phone?"true":undefined} data-onboarding-lab={preview?"true":undefined}>{children}</main>;
+ return <main ref={ref} className="sw-onboard-lab" data-lab-shell="true" data-lab-phone={phone?"true":undefined} data-onboarding-lab={preview?"true":undefined} data-concierge-demo-shell={conciergeDemo?"true":undefined}>{children}</main>;
 }
 
 // Founder proof is the existing server-authorized immutable account pilot.
@@ -24,6 +25,7 @@ export default function OnboardingLab({preview="lab"}){
  useEffect(()=>{const recheck=()=>{if(document.visibilityState!=="hidden")setRetry(n=>n+1)};window.addEventListener("storage",recheck);return()=>window.removeEventListener("storage",recheck)},[]);
  const allowed=isAuthed&&proof.owner===owner&&proof.status==="ready"&&verifiedToken.current&&verifiedToken.current===getToken();
  if(!allowed)return <LabShell><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></LabShell>;
+ if(preview==="concierge-demo")return <LabShell conciergeDemo><PrivateConciergeDemo key={owner}/></LabShell>;
  return preview==="lab"?<LabPreview key={owner}/>:<BlankDashboard key={owner+preview} role={preview}/>;
 }
 function LabPreview(){
@@ -71,7 +73,7 @@ function LabPreview(){
 }
 const PERSONAL_COUNT=labSteps("personal").length;
 
-function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":role==="tenant"?"Tenant":"Tenant invitation"} screen</Link>)}</nav>;}
+function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":role==="tenant"?"Tenant":"Tenant invitation"} screen</Link>)}<Link to="/private?tab=concierge-demo">Concierge Demo</Link></nav>;}
 const previewIcons={tasks:ListChecks,requests:ClipboardCheck,social:Users,business:BriefcaseBusiness,fitness:Dumbbell,finance:Wallet,calendar:CalendarDays,activity:Activity,growth:Megaphone,settings:Settings,statement:Receipt,lease:KeyRound,documents:FolderOpen,message:Mail};
 function TenantSampleDetail({panel,dashboard,week,choose,sampleReceipt,setSampleReceipt}){
  const row=(label,value)=><div className="sw-demo-tenant-row" key={label}><small>{label}</small><strong>{value}</strong></div>;
