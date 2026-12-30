@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {recordedBillArrearsPatch} from "../src/pages/financeBillArrears.mjs";
 import fs from "node:fs";
 import {buildSevenDayCashReview} from "../src/pages/financeSevenDayModel.mjs";
 import {buildFinanceOverview} from "../src/pages/financeOverviewModel.mjs";
@@ -26,3 +27,15 @@ assert.match(source,/planView==="cash"\?<FinanceSevenDay model=\{overviewModel\}
 assert.match(source,/Open 7-day cash review/);assert.match(source,/FinancePlanRows comparison=\{comparison\}/);
 const ui=fs.readFileSync("src/pages/FinanceSevenDay.jsx","utf8");assert.match(ui,/Available cash is not verified/);assert.doesNotMatch(ui,/api\.|fetch\(|createPayment|transferFunds/);
 console.log("Seven-day read-only model: rolling dates, essentials, overdue verification, expected deposits, missing data, possible overlaps and household privacy passed.");
+const bill={id:100,name:"Confirmed fictional overdue bill",category:"PHONE",expected_amount:"400.00",next_due_date:null,metadata:{other_guard:"preserve"}};
+assert.deepEqual(recordedBillArrearsPatch(bill,"",true),{});
+assert.deepEqual(recordedBillArrearsPatch(bill,"150.00",false),{});
+for(const bad of ["-1","1.001","1e3","NaN","1000000000000"]){assert.throws(()=>recordedBillArrearsPatch(bill,bad,true));}
+const amended={...bill,...recordedBillArrearsPatch(bill,"150.00",true)};
+assert.equal(amended.metadata.other_guard,"preserve");assert.equal(amended.metadata.past_due_amount,"150.00");assert.equal(bill.metadata.past_due_amount,undefined);assert.equal(amended.next_due_date,null);
+const overdue=buildSevenDayCashReview(buildFinanceOverview({today:"2027-01-01",obligations:[amended]}));
+assert.equal(overdue.totals.arrears,150);assert.equal(overdue.totals.due,null);
+const cleared={...amended,...recordedBillArrearsPatch(amended,"0",true)};
+assert.equal(buildSevenDayCashReview(buildFinanceOverview({today:"2027-01-01",obligations:[cleared]})).totals.arrears,null);
+assert.match(source,/Recorded arrears \(optional\)/);assert.match(source,/recordedBillArrearsPatch\(item,editRecordForm\.recorded_arrears,editRecordForm\.arrears_changed\)/);
+console.log("Explicit recorded bill arrears: validated edits only, no date invention, prior metadata preserved and seven-day overdue amount isolated.");
