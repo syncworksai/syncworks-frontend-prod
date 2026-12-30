@@ -441,7 +441,7 @@ export default function Upgrade() {
                 disabled={promoApplied || promoLoading}
                 className="mt-1 shrink-0"
               />
-              <span>I understand that SWFF26 waives eligible SyncWorks subscription charges, but does not waive a platform transaction fee where applicable to the verified plan. Final payment terms apply when payments are enabled.</span>
+              <span>I understand that SWFF26 waives eligible SyncWorks subscription charges, but does not waive the 1% SyncWorks platform transaction fee where applicable to the verified metered plan (capped at $50). Final payment terms apply when payments are enabled.</span>
             </label>
           ) : null}
 
