@@ -250,3 +250,49 @@ test("private address write is isolated, explicit, scoped, and does not submit a
  assert.match(draft,/if\(saveReviewOpen\|\|saveReviewBusy\)return/);assert.match(draft,/if\(receipt.server\)clearCustomerRequestProfileCache\(\)/);assert.match(draft,/setSavedOverlay\(\[\]\)/);
  assert.match(field,/Save this address/);assert.match(field,/saveBlocked/);assert.match(field,/\/profile\?panel=location/);assert.match(read("src/App.jsx"),/path="\/profile"/);assert.match(read("src/pages/IdentitySettings.jsx"),/get\("panel"\)==="location"/);
 });
+
+import {conciergeClarifyingPrompt,conciergeCarCareIntent} from "../src/components/requests/new-request/conciergeServiceRegistry.mjs";
+import {ownedServiceLocations} from "../src/components/requests/new-request/ownedServiceLocations.mjs";
+test("natural car wash and detailing requests clarify only exact verified leaves",()=>{
+ const expected=["automotive-transportation--detailing--exterior-wash-and-wax","automotive-transportation--detailing--full-interior-detail","automotive-transportation--detailing--interior-shampoo"];
+ for(const text of ["wash my car","get my car cleaned","clean my car","I need my car cleaned","car wash","clean my truck","I need my vehicle washed"]){
+  assert.equal(conciergeCarCareIntent(text),"WASH");
+  const matches=searchVerifiedConciergeLeaves(text,knownIndex);
+  assert.deepEqual(matches.map(row=>row.key).sort(),expected);
+  assert(matches.every(row=>row.explicit===false));
+  assert.match(conciergeClarifyingPrompt(text),/plain wash-only service is not verified/);
+ }
+ const only={leaves:knownIndex.leaves.filter(row=>row.key===expected[0])};
+ assert.equal(searchVerifiedConciergeLeaves("car wash",only)[0].explicit,false);
+ assert.deepEqual(searchVerifiedConciergeLeaves("car wash",{leaves:[]}),[]);
+ assert.deepEqual(searchVerifiedConciergeLeaves("car wash",{leaves:[only.leaves[0],{...only.leaves[0],id:9999}]}),[]);
+ for(const q of ["get my car detailed","I need to detail my car"])assert.equal(searchVerifiedConciergeLeaves(q,knownIndex).length,4);
+ assert.equal(searchVerifiedConciergeLeaves("Full interior detail",knownIndex)[0].explicit,true);
+ assert.deepEqual(searchVerifiedConciergeLeaves("I need a ride to work",knownIndex),[]);
+ for(const text of ["AC not working","AC won't work","AC is broken","air conditioner stopped working"]){
+  assert.equal(searchVerifiedConciergeLeaves(text,knownIndex)[0].key,"home-property-services--hvac--ac-not-cooling");
+ }
+ assert.deepEqual(searchVerifiedConciergeLeaves("install new AC",knownIndex),[]);
+ assert.deepEqual(searchVerifiedConciergeLeaves("book me a mystery",knownIndex),[]);
+ assert(!conciergeQuestions(searchVerifiedConciergeLeaves("AC blowing warm air since yesterday",knownIndex)[0],"AC blowing warm air since yesterday").some(q=>["symptom","onset"].includes(q.id)));
+});
+test("general service shortcuts are exact complete own saved addresses, not guessed default or stale legacy",()=>{
+ const row=(id,kind,label,extra={})=>({id,kind,label,address_line1:id+" Fictional St",address_line2:"",city:"Example",state:"AL",postal_code:"00501",country:"US",latitude:20,longitude:10,...extra});
+ const home=row(1,"HOME","Personal home"),work=row(2,"WORK","Office"),gym=row(3,"SAVED","Gym");
+ const result=ownedServiceLocations({source:"IDENTITY",homeLocation:home,defaultServiceLocation:gym,savedLocations:[home,work,gym,row(4,"SAVED","Duplicate",{address_line1:" 3 fictional st "}),row(5,"SAVED","Missing ZIP",{postal_code:""}),row(6,"SAVED","Wrong state",{state:"ZZ"}),row(7,"SAVED","International",{country:"CA"}),row(8,"OTHER","Not account place")]});
+ assert.deepEqual(result.map(row=>[row.id,row.label]),[[1,"Home"],[2,"Work"],[3,"Gym"]]);assert.equal(result[2].postal_code,"00501");assert.equal("latitude" in result[0],false);
+ assert.deepEqual(ownedServiceLocations({source:"LEGACY",homeLocation:home}),[]);
+ assert.deepEqual(ownedServiceLocations({source:"IDENTITY",defaultServiceLocation:gym}).map(row=>row.label),["Gym"]);
+});
+
+test("detailing asks mobile versus shop first and only explicit mobile may reach verified on-site routing",()=>{
+ for(const service of searchVerifiedConciergeLeaves("clean my car",knownIndex)){
+  const first=conciergeQuestions(service)[0];assert.equal(first.id,"detailLocation");
+  assert.deepEqual(first.choices,["Mobile / at my location","Shop / drop-off","Not sure"]);
+  for(const answer of ["Shop / drop-off","Not sure","", "unrecognized"])assert.equal(conciergeRouteDecision(service,[{id:"detailLocation",answer}]).canSubmit,false);
+  assert.equal(conciergeRouteDecision(service,[]).canSubmit,false);
+  const answers=[{id:"detailLocation",answer:"Mobile / at my location"}];
+  assert.equal(conciergeRouteDecision(service,answers).canSubmit,true);
+  assert.equal(conciergeFulfillmentPreference(service,answers),"Mobile / at my location");
+ }
+});

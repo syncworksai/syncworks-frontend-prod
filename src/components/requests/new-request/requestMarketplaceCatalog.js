@@ -734,7 +734,7 @@ export function conciergeHvacIntent(value) {
   const q=conciergeClean(value);
   if (/\b(?:new|install(?:ation)?|replace(?:ment)?|upgrade)\b/.test(q)) return "INSTALL";
   if (/\b(?:maintenance|tune up|tuneup|service check|preventive|filter)\b/.test(q)) return /\bfilter\b/.test(q)?"FILTER":"MAINTENANCE";
-  if (/\b(?:not cool(?:ing)?|won t cool|doesn t cool|blowing (?:warm|hot) air|stopped working|not working|won t turn on|no cold air|no cooling)\b/.test(q)) return "PROBLEM";
+  if (/\b(?:not cool(?:ing)?|won t cool|doesn t cool|blowing (?:warm|hot) air|stopped working|not working|won t work|doesn t work|will not work|broken|won t turn on|no cold air|no cooling)\b/.test(q)) return "PROBLEM";
   return "CLARIFY";
 }
 export function isImmediateDangerIntent(value) {
