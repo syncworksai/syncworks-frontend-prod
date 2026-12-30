@@ -8,6 +8,15 @@ const SHARED_RETURN = /^\/(?:sync(?:\/.*)?|upgrade|tickets\/[^/]+|inbox|support)
 const clean = value => String(value||"").replace(/\/+$/,"")||"/";
 const allowed = (owner, access) => owner==="CUSTOMER" || Boolean(owner && access?.[owner]===true);
 
+// Presentation only: require a verified visible membership for a selected business.
+export function hasActiveBusinessMembership(activeId, memberships, access) {
+  if (access?.SBO !== true || !activeId || !Array.isArray(memberships)) return false;
+  return memberships.some(row => {
+    if (!row || row.workspace_hidden === true) return false;
+    const id = row.business_id ?? row.business?.id ?? row.id;
+    return id != null && String(id) === String(activeId);
+  });
+}
 export function explicitRouteOwner(pathname) {
   const path=clean(pathname);
   for(const [prefix,owner] of OWNERS) if(path===`/${prefix}`||path.startsWith(`/${prefix}/`))return owner;

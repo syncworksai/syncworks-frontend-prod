@@ -22,7 +22,7 @@ const mock={
  './verifiedMobileRoleLinks.mjs':'export const verifiedMobileRoleLinks=()=>({tenant:false,employees:[]});export const portalWorkspaceStatus=()=>({});',
  '../customer/workspaceAppearanceNavigation.mjs':'export const requestWorkspaceAppearance=()=>{};',
  '../customer/useCustomerPhoneMode':"export default ()=>innerWidth<640;",
- './routeOwnership.mjs':'export const contextualRouteMode=()=>"CUSTOMER";export const explicitRouteOwner=()=>"CUSTOMER";export const parentRouteFor=()=>"/customer";',
+ './routeOwnership.mjs':'export const contextualRouteMode=()=>"CUSTOMER";export const explicitRouteOwner=()=>"CUSTOMER";export const parentRouteFor=()=>"/customer";export const hasActiveBusinessMembership=()=>false;',
  '../customer/customerMobileLayout.mjs':'export const simpleCustomerModule=()=>true;',
  '../customer/desktopHomeView.mjs':'export const isDesktopOfficeView=()=>false;',
  'react-router-dom':`import React from 'react';const loc={pathname:'/customer',search:''};export const useLocation=()=>loc;export const useNavigate=()=>function(to,options){window.fixtureNavigation={to,options};};export function Link({to,children,state,...props}){return React.createElement('a',{...props,href:to},children);}`,

@@ -637,7 +637,7 @@ export default function SboDashboard() {
 
   const sidebarItems = [
     { label: "Dashboard", icon: "⌂", active: true, onClick: () => navigate("/sbo") },
-    { label: "Job Requests", icon: "▤", onClick: () => navigate("/tickets?view=new"), badge: openTickets || "" },
+    { label: "Job Requests", icon: "▤", onClick: () => navigate("/tickets?view=new&workspace=business"), badge: openTickets || "" },
     { label: "Inbox", icon: "💬", onClick: () => navigate("/inbox"), badge: "0" },
     { label: "Calendar", icon: "◷", onClick: () => navigate("/calendar") },
     { label: "Customers", icon: "◉", onClick: () => navigate("/sbo/customers") },
@@ -656,7 +656,7 @@ export default function SboDashboard() {
 
   const bottomNavItems = [
     { label: "Home", icon: "⌂", active: true, onClick: () => navigate("/sbo") },
-    { label: "Requests", icon: "▤", onClick: () => navigate("/tickets?view=new") },
+    { label: "Requests", icon: "▤", onClick: () => navigate("/tickets?view=new&workspace=business") },
     { label: "Leads", icon: "◎", onClick: () => navigate("/sbo/leads") },
     { label: "Settings", icon: "⚙", onClick: () => navigate("/sbo/settings?return=%2Fsbo") },
   ];
