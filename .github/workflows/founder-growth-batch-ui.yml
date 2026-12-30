@@ -16,3 +16,6 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/test-founder-growth-batch-ui.mjs
+  full_stacked:
+    if: github.event_name == 'pull_request' && github.base_ref != 'main'
+    uses: ./.github/workflows/frontend-ci.yml
