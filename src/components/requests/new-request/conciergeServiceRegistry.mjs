@@ -110,6 +110,21 @@ export function classifyFrontendConciergeChip(chip){
 }
 const legacyByLeaf=new Map();
 for(const chip of FLAT_MARKETPLACE_SERVICES){const result=classifyFrontendConciergeChip(chip);if(result.status==="EXACT_LEAF"&&!legacyByLeaf.has(result.key))legacyByLeaf.set(result.key,chip);}
+const detailingGroup="automotive-transportation--detailing";
+const washLeaves=new Set(["exterior-wash-and-wax","full-interior-detail","interior-shampoo"].map(key=>detailingGroup+"--"+key));
+export function conciergeCarCareIntent(query){
+ const q=words(query);
+ if(!/\b(?:car|vehicle|truck|suv|van|automobile)\b/.test(q))return "";
+ if(/\b(?:wash(?:ed|ing)?|clean(?:ed|ing)?)\b/.test(q))return "WASH";
+ if(/\b(?:detail(?:ed|ing)?)\b/.test(q))return "DETAIL";
+ return "";
+}
+export function conciergeClarifyingPrompt(query){
+ const car=conciergeCarCareIntent(query);
+ if(car==="WASH")return "Are you looking for exterior wash & wax, a full interior detail, or interior shampoo? A plain wash-only service is not verified; choose only what you actually need.";
+ if(car==="DETAIL")return "What type of car detailing do you need? Choose the exact service, not an estimate or booking.";
+ return "I’ll help narrow that down. Which of these sounds right? Nothing is sent until you confirm your request.";
+}
 const knownByKey=new Map(CONCIERGE_LEAVES.map(leaf=>[leaf.key,leaf]));
 function resolveLeaf(leaf,index){
  const matches=(index?.leaves||[]).filter(row=>row.is_active!==false&&row.is_leaf!==false&&row.key===leaf.key&&norm(row.name)===norm(leaf.name)&&Number(row.id)>0);
@@ -133,6 +148,11 @@ export function searchVerifiedConciergeLeaves(query,index,limit=50){
   const verified=resolveLeaf(leaf,index);return verified?[{...verified,score:exact?200:150,explicit:exact || (alias&&!["home-property-services--electrical--replace-outlet","automotive-transportation--auto-repair--starter-diagnosis"].includes(leaf.key))}]:[];
  });
  if(hvac==="PROBLEM")matched=CONCIERGE_LEAVES.filter(x=>x.key==="home-property-services--hvac--ac-not-cooling").map(x=>resolveLeaf(x,index)).filter(Boolean).map(x=>({...x,score:200,explicit:true}));
+ // Conversational car care is a family clarification, never implicit wash-and-wax.
+ const car=conciergeCarCareIntent(query);
+ if(car&&!matched.length){
+  return CONCIERGE_LEAVES.filter(leaf=>leaf.groupKey===detailingGroup&&(car==="DETAIL"||washLeaves.has(leaf.key))).map(leaf=>resolveLeaf(leaf,index)).filter(Boolean).map(leaf=>({...leaf,score:10,explicit:false})).sort((a,b)=>a.label.localeCompare(b.label)).slice(0,limit);
+ }
  // Exact leaf hits beat family suggestions. Never pick a family on the caller's behalf.
  if(!matched.length){
   const selected=new Set(Object.entries(CONCIERGE_GROUPS).filter(([key,group])=>group.aliases.some(a=>contains(q,a))).map(([key])=>key));
@@ -154,6 +174,7 @@ export function conciergeQuestions(service,request=""){
  const group=CONCIERGE_GROUPS[service?.verifiedGroup];if(!group)return [];
  const q=norm(request);let list=group.questions.slice();
  if(service.key==="home-property-services--hvac--ac-not-cooling")list=[question("thermostat","Is the thermostat on and set to the desired temperature?"),question("symptom","Is the system blowing warm air, not blowing air, or not turning on?"),question("onset","When did you first notice the issue?")];
+ if(service.verifiedGroup===detailingGroup)list=[question("detailLocation","Would you like a mobile detailer to come to you, or would you prefer to take your vehicle to a shop?",["Mobile / at my location","Shop / drop-off","Not sure"]),question("vehicle","What kind and size of vehicle?"),question("condition","Any specific areas or condition the detailer should know about?",[],true)];
  if(service.key==="home-property-services--hvac--furnace-maintenance")list=[question("system","What type of furnace is it, if known?",[],true),question("lastService","When was it last serviced, if known?",[],true)];
  if(service.key==="home-property-services--landscaping--lawn-mowing")list=list.filter(x=>x.id!=="scope");
  if(service.key==="business-admin-professional--notary--mobile-notary-visit")list=list.filter(x=>x.id!=="notaryLocation");
@@ -172,11 +193,12 @@ export function conciergeRouteDecision(service,answers){
  if(!service||service.conciergeMode!=="SITE")return {canSubmit:false,reason:"This service needs a location, provider or fulfillment workflow that is not verified here. Keep these details as a local plan; nothing will be sent."};
  const value=id=>answers.find(x=>x.id===id)?.answer||"";
  if(value("hazard")==="Yes"||value("hazard")==="Not sure")return {canSubmit:false,reason:"Possible immediate safety hazard. If in danger, move away and contact emergency services or the relevant utility from a safe place. Concierge is not emergency dispatch."};
+ if(service.verifiedGroup===detailingGroup&&value("detailLocation")!=="Mobile / at my location")return {canSubmit:false,reason:"Shop/drop-off and mobile availability are not verified. Keep this as a local plan; no request will be sent. To request a mobile detailer, choose Mobile / at my location."};
  if(service.verifiedGroup==="pets-animal-services--pet-grooming"&&value("groomLocation")!=="Mobile / at my location")return {canSubmit:false,reason:"Shop/drop-off location and mobile availability are not verified. Your preferred service is recorded only in this local plan."};
  if(service.verifiedGroup==="events-creative-lifestyle--photography"&&value("photoLocation")!=="On-site / venue")return {canSubmit:false,reason:"Studio/photographer location is not verified. You can keep this as a local plan until a location is confirmed."};
  if(service.verifiedGroup==="business-admin-professional--notary"&&service.key!=="business-admin-professional--notary--mobile-notary-visit")return {canSubmit:false,reason:"Office location or mobile notary availability is not verified. For an on-site request choose the exact Mobile notary visit service."};
  return {canSubmit:true,reason:""};
 }
 export function conciergeFulfillmentPreference(service,answers){
- return service?.backendCategoryKey==="business-admin-professional--notary--mobile-notary-visit"?"Mobile visit":answers.find(row=>["groomLocation","photoLocation","notaryLocation"].includes(row.id))?.answer || "";
+ return service?.backendCategoryKey==="business-admin-professional--notary--mobile-notary-visit"?"Mobile visit":answers.find(row=>["groomLocation","photoLocation","notaryLocation","detailLocation"].includes(row.id))?.answer || "";
 }
