@@ -413,7 +413,7 @@ test("Private lab phone shell is scoped to measured chrome, not role dialogs or 
  assert.match(lab,/useAnchoredPhoneDrawer\(ref,phone\)/);
  assert.match(lab,/data-lab-shell="true" data-lab-phone=\{phone\?"true":undefined\}/);
  assert.match(lab,/if\(!allowed\)return <LabShell>/);
- assert.match(lab,/return <LabShell preview>/);
+ assert.match(lab,/return <LabShell preview=\{!embedded\} conciergeDemo=\{embedded\}>/);
  assert.match(css,/main\[data-lab-shell="true"\]\[data-lab-phone="true"\]\{\s*position:fixed;inset:var\(--sw-phone-drawer-top,115px\) 0 var\(--sw-phone-drawer-bottom,84px\)/);
  assert.match(css,/overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);
 });
@@ -565,7 +565,7 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  assert.equal(decideDemoRide(req,"DISPATCHED"),req);
  assert.equal(privatePreviewTab("advance-ride-demo"),"advance-ride-demo");
  const ui=readFileSync("src/pages/PrivateAdvanceRideDemo.jsx","utf8"),lab=readFileSync("src/pages/OnboardingLab.jsx","utf8");
- assert.match(lab,/if\(preview==="advance-ride-demo"\)return <LabShell conciergeDemo><PrivateAdvanceRideDemo key=\{owner\}/);
+ assert.match(lab,/if\(preview==="advance-ride-demo"\)return <PrivateSignupWorkspace key=\{owner\}/);
  assert.match(ui,/Add to Home \(optional\)/);
  assert.deepEqual(demoHomePins([],["saved-taxi"],{action:"add",id:"saved-hvac"}),[]);
  const pinned=demoHomePins([],["saved-taxi","saved-hvac"],{action:"add",id:"saved-taxi"});

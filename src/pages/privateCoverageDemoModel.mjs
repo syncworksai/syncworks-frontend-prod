@@ -21,7 +21,7 @@ export function addCoverage(state,kind,raw,lookupPlace){
  if(kind==="state"){const region=norm(raw).toUpperCase();if(!stateCodes.includes(region))return{error:"Unknown sample state."};if(state.states.includes(region))return{error:"That state is already listed."};return{state:{...state,states:[...state.states,region],consent:false}}}
  return {error:"Unknown coverage type."};
 }
-export function coverageReady(s){return Boolean(s.consent&&["COMBINED","ZIP_ONLY"].includes(s.mode)&&SAMPLE_POSTAL[s.base]&&s.radius!==""&&Number.isInteger(+s.radius)&&+s.radius>=0&&+s.radius<=100&&s.zips.every(z=>!!SAMPLE_POSTAL[z])&&new Set(s.zips).size===s.zips.length)}
+export function coverageReady(s){return Boolean(s.consent&&["COMBINED","ZIP_ONLY"].includes(s.mode)&&SAMPLE_POSTAL[s.base]&&(s.mode==="ZIP_ONLY"||(s.radius!==""&&Number.isInteger(+s.radius)&&+s.radius>=1&&+s.radius<=200))&&s.zips.every(z=>!!SAMPLE_POSTAL[z])&&new Set(s.zips).size===s.zips.length)}
 export function sampleMatch(s,zip,service){
  if(!coverageReady(s))return {status:"HELD",reason:"Review and accept sample coverage first."};
  if(service!=="HVAC")return{status:"NO_MATCH",reason:"Service differs from selected HVAC."};
