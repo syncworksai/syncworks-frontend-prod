@@ -257,7 +257,7 @@ function resultForIntent({
       payment.connectReady
         ? "Stripe Connect charges and payouts are enabled."
         : "Stripe Connect onboarding or verification is incomplete.",
-      "External payments must still be reconciled inside SyncWorks for the 1% platform fee.",
+      "Metered Full Business fee policy: eligible collected SyncWorks-recorded cash, check, external POS, Venmo and Cash App payments are included in the business-paid 1% of eligible collected pre-tax service subtotal, excluding taxes and the fee itself, capped at $50 per transaction; flat tier has no additional 1%. Billing and eligibility pending verification.",
     ];
 
     return {

@@ -60,7 +60,12 @@ test("Leads Only requires exact selected business receipt, truthful counts, and 
  assert.match(page,/controller.abort\(\)/);
  assert.match(page,/data.key===businessId&&data.state==="ready"&&valid/);
  assert.match(page,/Turn leads into jobs\./);
- assert.match(page,/View plan options/);
+ assert.match(page,/Back to this workspace/);
+ assert.match(page,/Existing CRM prospects/);
+ assert.match(page,/Eligible Marketplace lead count: Not verified/);
+ assert.match(page,/upgradeBusinessId===businessId/);
+ assert.match(page,/disabled=\{!ready\}/);
+ assert.doesNotMatch(page,/leadMarketplaceReceipt|navigate\("\/upgrade/);
  assert.match(page,/Dismiss upgrade promotion/);
  assert.match(css,/position:fixed;inset:var\(--lp-top,115px\) 0 0 0/);
  assert.match(css,/lp-inbox\[data-lead-list="compact"\]\{flex:0 0 auto/);
