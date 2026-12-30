@@ -96,3 +96,26 @@ test("phone Concierge keeps native modal and compact black glass with keyboard-s
  assert.ok(css.includes("focus-visible"));
  assert.ok(css.includes("overflow-y:auto;overflow-x:hidden"));
 });
+
+import {searchConciergeServices,isPassengerRideIntent,searchMarketplaceServices} from "../src/components/requests/new-request/requestMarketplaceCatalog.js";
+test("passenger rides and generic home/work context do not suggest unrelated services",()=>{
+ for(const q of ["I need a ride from home to work","Book a taxi with someone","need a lift","pick me up at home","home work","I need someone to help at home","", "    "]) assert.deepEqual(searchConciergeServices(q),[],q);
+ assert.equal(isPassengerRideIntent("I need a ride from home to work"),true);
+ assert.equal(isPassengerRideIntent("repair my ride-on mower"),false);
+ assert.ok(searchMarketplaceServices("home").length,"Manual directory search remains unchanged");
+});
+test("explicit real service intent keeps known service matches",()=>{
+ for(const [q,key] of [["mow my lawn","lawn_mowing"],["get my grass cut","lawn_mowing"],["clean my house","house_cleaning"],["need a handyman","handyman_general"],["AC not cooling HVAC","hvac_ac_not_cooling"]]){
+  assert.ok(searchConciergeServices(q).slice(0,4).some(row=>row.key===key),q);
+ }
+});
+test("Concierge uses conservative intent matcher with explicit passenger ride limitation",()=>{
+ const source=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx");
+ assert.match(source,/searchConciergeServices\(normalized, 50\)/);
+ assert.match(source,/!isPassengerRideIntent\(conciergeText\)/);
+ assert.match(source,/isPassengerRideIntent\(conciergeNeeds\[activeNeed\]\) \? <RidePlanningDraft/);
+ const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
+ assert.match(draft,/Passenger ride booking is not available in Concierge yet/);
+ assert.match(draft,/Your ride plan · not booked/);
+ assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
+});
