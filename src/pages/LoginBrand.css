@@ -32,3 +32,5 @@
 html:has([data-login-standalone="true"]),
 body:has([data-login-standalone="true"]),
 .sw-autoglow:has([data-login-standalone="true"]){background:#000!important}
+
+.sw-auth-desktop-login .sw-login-layout h1{line-height:1.15!important}
