@@ -314,7 +314,7 @@ function SettingsRegistry({embeddedSection,onNavigate}) {
               <FeeRow name="SyncFit Premium" price={modulePrice("FITNESS")} note="Optional workout, nutrition and recovery workspace." tone="emerald" />
               <FeeRow name="Growth OS" price={modulePrice("GROWTH")} note="Standalone; $29.95/month with SBO, subject to eligibility." tone="violet" />
               <FeeRow name="Invite-based portals" price="Free" note="Tenant, employee and investor access is connected through scoped invites." tone="emerald" />
-              <FeeRow name="SyncWorks platform transaction fee" price="1% capped at $50 · metered only" note="Business-paid on eligible actually collected SyncWorks-recorded transactions, including cash, check and external POS. Minimum unconfirmed. Processor and external POS fees separate; no checkout or billing changes. One plan per business; proration, downgrade and eligibility pending verification." tone="amber" />
+              <FeeRow name="SyncWorks platform transaction fee" price="1% capped at $50 · metered only" note="Business-paid on eligible actually collected SyncWorks-recorded transactions, including cash, check, external POS, Venmo and Cash App. Minimum unconfirmed. Processor and external POS fees separate; no checkout or billing changes. One plan per business; proration, downgrade and eligibility pending verification." tone="amber" />
             </div>
           </Card>
         ) : null}
