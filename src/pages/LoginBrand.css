@@ -1,0 +1,36 @@
+/* Login-only styling; registration/get-started share AuthDesktopGlass.css but
+   intentionally do not receive these rules. Auth state and routes unchanged. */
+.sw-auth-desktop-login{background:#000!important;color:#f4f0e8;color-scheme:dark}
+.sw-auth-desktop-login>header{background:#000!important;border-color:#383127!important}
+.sw-auth-desktop-login .sw-login-hero{background:#000!important;background-image:none!important}
+.sw-auth-desktop-login .sw-login-form{background:#101010!important;border-color:#514636!important;box-shadow:0 16px 48px #0008!important}
+.sw-auth-desktop-login .sw-login-primary{background:linear-gradient(145deg,#e6c88f,#bc985e)!important;color:#171309!important;border:1px solid #bca06e!important}
+.sw-auth-desktop-login .sw-login-primary:not(:disabled):hover{filter:brightness(1.07)}
+.sw-auth-desktop-login :is(button,a,input):focus-visible{outline:2px solid #dfc18d!important;outline-offset:3px}
+.sw-auth-desktop-login input{background:#0b0b0b!important;border-color:#514636!important;color:#fff!important;caret-color:#dfc18d;min-height:44px}
+.sw-auth-desktop-login input:focus{border-color:#dfc18d!important}
+.sw-auth-desktop-login input:-webkit-autofill{-webkit-text-fill-color:#f4f0e8!important;box-shadow:0 0 0 1000px #151310 inset!important}
+.sw-auth-desktop-login .sw-login-form [class*="text-rose-"]{color:#ffd0d0!important}
+.sw-auth-desktop-login .sw-login-form [class*="bg-rose-"]{background:#391b1c!important;border-color:#c87878!important}
+.sw-auth-desktop-login img[src="/brands/syncworks-metallic-s-desktop.webp"]{background:transparent!important;border:0!important;object-fit:contain;box-shadow:none!important}
+.sw-auth-desktop-login .sw-login-layout>*{min-width:0}
+@media(max-width:1023px){
+ .sw-auth-desktop-login .sw-login-access{order:-1}
+ .sw-auth-desktop-login .sw-login-layout{gap:24px}
+}
+@media(max-width:639px){
+ .sw-auth-desktop-login .sw-login-layout{padding-top:14px;padding-bottom:24px;gap:18px}
+ .sw-auth-desktop-login .sw-login-form{border-radius:20px;padding:16px}
+ .sw-auth-desktop-login .sw-login-form h2{font-size:22px;line-height:1.25}
+ .sw-auth-desktop-login [role="dialog"] .sw-login-form{border-radius:20px 20px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ .sw-auth-desktop-login .sw-login-form a{display:inline-block;min-height:24px}
+ .sw-auth-desktop-login .sw-login-layout>div:first-child>div:first-child{margin-bottom:12px}
+}
+
+/* The phone safe-area belongs to body/html, not the Login card. Recolor
+   only a standalone Login route, never embedded registration backgrounds. */
+html:has([data-login-standalone="true"]),
+body:has([data-login-standalone="true"]),
+.sw-autoglow:has([data-login-standalone="true"]){background:#000!important}
+
+.sw-auth-desktop-login .sw-login-layout h1{line-height:1.15!important}

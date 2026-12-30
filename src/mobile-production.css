@@ -97,3 +97,22 @@ body:has([data-syncworks-global-header="true"]) .sw-modebar {
     min-height: 44px;
   }
 }
+
+/* Personal phone Home only: Safari and installed web-app viewports can start
+   below native status/browser chrome. In that case the real top safe inset is
+   zero, and the legacy fixed 58px top leaves a second artificial gap. When
+   iOS overlays the status/Dynamic Island area, keep the positive native inset.
+   The Home and its drawer already measure the actual header bottom; the
+   variable below is only a first-paint fallback before the measurement.
+   Do not change body padding, other routes, desktop, or the bottom dock. */
+@media (max-width: 767px) {
+  body:has([data-syncworks-global-header="true"][data-personal-home-safe-chrome="true"]) {
+    --sw-personal-home-safe-top: env(safe-area-inset-top, 0px);
+  }
+  [data-syncworks-global-header="true"][data-phone-menu="true"][data-personal-home-safe-chrome="true"] {
+    top: var(--sw-personal-home-safe-top, env(safe-area-inset-top, 0px)) !important;
+  }
+  body:has([data-syncworks-global-header="true"][data-personal-home-safe-chrome="true"]) [data-customer-mobile-home="true"] {
+    --sw-simple-top: calc(var(--sw-personal-home-safe-top, env(safe-area-inset-top, 0px)) + 48px);
+  }
+}

@@ -50,7 +50,7 @@ function MenuIcon({ open }) {
 }
 
 export default function GlobalModeBar() {
-  const { isAuthed, availableModes, mode, setMode, user, myBusinesses, activeBusinessId, setActiveBusinessId } = useAuth();
+  const { isAuthed, availableModes, mode, setMode, user, myBusinesses, activeBusinessId, setActiveBusinessId, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const phoneMode=useCustomerPhoneMode();
@@ -59,15 +59,22 @@ export default function GlobalModeBar() {
   useEffect(()=>{if(isAuthed&&routeOwner==="CUSTOMER"&&mode!=="CUSTOMER")setMode("CUSTOMER");},[isAuthed,routeOwner,displayedMode,mode,setMode]);
   const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,displayedMode||"CUSTOMER");
   const [open, setOpen] = useState(false);
+  const [signingOut,setSigningOut]=useState(false);
+  const logoutPending=useRef(false);
+  async function signOutFromMenu(){
+    if(logoutPending.current)return;
+    logoutPending.current=true;setSigningOut(true);
+    try{await logout();}finally{setOpen(false);navigate("/login",{replace:true});logoutPending.current=false;setSigningOut(false);}
+  }
   const [installState,setInstallState]=useState(()=>webAppInstall.state());
   const [installNotice,setInstallNotice]=useState("");
   useEffect(()=>webAppInstall.subscribe(setInstallState),[]);
   async function requestInstallFromMenu(){
     setInstallNotice("");
     const result=await webAppInstall.promptFromUserClick();
-    if(result==="accepted")setInstallNotice("Follow your browser’s remaining instructions if shown.");
-    else if(result==="dismissed")setInstallNotice("Installation dismissed; you can use the website or open the guide.");
-    else setInstallNotice("Your browser did not expose an install prompt. Open the guide instead.");
+    if(result==="accepted")setInstallNotice("Follow browser instructions");
+    else if(result==="dismissed")setInstallNotice("Install dismissed · open guide");
+    else setInstallNotice("No prompt · open guide");
   }
   const [menuSection, setMenuSection] = useState("dashboards");
   const [businessExpanded, setBusinessExpanded] = useState(false);
@@ -196,7 +203,7 @@ export default function GlobalModeBar() {
 
   return createPortal(<>
     <style>{`[data-pm-command-shell] > header{top:${BAR_HEIGHT}px!important}[data-pm-command-shell] > aside{top:${BAR_HEIGHT}px!important}@media(max-width:639px){[data-pm-command-shell] > header{top:${MOBILE_SHELL_TOP}px!important}[data-pm-command-shell] > aside{top:${MOBILE_SHELL_TOP}px!important}}`}</style>
-    <div ref={rootRef} data-syncworks-global-header="true" data-desktop-header-reference={!phoneMode&&!desktopOffice&&location.pathname==="/customer"?"true":undefined} data-platform-mobile-chrome={/^\/platform(?:\/|$)/.test(location.pathname)?"true":undefined} data-business-mobile-chrome={/^\/(?:sbo(?:\/|$)|team\/invites(?:\/|$))/.test(location.pathname)?"true":undefined} data-phone-menu={phoneMode?"true":undefined} data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
+    <div ref={rootRef} data-syncworks-global-header="true" data-personal-home-safe-chrome={showHomeAttentionSlot?"true":undefined} data-desktop-header-reference={!phoneMode&&!desktopOffice&&location.pathname==="/customer"?"true":undefined} data-platform-mobile-chrome={/^\/platform(?:\/|$)/.test(location.pathname)?"true":undefined} data-business-mobile-chrome={/^\/(?:sbo(?:\/|$)|team\/invites(?:\/|$))/.test(location.pathname)?"true":undefined} data-phone-menu={phoneMode?"true":undefined} data-header-motion={menuMotion ? "on" : "off"} data-menu-theme={menuTheme} data-forge-route={location.pathname === "/customer/forge" ? "true" : undefined} className="fixed inset-x-0 top-[58px] sm:top-0 z-[320] h-[57px] border-b border-cyan-400/15 bg-[#020617]/98 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.38)] backdrop-blur-xl">
       <div className="mx-auto flex h-full max-w-[1900px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {showBack ? <button type="button" onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.035] text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-100" aria-label="Back to previous SyncWorks section"><BackIcon /></button> : null}
@@ -218,12 +225,10 @@ export default function GlobalModeBar() {
             <button type="button" role="tab" aria-selected={menuSection === "shortcuts"} className={menuSection === "shortcuts" ? "is-active" : ""} onClick={() => setMenuSection("shortcuts")}>Quick links</button>
             {isGodMode ? <button type="button" role="tab" aria-selected={menuSection === "private"} className={menuSection === "private" ? "is-active" : ""} onClick={() => setMenuSection("private")}>Private</button> : null}
           </div>
+          {menuSection!=="private"&&<div className="sw-global-menu-install">
+            {installState.canPrompt?<button type="button" className={linkClass(false)} onClick={requestInstallFromMenu}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>Install SyncWorks</strong><small>Open browser install prompt</small></span></button>:<a href="/install.html" target="_blank" rel="noopener noreferrer" className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>{installState.installed?"Install help":"Install SyncWorks"}</strong><small aria-live="polite" role={installNotice?"status":undefined}>{installNotice||(installState.installed?"Web app detected · guide":"Add to Home Screen guide")}</small></span><span className="sw-global-menu-chevron">›</span></a>}
+          </div>}
           <div className="sw-global-menu-panel" role="tabpanel">
-          {menuSection!=="private"&&<>
-            {installState.canPrompt?<button type="button" className={linkClass(false)} onClick={requestInstallFromMenu}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>Install SyncWorks</strong><small>Open browser install prompt</small></span></button>:<a href="/install.html" target="_blank" rel="noopener noreferrer" className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>{installState.installed?"Install help":"Install SyncWorks"}</strong><small>{installState.installed?"Web app detected · guide":"Add to Home Screen guide"}</small></span><span className="sw-global-menu-chevron">›</span></a>}
-            {installNotice&&<p role="status" className="sw-global-private-note">{installNotice}</p>}
-          </>}
-
           {menuSection === "private" && isGodMode ? <>
             <div className="sw-global-private-grid">
               <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname==="/private"&&!new URLSearchParams(location.search).get("tab"))}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Sample business &amp; reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
@@ -257,9 +262,10 @@ export default function GlobalModeBar() {
             <Link to="/onboarding/property-management" onClick={() => setOpen(false)} className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Plus} glyph="＋" tone="mint"/><span className="sw-global-menu-text"><strong>Add a PM Company</strong><small>Set up property management</small></span></Link>
           </>}
           </div>
-          <div className="sw-global-menu-help"><Link to="/learn" state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/learn")}><MenuGlyph phone={phoneMode} icon={BookOpen} glyph="?" tone="amber"/><span className="sw-global-menu-text"><strong>Help</strong><small>Quick guides</small></span></Link><Link to={phoneMode?"/support?view=quick&return="+encodeURIComponent(location.pathname+location.search):"/support"} state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/support")}><MenuGlyph phone={phoneMode} icon={Headset} glyph="◎" tone="amber"/><span className="sw-global-menu-text"><strong>Support</strong><small>Quick answers & tickets</small></span></Link></div><div className="sw-global-menu-settings"><Link to={phoneMode?"/customer/settings":"/settings"} onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link>{phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname)&&<Link to="/sbo/settings" onClick={()=>setOpen(false)} className={linkClass(false)}>Business Settings</Link>}{!phoneMode&&<button type="button" className={linkClass(false)} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button>}</div>
+          <div className="sw-global-menu-help"><Link to="/learn" state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/learn")}><MenuGlyph phone={phoneMode} icon={BookOpen} glyph="?" tone="amber"/><span className="sw-global-menu-text"><strong>Help</strong><small>Quick guides</small></span></Link><Link to={phoneMode?"/support?view=quick&return="+encodeURIComponent(location.pathname+location.search):"/support"} state={{returnTo:location.pathname+location.search}} onClick={()=>setOpen(false)} className={linkClass(location.pathname==="/support")}><MenuGlyph phone={phoneMode} icon={Headset} glyph="◎" tone="amber"/><span className="sw-global-menu-text"><strong>Support</strong><small>Quick answers & tickets</small></span></Link></div><div className="sw-global-menu-settings"><Link to={phoneMode?"/customer/settings":"/settings"} onClick={()=>setOpen(false)} className={linkClass(false)}>Settings</Link><button type="button" className={linkClass(false)} disabled={signingOut} onClick={signOutFromMenu}>{signingOut?"Signing out…":"Sign Out"}</button>{phoneMode&&/^\/sbo(?:\/|$)/.test(location.pathname)&&<Link to="/sbo/settings" onClick={()=>setOpen(false)} className={linkClass(false)+" sw-global-menu-secondary"}>Business Settings</Link>}{!phoneMode&&<button type="button" className={linkClass(false)+" sw-global-menu-secondary"} onClick={()=>{setOpen(false);rootRef.current?.querySelector('[aria-label="Open SyncWorks app navigation"]')?.focus();requestWorkspaceAppearance();}}>Appearance</button>}</div>
           {!phoneMode&&<footer className="sw-global-menu-foot"><span className="sw-global-menu-live-dot" />{!desktopOffice&&menuTheme!=="light"?"Black glass":menuTheme === "classic" ? "Classic Office" : menuTheme === "future" ? "SyncWorks Future" : menuTheme === "modern" ? "Modern Dark" : menuTheme === "light" ? "Clean Light" : "SyncWorks Original"} <span>·</span> Theme synced</footer>}
         </section>
     </div> : null}
   </>, document.body);
 }
+

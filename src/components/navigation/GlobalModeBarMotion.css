@@ -365,3 +365,12 @@
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-text small{font-size:10px;white-space:normal;line-height:1.15}
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-chevron{display:none}
 .sw-global-menu-layer[data-phone-menu=true] .sw-global-private-grid .sw-global-menu-item:last-child{grid-column:1/-1}
+
+/* Installation is a non-scrolling menu action, not a workspace row. */
+.sw-global-menu-install{flex:0 0 auto;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.sw-global-menu-install .sw-global-menu-item{min-height:44px;}
+.sw-global-menu-install .sw-global-menu-item:focus-visible{outline:2px solid var(--gm-accent);outline-offset:-3px;}
+
+
+.sw-global-menu-settings .sw-global-menu-secondary{grid-column:1/-1;}
+.sw-global-menu-settings button:disabled{opacity:.65;cursor:wait;}
