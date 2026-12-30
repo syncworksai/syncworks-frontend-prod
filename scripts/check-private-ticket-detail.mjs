@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent} from "../src/pages/ticketDetailRead.mjs";
+import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent,providerDirectWorkAvailable,providerStartTab} from "../src/pages/ticketDetailRead.mjs";
 import {boundedHomeRead} from "../src/components/customer/mobileHomeReads.mjs";
 const permissions={is_customer:true,is_business_actor:false,can_manage:false,can_field_work:false};
 const verified={id:19,customer:1,status:"SCHEDULED",workflow:{permissions}};
@@ -85,4 +85,24 @@ test("ticket Inbox uses loaded receipt pages and keeps unknown counts unknown",a
  assert.match(inbox,/\(phone\?pageRows:threads\)\.map/);assert.match(inbox,/in loaded list/);assert.match(inbox,/matching conversations loaded/);
  assert.match(inbox,/onClick=\{\(\)=>setListPage\(currentPage\+1\)\}/);
  assert.match(inbox,/Merely opening Inbox must not open\/mark-read/);
+});
+
+
+test("starting accepted marketplace work stays on overview; direct tickets retain work notes",()=>{
+ for(const status of ["NEW","ACCEPTED","IN_PROGRESS","COMPLETED"]){
+  const marketplace={id:9,status,is_marketplace:true,assigned_business_id:status==="NEW"?null:2};
+  const direct={...marketplace,is_marketplace:false};
+  assert.equal(providerDirectWorkAvailable(marketplace),false);
+  assert.equal(providerStartTab(marketplace),"overview");
+  assert.equal(providerDirectWorkAvailable(direct),true);
+  assert.equal(providerStartTab(direct),"work");
+ }
+ assert.equal(providerStartTab(null),"overview");
+ const source=readFileSync("src/pages/TicketDetail.jsx","utf8");
+ assert.match(source,/setActiveTab\(providerStartTab\(ticket\)\)/);
+ assert.match(source,/directWorkAvailable\?\[\{ key: "work"/);
+ assert.match(source,/directWorkAvailable\?\[\{ key: "quote"/);
+ assert.match(source,/activeTab === "work" && !isCustomer && directWorkAvailable/);
+ assert.match(source,/activeTab === "quote" && !isCustomer && directWorkAvailable/);
+ assert.match(source,/notes: \[isCustomer \? "messages" : directWorkAvailable \? "work" : "overview"/);
 });

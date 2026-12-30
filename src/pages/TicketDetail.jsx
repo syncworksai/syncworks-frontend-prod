@@ -4,7 +4,7 @@ import api, {getToken} from "../api/client";
 import {boundedHomeRead} from "../components/customer/mobileHomeReads.mjs";
 import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
-import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent} from "./ticketDetailRead.mjs";
+import {verifiedTicketReceipt,ticketReadError,latestRecordedTicketEvent,providerDirectWorkAvailable,providerStartTab} from "./ticketDetailRead.mjs";
 import {validatedReturn,explicitRouteOwner} from "../components/navigation/routeOwnership.mjs";
 import ModeBar from "../components/ModeBar";
 import "./TicketDetailCockpit.css";
@@ -876,6 +876,7 @@ function TicketDetailScope() {
   const [noteText, setNoteText] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
 
+  const directWorkAvailable=providerDirectWorkAvailable(ticket);
   const tabs = useMemo(() => {
     if (isCustomer) {
       return [
@@ -889,12 +890,12 @@ function TicketDetailScope() {
     return [
       { key: "overview", label: "Overview", icon: <IconOverview /> },
       { key: "invoice", label: "Invoice Builder", icon: <IconInvoice /> },
-      { key: "quote", label: "Quote", icon: <IconQuote /> },
+      ...(directWorkAvailable?[{ key: "quote", label: "Quote", icon: <IconQuote /> }]:[]),
       { key: "messages", label: "Messages", icon: <IconChat /> },
-      { key: "work", label: "Work Notes", icon: <IconWork /> },
+      ...(directWorkAvailable?[{ key: "work", label: "Work Notes", icon: <IconWork /> }]:[]),
       { key: "files", label: "Files", icon: <IconFiles /> },
     ];
-  }, [isCustomer]);
+  }, [isCustomer,directWorkAvailable]);
 
   const [activeTab, setActiveTab] = useState("overview");
   const [summaryDrawerOpen, setSummaryDrawerOpen] = useState(false);
@@ -993,7 +994,7 @@ function TicketDetailScope() {
       await api.post(`/tickets/${id}/${actionName}/`);
       await loadTicket();
       if (actionName === "start") {
-        setActiveTab("work");
+        setActiveTab(providerStartTab(ticket));
       }
     } catch (e) {
       setErr(e?.response?.data?.detail || `Action failed: ${actionName}`);
@@ -1225,9 +1226,9 @@ function TicketDetailScope() {
       assignment: ["overview", "ticket-assignment"],
       schedule: ["overview", "ticket-workflow-actions"],
       workflow: ["overview", canStatusChange ? "ticket-status-change" : "ticket-workflow-actions"],
-      notes: [isCustomer ? "messages" : "work", ""],
+      notes: [isCustomer ? "messages" : directWorkAvailable ? "work" : "overview", ""],
       files: ["files", ""],
-      quote: ["quote", ""],
+      quote: [directWorkAvailable?"quote":"overview", ""],
       invoice: ["invoice", ""],
       marketplace: ["overview", "ticket-marketplace-details"],
       archive: ["overview", "ticket-archive-records"],
@@ -1576,13 +1577,13 @@ function TicketDetailScope() {
               )
             ) : null}
 
-            {activeTab === "quote" && !isCustomer && !isMarketplace ? (
+            {activeTab === "quote" && !isCustomer && directWorkAvailable ? (
               <QuotePanel ticketId={ticketId} ticket={ticket} onAfterChange={loadTicket} />
             ) : null}
 
             {activeTab === "messages" ? <MessagePanel ticketId={ticketId} isCustomer={isCustomer} /> : null}
 
-            {activeTab === "work" && !isCustomer && !isMarketplace ? (
+            {activeTab === "work" && !isCustomer && directWorkAvailable ? (
               <div className="space-y-4">
                 <div className="rounded-3xl border border-slate-800 bg-slate-950/40 p-5">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
