@@ -77,5 +77,7 @@ test("merchant tax review is explicit, exact, unpaid draft only, and separate fr
  assert.doesNotMatch(form,/api\.post|checkout|payment method/);
  const legacy=readFileSync("src/components/tickets/InvoicePanel.jsx","utf8");
  assert.match(legacy,/canIssueReviewedInvoice\(invoice\?\.raw\)/);
- assert.doesNotMatch(legacy,/Invoice is now ready for payment/);
+ assert.doesNotMatch(legacy,/Invoice is now ready for payment|invoiceTotal \* feeRate/);
+ assert.match(legacy,/Recorded platform fee · legacy \/ review only/);
+ assert.match(page,/Recorded platform fee · legacy \/ review only/);
 });
