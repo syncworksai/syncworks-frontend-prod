@@ -1,3 +1,4 @@
+import {canIssueReviewedInvoice} from "./invoiceReviewState.mjs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api/client";
 
@@ -523,7 +524,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
   }
 
   async function sendInvoice() {
-    if (!invoice?.id || sending) return;
+    if (!canIssueReviewedInvoice(invoice?.raw) || sending || loading || working) return;
 
     setSending(true);
     setErr("");
@@ -533,7 +534,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
       await api.post(`/tickets/${ticketId}/send_invoice/`, {
         invoice_id: invoice.id,
       });
-      setOk("Invoice is now ready for payment.");
+      setOk("Invoice issue recorded. Payment readiness remains separately verified.");
       await load({ silent: true });
       await onAfterChange?.();
     } catch (e) {
@@ -562,7 +563,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
           <div className="min-w-0">
             <div className="text-lg font-extrabold text-slate-100">Invoice Builder</div>
             <div className="text-xs text-slate-400 mt-1">
-              Live invoice workspace for {ticketCategory}. Add catalog items, adjust quantity, and push payment-ready invoices fast.
+              Invoice draft workspace for {ticketCategory}. Review items and verified merchant tax treatment before issue; payment is separately held.
             </div>
           </div>
 
@@ -580,13 +581,14 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
             <Btn
               tone="cyan"
               onClick={sendInvoice}
-              disabled={!invoice?.id || sending || loading || working}
+              disabled={!canIssueReviewedInvoice(invoice?.raw) || sending || loading || working}
             >
-              {sending ? "Sending…" : "Mark Ready for Payment"}
+              {sending ? "Issuing…" : canIssueReviewedInvoice(invoice?.raw)?"Issue in SyncWorks":"Issue held · merchant tax review required"}
             </Btn>
           </div>
         </div>
 
+        {!canIssueReviewedInvoice(invoice?.raw)&&<p className="mt-3 text-xs text-amber-200">Review the invoice’s tax treatment in the <a href="/sbo/invoices" className="underline">Business Invoice Center</a>. No payment is collected by review.</p>}
         <div className="mt-4 grid md:grid-cols-2 xl:grid-cols-4 gap-3">
           <StatCard label="Subtotal" value={money(metrics.subtotal)} tone="cyan" />
           <StatCard label="Cost" value={money(metrics.cost)} tone="amber" />
