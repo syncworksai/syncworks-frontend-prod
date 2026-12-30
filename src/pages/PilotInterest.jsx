@@ -1,14 +1,7 @@
 import React, { useState } from "react";
 
-const SOURCES = ["website", "facebook", "instagram", "email", "referral", "other"];
-const VERSION = "2026-12-29-v1";
+import { pilotInterestBody } from "./pilotInterestContract.mjs";
 const apiBase = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api/v1";
-function attribution() {
-  const params = new URLSearchParams(window.location.search);
-  const source = params.get("source");
-  const campaign = params.get("campaign") || "";
-  return {source: SOURCES.includes(source) ? source : "website", campaign: /^[A-Za-z0-9_-]{0,64}$/.test(campaign) ? campaign : ""};
-}
 export default function PilotInterest() {
   const [intent, setIntent] = useState("HOUSEHOLD");
   const [busy, setBusy] = useState(false);
@@ -18,10 +11,8 @@ export default function PilotInterest() {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
-    if (form.get("consent") !== "on") return;
-    const body = {email: String(form.get("email") || ""), name: String(form.get("name") || ""),
-      company: intent === "BUSINESS" ? String(form.get("company") || "") : "", locality: String(form.get("locality") || ""),
-      intent, ...attribution(), consent_to_contact: true, consent_version:VERSION, marketing_opt_in:form.get("marketing") === "on"};
+    const body = pilotInterestBody(form,intent,window.location.search);
+    if (!body) return;
     setBusy(true); setError("");
     try {
       // Deliberately anonymous; no app auth token, cookies or workspace header.
