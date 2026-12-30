@@ -146,3 +146,30 @@ test("new lifecycle UI requires explicit review and server receipt",()=>{
  assert.doesNotMatch(detail,/providerAction\("cancel"\)/);
  assert.match(list,/Needs Attention/);
 });
+
+import {satisfactionReceipt,satisfactionSubmission} from "../src/components/tickets/customerSatisfactionReceipt.mjs";
+test("customer satisfaction accepts only exact owned receipt and explicit one-rating submission",()=>{
+ const raw={ticket_id:42,eligible:true,submitted:false,rating:null};
+ const receipt=satisfactionReceipt(raw,42);
+ assert.deepEqual(satisfactionSubmission(receipt,42,5,true),{rating:5});
+ assert.equal(satisfactionSubmission(receipt,43,5,true),null);
+ assert.equal(satisfactionSubmission(receipt,42,5,false),null);
+ assert.equal(satisfactionSubmission(receipt,42,6,true),null);
+ assert.equal(satisfactionSubmission(receipt,42,"5",true),null);
+ assert.equal(satisfactionSubmission(satisfactionReceipt({...raw,eligible:false},42),42,5,true),null);
+ assert.equal(satisfactionReceipt(raw,43),null);
+ assert.equal(satisfactionReceipt({...raw,submitted:true,rating:null},42),null);
+ assert.equal(satisfactionReceipt({...raw,rating:4},42),null);
+ const saved=satisfactionReceipt({...raw,submitted:true,rating:4},42);
+ assert.equal(saved.rating,4);
+ assert.equal(satisfactionSubmission(saved,42,4,true),null);
+ assert.equal(satisfactionSubmission(saved,42,5,true),null);
+ assert.equal(satisfactionSubmission(null,42,5,true),null);
+ const ui=readFileSync("src/components/tickets/CustomerCompletionReviewCard.jsx","utf8");
+ assert.match(ui,/satisfactionSubmission/);
+ assert.match(ui,/Confirm rating/);
+ assert.match(ui,/Report a service issue/);
+ assert.match(ui,/ticket-messages/);
+ assert.match(ui,/expectedAuthToken:token/);
+ assert.doesNotMatch(ui,/localStorage|Customer service feedback:/);
+});
