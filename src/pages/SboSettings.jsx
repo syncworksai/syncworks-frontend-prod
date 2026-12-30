@@ -12,6 +12,7 @@ import "../components/sbo/SboSetupWizardPhone.css";
 import BusinessDigitalCardPreview from "../components/business/BusinessDigitalCardPreview";
 import BusinessServiceAreasEditor, { normalizeServiceAreas } from "../components/business/BusinessServiceAreasEditor";
 import BusinessServiceOfferingsEditor from "../components/business/BusinessServiceOfferingsEditor";
+import {exactSelectedServiceIds} from "../components/business/exactServiceSelection.mjs";
 import BusinessCommunicationAutomation from "../components/business/BusinessCommunicationAutomation";
 import BusinessVerificationStatus from "../components/business/BusinessVerificationStatus";
 import PlaceSearchField from "../components/PlaceSearchField";
@@ -615,31 +616,32 @@ export default function SboSettings() {
     );
   }, [business, logoPreviewUrl]);
 
+  const exactOfferings=useMemo(()=>exactSelectedServiceIds(categories,selectedServiceIds),[categories,selectedServiceIds]);
   const readiness = useMemo(() => {
     const checks = [
       !!name.trim(),
       !!phone.trim() || !!businessEmail.trim(),
       !!baseZip.trim(),
       !!normalizeStateCode(state).trim(),
-      selectedServiceIds.length > 0,
+      exactOfferings.length > 0,
       !!acceptsMarketplace,
     ];
 
     const completed = checks.filter(Boolean).length;
     return Math.round((completed / checks.length) * 100);
-  }, [name, phone, businessEmail, baseZip, state, selectedServiceIds, acceptsMarketplace]);
+  }, [name, phone, businessEmail, baseZip, state, exactOfferings, acceptsMarketplace]);
 
   const marketplaceMissing = useMemo(() => {
     const missing = [];
     if (!name.trim()) missing.push("business name");
     if (!city.trim()) missing.push("city");
     if (!normalizeStateCode(state).trim()) missing.push("state");
-    if (!baseZip.trim()) missing.push("ZIP");
-    if (!Number(radius || 0)) missing.push("service radius");
-    if (!selectedServiceIds.length) missing.push("offerings");
-    if (!businessPresenceMode) missing.push("business model");
+    if (!/^\d{5}(?:-\d{4})?$/.test(baseZip.trim())) missing.push("valid service ZIP");
+    if (!Number.isFinite(Number(radius)) || Number(radius)<=0 || Number(radius)>200) missing.push("valid service radius (1–200 miles)");
+    if (!exactOfferings.length) missing.push("individually selected exact services");
+    if (!["on_site","hybrid","in_person"].includes(businessPresenceMode)) missing.push("supported local service model");
     return missing;
-  }, [name, city, state, baseZip, radius, selectedServiceIds, businessPresenceMode]);
+  }, [name, city, state, baseZip, radius, exactOfferings, businessPresenceMode]);
 
   const marketplaceReady =
     acceptsMarketplace && marketplaceMissing.length === 0;
@@ -1141,16 +1143,16 @@ export default function SboSettings() {
                   )}
                 >
                   {marketplaceReady
-                    ? "Marketplace routing ready"
+                    ? "Marketplace configuration ready for review"
                     : "Marketplace setup incomplete"}
                 </div>
                 <div className="mt-1 text-xs leading-5 text-slate-300">
                   {marketplaceReady
-                    ? `This business can receive matching opportunities within approximately ${radius} miles of ${baseZip}.`
+                    ? `Exact services and declared coverage are entered (approximately ${radius} miles from ${baseZip}). Availability and entitlement are checked separately.`
                     : `Complete: ${marketplaceMissing.join(", ") || "turn on marketplace access"}.`}
                 </div>
                 <div className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Headquarters and service coverage are different concepts. This build keeps the current ZIP-radius matcher; multi-state territories, branches, and national project rules come in the service-area expansion build.
+                  Headquarters and service coverage are different concepts. The matcher uses declared coverage; an exact service and covered location are required.
                 </div>
               </div>
             </Card>
@@ -1159,7 +1161,7 @@ export default function SboSettings() {
           {section === "services" ? (
             <Card
               title="Services"
-              subtitle="Start broad, then choose the exact work this business accepts. Ticket matching follows these selections."
+              subtitle="Choose the exact services this business can provide. Marketplace matching uses individually selected active services and declared coverage."
             >
               <BusinessServiceOfferingsEditor
                 categories={categories}
