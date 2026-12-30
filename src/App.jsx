@@ -19,6 +19,8 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Register from "./pages/Register";
 import GetStarted from "./pages/GetStarted";
+import PilotInterest from "./pages/PilotInterest";
+import PilotPrivacyRequest from "./pages/PilotPrivacyRequest";
 import AddBusiness from "./pages/AddBusiness";
 import CustomerDashboard from "./pages/CustomerDashboardResponsive";
 import CustomerGames from "./pages/CustomerGames";
@@ -203,6 +205,8 @@ export default function App() {
         <Route path="/partner/workspace" element={<ProtectedRoute><PartnerFreeWorkspace /></ProtectedRoute>} />
         <Route path="/customer/connect" element={<CustomerBusinessConnect />} />
         <Route path="/get-started" element={<GetStarted />} />
+        <Route path="/pilot-interest" element={<PilotInterest />} />
+        <Route path="/pilot-interest/privacy" element={<PilotPrivacyRequest />} />
         <Route path="/onboarding/business" element={<ProtectedRoute><AddBusiness /></ProtectedRoute>} />
         <Route path="/onboarding/property-management" element={<ProtectedRoute><PMCompanySetup /></ProtectedRoute>} />
         <Route path="/gamecast/:token" element={<PublicGameCast />} />
