@@ -114,7 +114,6 @@ function normalizeInvoice(data) {
     amountPaid: safeNum(inv?.amount_paid),
     paidAt: inv?.paid_at || null,
     createdAt: inv?.created_at || null,
-    platformFeeRateBps: safeNum(inv?.platform_fee_rate_bps, 100),
     platformFee:
       inv?.platform_fee != null
         ? safeNum(inv?.platform_fee)
@@ -389,11 +388,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
     const invoiceTax = invoice?.tax ?? 0;
     const invoiceTotal = invoice?.total ?? subtotal + invoiceTax;
 
-    const feeRate = safeNum(invoice?.platformFeeRateBps, 100) / 10000;
-    const platformFee =
-      invoice?.platformFee != null
-        ? safeNum(invoice.platformFee)
-        : Number((invoiceTotal * feeRate).toFixed(2));
+    const platformFee=invoice?.platformFee!=null?invoice.platformFee:null;
 
     return {
       subtotal,
@@ -784,7 +779,7 @@ export default function InvoicePanel({ ticketId, ticket, onAfterChange }) {
             <div className="mt-4 space-y-2">
               <SummaryRow label="Subtotal" value={money(metrics.invoiceSubtotal)} />
               <SummaryRow label="Tax" value={money(metrics.invoiceTax)} />
-              <SummaryRow label="Platform Fee" value={money(metrics.platformFee)} tone="fuchsia" />
+              <SummaryRow label="Recorded platform fee · legacy / review only" value={metrics.platformFee==null?"Not verified":money(metrics.platformFee)} tone="fuchsia" />
               <SummaryRow label="Total" value={money(metrics.invoiceTotal)} strong tone="cyan" />
             </div>
 
