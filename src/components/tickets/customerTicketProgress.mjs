@@ -1,3 +1,4 @@
+import {customerLifecycle} from "./customerRequestLifecycle.mjs";
 // The API's status and workflow phase are authoritative; a closed ticket
 // does not prove that money changed hands. Only recorded timestamps prove
 // earlier milestones, and unfamiliar states never invent a current milestone.
@@ -42,5 +43,7 @@ export function customerTicketProgress(ticket){
  const description=terminal?status==="CLOSED"?"This request is closed. Payment status is shown separately.":"This service request is no longer active.":
   !known?"SyncWorks has not supplied a recognized status for this request.":
   currentStage&&phase===currentStage.label?currentStage.description:"Current request status reported by SyncWorks.";
+ const lifecycle=customerLifecycle(ticket);
+ if(lifecycle?.attention)return {status,phase:lifecycle.label,description:lifecycle.state==="needs_attention"?"Your decision is needed before this request moves forward.":"Review this request and its recorded history.",stages:stages.map(stage=>({...stage,state:stage.time?"complete":"upcoming"}))};
  return {status,phase,description,stages};
 }
