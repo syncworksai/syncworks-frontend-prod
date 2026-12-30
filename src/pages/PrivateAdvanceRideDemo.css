@@ -31,3 +31,11 @@
  .sw-home-demo-greeting{padding:0;gap:4px}.sw-home-demo-greeting h2{font-size:15px;margin:1px 0}.sw-home-demo-greeting small{font-size:9px}.sw-home-demo-weather{padding:3px;gap:2px}.sw-home-demo-calendar{padding:4px}.sw-home-demo-calendar h2{font-size:13px;margin:0}.sw-home-demo-calendar p{font-size:10px;margin:1px 0}.sw-home-demo-tiles{gap:4px}.sw-home-demo-tiles button{min-height:44px;padding:4px;gap:4px}.sw-home-demo-tiles button svg{width:17px;height:17px}.sw-home-demo-tiles button span{font-size:12px}.sw-home-demo-tiles button small{font-size:8px}.sw-home-demo-pins{padding:4px 5px}.sw-home-demo-pinhead h2{font-size:13px;margin:0}.sw-home-demo-pinhead button{min-height:31px}.sw-home-demo-pin{min-height:44px!important;padding:3px 4px!important}.sw-home-demo-pin small{font-size:9px}
  .sw-taxi-body:has(.sw-home-demo-greeting){gap:4px;padding-top:0}
 }
+@media(max-width:340px){
+ .sw-home-demo-greeting>div:first-child>.sw-taxi-kicker,.sw-home-demo-greeting>div:first-child>small{display:none}
+ .sw-home-demo-greeting h2{font-size:14px;line-height:1.1}
+ .sw-home-demo-weather small{display:none}
+ .sw-home-demo-calendar p{display:none}
+ .sw-home-demo-calendar h2{font-size:12px}
+ .sw-home-demo-caption{display:none}
+}
