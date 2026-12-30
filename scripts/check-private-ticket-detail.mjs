@@ -160,7 +160,8 @@ test("customer satisfaction accepts only exact owned receipt and explicit one-ra
  assert.equal(satisfactionReceipt(raw,43),null);
  assert.equal(satisfactionReceipt({...raw,submitted:true,rating:null},42),null);
  assert.equal(satisfactionReceipt({...raw,rating:4},42),null);
- const saved=satisfactionReceipt({...raw,submitted:true,rating:4},42);
+ assert.equal(satisfactionReceipt({...raw,submitted:true,rating:4},42),null);
+ const saved=satisfactionReceipt({...raw,eligible:false,submitted:true,rating:4},42);
  assert.equal(saved.rating,4);
  assert.equal(satisfactionSubmission(saved,42,4,true),null);
  assert.equal(satisfactionSubmission(saved,42,5,true),null);
