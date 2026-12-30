@@ -25,7 +25,7 @@ function canonicalRequest(request,route){
  if(!request||request.status!=='REQUESTED'||!['DIRECT','MARKETPLACE'].includes(route))return null;
  if(request.request_id===ADVANCE_RIDE_DEMO.requestId){
   if(route!=='DIRECT'||(request.contact_phone&&request.contact_phone!==ADVANCE_RIDE_DEMO.phone))return null;
-  const result=makeDemoRide({pickup:request.pickup_address,dropoff:request.dropoff_address,date:request.requested_date,time:request.requested_time,timezone:request.timezone,cutoff:request.preceding_day_cutoff,zip:request.coverage_zip,providerId:request.provider_id,includePhone:request.contact_phone===ADVANCE_RIDE_DEMO.phone,sharePhone:request.share_consent===true});
+  const result=makeDemoRide({pickup:request.pickup_address,dropoff:request.dropoff_address,date:request.requested_date,time:request.requested_time,timezone:request.timezone,cutoff:request.preceding_day_cutoff,zip:request.coverage_zip,providerId:request.provider_id,includePhone:request.contact_phone===ADVANCE_RIDE_DEMO.phone,sharePhone:request.share_consent===true,luggage:request.luggage});
   return result?{...result,service:'advance-ride',target_provider_id:result.provider_id}:null;
  }
  if(request.request_id!=='DEMO-HVAC-01')return null;
