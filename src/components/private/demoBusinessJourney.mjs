@@ -1,6 +1,6 @@
 // Founder-private deterministic demonstration only. No API, browser storage,
 // current user data, calendar, payment, messaging, or provider availability.
-import {ADVANCE_RIDE_DEMO,makeDemoRide,makeDemoHvac} from '../../pages/privateAdvanceRideModel.mjs';
+import {ADVANCE_RIDE_DEMO,makeDemoRide,makeDemoHvac,demoRideReviewClock,demoRideChangeValid} from '../../pages/privateAdvanceRideModel.mjs';
 
 const provider=(id,name,mode,service,zips,extra={})=>Object.freeze({id,name,mode,plan:mode,service,zips:Object.freeze(zips),active:true,coverage_verified:true,marketplace_enabled:service==='hvac',...extra});
 export const DEMO_BUSINESS_PROVIDERS=Object.freeze([
@@ -25,14 +25,15 @@ function canonicalRequest(request,route){
  if(!request||request.status!=='REQUESTED'||!['DIRECT','MARKETPLACE'].includes(route))return null;
  if(request.request_id===ADVANCE_RIDE_DEMO.requestId){
   if(route!=='DIRECT'||(request.contact_phone&&request.contact_phone!==ADVANCE_RIDE_DEMO.phone))return null;
-  const result=makeDemoRide({pickup:request.pickup_address,dropoff:request.dropoff_address,date:request.requested_date,time:request.requested_time,timezone:request.timezone,cutoff:request.preceding_day_cutoff,zip:request.coverage_zip,providerId:request.provider_id,includePhone:request.contact_phone===ADVANCE_RIDE_DEMO.phone,sharePhone:request.share_consent===true});
+  const result=makeDemoRide({pickup:request.pickup_address,dropoff:request.dropoff_address,date:request.requested_date,time:request.requested_time,timezone:request.timezone,cutoff:request.preceding_day_cutoff,zip:request.coverage_zip,providerId:request.provider_id,includePhone:request.contact_phone===ADVANCE_RIDE_DEMO.phone,sharePhone:request.share_consent===true,luggage:request.luggage,cancelCutoff:request.cancellation_cutoff,priority:request.requested_priority});
   return result?{...result,service:'advance-ride',target_provider_id:result.provider_id}:null;
  }
  if(request.request_id!=='DEMO-HVAC-01')return null;
  const result=makeDemoHvac({pickup:request.pickup_address,zip:request.coverage_zip,problem:request.problem,urgency:request.urgency,date:request.requested_date,time:request.requested_time});
  return result?{...result,rider:ADVANCE_RIDE_DEMO.rider,target_provider_id:route==='DIRECT'?'saved-hvac':null,provider_id:route==='DIRECT'?'saved-hvac':null,business_name:route==='DIRECT'?result.business_name:'Marketplace · no assigned provider'}:null;
 }
-const queueEligible=(state,p)=>Boolean(state.request?.status==='REQUESTED'&&isEligible(state.request,p)&&!state.declined_provider_ids.includes(p.id)&&(state.request.route==='DIRECT'?state.request.target_provider_id===p.id:p.marketplace_enabled===true));
+const pendingRideReview=r=>r?.service==='advance-ride'&&['PENDING_REVIEW','PENDING_ACK'].includes(r.ride_review?.status);
+const queueEligible=(state,p)=>Boolean(state.request?.status==='REQUESTED'&&!pendingRideReview(state.request)&&isEligible(state.request,p)&&!state.declined_provider_ids.includes(p.id)&&(state.request.route==='DIRECT'?state.request.target_provider_id===p.id:p.marketplace_enabled===true));
 const remainingMarket=(state,request=state.request)=>Boolean(request?.service==='hvac'&&DEMO_BUSINESS_PROVIDERS.some(p=>isEligible(request,p)&&p.marketplace_enabled===true&&!state.declined_provider_ids.includes(p.id)));
 const businessOwner=(state,p)=>Boolean(p&&state.request?.assigned_provider_id===p.id);
 const directOwner=(state,p)=>Boolean(p&&state.request?.route==='DIRECT'&&state.request?.target_provider_id===p.id);
@@ -43,6 +44,14 @@ function record(state,event,request=state.request,{providerId=null,invoice=state
 }
 function providerActions(state,p){
  if(!p||!state.request)return [];
+ const r=state.request;
+ if(pendingRideReview(r)){
+  if(!directOwner(state,p)&&!businessOwner(state,p))return [];
+  if(r.ride_review.status==='PENDING_ACK')return ['ACK_CANCEL'];
+  return r.ride_review.kind==='CANCEL'
+   ?(r.ride_review.phase==='BEFORE_CUTOFF'?['ACK_CANCEL']:['ACK_CANCEL','KEEP_REQUEST'])
+   :['ACK_CHANGE','KEEP_REQUEST'];
+ }
  if(queueEligible(state,p))return ['ACCEPT','DECLINE'];
  if(!businessOwner(state,p))return [];
  const status=state.request.status;
@@ -52,6 +61,7 @@ function providerActions(state,p){
 }
 function customerActions(state){
  const r=state.request;if(!r)return ['SUBMIT','RESET'];
+ if(r.service==='advance-ride'&&['REQUESTED','ACCEPTED','SCHEDULED'].includes(r.status))return pendingRideReview(r)?['RESET']:['CANCEL','CHANGE','RESET'];
  if(r.status==='REQUESTED')return ['CANCEL','RESET'];
  if(r.status==='DECLINED')return [...(remainingMarket(state)?['REROUTE']:[]),'CANCEL','RESET'];
  if(r.status==='INVOICED'&&state.invoice?.status==='UNPAID')return ['REVIEW_INVOICE','RESET'];
@@ -75,12 +85,22 @@ export function transitionDemoJourney(state,action){
    if(action.route==='MARKETPLACE'&&!remainingMarket(state,sample))return state;
    return record(state,'REQUEST_CREATED',{...sample,route:action.route,assigned_provider_id:null,business_accepted:false,booking_confirmed:false,dispatch_confirmed:false,payment_processed:false,status:'REQUESTED'},{providerId:sample.target_provider_id});
   }
-  if(type==='CANCEL'&&r&&['REQUESTED','DECLINED'].includes(r.status))return record(state,'CUSTOMER_CANCELLED',{...r,status:'CANCELLED',business_accepted:false});
+  if(r?.service==='advance-ride'&&['CANCEL','CHANGE'].includes(type)&&['REQUESTED','ACCEPTED','SCHEDULED'].includes(r.status)&&customerActions(state).includes(type)){
+   const clock=demoRideReviewClock(r,action.phase??'BEFORE_CUTOFF');if(!clock)return state;
+   if(type==='CHANGE'&&!demoRideChangeValid(r,action.requested_date,action.requested_time))return state;
+   const immediate=type==='CANCEL'&&r.status==='REQUESTED'&&clock.phase==='BEFORE_CUTOFF';
+   const review=freeze({kind:type,phase:clock.phase,clock:freeze(clock),status:immediate?'PENDING_ACK':'PENDING_REVIEW',...(type==='CHANGE'?{requested_date:action.requested_date,requested_time:action.requested_time}:{})});
+   return record(state,immediate?'CUSTOMER_CANCELLED':type==='CANCEL'?'CANCELLATION_REVIEW_REQUESTED':'CHANGE_REVIEW_REQUESTED',{...r,ride_review:review,...(immediate?{status:'CANCELLED',business_accepted:false}:{})},{providerId:r.target_provider_id});
+  }
+  if(type==='CANCEL'&&r&&['REQUESTED','DECLINED'].includes(r.status)&&customerActions(state).includes(type))return record(state,'CUSTOMER_CANCELLED',{...r,status:'CANCELLED',business_accepted:false});
   if(type==='REROUTE'&&r?.status==='DECLINED'&&remainingMarket(state))return record(state,'CUSTOMER_REROUTED',{...r,route:'MARKETPLACE',target_provider_id:null,assigned_provider_id:null,provider_id:null,provider_mode:null,business_name:'Marketplace · no assigned provider',status:'REQUESTED',business_accepted:false});
   return state;
  }
  const p=findProvider(action.providerId);
  if(!providerActions(state,p).includes(type))return state;
+ if(type==='ACK_CANCEL')return record(state,'CANCELLATION_ACKNOWLEDGED',{...r,status:'CANCELLED',business_accepted:false,ride_review:freeze({...r.ride_review,status:'ACKNOWLEDGED'})},{providerId:p.id});
+ if(type==='ACK_CHANGE')return record(state,'CHANGE_ACKNOWLEDGED',{...r,ride_review:freeze({...r.ride_review,status:'ACKNOWLEDGED'})},{providerId:p.id});
+ if(type==='KEEP_REQUEST')return record(state,'REQUEST_REVIEW_DECLINED',{...r,ride_review:freeze({...r.ride_review,status:'NOT_APPROVED'})},{providerId:p.id});
  if(type==='ACCEPT')return record(state,'PROVIDER_ACCEPTED',{...r,assigned_provider_id:p.id,provider_id:p.id,business_name:p.name,provider_mode:p.mode,status:'ACCEPTED',business_accepted:true},{providerId:p.id});
  if(type==='DECLINE'){
   const declined=[...new Set([...state.declined_provider_ids,p.id])];
@@ -104,7 +124,7 @@ export function selectDemoJourney(state,view){
  if(view.role==='CUSTOMER')return {request:state.request,queue:[],invoice:state.invoice,attention:attention(state),actions:customerActions(state),history:state.history,provider:findProvider(state.request?.assigned_provider_id)||findProvider(state.request?.target_provider_id)};
  const p=findProvider(view.providerId);if(!p)return empty();
  const current=businessOwner(state,p),queued=queueEligible(state,p),named=directOwner(state,p);
- const full=current||(named&&state.request?.status==='REQUESTED');
+ const full=current||(named&&(state.request?.status==='REQUESTED'||(state.request?.service==='advance-ride'&&(state.request?.status==='CANCELLED'||pendingRideReview(state.request)))));
  const request=full?state.request:queued?marketPreview(state.request):null;
  return {request,queue:queued?[request]:[],invoice:current&&p.mode==='FULL_BUSINESS'?state.invoice:null,attention:[],actions:providerActions(state,p),history:state.history.filter(event=>event.provider_id===p.id),provider:p};
 }

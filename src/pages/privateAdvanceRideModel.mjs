@@ -1,7 +1,7 @@
 // Immutable, fictional sample clock and records. No live location or provider work.
 export const ADVANCE_RIDE_DEMO=Object.freeze({
  business:"Silverline Taxi (FICTIONAL)",rider:"Alex Example (FICTIONAL)",requestId:"DEMO-RIDE-01",phone:"202-555-0142",
- clock:"2026-12-30T15:00:00Z",timezone:"America/Chicago",cutoff:"17:00",
+ clock:"2026-12-30T15:00:00Z",timezone:"America/Chicago",cutoff:"17:00",cancelCutoff:"08:00",
  date:"2026-12-31",time:"09:00",places:["Example House A · Demo District","Example Office B · Demo District","Example Market C · Demo District","Example Station D · Demo District"]
 });
 export const DEMO_SHARE_CODE="SW-DEMO-SILVERLINE-EXAMPLE";
@@ -22,6 +22,11 @@ export function demoRideMatches(zip,savedIds=["saved-taxi"]){
 }
 export function demoRideProvider(zip,id){const m=demoRideMatches(zip);return [...m.saved,...m.network].find(p=>p.id===id)||null;}
 export const DEMO_ZONES=["America/Chicago","America/New_York"];
+export const DEMO_PRIORITY_OPTIONS=Object.freeze([["STANDARD","Standard"],["TIME_SENSITIVE","Time-sensitive (requested only)"]]);
+export function defaultDemoRidePolicy(providerId){return {timezone:providerId==="network-taxi"?"America/New_York":ADVANCE_RIDE_DEMO.timezone,cutoff:ADVANCE_RIDE_DEMO.cutoff,cancelCutoff:ADVANCE_RIDE_DEMO.cancelCutoff};}
+// Optional fictional luggage band; no free text, medical information or capacity claim.
+export const DEMO_LUGGAGE_OPTIONS=Object.freeze([["","Not sure / skip"],["0","No bags"],["1","1 bag"],["2","2 bags"],["3","3 bags"],["4","4 bags"],["5","5 bags"],["6","6 bags"],["7+","7 or more bags"]]);
+export function demoLuggageLabel(value){return DEMO_LUGGAGE_OPTIONS.find(([key])=>key===value)?.[1]||"Not specified";}
 const isTime=v=>typeof v==="string"&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
 function dateParts(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
@@ -34,11 +39,13 @@ export function demoLocalClock(timezone,iso=ADVANCE_RIDE_DEMO.clock){
  const instant=new Date(iso);if(!Number.isFinite(instant.getTime()))return null;
  try{const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(instant).map(p=>[p.type,p.value]));return {date:parts.year+"-"+parts.month+"-"+parts.day,time:parts.hour+":"+parts.minute};}catch{return null;}
 }
-export function validateDemoRide({pickup,dropoff,date,time,timezone,cutoff,includePhone,sharePhone,zip,providerId},iso=ADVANCE_RIDE_DEMO.clock){
+export function validateDemoRide({pickup,dropoff,date,time,timezone,cutoff,includePhone,sharePhone,zip,providerId,luggage="",cancelCutoff=ADVANCE_RIDE_DEMO.cancelCutoff,priority="STANDARD"},iso=ADVANCE_RIDE_DEMO.clock){
  if(!demoRideProvider(zip,providerId))return {ok:false,error:"Choose an eligible fictional ride provider for the sample ZIP."};
  const local=demoLocalClock(timezone,iso),requested=dateParts(date);
- if(!local||!requested||!isTime(time)||!isTime(cutoff))return {ok:false,error:"Choose a valid sample date, time and cutoff."};
+ if(!local||!requested||!isTime(time)||!isTime(cutoff)||!isTime(cancelCutoff))return {ok:false,error:"Choose a valid sample date, time and cutoff."};
  if(!ADVANCE_RIDE_DEMO.places.includes(pickup)||!ADVANCE_RIDE_DEMO.places.includes(dropoff)||pickup===dropoff)return {ok:false,error:"Choose two different fictional locations."};
+ if(!DEMO_PRIORITY_OPTIONS.some(([key])=>key===priority))return {ok:false,error:"Choose a valid sample requested priority."};
+ if(!DEMO_LUGGAGE_OPTIONS.some(([key])=>key===luggage))return {ok:false,error:"Choose an optional sample bag count or skip."};
  if(includePhone===true&&sharePhone!==true)return {ok:false,error:"Explicit consent is required to include the fictional callback number; otherwise omit it."};
  const preceding=new Date(requested);preceding.setUTCDate(preceding.getUTCDate()-1);
  const deadline=calendarKey(preceding)+"T"+cutoff;
@@ -48,8 +55,23 @@ export function validateDemoRide({pickup,dropoff,date,time,timezone,cutoff,inclu
 export function makeDemoRide(details){
  const verdict=validateDemoRide(details);
  if(!verdict.ok)return null;
- return Object.freeze({request_id:ADVANCE_RIDE_DEMO.requestId,business_name:demoRideProvider(details.zip,details.providerId).name,provider_id:details.providerId,coverage_zip:details.zip,coverage_availability_verified:false,rider:ADVANCE_RIDE_DEMO.rider,pickup_address:details.pickup,dropoff_address:details.dropoff,requested_date:details.date,requested_time:details.time,timezone:details.timezone,preceding_day_cutoff:details.cutoff,status:"REQUESTED",business_accepted:false,booking_confirmed:false,dispatch_confirmed:false,payment_processed:false,...(details.includePhone===true&&details.sharePhone===true?{contact_phone:ADVANCE_RIDE_DEMO.phone,share_consent:true,contact_phone_verified:false}:{})});
+ return Object.freeze({request_id:ADVANCE_RIDE_DEMO.requestId,business_name:demoRideProvider(details.zip,details.providerId).name,provider_id:details.providerId,coverage_zip:details.zip,coverage_availability_verified:false,rider:ADVANCE_RIDE_DEMO.rider,pickup_address:details.pickup,dropoff_address:details.dropoff,requested_date:details.date,requested_time:details.time,timezone:details.timezone,preceding_day_cutoff:details.cutoff,cancellation_cutoff:details.cancelCutoff??ADVANCE_RIDE_DEMO.cancelCutoff,requested_priority:details.priority??"STANDARD",status:"REQUESTED",business_accepted:false,booking_confirmed:false,dispatch_confirmed:false,payment_processed:false,...(details.luggage?{luggage:details.luggage}:{}),...(details.includePhone===true&&details.sharePhone===true?{contact_phone:ADVANCE_RIDE_DEMO.phone,share_consent:true,contact_phone_verified:false}:{})});
 }
+// Owner-local fictional cancellation boundary, never later than requested pickup.
+export function demoRideCancellationBoundary(request){
+ if(!request||!dateParts(request.requested_date)||!isTime(request.requested_time)||!isTime(request.cancellation_cutoff)||!DEMO_ZONES.includes(request.timezone))return null;
+ const time=request.cancellation_cutoff<request.requested_time?request.cancellation_cutoff:request.requested_time;
+ return {date:request.requested_date,time,timezone:request.timezone};
+}
+// Explicit synthetic clock examples, independent of device/current date.
+export function demoRideReviewClock(request,phase="BEFORE_CUTOFF"){
+ const boundary=demoRideCancellationBoundary(request);if(!boundary||!["BEFORE_CUTOFF","AT_OR_AFTER_CUTOFF"].includes(phase))return null;
+ if(phase==="AT_OR_AFTER_CUTOFF")return {...boundary,phase};
+ const date=dateParts(boundary.date),[h,m]=boundary.time.split(":").map(Number);
+ date.setUTCHours(h,m-1,0,0);
+ return {date:calendarKey(date),time:date.toISOString().slice(11,16),timezone:boundary.timezone,phase};
+}
+export function demoRideChangeValid(request,date,time){return Boolean(request&&dateParts(date)&&isTime(time)&&date>=request.requested_date&&(date!==request.requested_date||time!==request.requested_time));}
 export function decideDemoRide(request,decision){
  if(!request||![ADVANCE_RIDE_DEMO.requestId,"DEMO-HVAC-01"].includes(request.request_id)||request.status!=="REQUESTED"||!["ACCEPTED","DECLINED"].includes(decision))return request;
  return Object.freeze({...request,status:decision,business_accepted:decision==="ACCEPTED"});
