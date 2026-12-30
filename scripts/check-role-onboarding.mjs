@@ -487,3 +487,37 @@ test("Priority Concierge questions branch for pet service and avoid unsafe or se
   assert.match(electric.questions.find(step=>step.id==="hazard").question,/smoke, sparks or burning smell/);
   assert.match(electric.warning,/not emergency dispatch/);
 });
+
+test("Marketplace onboarding recognizes only expressly selected verified service leaves", async()=>{
+ const {exactServiceLeaves,exactSelectedServiceIds,marketplaceCoverageReady}=await import("../src/components/business/exactServiceSelection.mjs");
+ const cats=[
+  {id:1,key:"home",is_leaf:false,is_active:true},
+  {id:2,key:"electrical",parent:1,is_leaf:false,is_active:true},
+  {id:3,key:"outlet",parent:2,is_leaf:true,is_active:true},
+  {id:4,key:"panel",parent:2,is_leaf:true,is_active:true},
+  {id:5,key:"disabled",parent:2,is_leaf:true,is_active:false},
+  {id:6,key:"syncworks-demo-hvac",is_leaf:true,is_active:true},
+  {id:7,key:"unknown-leaf",parent:2,is_active:true},
+  {id:8,key:"unexpected-nonleaf",is_leaf:true,is_active:true},
+  {id:9,key:"child",parent:8,is_leaf:true,is_active:true},
+ ];
+ assert.deepEqual(exactServiceLeaves(cats).map(r=>r.id),[3,4,9]);
+ assert.deepEqual(exactSelectedServiceIds(cats,[1,2,5,6,7,8]),[]);
+ assert.deepEqual(exactSelectedServiceIds(cats,[2,3,3]),[3]);
+ assert.deepEqual(exactSelectedServiceIds([], [3]),[]);
+ const base={city:"Montgomery",state:"AL",zip:"36117",radius:25,presence:"on_site",exactIds:[3]};
+ assert.equal(marketplaceCoverageReady(base),true);
+ for (const change of [{exactIds:[]},{zip:"3611"},{radius:0},{radius:201},{presence:"online"},{city:""},{state:""}]) assert.equal(marketplaceCoverageReady({...base,...change}),false);
+});
+
+test("business offering editors browse groups without automatically authorizing descendants",()=>{
+ const wizard=read("src/components/sbo/SboSetupWizard.jsx"),editor=read("src/components/business/BusinessServiceOfferingsEditor.jsx"),settings=read("src/pages/SboSettings.jsx");
+ assert.match(wizard,/const selectable = exactServiceLeaves\(categories\)/);
+ assert.match(wizard,/accepts_marketplace_tickets: !!acceptsMarketplace && localMarketplaceReady/);
+ assert.match(wizard,/exactIds\.length\} exact Marketplace service/);
+ assert.match(editor,/Opening the leaf picker must not add or remove any saved offering/);
+ assert.doesNotMatch(editor,/group\.services\.forEach\(\(service\) => next\.add/);
+ assert.doesNotMatch(editor,/"Select All"/);
+ assert.match(settings,/exactOfferings\.length/);
+ assert.match(settings,/individually selected exact services/);
+});

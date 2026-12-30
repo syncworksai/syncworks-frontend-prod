@@ -1,5 +1,6 @@
 // src/components/sbo/SboSetupWizard.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import {exactServiceLeaves,exactSelectedServiceIds,marketplaceCoverageReady} from "../business/exactServiceSelection.mjs";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
@@ -181,23 +182,7 @@ function buildSelectableServiceGroups(categories) {
     childCount.set(pid, (childCount.get(pid) || 0) + 1);
   });
 
-  let selectable = active.filter((cat) => {
-    const id = categoryId(cat);
-    const pid = categoryParentId(cat);
-    return id && pid && childCount.get(id) > 0;
-  });
-
-  if (!selectable.length) {
-    selectable = active.filter((cat) => {
-      const id = categoryId(cat);
-      return id && childCount.get(id) > 0;
-    });
-  }
-
-  if (!selectable.length) {
-    selectable = active;
-  }
-
+  const selectable = exactServiceLeaves(categories);
   return selectable
     .map((cat) => {
       const id = categoryId(cat);
@@ -423,6 +408,9 @@ export default function SboSetupWizard({
     [selectedServiceIds]
   );
 
+  const exactIds=useMemo(()=>exactSelectedServiceIds(categories,selectedServiceIds),[categories,selectedServiceIds]);
+  const localMarketplaceReady=marketplaceCoverageReady({city,state:normalizeStateCode(state),zip:baseZip,radius,presence:businessPresenceMode,exactIds});
+
   const filteredServiceRows = useMemo(() => {
     const q = String(serviceQuery || "").trim().toLowerCase();
     if (!q) return serviceRows;
@@ -599,7 +587,7 @@ export default function SboSetupWizard({
       base_zip: baseZip,
       service_radius_miles: Number(radius || 0),
       business_presence_mode: businessPresenceMode,
-      accepts_marketplace_tickets: !!acceptsMarketplace,
+      accepts_marketplace_tickets: !!acceptsMarketplace && localMarketplaceReady,
     };
   }
 
@@ -619,7 +607,7 @@ export default function SboSetupWizard({
     }
 
     if (currentStep === 2) {
-      if (!selectedServiceIds.length && !serviceRows.length) { persistLocal(); setWarning("Service categories are unavailable. You may finish the profile, but marketplace matching remains inactive until offerings are selected."); return true; }
+      if (!exactIds.length && !serviceRows.length) { persistLocal(); setWarning("Service categories are unavailable. You may finish the profile, but marketplace matching remains inactive until offerings are selected."); return true; }
       return saveBusinessStep(servicesPayload(), "Offerings saved.");
     }
 
@@ -643,8 +631,8 @@ export default function SboSetupWizard({
       setStep(1);
       return;
     }
-    if (!selectedServiceIds.length && serviceRows.length > 0) {
-      setError("Choose at least one offering before completing setup.");
+    if (acceptsMarketplace && !localMarketplaceReady && serviceRows.length > 0) {
+      setError("Choose an exact service and supported local coverage, or turn off Marketplace before completing setup.");
       setStep(2);
       return;
     }
@@ -679,7 +667,7 @@ export default function SboSetupWizard({
       : step === 1
       ? !!city.trim() && /^\d{5}$/.test(baseZip.trim()) && !!normalizeStateCode(state).trim() && (businessPresenceMode === "online" || Number(radius || 0) > 0)
       : step === 2
-      ? (selectedServiceIds.length > 0 || serviceRows.length === 0)
+      ? (!acceptsMarketplace || localMarketplaceReady || serviceRows.length === 0)
       : true;
 
   return (
@@ -915,30 +903,30 @@ export default function SboSetupWizard({
           ) : null}
 
           {step === 2 ? (
-            phoneLayout?<Card title="What you offer" subtitle="Choose broad service groups, not every individual task.">
+            phoneLayout?<Card title="What you offer" subtitle="Select each exact service your business provides; groups are only for browsing.">
               <div className="sw-service-picker">
                 <label><span>Browse category</span><select value={serviceGroup} onChange={e=>{setServiceGroup(e.target.value);setServiceQuery("");}} aria-label="Browse service category"><option value="">Choose a category</option>{[...new Set(serviceRows.map(row=>row.parentName||"Other services"))].sort().map(group=><option key={group} value={group}>{group}</option>)}</select></label>
-                <label><span>Or search all services</span><input type="search" value={serviceQuery} onChange={e=>setServiceQuery(e.target.value)} placeholder="Search services" aria-label="Search service groups"/></label>
-                <details className="sw-setup-optional"><summary>{selectedServiceIds.length} selected · Review selections</summary><div>{serviceRows.filter(row=>selectedServiceSet.has(row.id)).map(row=><button type="button" key={row.id} className="sw-service-row" onClick={()=>toggleService(row.id)}><span>{row.name}</span><b>Remove</b></button>)}{selectedServiceIds.length===0&&<p>No service groups selected.</p>}{selectedServiceIds.some(id=>!serviceRows.some(row=>row.id===Number(id)))&&<p>Existing selections not listed here are retained.</p>}</div></details>
+                <label><span>Or search all services</span><input type="search" value={serviceQuery} onChange={e=>setServiceQuery(e.target.value)} placeholder="Search services" aria-label="Search exact services"/></label>
+                <details className="sw-setup-optional"><summary>{exactIds.length} exact selected · Review selections</summary><div>{serviceRows.filter(row=>selectedServiceSet.has(row.id)).map(row=><button type="button" key={row.id} className="sw-service-row" onClick={()=>toggleService(row.id)}><span>{row.name}</span><b>Remove</b></button>)}{exactIds.length===0&&<p>No exact services selected.</p>}{selectedServiceIds.some(id=>!serviceRows.some(row=>row.id===Number(id)))&&<p>Existing broad or unavailable selections are retained but do not qualify for Marketplace.</p>}</div></details>
                 {(()=>{const result=serviceSelectionPage(serviceRows,serviceQuery,serviceGroup,servicePage);return <>
                   {!serviceRows.length?<p role="status">Service directory unavailable. Matching remains inactive until offerings are selected.</p>:!result.active?<p role="status">Choose a category or enter a service name to browse.</p>:<>
-                    <div className="sw-service-result-status" role="status">{result.total} {serviceQuery.trim()?"matches":"service groups"}{result.total? ` · Page ${result.page+1} of ${result.pages}`:""}</div>
+                    <div className="sw-service-result-status" role="status">{result.total} {serviceQuery.trim()?"matches":"exact services"}{result.total? ` · Page ${result.page+1} of ${result.pages}`:""}</div>
                     <div className="sw-service-results">{result.rows.map(row=><button type="button" key={row.id} aria-pressed={selectedServiceSet.has(row.id)} className="sw-service-row" onClick={()=>toggleService(row.id)}><span><strong>{row.name}</strong><small>{row.parentName||"Service group"}{row.childCount?` · ${row.childCount} sub-services`:""}</small></span><b>{selectedServiceSet.has(row.id)?"✓ Selected":"Select"}</b></button>)}</div>
-                    {!result.total&&<p>No groups matched. Try a different search.</p>}
+                    {!result.total&&<p>No exact services matched. Try a different search.</p>}
                     {result.pages>1&&<div className="sw-service-pages"><button type="button" disabled={result.page===0} onClick={()=>setServicePage(result.page-1)}>Previous</button><button type="button" disabled={result.page>=result.pages-1} onClick={()=>setServicePage(result.page+1)}>Next results</button></div>}
                   </>}
                 </>})()}
               </div>
             </Card>:            <Card
               title="What you offer"
-              subtitle="Search and select categories customers should find you under. These are used for marketplace discovery."
+              subtitle="Search and select exact services used for local Marketplace matching."
             >
               <div className="rounded-3xl border border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 via-purple-500/8 to-cyan-500/8 p-4">
                 <div className="text-sm font-black text-fuchsia-100">
                   Service types offered
                 </div>
                 <div className="mt-1 text-xs text-slate-300">
-                  Choose broad service groups, not every tiny task.
+                  Select each exact service your business provides; groups are only for browsing.
                 </div>
 
                 <div className="mt-4 rounded-2xl border border-fuchsia-500/30 bg-slate-950/75 p-2 shadow-[0_0_24px_rgba(217,70,239,0.12)]">
@@ -1016,7 +1004,7 @@ export default function SboSetupWizard({
                                     </div>
                                     <div className="mt-1 text-sm text-slate-300">
                                       {row.parentName ? `${row.parentName} • ` : ""}
-                                      {row.childCount ? `${row.childCount} sub-services` : "Broad service type"}
+                                      {row.childCount ? `${row.childCount} sub-services` : "Exact service"}
                                     </div>
                                   </div>
                                 </div>
@@ -1038,7 +1026,7 @@ export default function SboSetupWizard({
                       })
                     ) : (
                       <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-400">
-                        No service groups matched your search.
+                        No exact services matched your search.
                       </div>
                     )}
                   </div>
@@ -1047,9 +1035,7 @@ export default function SboSetupWizard({
                 <div className="mt-4 rounded-2xl border border-fuchsia-500/25 bg-slate-950/60 p-4">
                   <div className="text-xl font-black text-slate-100">Simple rule</div>
                   <div className="mt-2 text-sm leading-6 text-slate-300">
-                    Choose the broad service types you want matched for. Example:
-                    pick <span className="font-semibold text-fuchsia-200">Plumbing</span>,
-                    not every individual plumbing task.
+                    Select only services you actually offer. Example: choose <span className="font-semibold text-fuchsia-200">Fix leaking pipe</span> if that is a service you provide; selecting a group alone does not authorize every task.
                   </div>
                 </div>
               </div>
@@ -1064,8 +1050,8 @@ export default function SboSetupWizard({
                   <p className="mt-2 text-sm text-slate-200">{name}</p>
                   <p className="mt-1 text-sm text-slate-300">{city}, {normalizeStateCode(state)} · {baseZip}</p>
                   <p className="mt-2 text-sm text-slate-300">Customer workflow: {customerFlow === "lead" ? "Leads and consultations" : customerFlow === "order" ? "Orders and products" : customerFlow === "mixed" ? "Mixed business" : "Services and appointments"}</p>
-                  <p className="mt-1 text-sm text-slate-300">{selectedServiceIds.length} marketplace offering(s) selected</p>
-                  {!selectedServiceIds.length ? <p className="mt-3 rounded-lg border border-amber-400/25 p-3 text-sm text-amber-200">Marketplace discovery is not ready: select offerings when the category directory is available.</p> : null}
+                  <p className="mt-1 text-sm text-slate-300">{exactIds.length} exact Marketplace service(s) selected</p>
+                  {!localMarketplaceReady ? <p className="mt-3 rounded-lg border border-amber-400/25 p-3 text-sm text-amber-200">Marketplace is not ready: choose exact services and supported local coverage. Your profile can still be saved without Marketplace access.</p> : <p className="mt-3 text-xs text-slate-300">Service selections and coverage are ready for review; matching still requires verified eligibility. No provider availability is guaranteed.</p>}
                 </div>
                 <div className="rounded-2xl border border-sky-400/25 bg-[#091b2b] p-4">
                   <h3 className="text-lg font-bold text-white">Choose what you need</h3>
