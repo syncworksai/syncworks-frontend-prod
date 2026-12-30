@@ -45,7 +45,7 @@ test("quick intake offers a one-step handoff to the ticket or dispatcher", () =>
   assert.match(app, /BusinessPilotTest/);
 });
 
-import {leadPreviewReceipt} from "../src/components/customer/leadPreviewReceipt.mjs";
+import {leadPreviewReceipt,leadMarketplaceReceipt} from "../src/components/customer/leadPreviewReceipt.mjs";
 test("Leads Only requires exact selected business receipt, truthful counts, and safe preview UI",()=>{
  const good={business_id:7,counts:{total:120,new:10,other:100,won:10},rows:[{id:1,title:"One"}]};
  assert.deepEqual(leadPreviewReceipt(good,"7"),{counts:good.counts,rows:good.rows});
@@ -60,7 +60,19 @@ test("Leads Only requires exact selected business receipt, truthful counts, and 
  assert.match(page,/controller.abort\(\)/);
  assert.match(page,/data.key===businessId&&data.state==="ready"&&valid/);
  assert.match(page,/Turn leads into jobs\./);
- assert.match(page,/View plan options/);
+ assert.match(page,/Back to this workspace/);
+ assert.match(page,/Existing CRM prospects/);
+ assert.match(page,/Eligible Marketplace leads:/);
+ assert.match(page,/upgradeBusinessId===businessId/);
+ assert.match(page,/disabled=\{!ready\}/);
+ assert.doesNotMatch(page,/navigate\("\/upgrade/);
+ const scoped={business_id:7,marketplace_review:{business_id:7,status:"verified",scope_version:"exact-leaf-geo-v1",entitlement_verified:true,eligible_count:0}};
+ assert.deepEqual(leadMarketplaceReceipt(scoped,"7"),{eligibleCount:0});
+ assert.equal(leadMarketplaceReceipt(scoped,"8"),null);
+ assert.equal(leadMarketplaceReceipt({...scoped,marketplace_review:{...scoped.marketplace_review,status:"unavailable"}},"7"),null);
+ assert.equal(leadMarketplaceReceipt({...scoped,marketplace_review:{...scoped.marketplace_review,entitlement_verified:false}},"7"),null);
+ assert.equal(leadMarketplaceReceipt({...scoped,marketplace_review:{...scoped.marketplace_review,scope_version:"broad"}},"7"),null);
+ assert.equal(leadMarketplaceReceipt({...scoped,marketplace_review:{...scoped.marketplace_review,eligible_count:-1}},"7"),null);
  assert.match(page,/Dismiss upgrade promotion/);
  assert.match(css,/position:fixed;inset:var\(--lp-top,115px\) 0 0 0/);
  assert.match(css,/lp-inbox\[data-lead-list="compact"\]\{flex:0 0 auto/);
