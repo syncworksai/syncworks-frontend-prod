@@ -1,41 +1,60 @@
 import React, { useState } from "react";
 
-// Local planning only. No persistence, GPS, marketplace handoff, provider
-// verification, contact, dispatch, payment, or service-request submission.
+// Local planning only. No persistence, location lookup, provider verification,
+// marketplace handoff, contact, dispatch, payment or service-request submission.
+const questions=[
+  {key:"destination",question:"Where to?",label:"Destination",placeholder:"Enter destination address or place",max:200},
+  {key:"pickup",question:"Where are you coming from?",label:"Pickup",placeholder:"Enter pickup address or place",max:200},
+  {key:"when",question:"When do you need the ride?",label:"Ride date and time",placeholder:"e.g. Today at 8 AM",max:100},
+  {key:"phone",question:"What phone number would you like to include in your ride plan? (Optional)",label:"Contact phone",placeholder:"Phone number (optional)",max:32,type:"tel",optional:true},
+  {key:"details",question:"Any other details, such as luggage or accessibility needs? (Optional)",label:"Ride details",placeholder:"Optional details",max:300,optional:true},
+];
+const empty={destination:"",pickup:"",when:"",phone:"",details:"",company:""};
 export default function RidePlanningDraft({savedProviders=[]}) {
   const [choice,setChoice]=useState("");
-  const [company,setCompany]=useState("");
-  const [pickup,setPickup]=useState("");
-  const [destination,setDestination]=useState("");
-  const [when,setWhen]=useState("");
-  const [review,setReview]=useState(false);
-  const ready=!!choice && !!pickup.trim() && !!destination.trim() && !!when.trim() && (choice!=="existing" || !!company.trim());
-  const choose=value=>{setChoice(value);setCompany("");setReview(false);};
+  const [values,setValues]=useState(empty);
+  const [step,setStep]=useState(0);
+  const field=questions[step];
+  const change=(key,value)=>setValues(previous=>({...previous,[key]:value}));
+  const advance=()=>{if(field&&(field.optional||values[field.key].trim()))setStep(step+1);};
+  const choose=value=>{setChoice(value);change("company","");setStep(value==="existing"?6:7);};
+  const goBack=()=>setStep(value=>Math.max(0,value===7&&choice==="find"?5:value-1));
+  const review=step===7;
   return <section aria-label="Rideshare planning draft" className="rounded-xl border border-current/25 p-3 space-y-3">
-    <p className="text-sm font-semibold">It sounds like you're looking for a rideshare. Do you already have a company you'd like to use, or do you need to find one?</p>
-    <p className="text-xs opacity-80">Plan your ride here. Passenger ride booking is not available in Concierge yet. No company, pickup, driver or price is verified.</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" aria-pressed={choice==="existing"} onClick={()=>choose("existing")} className="rounded-lg border border-current/30 p-2 text-sm">Use a company I know</button>
-      <button type="button" aria-pressed={choice==="find"} onClick={()=>choose("find")} className="rounded-lg border border-current/30 p-2 text-sm">Help me find a company</button>
-    </div>
-    {choice && !review && <>
-      {choice==="existing" ? <>
-        {savedProviders.length>0 && <label className="block text-xs">Choose a saved Rolodex company (not verified for rides)
-          <select aria-label="Saved Rolodex company" value="" onChange={e=>{if(e.target.value)setCompany(e.target.value);}} className="block w-full rounded-lg bg-[Canvas] border border-current/25 p-2 text-base"><option value="">Choose saved company</option>{savedProviders.filter(row=>row.name).map(row=><option key={row.id} value={row.name}>{row.name}</option>)}</select>
-        </label>}
-        <label className="block text-xs">Company name<input aria-label="Company name" value={company} onChange={e=>setCompany(e.target.value)} maxLength={120} className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
-      </> : <p className="text-xs">No verified ride company is available through Concierge yet. You can prepare the trip details and check a trusted ride service directly.</p>}
-      <label className="block text-xs">Pickup<input aria-label="Pickup" value={pickup} onChange={e=>setPickup(e.target.value)} maxLength={200} placeholder="Enter pickup address or place" className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
-      <label className="block text-xs">Destination<input aria-label="Destination" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={200} placeholder="Enter destination address or place" className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
-      <label className="block text-xs">Date and time<input aria-label="Ride date and time" value={when} onChange={e=>setWhen(e.target.value)} maxLength={100} placeholder="e.g. Today at 8 AM" className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
-      <button type="button" disabled={!ready} onClick={()=>setReview(true)} className="rounded-lg border border-current/30 p-2 text-sm disabled:opacity-50">Review ride plan</button>
+    <p className="text-sm font-semibold">It sounds like you're looking for a rideshare.</p>
+    <p className="text-xs opacity-80">Passenger ride booking is not available in Concierge yet. This is an unsaved planning draft; no company, driver, availability or price is verified.</p>
+    {field && <form onSubmit={e=>{e.preventDefault();advance();}} className="space-y-3">
+      {step>0 && values[questions[step-1].key] && <p className="ml-5 rounded-lg border border-current/15 p-2 text-sm break-words">{values[questions[step-1].key]}</p>}
+      <label className="block text-sm font-semibold">{field.question}
+        <input key={field.key} aria-label={field.label} value={values[field.key]} onChange={e=>change(field.key,e.target.value)} maxLength={field.max} type={field.type||"text"} placeholder={field.placeholder} className="mt-2 block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={!field.optional&&!values[field.key].trim()} className="rounded-lg border border-current/30 px-3 py-2 text-sm disabled:opacity-50">Continue ↑</button>
+        {field.optional&&<button type="button" onClick={()=>{change(field.key,"");setStep(step+1);}} className="rounded-lg border border-current/25 p-2 text-sm">Skip</button>}
+      </div>
+    </form>}
+    {step===5 && <>
+      <p className="text-sm">Do you already have a company you'd like to use, or do you need to find one?</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={()=>choose("existing")} className="rounded-lg border border-current/30 p-2 text-sm">Use a company I know</button>
+        <button type="button" onClick={()=>choose("find")} className="rounded-lg border border-current/30 p-2 text-sm">Help me find a company</button>
+      </div>
+    </>}
+    {step===6 && <>
+      {savedProviders.length>0 && <label className="block text-xs">Choose a saved Rolodex company (not verified for rides)
+        <select aria-label="Saved Rolodex company" value="" onChange={e=>{if(e.target.value)change("company",e.target.value);}} className="block w-full rounded-lg bg-[Canvas] border border-current/25 p-2 text-base"><option value="">Choose saved company</option>{savedProviders.filter(row=>row.name).map(row=><option key={row.id} value={row.name}>{row.name}</option>)}</select>
+      </label>}
+      <label className="block text-sm">Which company?<input aria-label="Company name" value={values.company} onChange={e=>change("company",e.target.value)} maxLength={120} className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
+      <button type="button" disabled={!values.company.trim()} onClick={()=>setStep(7)} className="rounded-lg border border-current/30 p-2 text-sm disabled:opacity-50">Review ride plan</button>
     </>}
     {review && <div className="rounded-lg border border-current/20 p-3 space-y-2" aria-live="polite">
       <h3 className="font-bold text-sm">Your ride plan · not booked</h3>
-      <p className="text-sm break-words">Company: {choice==="existing"?company:"Not selected"}</p>
-      <p className="text-sm break-words">Pickup: {pickup}</p><p className="text-sm break-words">Destination: {destination}</p><p className="text-sm break-words">When: {when}</p>
-      <p className="text-xs">Contact a trusted ride company directly to confirm availability and pricing. This is an unsaved local planning draft. Nothing was sent or charged.</p>
-      <button type="button" onClick={()=>setReview(false)} className="underline text-sm">Edit ride plan</button>
+      <p className="text-sm break-words">Company: {choice==="existing"?values.company:"Not selected"}</p>
+      <p className="text-sm break-words">Destination: {values.destination}</p><p className="text-sm break-words">Pickup: {values.pickup}</p><p className="text-sm break-words">When: {values.when}</p>
+      {values.phone&&<p className="text-sm break-words">Phone: {values.phone}</p>}{values.details&&<p className="text-sm break-words">Details: {values.details}</p>}
+      <p className="text-xs">I cannot verify ride company availability or send alerts from this draft. Contact a trusted ride company directly to confirm availability and pricing. Nothing was sent or charged.</p>
+      <button type="button" onClick={()=>setStep(0)} className="underline text-sm">Edit ride plan</button>
     </div>}
+    {step>0&&!review&&<button type="button" onClick={goBack} className="underline text-sm">Back</button>}
   </section>;
 }
