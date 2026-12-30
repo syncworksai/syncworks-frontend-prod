@@ -1014,3 +1014,13 @@ test("Phone Home header actions have no visual frames and preserve centered 44px
  assert.match(header,/onClick=\{\(\) => setOpen\(\(value\) => !value\)\}[\s\S]*?aria-label="Open SyncWorks app navigation"[\s\S]*?<MenuIcon open=\{open\}/);
  assert.match(home,/onClick=\{\(\)=>showPanel\("updates"\)\} aria-label="Review alerts and updates"[\s\S]*?className="sw-simple-badge"/);
 });
+test("personal phone Home quick action pills alter only existing dark viewport appearance",()=>{
+ const css=readFileSync("src/components/customer/CustomerSimpleMobile.css","utf8");
+ const section=css.slice(css.indexOf("/* Personal dark phone Home only: six existing quick-action capsules."));
+ assert.match(section,/@media \(max-width: 767px\)/);
+ assert.match(section,/\[data-customer-mobile-home="true"\]:not\(\[data-workspace-theme="light"\]\) \.sw-simple-mobile-home:not\(\[data-simple-theme="light"\]\) \.sw-simple-update-grid>button/);
+ assert.match(section,/border-radius:999px!important/);
+ assert.match(section,/border-color:rgba\(192,198,207,\.14\)!important/);
+ assert.match(section,/background:rgba\(255,255,255,\.035\)!important/);
+ assert.doesNotMatch(section,/padding:|margin:|height:|width:(?! 767px)|grid-template|display:|overflow:|outline:|transform:|backdrop-filter|nav\[/);
+});

@@ -248,3 +248,14 @@ body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][d
 body:has([data-customer-mobile-home=true]) [data-syncworks-global-header=true][data-phone-menu=true] .sw-home-header-attention .sw-simple-badge{
  position:absolute;top:1px;right:1px;pointer-events:none;z-index:1;background:#b42945;color:#fff;
 }
+
+/* Personal dark phone Home only: six existing quick-action capsules. Keep the
+   original grid, tap area, content/spacing, icon treatment and focus behavior. */
+@media (max-width: 767px){
+ [data-customer-mobile-home="true"]:not([data-workspace-theme="light"]) .sw-simple-mobile-home:not([data-simple-theme="light"]) .sw-simple-update-grid>button{
+  border-radius:999px!important;
+  border-color:rgba(192,198,207,.14)!important;
+  background:rgba(255,255,255,.035)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055)!important;
+ }
+}
