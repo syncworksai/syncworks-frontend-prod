@@ -522,9 +522,9 @@ test("business offering editors browse groups without automatically authorizing 
  assert.match(settings,/individually selected exact services/);
 });
 
-import {ADVANCE_RIDE_DEMO,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
+import {ADVANCE_RIDE_DEMO,demoRideMatches,demoRideProvider,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
 test("private advance rides enforce previous local calendar day cutoff and explicit local owner decision",()=>{
- const D=ADVANCE_RIDE_DEMO,details={pickup:D.places[0],dropoff:D.places[1],date:D.date,time:D.time,timezone:D.timezone,cutoff:D.cutoff};
+ const D=ADVANCE_RIDE_DEMO,details={pickup:D.places[0],dropoff:D.places[1],date:D.date,time:D.time,timezone:D.timezone,cutoff:D.cutoff,zip:"00001",providerId:"saved-taxi"};
  assert.deepEqual(demoLocalClock("America/Chicago"),{date:"2026-12-30",time:"09:00"});
  assert.equal(validateDemoRide(details).ok,true);
  assert.equal(validateDemoRide({...details,date:"2026-12-30"}).ok,false);
@@ -549,7 +549,16 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  assert.equal(privatePreviewTab("advance-ride-demo"),"advance-ride-demo");
  const ui=readFileSync("src/pages/PrivateAdvanceRideDemo.jsx","utf8"),lab=readFileSync("src/pages/OnboardingLab.jsx","utf8");
  assert.match(lab,/if\(preview==="advance-ride-demo"\)return <LabShell conciergeDemo><PrivateAdvanceRideDemo key=\{owner\}/);
- assert.match(ui,/rider=returning-demo/);
+ assert.match(ui,/Book a ride/);
+ assert.match(ui,/No eligible provider in this sample ZIP/);
+ assert.equal(demoRideMatches("00001").saved[0].id,"saved-taxi");
+ assert.equal(demoRideMatches("00002").saved.length,0);
+ assert.deepEqual(demoRideMatches("00003"),{saved:[],network:[]});
+ assert.equal(demoRideProvider("00001","wrong-service"),null);
+ assert.equal(demoRideProvider("00001","unverified"),null);
+ assert.equal(demoRideProvider("00003","inactive"),null);
+ assert.equal(makeDemoRide({...details,zip:"00002"}),null);
+ assert.equal(makeDemoRide({...details,zip:"00002",providerId:"network-taxi"}).business_name,"Harbor Taxi (FICTIONAL)");
  assert.match(ui,/Confirm sample request/);
  assert.match(ui,/Confirm simulated decision/);
  assert.match(ui,/Return trips require a separate request/);
