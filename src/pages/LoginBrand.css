@@ -34,3 +34,40 @@ body:has([data-login-standalone="true"]),
 .sw-autoglow:has([data-login-standalone="true"]){background:#000!important}
 
 .sw-auth-desktop-login .sw-login-layout h1{line-height:1.15!important}
+
+/* Standalone public phone entry only; desktop discovery and embedded registration background remain intact. */
+.sw-login-mobile-entry{display:none}
+@media(max-width:639px){
+ [data-login-standalone=true].sw-auth-desktop-login{min-height:100svh!important;min-height:100dvh!important}
+ [data-login-standalone=true].sw-auth-desktop-login>header,
+ [data-login-standalone=true].sw-auth-desktop-login>main,
+ [data-login-standalone=true].sw-auth-desktop-login>footer{display:none!important}
+ [data-login-standalone=true] .sw-login-mobile-entry{--sw-entry-line:#645337;box-sizing:border-box;display:flex;min-height:100svh;min-height:100dvh;max-width:100%;align-items:center;justify-content:center;background:#000;color:#f4f0e8;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+ .sw-login-mobile-entry *{box-sizing:border-box;min-width:0}
+ .sw-login-mobile-welcome{width:min(100%,390px);display:flex;flex-direction:column;align-items:center;gap:15px;text-align:center}
+ .sw-login-mobile-brand img{width:106px;height:86px;object-fit:contain;margin:auto;display:block}
+ .sw-login-mobile-brand p{font-size:14px;font-weight:750;letter-spacing:.24em;color:#dfc18d;margin:1px 0 0}
+ .sw-login-mobile-welcome h1{font-size:clamp(24px,7.8vw,32px);font-weight:800;line-height:1.18;margin:7px 0 0;color:#f5f1e9}
+ .sw-login-mobile-welcome h1 span{color:#dfc18d}
+ .sw-login-mobile-welcome>p{max-width:330px;font-size:14px;line-height:1.5;color:#c6bdb0;margin:0}
+ .sw-login-mobile-invite{padding:8px;border:1px solid var(--sw-entry-line);border-radius:11px;color:#f0d7a9;background:#211b12;font-size:12px;line-height:1.4}
+ .sw-login-mobile-actions{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}
+ .sw-login-mobile-actions :is(button,a),.sw-login-mobile-explore :is(button,a){display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;border:1px solid var(--sw-entry-line);border-radius:12px;background:#151310;color:#f1dbb2;text-decoration:none;text-align:center;padding:9px 12px;font:inherit;font-weight:650;font-size:15px}
+ .sw-login-mobile-actions>button:last-child{background:transparent;border-color:transparent;font-size:14px;color:#dfc18d}
+ .sw-login-mobile-welcome>small{font-size:12px;color:#a9a298}
+ .sw-login-mobile-explore{width:min(100%,420px);height:calc(100svh - 28px);height:calc(100dvh - 28px);max-height:100%;min-height:0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+ .sw-login-mobile-explore>header{display:flex;align-items:center;gap:8px;flex:none;padding:4px 0 7px;border-bottom:1px solid var(--sw-entry-line)}
+ .sw-login-mobile-explore h1{font-size:21px;font-weight:760;flex:1;margin:0;line-height:1.25}.sw-login-mobile-explore>header button{width:auto;min-height:44px}
+ .sw-login-mobile-explore-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px;padding:2px}
+ .sw-login-mobile-explore-body>p,.sw-login-mobile-explore article p{font-size:13px;color:#c6bdb0;margin:0;line-height:1.4}
+ .sw-login-mobile-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .sw-login-mobile-roles button{font-size:12px;line-height:1.25;min-height:54px;padding:6px}
+ .sw-login-mobile-roles button[aria-pressed=true]{background:#302518;border-color:#dfc18d;color:#fff}
+ .sw-login-mobile-explore article{border:1px solid var(--sw-entry-line);border-radius:12px;padding:11px;background:#101010}
+ .sw-login-mobile-explore article h2{font-size:17px;margin:7px 0}.sw-login-mobile-explore article ul{list-style:disc;padding-left:22px;font-size:13px;line-height:1.5;color:#c6bdb0}
+ .sw-login-mobile-explore article li+li{margin-top:5px}.sw-login-mobile-explore-body>a{min-height:44px;flex:none;font-size:13px}
+ [data-login-standalone=true].sw-auth-desktop-login>[role=dialog]>div{max-height:92dvh!important;overflow-y:auto}
+}
+@media(max-width:340px){
+ .sw-login-mobile-welcome{gap:11px}.sw-login-mobile-brand img{width:90px;height:70px}.sw-login-mobile-brand p{font-size:12px}.sw-login-mobile-welcome>p{font-size:13px}.sw-login-mobile-actions{gap:7px}.sw-login-mobile-actions :is(button,a){min-height:46px}
+}
