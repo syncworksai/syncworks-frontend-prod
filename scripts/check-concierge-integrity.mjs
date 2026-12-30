@@ -31,7 +31,7 @@ test("request integrity guards and destination disclosure remain wired", () => {
 
 test("guided Concierge submits in place rather than handing off to legacy review", () => {
   const source = readFileSync(new URL("../src/components/requests/new-request/MarketplaceSearchPanel.jsx", import.meta.url), "utf8");
-  const finish = source.slice(source.indexOf("function finishIntake()"), source.indexOf("const provider = conciergeProviders.find", source.indexOf("function finishIntake()")));
+  const finish = source.slice(source.indexOf("function finishIntake()"), source.indexOf("const postal=", source.indexOf("function finishIntake()")));
   assert.match(finish, /setReview\(true\)/);
   assert.doesNotMatch(finish, /onConciergeIntake\(|closeConciergeForHandoff\(/);
   assert.match(source, /api\.post\("\/service-requests\/"/);
@@ -87,7 +87,9 @@ test("phone Concierge keeps native modal and compact black glass with keyboard-s
  assert.match(source,/viewport.removeEventListener\("resize",update\)/);
  assert.match(source,/aria-label="Close Concierge"/);
  assert.doesNotMatch(source,/sw-concierge-destinations/);
- assert.match(source,/exactConciergeProvider\(row,intakeService,postal,fulfillmentPreference\)/);
+ assert.match(source,/authoritativeSavedCandidates\(data,eligibilityQuery\)/);
+ assert.match(source,/\/me\/favorites\/businesses\/eligible\//);
+ assert.doesNotMatch(source,/conciergeProviders\.filter\(row=>exactConciergeProvider/);
  assert.match(source,/onClick=\{closeConciergeForHandoff\}/);
  assert.ok(css.includes("@media(max-width:767px)"));
  assert.ok(css.includes("rgba(0,0,0,.94)"));
@@ -143,7 +145,7 @@ test("rideshare plan prompts destination before pickup, time and optional contac
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
 });
 
-import {CONCIERGE_GROUPS,CONCIERGE_LEAVES,resolveKnownConciergeLeaf,searchVerifiedConciergeLeaves,conciergeQuestions,conciergeRouteDecision,exactConciergeProvider,classifyFrontendConciergeChip,conciergeFulfillmentPreference,splitConciergeNeeds} from "../src/components/requests/new-request/conciergeServiceRegistry.mjs";
+import {CONCIERGE_GROUPS,CONCIERGE_LEAVES,resolveKnownConciergeLeaf,searchVerifiedConciergeLeaves,conciergeQuestions,conciergeRouteDecision,classifyFrontendConciergeChip,conciergeFulfillmentPreference,splitConciergeNeeds} from "../src/components/requests/new-request/conciergeServiceRegistry.mjs";
 import {FLAT_MARKETPLACE_SERVICES} from "../src/components/requests/new-request/requestMarketplaceCatalog.js";
 const knownIndex={leaves:CONCIERGE_LEAVES.map((row,i)=>({...row,id:i+1,is_active:true,is_leaf:true}))};
 test("all 202 registered live non-demo backend leaves have exact runtime routing and relevant group questions",()=>{
@@ -172,11 +174,8 @@ test("priority intents route only exact leaves, ambiguity and unsupported tasks 
  for(const q of ["I need a ride from home to work","install a new AC","AC maintenance","fix my home","smoke coming from outlet","haircut"]) assert.deepEqual(match(q),[],q);
  assert.deepEqual(searchVerifiedConciergeLeaves("dog groomer",{leaves:[{id:1,name:"Dog grooming",key:"wrong-key",is_leaf:true,is_active:true}]}),[]);
 });
-test("saved-provider matches must be account scoped exact service same ZIP and compatible declared mobile mode",()=>{
+test("guided service routing preserves exact fulfillment constraints",()=>{
  const service=searchVerifiedConciergeLeaves("dog grooming",knownIndex)[0];
- const good={saved_source:"account",base_zip:"36117",business_presence_mode:"on_site",is_online_only:false,service_keys:[service.backendCategoryKey]};
- assert(exactConciergeProvider(good,service,"36117","Mobile / at my location"));
- for(const bad of [{...good,saved_source:"local"},{...good,base_zip:"36116"},{...good,base_zip:""},{...good,business_presence_mode:"in_person"},{...good,is_online_only:true},{...good,service_keys:["pets-animal-services--pet-grooming"]},{...good,service_keys:["unrelated"]}])assert.equal(exactConciergeProvider(bad,service,"36117","Mobile / at my location"),false);
  assert.equal(conciergeRouteDecision(service,[{id:"groomLocation",answer:"Shop / drop-off"}]).canSubmit,false);
  assert.equal(conciergeRouteDecision(service,[{id:"groomLocation",answer:"Mobile / at my location"}]).canSubmit,true);
  assert.equal(conciergeRouteDecision(searchVerifiedConciergeLeaves("mobile notary",knownIndex)[0],[]).canSubmit,true);
@@ -191,4 +190,16 @@ test("compound exact service names stay together and explicit details avoid dupl
  assert(conciergeQuestions(groom,"dog grooming for my large dog").some(x=>x.id==="groomLocation"));
  const photo=searchVerifiedConciergeLeaves("wedding photos",knownIndex)[0];
  assert(!conciergeQuestions(photo,"wedding photos for two hours").some(x=>x.id==="duration"));
+});
+
+import {authoritativeSavedCandidates,exactServicePostal,savedEligibilityQuery} from "../src/components/requests/new-request/authoritativeSavedProviderModel.mjs";
+test("saved provider suggestions require an exact current server receipt; no local radius fallback",()=>{
+ const query=savedEligibilityQuery({categoryId:17,exactCategoryResolved:true},"36117","Mobile visit");
+ const receipt={category_id:17,service_zip:"36117",preference:"Mobile visit",coverage_availability_verified:false,candidates:[{business_id:2,business_name:"Example service (fictional)",coverage_mode:"EXPLICIT_ZIP"}]};
+ assert.deepEqual(authoritativeSavedCandidates(receipt,query),[{id:2,name:"Example service (fictional)",coverageMode:"EXPLICIT_ZIP",saved_source:"account"}]);
+ for(const bad of [{...receipt,service_zip:"36118"},{...receipt,category_id:18},{...receipt,preference:"Shop / drop-off"},{...receipt,coverage_availability_verified:true},{...receipt,candidates:[{business_id:2,business_name:"x",coverage_mode:"RADIUS"}]},{...receipt,candidates:[...receipt.candidates,...receipt.candidates]}])assert.equal(authoritativeSavedCandidates(bad,query),null);
+ assert.deepEqual(authoritativeSavedCandidates({...receipt,candidates:[]},query),[]);
+ assert.equal(authoritativeSavedCandidates({...receipt,candidates:Array.from({length:26},(_,i)=>({business_id:i+1,business_name:"Example",coverage_mode:"EXPLICIT_ZIP"}))},query),null);
+ assert.equal(savedEligibilityQuery({categoryId:17,exactCategoryResolved:false},"36117",""),null);
+ assert.equal(savedEligibilityQuery({categoryId:17},"36x117",""),null);assert.equal(exactServicePostal("36117-1234"),"36117");
 });
