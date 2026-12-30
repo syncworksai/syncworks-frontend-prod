@@ -7,6 +7,7 @@ import {freshLab,labNext,labSteps,SAMPLE_PERSON,verifiedLabAccess,BLANK_DASHBOAR
 import "./OnboardingLab.css";
 import PrivateConciergeDemo from "./PrivateConciergeDemo";
 import PrivateAdvanceRideDemo from "./PrivateAdvanceRideDemo";
+import PrivateCoverageDemo from "./PrivateCoverageDemo";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
 
@@ -27,6 +28,7 @@ export default function OnboardingLab({preview="lab"}){
  const allowed=isAuthed&&proof.owner===owner&&proof.status==="ready"&&verifiedToken.current&&verifiedToken.current===getToken();
  if(!allowed)return <LabShell><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></LabShell>;
  if(preview==="concierge-demo")return <LabShell conciergeDemo><PrivateConciergeDemo key={owner}/></LabShell>;
+ if(preview==="coverage-demo")return <LabShell conciergeDemo><PrivateCoverageDemo key={owner}/></LabShell>;
  if(preview==="advance-ride-demo")return <LabShell conciergeDemo><PrivateAdvanceRideDemo key={owner}/></LabShell>;
  return preview==="lab"?<LabPreview key={owner}/>:<BlankDashboard key={owner+preview} role={preview}/>;
 }
@@ -75,7 +77,7 @@ function LabPreview(){
 }
 const PERSONAL_COUNT=labSteps("personal").length;
 
-function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":role==="tenant"?"Tenant":"Tenant invitation"} screen</Link>)}<Link to="/private?tab=concierge-demo">Concierge Demo</Link><Link to="/private?tab=advance-ride-demo">Interactive demo workspace</Link></nav>;}
+function PreviewLinks(){return <nav className="sw-lab-preview-links" aria-label="Blank dashboard previews">{Object.entries(BLANK_DASHBOARDS).map(([role,d])=><Link key={role} to={"/private?tab=blank-"+role}>Blank {role==="personal"?"Personal":role==="business"?"Business":role==="tenant"?"Tenant":"Tenant invitation"} screen</Link>)}<Link to="/private?tab=concierge-demo">Concierge Demo</Link><Link to="/private?tab=advance-ride-demo">Interactive demo workspace</Link><Link to="/private?tab=coverage-demo">Business coverage demo</Link></nav>;}
 const previewIcons={tasks:ListChecks,requests:ClipboardCheck,social:Users,business:BriefcaseBusiness,fitness:Dumbbell,finance:Wallet,calendar:CalendarDays,activity:Activity,growth:Megaphone,settings:Settings,statement:Receipt,lease:KeyRound,documents:FolderOpen,message:Mail};
 function TenantSampleDetail({panel,dashboard,week,choose,sampleReceipt,setSampleReceipt}){
  const row=(label,value)=><div className="sw-demo-tenant-row" key={label}><small>{label}</small><strong>{value}</strong></div>;

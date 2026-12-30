@@ -1,0 +1,31 @@
+import React,{useState} from "react";
+import {Link} from "react-router-dom";
+import {ArrowLeft,MapPin,RotateCcw,ShieldCheck} from "lucide-react";
+import {freshCoverage,addCoverage,coverageReady,sampleMatch,SAMPLE_POSTAL,sampleCitySuggestions} from "./privateCoverageDemoModel.mjs";
+import "./PrivateCoverageDemo.css";
+export default function PrivateCoverageDemo(){
+ const [s,set]=useState(freshCoverage),[zip,setZip]=useState(""),[city,setCity]=useState(""),[region,setRegion]=useState("AL"),[state,setState]=useState("AL"),[err,setErr]=useState(""),[step,move]=useState("setup"),[testZip,setTestZip]=useState("36116"),[service,setService]=useState("HVAC");
+ const change=(key,value)=>{set(old=>({...old,[key]:value,consent:false}));setErr("")};
+ const add=(kind,raw)=>{const result=addCoverage(s,kind,raw);if(result.error)setErr(result.error);else{set(result.state);setErr("");if(kind==="zip")setZip("");if(kind==="city")setCity("")}};
+ const reset=()=>{set(freshCoverage());setErr("");move("setup");setZip("");setCity("");setRegion("AL");setState("AL");setTestZip("36116");setService("HVAC")};
+ const match=sampleMatch(s,testZip,service),citySuggestions=sampleCitySuggestions(city);
+ return <section className="sw-coverage-demo" aria-label="Fictional business coverage demo">
+ <header><Link to="/private?tab=onboarding-lab" aria-label="Return to Onboarding Lab"><ArrowLeft size={18}/></Link><div><h1>Business coverage</h1><small>Example HVAC · Owner workspace</small></div><button onClick={reset} aria-label="Reset demo"><RotateCcw size={18}/></button></header>
+ <div className="sw-coverage-banner"><ShieldCheck size={14}/> DEMO · fictional fixtures · no live updates</div>
+ <div className="sw-coverage-body">
+ {step==="setup"?<>
+ <section><h2>Service area</h2><div className="sw-coverage-pair"><label>Primary ZIP<select value={s.base} onChange={e=>change("base",e.target.value)}>{Object.keys(SAMPLE_POSTAL).map(z=><option key={z}>{z}</option>)}</select></label><label>Radius (miles)<input type="number" min="0" max="100" value={s.radius} onChange={e=>change("radius",e.target.value)}/></label></div>
+ <p>{SAMPLE_POSTAL[s.base]?.city}, {SAMPLE_POSTAL[s.base]?.state} · sample geography only</p>
+ <div className="sw-coverage-modes"><button aria-pressed={s.mode==="COMBINED"} onClick={()=>change("mode","COMBINED")}>Primary/radius + ZIPs</button><button aria-pressed={s.mode==="ZIP_ONLY"} onClick={()=>change("mode","ZIP_ONLY")}>ZIPs only</button></div>
+ <p>{s.mode==="COMBINED"?"Eligible sample ZIPs may match primary ZIP, evidenced radius, or added ZIPs.":"Only explicitly listed ZIPs match. An empty list holds every request."}</p>
+ </section>
+ <section><h2>Additional ZIPs</h2><div className="sw-coverage-add"><label>Sample ZIP<input value={zip} inputMode="numeric" maxLength={5} onChange={e=>setZip(e.target.value)} placeholder="36116"/></label><button onClick={()=>add("zip",zip)}>Add ZIP</button></div><div className="sw-coverage-chips">{s.zips.map(z=><button key={z} onClick={()=>change("zips",s.zips.filter(x=>x!==z))} aria-label={"Remove ZIP "+z}>{z} ×</button>)}</div></section>
+ <section><h2>Broader planning areas</h2><p>Whole cities and states are future planning only; they never authorize routing in this demo.</p><div className="sw-coverage-pair"><label>City<input placeholder="Montgomery" value={city} onChange={e=>setCity(e.target.value)}/></label><label>State<select value={region} onChange={e=>setRegion(e.target.value)}><option>AL</option><option>GA</option><option>OH</option><option>IL</option><option>NY</option></select></label></div><div className="sw-coverage-suggestions" aria-label="Sample city matches">{citySuggestions.map(c=><button key={c.city+c.state} onClick={()=>{setCity(c.city);setRegion(c.state);setErr("")}}>{c.city}, {c.state}</button>)}</div><button onClick={()=>add("city",{city,state:region})}>Add whole city (plan)</button><div className="sw-coverage-chips">{s.cities.map(c=><button key={c.city+c.state} aria-label={"Remove city "+c.city+" "+c.state} onClick={()=>change("cities",s.cities.filter(x=>x!==c))}>{c.city}, {c.state} ×</button>)}</div><div className="sw-coverage-add"><label>Whole state<select value={state} onChange={e=>setState(e.target.value)}><option>AL</option><option>GA</option><option>OH</option><option>IL</option><option>NY</option></select></label><button onClick={()=>add("state",state)}>Add state (plan)</button></div><div className="sw-coverage-chips">{s.states.map(x=><button key={x} aria-label={"Remove state "+x} onClick={()=>change("states",s.states.filter(y=>x!==y))}>{x} ×</button>)}</div></section>
+ {err&&<p className="sw-coverage-error" role="alert">{err}</p>}
+ <section><label className="sw-coverage-consent"><input type="checkbox" checked={s.consent} onChange={e=>set(old=>({...old,consent:e.target.checked}))}/>I approve these fictional sample rules for this simulation only.</label></section>
+ </>:<>
+ <section><h2>Review sample rules</h2><p><MapPin size={16}/> {s.mode==="COMBINED"?"Primary ZIP + evidenced radius + ZIPs":"Explicit ZIPs only"}</p><p>Home ZIP: {s.base} · {s.radius} miles saved</p><p>Additional ZIPs: {s.zips.join(", ")||"None"}</p><p>City/state plans: {[...s.cities.map(c=>c.city+", "+c.state),...s.states].join(" · ")||"None"}</p></section>
+ <section><h2>Test sample eligibility</h2><div className="sw-coverage-pair"><label>Requested service<select value={service} onChange={e=>setService(e.target.value)}><option>HVAC</option><option>Plumbing</option></select></label><label>Request ZIP<select value={testZip} onChange={e=>setTestZip(e.target.value)}>{Object.keys(SAMPLE_POSTAL).map(z=><option key={z}>{z}</option>)}<option>99999</option></select></label></div><div className="sw-coverage-result" role="status"><strong>{match.status.replaceAll("_"," ")}</strong><p>{match.reason}</p><p>No actual availability, provider, or dispatch confirmed.</p></div></section>
+ </>}
+ </div><footer>{step==="setup"?<button className="sw-coverage-primary" disabled={!coverageReady(s)} onClick={()=>move("review")}>Review sample rules</button>:<button className="sw-coverage-primary" onClick={()=>move("setup")}>Edit sample rules</button>}<small>Fictional geography and distances. Nothing is stored or sent.</small></footer></section>
+}
