@@ -8,7 +8,9 @@ export function checkedBusinessConsentURL(raw){
   const url=new URL(raw);
   if(url.protocol!=="https:"||url.host!=="login.microsoftonline.com"||url.username||url.password||
     !/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/oauth2\/v2\.0\/authorize$/i.test(url.pathname)||
-    url.searchParams.get("scope")!=="offline_access User.Read Mail.Read"||
+    url.searchParams.getAll("scope").length!==1||url.searchParams.get("scope")!=="offline_access User.Read Mail.Read"||
+    url.searchParams.getAll("redirect_uri").length!==1||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(url.searchParams.get("client_id")||"")||
     url.searchParams.get("response_type")!=="code"||
     url.searchParams.get("code_challenge_method")!=="S256"||
     url.searchParams.get("redirect_uri")!=="https://api.syncworksapp.com/api/v1/platform-growth/business-inbox/oauth/callback/"||
@@ -24,6 +26,14 @@ export default function BusinessMailboxCard(){
     const check=()=>{const next=getToken();if(next!==token.current){token.current=next;clear();}};
     window.addEventListener("storage",check);window.addEventListener("focus",check);const timer=setInterval(check,1000);
     return()=>{window.removeEventListener("storage",check);window.removeEventListener("focus",check);clearInterval(timer);epoch.current++;};
+  },[]);
+  useEffect(()=>{
+    const query=new URLSearchParams(window.location.search);
+    if(query.has("business_mail")){
+      // Callback flag never establishes connection. Read actual saved status only.
+      query.delete("business_mail");window.history.replaceState(window.history.state,"",window.location.pathname+(query.size?"?"+query.toString():"")+window.location.hash);
+      setOpen(true);refresh();
+    }
   },[]);
   function current(n,t){return n===epoch.current&&t===getToken()&&t===token.current;}
   async function refresh(){
