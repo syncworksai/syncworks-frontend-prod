@@ -12,6 +12,7 @@ export function checkedBusinessConsentURL(raw){
     url.searchParams.getAll("redirect_uri").length!==1||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(url.searchParams.get("client_id")||"")||
     url.searchParams.get("response_type")!=="code"||
+    url.searchParams.getAll("response_mode").length!==1||url.searchParams.get("response_mode")!=="form_post"||
     url.searchParams.get("code_challenge_method")!=="S256"||
     url.searchParams.get("redirect_uri")!=="https://api.syncworksapp.com/api/v1/platform-growth/business-inbox/oauth/callback/"||
     !url.searchParams.get("state")||!url.searchParams.get("code_challenge"))throw new Error("Invalid business consent link.");
