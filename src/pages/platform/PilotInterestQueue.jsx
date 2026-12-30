@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import api,{getToken} from "../../api/client";
+import PilotVerifiedRequests from "./PilotVerifiedRequests";
 const STAGES=["NEW","CONTACTED","QUALIFIED","INVITED","ONBOARDED"];
 const ACTIONS={WITHDRAW_PILOT:"Withdraw pilot contact",WITHDRAW_MARKETING:"Withdraw marketing only",ERASE:"Erase matching contact details"};
 const panel="rounded-xl border border-[#39332b] bg-[#141414] p-3";
@@ -51,6 +52,7 @@ export default function PilotInterestQueue(){
   return <section className={panel}>
     <div className="flex items-center justify-between gap-2"><div><h3 className="text-base font-bold text-[#e0c5a0]">Pilot interest · opt-in</h3><small>Private household & business funnel. No automatic outreach.</small></div><button className={btn} onClick={()=>{if(open){seq.current++;setData(null);setOpen(false);clearPrivacy();}else{setOpen(true);load(1);}}}>{open?"Close":"Open"}</button></div>
     {open&&<div className="mt-3 grid gap-3">
+      <PilotVerifiedRequests />
       <div className="flex gap-2 flex-wrap"><select className={btn+" bg-black"} value={filter} onChange={e=>{setFilter(e.target.value);load(1,e.target.value);}}><option value="">All stages</option>{[...STAGES,"CLOSED"].map(s=><option key={s}>{s}</option>)}</select><button className={btn} disabled={busy} onClick={()=>load(page)}>Refresh</button><button className={btn} onClick={()=>preparePrivacy("WITHDRAW_PILOT")}>Verified privacy request</button></div>
       {error&&<p role="alert" className="text-red-200 text-sm">{error}</p>}
       {receipt&&<p role="status" className="text-sm text-[#e0c5a0]">Privacy action confirmed: {ACTIONS[receipt.action]} · {receipt.count} matching record(s) · receipt #{receipt.id}. No message sent.</p>}
