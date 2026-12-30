@@ -417,3 +417,16 @@ test("Private lab phone shell is scoped to measured chrome, not role dialogs or 
  assert.match(css,/main\[data-lab-shell="true"\]\[data-lab-phone="true"\]\{\s*position:fixed;inset:var\(--sw-phone-drawer-top,115px\) 0 var\(--sw-phone-drawer-bottom,84px\)/);
  assert.match(css,/overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);
 });
+
+
+test("Private Concierge presentation shares immutable founder proof and no live actions",async()=>{
+  const {privatePreviewTab}=await import("../src/pages/onboardingLabModel.mjs");
+  assert.equal(privatePreviewTab("concierge-demo"),"concierge-demo");
+  const lab=read("src/pages/OnboardingLab.jsx"),menu=read("src/components/navigation/GlobalModeBar.jsx"),demo=read("src/pages/PrivateConciergeDemo.jsx");
+  assert.ok(lab.indexOf("if(!allowed)")<lab.indexOf('if(preview==="concierge-demo")'));
+  assert.match(menu,/\["concierge-demo","Concierge Demo"/);
+  for(const s of ["I need a ride.","Where to?","Where are you coming from?","What phone number can the provider reach you at?","Any other details?","HVAC","Plumbing","Simulate Marketplace route","Simulate no availability","FOUNDER PRIVATE · SIMULATION ONLY","No actual provider match, notification or email occurred"])assert.ok(demo.includes(s),s);
+  assert.match(demo,/value=\{sample.questions\[answered\]\[1\]\} readOnly/);
+  assert.doesNotMatch(demo,/fetch\(|axios|api\.post|localStorage\.|navigator\.geolocation|window\.open/);
+  assert.match(demo,/No request, ride booking, dispatch, charge or messages sent/);
+});
