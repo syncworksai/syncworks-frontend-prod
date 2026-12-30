@@ -21,8 +21,11 @@ export function CustomerLifecycleAttention({ticket,onRefresh,onOpenMessages,onOp
  const [choice,setChoice]=useState("");
  const {busy,hold,error,submit}=useExplicitAction(ticket,onRefresh);
  if(!r)return null;
+ const neutralReview=r.requiresReviewForChanges&&!r.attention&&r.state==="active";
+ if(!r.attention&&!neutralReview&&!r.events.length)return null;
  const endpoint=customerLifecycleAction(ticket,choice,true);
  return <section className="rounded-2xl border border-amber-400/30 bg-slate-950/60 p-4" aria-label="Request lifecycle">
+  {neutralReview&&<><h3 className="font-bold">Request changes</h3><p className="mt-2 text-sm">Changes or cancellation require review with your provider. Your request continues normally unless the provider confirms a change.</p><div className="mt-3 flex flex-wrap gap-2"><button className={cls} onClick={onOpenMessages}>Contact provider</button><button className={cls} onClick={onOpenInvoice}>Review invoice</button></div></>}
   {r.attention&&<><h3 className="font-bold text-amber-100">{r.label}</h3>
    <p className="mt-2 text-sm">{r.state==="needs_attention"?"Your request needs your decision. If available below, you can return it to Marketplace or cancel it. Nothing happens automatically.":"This request requires review. Work and billing history remain intact; contact the provider or review the invoice."}</p>
    {r.state==="review_required"&&<div className="mt-3 flex flex-wrap gap-2"><button className={cls} onClick={onOpenMessages}>Messages / review issue</button><button className={cls} onClick={onOpenInvoice}>Review invoice</button></div>}
