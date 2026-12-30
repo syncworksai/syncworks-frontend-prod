@@ -422,11 +422,68 @@ test("Private lab phone shell is scoped to measured chrome, not role dialogs or 
 test("Private Concierge presentation shares immutable founder proof and no live actions",async()=>{
   const {privatePreviewTab}=await import("../src/pages/onboardingLabModel.mjs");
   assert.equal(privatePreviewTab("concierge-demo"),"concierge-demo");
-  const lab=read("src/pages/OnboardingLab.jsx"),menu=read("src/components/navigation/GlobalModeBar.jsx"),demo=read("src/pages/PrivateConciergeDemo.jsx");
+  const lab=read("src/pages/OnboardingLab.jsx"),menu=read("src/components/navigation/GlobalModeBar.jsx"),demo=read("src/pages/PrivateConciergeDemo.jsx"),model=read("src/pages/privateConciergeExamples.mjs");
   assert.ok(lab.indexOf("if(!allowed)")<lab.indexOf('if(preview==="concierge-demo")'));
   assert.match(menu,/\["concierge-demo","Concierge Demo"/);
-  for(const s of ["I need a ride.","Where to?","Where are you coming from?","What phone number can the provider reach you at?","Any other details?","HVAC","Plumbing","Simulate Marketplace route","Simulate no availability","FOUNDER PRIVATE · SIMULATION ONLY","No actual provider match, notification or email occurred"])assert.ok(demo.includes(s),s);
-  assert.match(demo,/value=\{sample.questions\[answered\]\[1\]\} readOnly/);
-  assert.doesNotMatch(demo,/fetch\(|axios|api\.post|localStorage\.|navigator\.geolocation|window\.open/);
+  for(const s of ["I need a ride.","Where to?","Where are you coming from?","What phone number can the provider reach you at?","Any other details?","HVAC","Plumbing","Simulate Marketplace route","Simulate no availability","FOUNDER PRIVATE · SIMULATION ONLY","No actual provider match, notification or email occurred"])assert.ok((demo+model).includes(s),s);
+  assert.match(demo,/value=\{sampleAnswer\(step,choices\)\} readOnly/);
+  assert.doesNotMatch(demo+model,/fetch\(|axios|api\.post|localStorage\.|navigator\.geolocation|window\.open/);
   assert.match(demo,/No request, ride booking, dispatch, charge or messages sent/);
+  assert.match(demo,/\{done&&bubble\(sample.savedProvider/);
+  assert.match(demo,/!providerChoice\?<div className="sw-demo-outcomes"/);
+});
+
+test("Every current frontend catalog leaf has a valid private demo scenario and no fabricated availability",async()=>{
+  const {FLAT_MARKETPLACE_SERVICES}=await import("../src/components/requests/new-request/requestMarketplaceCatalog.js");
+  const {PRIVATE_CATALOG_ROWS,PRIVATE_DEMO_SHORTCUTS,privateDemoScenario,privateDemoSearch,sampleAnswer,fictionalSavedOutcome,PRIVATE_DEMO_OUTCOMES}=await import("../src/pages/privateConciergeExamples.mjs");
+  assert.equal(PRIVATE_CATALOG_ROWS.length,FLAT_MARKETPLACE_SERVICES.length);
+  assert.ok(PRIVATE_CATALOG_ROWS.length>=184);
+  assert.equal(new Set(PRIVATE_CATALOG_ROWS.map(row=>row.key)).size,PRIVATE_CATALOG_ROWS.length);
+  for(const leaf of FLAT_MARKETPLACE_SERVICES){
+    const scenario=privateDemoScenario(leaf.key);
+    assert.ok(scenario,leaf.key);
+    assert.equal(scenario.label,leaf.label);
+    assert.ok(scenario.questions.length>=5,leaf.key);
+    assert.equal(new Set(scenario.questions.map(step=>step.id)).size,scenario.questions.length,leaf.key);
+    assert.ok(scenario.questions.some(step=>step.id==="phone"),leaf.key);
+    assert.ok(scenario.questions.some(step=>step.id==="time"),leaf.key);
+    for(const step of scenario.questions){
+      assert.ok(step.question&&step.answer&&Array.isArray(step.options),leaf.key);
+      assert.equal(sampleAnswer(step,{[step.id]:"untrusted value"}),step.answer);
+    }
+    if(scenario.savedProvider)assert.match(scenario.savedProvider,/\(TEST\)$/);
+  }
+  assert.equal(privateDemoScenario("undefined_service"),null);
+  assert.equal(PRIVATE_DEMO_SHORTCUTS.length,3);
+  assert.ok(privateDemoSearch("dog grooming").some(row=>row.key==="dog_grooming"));
+  assert.ok(privateDemoSearch("notary").some(row=>row.key==="notary"));
+  assert.ok(privateDemoSearch("photography").some(row=>row.key==="photography"));
+  assert.equal(privateDemoScenario("ride").savedProvider,"Big City Taxi (TEST)");
+  assert.ok(!PRIVATE_CATALOG_ROWS.some(row=>row.key==="ride"));
+  assert.match(fictionalSavedOutcome("Big City Taxi (TEST)"),/No actual provider was contacted/);
+  assert.match(PRIVATE_DEMO_OUTCOMES.marketplace,/No actual provider match/);
+  assert.match(PRIVATE_DEMO_OUTCOMES.noMatch,/No real availability check/);
+});
+
+test("Priority Concierge questions branch for pet service and avoid unsafe or sensitive details",async()=>{
+  const {privateDemoScenario}=await import("../src/pages/privateConciergeExamples.mjs");
+  const dog=privateDemoScenario("dog_grooming"),salon=privateDemoScenario("dog_grooming",{mode:"Drop off at a grooming salon"});
+  assert.match(dog.questions.find(step=>step.id==="breed").question,/breed/i);
+  assert.match(dog.questions.find(step=>step.id==="size").question,/size and coat/i);
+  assert.equal(dog.questions.find(step=>step.id==="groom").options.length,3);
+  assert.equal(dog.questions.find(step=>step.id==="mode").options.length,2);
+  assert.match(dog.questions.find(step=>step.id==="location").question,/mobile groomer/i);
+  assert.match(salon.questions.find(step=>step.id==="location").question,/salon/i);
+  assert.match(dog.savedProvider,/Mobile Groomer \(TEST\)/);
+  assert.match(salon.savedProvider,/Grooming Salon \(TEST\)/);
+  const notary=privateDemoScenario("notary");
+  assert.equal(notary.savedProvider,null);
+  assert.match(notary.warning,/not legal advice/i);
+  assert.match(notary.warning,/SSNs/);
+  assert.ok(notary.questions.find(step=>step.id==="type"));
+  const photo=privateDemoScenario("photography");
+  for(const id of ["occasion","style","headcount","venue","time","phone"])assert.ok(photo.questions.find(step=>step.id===id));
+  const electric=privateDemoScenario("electrical_outlet");
+  assert.match(electric.questions.find(step=>step.id==="hazard").question,/smoke, sparks or burning smell/);
+  assert.match(electric.warning,/not emergency dispatch/);
 });

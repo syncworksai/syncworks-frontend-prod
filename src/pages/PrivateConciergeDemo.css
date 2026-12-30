@@ -29,3 +29,19 @@
 @media(max-width:767px){main[data-concierge-demo-shell="true"]{overflow:hidden!important;display:flex;height:auto;min-height:0;padding:6px 8px 8px;gap:0}main[data-concierge-demo-shell=true] .sw-demo-conversation{max-width:none;min-height:0;height:100%;margin:auto}.sw-demo-transcript{max-height:none;min-height:0}}
 @media(max-width:349px){.sw-demo-chat-head img{width:33px}.sw-demo-chat-head h1{font-size:15px}.sw-demo-chat-head small{font-size:10px}.sw-demo-chat-head{gap:4px}.sw-demo-chat-warning{font-size:9px}.sw-demo-bubble{font-size:12px}}
 @media(min-width:768px){.sw-demo-conversation{min-height:min(680px,calc(100dvh - 115px));margin-top:12px}}
+
+/* Collapsed catalog preserves an anchored conversation; only synthetic service labels are searched. */
+.sw-demo-catalog-bar{display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0}
+.sw-demo-catalog-bar button{font-size:11px;min-height:34px;white-space:nowrap;padding:4px 7px}
+.sw-demo-current-service{min-width:0;flex:1;font-size:11px;color:var(--demo-gold);overflow-wrap:anywhere;line-height:1.25}
+.sw-demo-catalog{display:grid;gap:5px;min-width:0;flex:none;padding:6px;background:#16130f;border:1px solid var(--demo-edge);border-radius:10px}
+.sw-demo-catalog label{font-size:11px;color:var(--demo-gold);display:flex;flex-direction:column;gap:3px;min-width:0}
+.sw-demo-catalog input,.sw-demo-catalog select{min-width:0;width:100%;min-height:39px;border:1px solid var(--demo-edge);border-radius:8px;padding:6px 8px;background:#171310;color:#fff;font-size:13px}
+.sw-demo-catalog small{font-size:10px;color:#cbbfaa;line-height:1.25}
+.sw-demo-options{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1}
+.sw-demo-options button{font-size:11px;min-height:37px;padding:6px 8px;flex:1 1 28%;white-space:normal;overflow-wrap:anywhere}
+.sw-demo-composer p.sw-demo-safety{color:#e4c39d;font-weight:650;border-left:2px solid #bf955e;padding-left:5px}
+@media(max-width:767px){.sw-demo-catalog-bar button{min-height:34px}.sw-demo-conversation:has(.sw-demo-catalog){gap:5px}.sw-demo-catalog input,.sw-demo-catalog select{min-height:36px}}
+
+.sw-demo-confirm{grid-column:1/-1;font-size:12px;min-height:44px!important;border-color:var(--demo-gold)!important;background:#342719!important;color:#fff!important}
+.sw-demo-outcomes button:last-child:nth-child(3){grid-column:1/-1}

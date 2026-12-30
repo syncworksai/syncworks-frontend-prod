@@ -1,45 +1,23 @@
 import React,{useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
-import {ArrowLeft,ArrowUp,CheckCircle2,ClipboardList,RotateCcw,ShieldCheck} from "lucide-react";
+import {ArrowLeft,ArrowUp,CheckCircle2,ClipboardList,RotateCcw,ShieldCheck,Search} from "lucide-react";
+import {PRIVATE_CATALOG_ROWS,PRIVATE_DEMO_SHORTCUTS,PRIVATE_DEMO_OUTCOMES,privateDemoScenario,privateDemoSearch,sampleAnswer,fictionalSavedOutcome} from "./privateConciergeExamples.mjs";
 import "./PrivateConciergeDemo.css";
 
-// Fictional presentation examples only. The parent Onboarding Lab verifies founder access.
-// No provider lookup, location access, real inputs, API calls, storage, payments or sends.
-const examples=Object.freeze({
-  ride:{label:"Taxi / ride",initial:"I need a ride.",questions:[
-    ["Where to?","Example Office · 200 Demo Avenue"],
-    ["Where are you coming from?","Example Home · 100 Demo Street"],
-    ["When do you need the ride?","Today at 3:00 PM (sample)"],
-    ["What phone number can the provider reach you at?","(202) 555-0147"],
-    ["Any other details?","Two riders and one small bag."]
-  ]},
-  hvac:{label:"HVAC",initial:"I need someone to look at my AC.",questions:[
-    ["What issue are you having?","The AC is running but not cooling."],
-    ["Where do you need service?","Example Home · 100 Demo Street"],
-    ["When would you like someone to come?","Today, if available (sample)"],
-    ["What phone number can the provider reach you at?","(202) 555-0147"],
-    ["Anything else they should know?","Outdoor unit is accessible."]
-  ]},
-  plumbing:{label:"Plumbing",initial:"I need a plumber.",questions:[
-    ["What plumbing issue do you need help with?","The kitchen sink is leaking."],
-    ["Where do you need service?","Example Home · 100 Demo Street"],
-    ["When would you like someone to come?","Tomorrow morning (sample)"],
-    ["What phone number can the provider reach you at?","(202) 555-0147"],
-    ["Anything else they should know?","Water is turned off under the sink."]
-  ]}
-});
-const outcomes=Object.freeze({
-  marketplace:"Demo result: We would route your request to eligible Marketplace providers. Keep Notifications on for updates; an email update could be sent once connected, if enabled. No actual provider match, notification or email occurred.",
-  noMatch:"Demo result: No available provider in the example area. In the intended workflow, we would let you know in Notifications if nobody can help. No real availability check, notification or email occurred."
-});
-
+// Founder proof is supplied by OnboardingLab. Every answer and outcome is a
+// local fictional fixture. Browsing the static catalog never resolves a live leaf,
+// matches providers, submits a request, books a ride, or sends any communication.
 export default function PrivateConciergeDemo(){
-  const [scenario,setScenario]=useState("ride"),[answered,setAnswered]=useState(0),[outcome,setOutcome]=useState("");
+  const [scenario,setScenario]=useState("ride"),[answered,setAnswered]=useState(0),[outcome,setOutcome]=useState(""),[choices,setChoices]=useState({}),[providerChoice,setProviderChoice]=useState("");
+  const [chooser,setChooser]=useState(false),[search,setSearch]=useState("");
   const history=useRef(null);
-  const sample=examples[scenario],done=answered===sample.questions.length;
-  function select(key){setScenario(key);setAnswered(0);setOutcome("");}
-  function reset(){setAnswered(0);setOutcome("");}
-  useEffect(()=>{const transcript=history.current;if(transcript)transcript.scrollTop=transcript.scrollHeight},[scenario,answered,outcome]);
+  const sample=privateDemoScenario(scenario,choices),done=answered===sample.questions.length;
+  const step=sample.questions[answered];
+  const results=privateDemoSearch(search);
+  const groups=results.reduce((map,row)=>{const k=row.verticalLabel+" / "+row.categoryLabel;if(!map.has(k))map.set(k,[]);map.get(k).push(row);return map;},new Map());
+  function reset(){setAnswered(0);setOutcome("");setChoices({});setProviderChoice("");}
+  function select(key){if(!privateDemoScenario(key))return;setScenario(key);setChooser(false);setSearch("");reset();}
+  useEffect(()=>{const transcript=history.current;if(transcript)transcript.scrollTop=transcript.scrollHeight},[scenario,answered,outcome,providerChoice]);
   const bubble=(text,who,key)=> <div key={key} data-speaker={who} className={"sw-demo-bubble "+(who==="You"?"sw-demo-from-user":"sw-demo-from-concierge")}><span className="sw-demo-speaker">{who}</span><span>{text}</span></div>;
   return <section className="sw-demo-conversation" aria-label="Private Concierge conversation demo">
     <header className="sw-demo-chat-head">
@@ -49,16 +27,30 @@ export default function PrivateConciergeDemo(){
       <button type="button" onClick={reset} aria-label="Reset sample conversation"><RotateCcw size={18}/></button>
     </header>
     <div className="sw-demo-chat-warning"><ShieldCheck size={14}/> FOUNDER PRIVATE · SIMULATION ONLY</div>
-    <nav className="sw-demo-scenarios" aria-label="Fictional service examples">{Object.entries(examples).map(([key,row])=><button key={key} type="button" aria-pressed={scenario===key} onClick={()=>select(key)}>{row.label}</button>)}</nav>
+    <nav className="sw-demo-scenarios" aria-label="Fictional service examples">{PRIVATE_DEMO_SHORTCUTS.map(([key,label])=><button key={key} type="button" aria-pressed={scenario===key} onClick={()=>select(key)}>{label}</button>)}</nav>
+    <div className="sw-demo-catalog-bar">
+      <button type="button" aria-expanded={chooser} aria-controls="sw-demo-catalog" onClick={()=>setChooser(v=>!v)}><Search size={15}/> Browse all {PRIVATE_CATALOG_ROWS.length} services</button>
+      {!chooser&&!PRIVATE_DEMO_SHORTCUTS.some(([key])=>key===scenario)&&<span className="sw-demo-current-service">{sample.label}</span>}
+    </div>
+    {chooser&&<div id="sw-demo-catalog" className="sw-demo-catalog">
+      <label>Search fictional service examples<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search electrical, notary, pet grooming…"/></label>
+      <label>Choose a service<select aria-label="Choose a fictional service" value="" onChange={e=>select(e.target.value)}><option value="" disabled>{results.length?("Select "+results.length+" matching service"+(results.length===1?"":"s")):"No matching service examples"}</option>{[...groups].map(([label,rows])=><optgroup key={label} label={label}>{rows.map(row=><option key={row.key} value={row.key}>{row.label}</option>)}</optgroup>)}</select></label>
+      <small>Frontend catalog examples only; live category, provider and fulfillment are not verified.</small>
+    </div>}
     <div ref={history} className="sw-demo-transcript" role="log" aria-live="polite" aria-label="Fictional sample conversation">
       {bubble("Hi! What can I help you with today?","Concierge","welcome")}
       {bubble(sample.initial,"You","initial")}
-      {sample.questions.slice(0,answered+1).map(([question,answer],index)=><React.Fragment key={index}>{bubble(question,"Concierge","q-"+index)}{index<answered&&bubble(answer,"You","a-"+index)}</React.Fragment>)}
-      {done&&bubble("I've got the sample details. Let's review the support options.","Concierge","review")}
-      {outcome&&bubble(outcomes[outcome],"Concierge","result")}
+      {sample.questions.slice(0,answered+1).map((row,index)=><React.Fragment key={row.id}>{bubble(row.question,"Concierge","q-"+row.id)}{index<answered&&bubble(sampleAnswer(row,choices),"You","a-"+row.id)}</React.Fragment>)}
+      {done&&bubble(sample.savedProvider?"I found a compatible saved provider in this fictional example: "+sample.savedProvider+". Would you like to use them or find someone new?":"There is no compatible saved provider in this fictional example. Would you like to explore the Marketplace or view a no-availability outcome?","Concierge","provider")}
+      {providerChoice&&bubble(providerChoice==="saved"?"Use "+sample.savedProvider:providerChoice==="marketplace"?"Find someone new (Marketplace)":"View an example with no availability","You","provider-choice")}
+      {providerChoice&&bubble("Review your fictional "+sample.label+" request for "+(providerChoice==="saved"?sample.savedProvider:providerChoice==="marketplace"?"Marketplace":"no-availability example")+". Nothing is submitted. Confirm below to simulate the outcome.","Concierge","review")}
+      {outcome&&bubble(outcome==="saved"?fictionalSavedOutcome(sample.savedProvider):PRIVATE_DEMO_OUTCOMES[outcome],"Concierge","result")}
     </div>
     <footer className="sw-demo-composer">
-      {!done?<><label>Fictional sample answer<input aria-label="Fictional sample answer" value={sample.questions[answered][1]} readOnly/></label><button type="button" className="sw-demo-send-button" onClick={()=>setAnswered(n=>Math.min(n+1,sample.questions.length))}>Send sample <ArrowUp size={17}/></button><button type="button" className="sw-demo-skip" onClick={()=>setAnswered(sample.questions.length)}>Fill all sample answers</button></>:<><div className="sw-demo-stage"><ClipboardList size={16}/> {outcome?"Demo outcome shown":"Review sample request"}</div><div className="sw-demo-outcomes"><button type="button" aria-pressed={outcome==="marketplace"} onClick={()=>setOutcome("marketplace")}>Simulate Marketplace route</button><button type="button" aria-pressed={outcome==="noMatch"} onClick={()=>setOutcome("noMatch")}>Simulate no availability</button></div>{outcome&&<button type="button" onClick={reset} className="sw-demo-skip"><CheckCircle2 size={15}/> Start again</button>}</>}
+      {!done?<>{step.options.length>0&&<div className="sw-demo-options" role="group" aria-label="Choose a fictional answer">{step.options.map(answer=><button type="button" key={answer} aria-pressed={sampleAnswer(step,choices)===answer} onClick={()=>setChoices(v=>({...v,[step.id]:answer}))}>{answer}</button>)}</div>}
+      <label>Fictional sample answer<input aria-label="Fictional sample answer" value={sampleAnswer(step,choices)} readOnly/></label><button type="button" className="sw-demo-send-button" onClick={()=>setAnswered(n=>Math.min(n+1,sample.questions.length))}>Send sample <ArrowUp size={17}/></button><button type="button" className="sw-demo-skip" onClick={()=>setAnswered(sample.questions.length)}>Fill all sample answers</button></>:<><div className="sw-demo-stage"><ClipboardList size={16}/> {outcome?"Demo outcome shown":providerChoice?"Review sample request":"Choose a fictional provider route"}</div>
+      {!providerChoice?<div className="sw-demo-outcomes"><button type="button" onClick={()=>setProviderChoice("marketplace")}>Find someone new (Marketplace)</button>{sample.savedProvider&&<button type="button" onClick={()=>setProviderChoice("saved")}>Use {sample.savedProvider}</button>}<button type="button" onClick={()=>setProviderChoice("noMatch")}>View no availability</button></div>:!outcome?<><button className="sw-demo-confirm" type="button" onClick={()=>setOutcome(providerChoice)}>{providerChoice==="saved"?"Simulate saved provider request":providerChoice==="marketplace"?"Simulate Marketplace route":"Simulate no availability"}</button><button type="button" className="sw-demo-skip" onClick={()=>setProviderChoice("")}>Change support option</button></>:<><button type="button" className="sw-demo-skip" onClick={()=>{setOutcome("");setProviderChoice("")}}>Change support option</button><button type="button" onClick={reset} className="sw-demo-skip"><CheckCircle2 size={15}/> Start again</button></>}</>}
+      {sample.warning&&scenario!=="ride"&&<p className="sw-demo-safety">{sample.warning}</p>}
       <p>Fictional answers only. No request, ride booking, dispatch, charge or messages sent. Live availability and paid ride booking are not available here.</p>
     </footer>
    </section>;
