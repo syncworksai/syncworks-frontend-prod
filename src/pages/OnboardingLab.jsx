@@ -29,29 +29,39 @@ export default function OnboardingLab({preview="lab"}){
  if(!allowed)return <LabShell><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></LabShell>;
  if(preview==="concierge-demo")return <LabShell conciergeDemo><PrivateConciergeDemo key={owner}/></LabShell>;
  if(preview==="coverage-demo")return <LabShell conciergeDemo><PrivateCoverageDemo key={owner}/></LabShell>;
- if(preview==="advance-ride-demo")return <LabShell conciergeDemo><PrivateAdvanceRideDemo key={owner}/></LabShell>;
+ if(preview==="advance-ride-demo")return <PrivateSignupWorkspace key={owner}/>;
  return preview==="lab"?<LabPreview key={owner}/>:<BlankDashboard key={owner+preview} role={preview}/>;
 }
-function LabPreview(){
- const [state,setState]=useState(freshLab);
+function PrivateSignupWorkspace(){
+ const [mode,setMode]=useState("workspace"),[role,setRole]=useState(""),[plan,setPlan]=useState(""),[coverage,setCoverage]=useState(null),[entry,setEntry]=useState(""),[version,setVersion]=useState(0),[guidedState,setGuidedState]=useState(null);
+ const restart=()=>{setRole("");setPlan("");setCoverage(null);setGuidedState(null);setEntry("");setMode("workspace");setVersion(x=>x+1)};
+ const begin=next=>{setRole(next);setPlan("");setCoverage(null);setGuidedState(null);setMode("guided")};
+ if(mode==="guided")return <LabPreview key={role+version} initialRole={role} startingState={guidedState} onExit={restart} onCompleted={receipt=>{setGuidedState(receipt);if(role==="business")setMode("business-setup");else{setEntry("customer");setMode("workspace")}}}/>;
+ if(mode==="business-setup")return <LabShell conciergeDemo><section className="sw-signup-embedded" aria-label="Fictional business setup"><header className="sw-lab-head"><button onClick={restart}><ArrowLeft size={16}/> Exit signup</button><span>Business setup · DEMO</span></header><div className="sw-signup-content"><div className="sw-lab-panel"><h1>Business services & plan</h1><p>Choose a fictional plan for the Example HVAC service. No account, checkout or subscription is created.</p><div className="sw-lab-field"><small>Sample service</small><strong>HVAC · air conditioning</strong></div><div className="sw-lab-choices">{[["LEADS_ONLY","Leads-only · sample"],["FULL_METERED","Full Business with metered fee · sample"],["FULL_FLAT","Full Business flat · sample"]].map(([key,label])=><button key={key} aria-pressed={plan===key} onClick={()=>setPlan(key)}>{label}</button>)}</div></div></div><footer className="sw-lab-actions"><button onClick={()=>setMode("guided")}>Back</button><button disabled={!plan} onClick={()=>setMode("coverage")}>Continue to coverage</button></footer></section></LabShell>;
+ if(mode==="coverage")return <LabShell conciergeDemo><PrivateCoverageDemo onExit={restart} onComplete={receipt=>{setCoverage(receipt);setEntry("business");setMode("workspace")}}/></LabShell>;
+ return <LabShell conciergeDemo><PrivateAdvanceRideDemo key={version+entry} entryRole={entry} signupPlan={plan} signupCoverage={coverage} onSignup={begin} onRestart={restart}/></LabShell>;
+}
+function LabPreview({initialRole="",startingState=null,onExit,onCompleted}={}){
+ const embedded=!!onCompleted;
+ const [state,setState]=useState(()=>startingState?{...startingState,finished:false}:{...freshLab(),role:initialRole});
  const steps=labSteps(state.role),step=steps[state.step];
  const set=(key,value)=>setState(old=>({...old,[key]:value}));
  const setBusiness=(key,value)=>setState(old=>({...old,business:{...old.business,[key]:value}}));
- const reset=()=>setState(freshLab());
+ const reset=()=>embedded?onExit():setState(freshLab());
  const move=index=>setState(old=>({...old,step:index,finished:false}));
  const next=()=>setState(labNext);
  const field=(label,value)=><div className="sw-lab-field"><small>{label}</small><strong>{value||"Not entered"}</strong></div>;
  const choice=(label,value,onClick)=><button type="button" aria-pressed={value} onClick={onClick}>{label}</button>;
- return <LabShell preview>
-   <header className="sw-lab-head"><Link to="/private"><ArrowLeft size={16}/> Private</Link><button type="button" onClick={reset}><RotateCcw size={16}/> Reset</button></header>
+ return <LabShell preview={!embedded} conciergeDemo={embedded}>
+ <div className={embedded?"sw-signup-embedded":"sw-lab-existing"}>
+   <header className="sw-lab-head">{embedded?<button type="button" onClick={onExit}><ArrowLeft size={16}/> Exit signup</button>:<Link to="/private"><ArrowLeft size={16}/> Private</Link>}<button type="button" onClick={reset}><RotateCcw size={16}/> Reset</button></header>
    <section className="sw-lab-panel">
-    <div className="sw-lab-badge"><ShieldCheck size={16}/> Founder preview · fiction only</div><h1>Onboarding Lab</h1>
-    <p>Practice the guided Personal and Business signup without creating a real account. All answers are sample data. Nothing is saved, sent or charged.</p>
-    <PreviewLinks/>
-    {!state.role?<div className="sw-lab-choices"><button type="button" onClick={()=>set("role","personal")}>Preview Personal signup</button><button type="button" onClick={()=>set("role","business")}>Preview Business signup</button></div>:state.finished?<div role="status" className="sw-lab-result"><CheckCircle2 size={30}/><h2>{state.role==="business"?"Sample account & company ready":"Sample account ready"}</h2><p>Preview finished. No account, business, verification email, connection or subscription was created.</p><button type="button" onClick={reset}>Run again</button><Link to="/private">Return to Private</Link></div>:<>
+    <div className="sw-lab-badge"><ShieldCheck size={16}/> Founder preview · fiction only</div><h1>{embedded?(state.role==="business"?"Business signup · Demo":"Customer signup · Demo"):"Onboarding Lab"}</h1>
+    {!embedded&&<><p>Practice the guided Personal and Business signup without creating a real account. All answers are sample data. Nothing is saved, sent or charged.</p><PreviewLinks/></>}
+    {!state.role?<div className="sw-lab-choices"><button type="button" onClick={()=>set("role","personal")}>Preview Personal signup</button><button type="button" onClick={()=>set("role","business")}>Preview Business signup</button></div>:state.finished?<div role="status" className="sw-lab-result"><CheckCircle2 size={30}/><h2>{state.role==="business"?"Sample account & company ready":"Sample account ready"}</h2><p>Preview finished. No account, business, verification email, connection or subscription was created.</p>{embedded?<button type="button" onClick={()=>onCompleted(state)}>{state.role==="business"?"Continue to business setup":"Open Customer workspace"}</button>:<><button type="button" onClick={reset}>Run again</button><Link to="/private">Return to Private</Link></>}</div>:<>
       <div className="sw-lab-progress" aria-live="polite">{state.role==="business"?"Business":"Personal"} preview · Step {state.step+1} of {steps.length}</div>
       <div className="sw-lab-progress-line" aria-hidden="true"><span style={{width:((state.step+1)/steps.length*100)+"%"}}/></div>
-      <div className="sw-lab-question"><Sparkles size={20}/><div><small>Sydney · Setup guide (simulated)</small><h2>{step.question}</h2><p>{step.why}</p></div></div>
+      <div className="sw-lab-question"><Sparkles size={20}/><div><small>Sydney · Setup guide (simulated)</small><h2>{step.question}</h2><p>{embedded&&step.id==="location"?"This sample choice never requests device location. Real use is optional.":step.why}</p></div></div>
       <div className="sw-lab-answers" key={step.id}>
        {step.id==="email"&&field("Example email",SAMPLE_PERSON.email)}
        {step.id==="verify"&&<>{field("Simulated code","123456")}{choice(state.verified?"Verification simulated":"Simulate entering the code",state.verified,()=>set("verified",true))}</>}
@@ -61,7 +71,7 @@ function LabPreview(){
        {step.id==="accountReview"&&<>{field("Simulated verified email",state.verified?SAMPLE_PERSON.email:"Not verified")}{field("Name",SAMPLE_PERSON.firstName+" "+SAMPLE_PERSON.lastName)}{field("Username",SAMPLE_PERSON.username)}<button type="button" onClick={()=>move(2)}>Review sample name again</button></>}
        {step.id==="contact"&&<>{field("Verified contact",SAMPLE_PERSON.email)}{choice("Use example mobile number",state.phone,()=>set("phone",true))}{choice("Skip optional number",!state.phone,()=>set("phone",false))}</>}
        {step.id==="home"&&<>{choice("Use example Home",state.home,()=>set("home",true))}{choice("Skip Home",!state.home,()=>set("home",false))}{state.home&&field("Example Home",SAMPLE_PERSON.home)}</>}
-       {step.id==="location"&&<>{choice("Simulate using current location",state.location,()=>set("location",true))}{choice("Skip current location",!state.location,()=>set("location",false))}</>}
+       {step.id==="location"&&<>{choice("Simulate using current location",state.location,()=>set("location",true))}{choice("Skip current location",!state.location,()=>set("location",false))}{embedded&&<details><summary>How location works</summary><p>{step.why}</p></details>}</>}
        {step.id==="identityReview"&&<>{field("Contact",SAMPLE_PERSON.email)}{field("Mobile",state.phone?SAMPLE_PERSON.phone:"Not added")}{field("Home",state.home?SAMPLE_PERSON.home:"Not added")}{field("Current location",state.location?"Location checked (simulated)":"Not requested")}<button type="button" onClick={()=>move(6)}>Edit sample choices</button></>}
        {step.id==="business0"&&field("Business name",state.business.name)}
        {step.id==="business1"&&<>{choice("Use sample business email",!!state.business.business_email,()=>setBusiness("business_email","company@example.invalid"))}{choice("Use sample personal email",!state.business.business_email,()=>setBusiness("business_email",""))}</>}
@@ -73,6 +83,7 @@ function LabPreview(){
       <footer className="sw-lab-actions"><button type="button" onClick={()=>state.step===0?reset():move(state.step-1)}>Back</button><button type="button" onClick={next} disabled={step.id==="verify"&&!state.verified}>{state.step===steps.length-1?"Finish preview":step.id==="accountReview"?"Simulate account creation":"Continue"}</button></footer>
     </>}
    </section>
+ </div>
  </LabShell>;
 }
 const PERSONAL_COUNT=labSteps("personal").length;
