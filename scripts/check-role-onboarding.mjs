@@ -612,3 +612,10 @@ test("private actionable Home card requires current verified explicit action and
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(ui,/api\.|fetch\(/);
 });
+
+test("interactive founder demo shares one synthetic business journey across roles without external actions",()=>{
+ const ui=read("src/pages/PrivateAdvanceRideDemo.jsx"),model=read("src/components/private/demoBusinessJourney.mjs"),lab=read("src/pages/OnboardingLab.jsx");
+ assert.match(lab,/Interactive demo workspace/);assert.match(ui,/selectDemoJourney\(journey,\{role:"CUSTOMER"\}\)/);assert.match(ui,/selectDemoJourney\(journey,\{role:"BUSINESS",providerId:businessId\}\)/);
+ assert.match(ui,/aria-label="Synthetic workspace role"/);assert.match(ui,/customerView\.attention/);assert.match(ui,/customerView\.invoice/);assert.match(ui,/customer_details_held/);assert.match(ui,/businessView\.actions/);
+ assert.doesNotMatch(ui,/api\.|fetch\(|localStorage|sessionStorage/);assert.doesNotMatch(model,/api\.|fetch\(|localStorage|sessionStorage/);
+});
