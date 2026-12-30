@@ -46,7 +46,7 @@ try {
   check(noAuto()&&!count("saved-forecast"),"Mount triggered unapproved audio, location or writes");
   await tap("Refresh");
   check(noAuto()&&count("saved-forecast")===1,"Explicit refresh triggered an unexpected action or missed saved forecast");
-  check(document.body.textContent.includes("local forecast"),"Forecast not identified as forecast");
+  check(document.querySelector("[role=dialog]")?.innerText.includes("local forecast"),"Forecast not identified as forecast");
   await tap("Open full briefing");
   check(noAuto(),"Opening full brief triggered unapproved audio or record changes");
   await tap("Listen · voice credits");
