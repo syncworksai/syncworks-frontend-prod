@@ -30,7 +30,24 @@ test("boot, route, auth, login and recovery use the approved black and champagne
   assert.match(html, /theme-color" content="#000000"/);
   assert.equal(manifest.theme_color, "#000000");
   assert.equal(manifest.background_color, "#000000");
-  assert.equal(manifest.icons[0].src, "/brand/syncworks-app-icon.svg");
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.deepEqual(manifest.icons.map(({src,sizes,type,purpose})=>({src,sizes,type,purpose})), [
+    {src:"/brand/syncworks-metallic-s-app-192-v1.png",sizes:"192x192",type:"image/png",purpose:"any"},
+    {src:"/brand/syncworks-metallic-s-app-512-v1.png",sizes:"512x512",type:"image/png",purpose:"any"},
+    {src:"/brand/syncworks-metallic-s-maskable-192-v1.png",sizes:"192x192",type:"image/png",purpose:"maskable"},
+    {src:"/brand/syncworks-metallic-s-maskable-512-v1.png",sizes:"512x512",type:"image/png",purpose:"maskable"}
+  ]);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/brand\/syncworks-metallic-s-apple-touch-180-v1\.png"/);
+  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="\/brand\/syncworks-metallic-s-favicon-32-v1\.png"/);
+  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
+  const iconFiles=[...manifest.icons.map(({src,sizes})=>[src,Number(sizes.split("x")[0])]),["/brand/syncworks-metallic-s-apple-touch-180-v1.png",180],["/brand/syncworks-metallic-s-favicon-32-v1.png",32]];
+  for(const [path,size] of iconFiles){
+    const png=readFileSync(new URL("../public"+path,import.meta.url));
+    assert.equal(png.readBigUInt64BE(0),0x89504e470d0a1a0an);
+    assert.equal(png.readUInt32BE(16),size); assert.equal(png.readUInt32BE(20),size);
+    assert.equal(png[24],8); assert.equal(png[25],2,"opaque RGB icon, no transparent corners");
+  }
   assert.match(startupCss, /focus-visible/);
   assert.match(criticalStyles, /#sw-emergency-reset:focus-visible/);
   assert.match(html, /<div id="root"><\/div>\s*<div id="sw-boot-screen"/);
@@ -106,4 +123,23 @@ test("boot recovery can reopen login even where service workers and caches are u
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(fixture.operations.length, 1);
   assert.match(fixture.operations[0], /^replace:\/login\?recover=\d+$/);
+});
+
+test("install control is explicit, one-use, and truthfully reports browser state", async()=>{
+  const {createWebAppInstallController}=await import("../src/components/navigation/webAppInstall.mjs");
+  const handlers=new Map(); const media={matches:false,addEventListener(name,fn){handlers.set('media-'+name,fn);}};
+  const win={navigator:{standalone:false},matchMedia:()=>media,addEventListener(name,fn){handlers.set(name,fn);}};
+  const controller=createWebAppInstallController(win);let prompts=0,prevented=0;
+  assert.deepEqual(controller.state(),{installed:false,canPrompt:false});
+  assert.equal(await controller.promptFromUserClick(),'guide');
+  handlers.get('beforeinstallprompt')({prompt:async()=>{prompts++;},userChoice:Promise.resolve({outcome:'accepted'}),preventDefault(){prevented++;}});
+  assert.equal(prevented,1);assert.equal(prompts,0);assert.deepEqual(controller.state(),{installed:false,canPrompt:true});
+  assert.equal(await controller.promptFromUserClick(),'accepted');assert.equal(prompts,1);assert.deepEqual(controller.state(),{installed:false,canPrompt:false});
+  assert.equal(await controller.promptFromUserClick(),'guide');assert.equal(prompts,1);
+  handlers.get('appinstalled')();assert.deepEqual(controller.state(),{installed:true,canPrompt:false});
+  assert.deepEqual(createWebAppInstallController({navigator:{standalone:true}}).state(),{installed:true,canPrompt:false});
+  const nav=read("src/components/navigation/GlobalModeBar.jsx");
+  assert.ok(nav.indexOf('Install SyncWorks')>nav.indexOf('className="sw-global-menu-panel"'));
+  assert.ok(nav.includes('href="/install.html"'));assert.ok(nav.includes('onClick={requestInstallFromMenu}'));
+  const guide=read("public/install.html");assert.match(guide,/iPhone \(Safari\)/);assert.match(guide,/Android \(Chrome\)/);assert.match(guide,/Open as Web App/);assert.doesNotMatch(guide,/<script\b/i);
 });
