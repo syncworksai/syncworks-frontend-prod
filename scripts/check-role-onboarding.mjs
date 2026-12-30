@@ -528,6 +528,8 @@ test("Login alone uses approved metallic S and black champagne at all widths, wi
  assert.match(login,/src="\/brands\/syncworks-metallic-s-desktop\.webp"/);
  assert.doesNotMatch(login,/(?:cyan-|text-blue-|fuchsia-|violet-|sky-|syncworks-icon-192|syncworks-water-hero)/);
  assert.match(theme,/\.sw-auth-desktop-login\{background:#000/);
+ assert.match(login,/data-login-standalone=\{backgroundOnly \? undefined : "true"\}/);
+ assert.match(theme,/body:has\(\[data-login-standalone="true"\]\)/);
  assert.match(theme,/\.sw-auth-desktop-login \.sw-login-primary\{background:linear-gradient/);
  assert.match(theme,/focus-visible\{outline:2px solid #dfc18d/);
  assert.match(theme,/@media\(max-width:1023px\)[\s\S]*?\.sw-login-access\{order:-1\}/);

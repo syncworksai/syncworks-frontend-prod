@@ -26,3 +26,9 @@
  .sw-auth-desktop-login .sw-login-form a{display:inline-block;min-height:24px}
  .sw-auth-desktop-login .sw-login-layout>div:first-child>div:first-child{margin-bottom:12px}
 }
+
+/* The phone safe-area belongs to body/html, not the Login card. Recolor
+   only a standalone Login route, never embedded registration backgrounds. */
+html:has([data-login-standalone="true"]),
+body:has([data-login-standalone="true"]),
+.sw-autoglow:has([data-login-standalone="true"]){background:#000!important}

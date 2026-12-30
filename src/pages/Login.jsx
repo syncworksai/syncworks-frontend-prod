@@ -205,7 +205,7 @@ export default function Login({ backgroundOnly = false }) {
   if (!backgroundOnly && booting && hasStoredToken) return <SyncStartupScreen message="Restoring your SyncWorks session…" />;
 
   return (
-    <div className="sw-auth-desktop-login min-h-screen bg-black text-[#f4f0e8]">
+    <div data-login-standalone={backgroundOnly ? undefined : "true"} className="sw-auth-desktop-login min-h-screen bg-black text-[#f4f0e8]">
       <header className="sticky top-0 z-40 border-b border-[#383127] bg-black backdrop-blur-xl" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <a href="#top" className="inline-flex items-center gap-3 text-lg font-black tracking-tight sm:text-xl" aria-label="SyncWorks — back to top">
