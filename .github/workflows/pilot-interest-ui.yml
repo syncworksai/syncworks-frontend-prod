@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/pages/PilotInterest.jsx'
+      - 'src/pages/PilotPrivacyRequest.jsx'
+      - 'src/pages/platform/PilotVerifiedRequests.jsx'
       - 'src/pages/pilotInterestContract.mjs'
       - 'src/pages/platform/PilotInterestQueue.jsx'
       - 'src/pages/platform/GodModeProspects.jsx'
