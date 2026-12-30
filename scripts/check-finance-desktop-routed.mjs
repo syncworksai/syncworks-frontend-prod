@@ -17,6 +17,7 @@ const user={id:101,email:"fixture@example.invalid",username:"fixture",first_name
 let apiReads=0,writeAttempts=0;
 const mock=p=>{
  if(p.endsWith("/auth/me/"))return user;
+ if(p.endsWith("/identity/profile/"))return {user,identity:{onboarding_completed:true}};
  if(p.endsWith("/billing/subscription/status/"))return {modules:["FINANCE"]};
  if(p.endsWith("/personal-finance/dashboard/"))return dashboard;
  if(p.endsWith("/personal-finance/automation/"))return {budgets:dashboard.budgets,plan_1:{priority:liabilities.map(x=>({...x,balance:x.outstanding_balance})),first_target:{id:1,name:"Closed synthetic card"},comparison_incomplete:true,known_minimum_payments:"100"}};
@@ -51,6 +52,20 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    const main=q(".sw-finance-main"),body=q(".sw-finance-viewport-body"),header=q("[data-syncworks-global-header=true]"),overview=q("[data-finance-overview]"),dock=q(".sw-global-sync-launcher");
    const rect=x=>{const b=x.getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom),left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width),height:Math.round(b.height)}};
    const r={w:cfg.w,h:cfg.h,desktop:d().body.dataset.swDesktopWorkspace||null,rootScroll:d().scrollingElement.scrollHeight>w().innerHeight+1,bodyOver:Math.max(0,body.scrollHeight-body.clientHeight),main:rect(main),header:rect(header),body:rect(body),overview:rect(overview),dock:visible(dock)?rect(dock):null};
+   const checkCenter=()=>{
+    const nav=q('nav[data-simple-customer-nav="true"]'),buttons=Array.from(nav?.querySelectorAll('button')||[]),center=nav?.querySelector('[data-metallic-center="true"]'),mark=center?.querySelector('img[data-metallic-center-mark="true"]');
+    check(buttons.length===5,"Dock target count changed");
+    check(buttons.map(x=>x.textContent.trim()).join('|')==='Home|Brief|Concierge|Tasks|Apps',"Personal dock targets changed");
+    check(!!mark&&mark.complete&&mark.naturalWidth>0,"Metallic S missing");
+    const c=rect(center),m=rect(mark),n=rect(nav),style=w().getComputedStyle(mark);
+    check(c.width>=44&&c.height>=44&&m.width>=46&&m.height>=30&&style.objectFit==='contain',"Center mark too small or clipped");
+    check(m.left>=c.left&&m.right<=c.right&&m.top>=c.top&&m.bottom<=c.bottom&&c.bottom<=n.bottom&&n.bottom<=cfg.h,"Center mark escapes dock");
+    check(['rgb(169, 139, 90)','rgb(240, 212, 161)'].includes(style.borderTopColor)&&style.backgroundImage.includes('linear-gradient'),"Champagne treatment missing");
+    check(center.contains(d().elementFromPoint(m.left+m.width/2,m.top+m.height/2)),"Center button is covered");
+    center.focus();if(center.matches(':focus-visible'))check(w().getComputedStyle(center).outlineWidth==='2px',"Center focus indicator missing");center.blur();
+    return {width:m.width,height:m.height,tapWidth:c.width,tapHeight:c.height};
+   };
+   if(cfg.phone)r.centerMark=checkCenter();
    check(!r.rootScroll,"Root scroll escaped protected route");
    check(d().documentElement.scrollWidth<=w().innerWidth+1,"Horizontal overflow");
    check(r.main.top>=r.header.bottom-1,"Global header covers Finance");
@@ -79,7 +94,10 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    check(calDrawer().innerText.includes("Credit card")&&calDrawer().innerText.includes("Utilities bill"),"Category labels missing on selected day");
    const bill=qa(".sw-finance-calendar-record").find(b=>b.textContent.includes("Synthetic bill 1"));check(bill,"Selected bill missing");bill.click();
    await until(()=>btn("Close edit financial record")&&q('input[type="date"]'),"Existing edit drawer");
-   check(q('input[type="date"]').value===date,"Existing edit date lost");await tap("Close edit financial record");
+   check(q('input[type="date"]').value===date,"Existing edit date lost");
+   const arrearsInput=Array.from(d().querySelectorAll("label")).find(el=>el.innerText.includes("Recorded arrears (optional)"))?.querySelector("input");
+   check(arrearsInput&&arrearsInput.value===""&&arrearsInput.min==="0","Optional arrears field missing or value guessed");
+   await tap("Close edit financial record");
    await until(()=>!btn("Close edit financial record"),"Close edit drawer");
    day().click();await until(()=>calDrawer()?.open,"Calendar date drawer reopened");
    await tap("Add for this date",calDrawer());await tap("Add bill / recurring expense",calDrawer());

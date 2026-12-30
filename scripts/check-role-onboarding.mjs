@@ -406,3 +406,14 @@ test("fictional resident details use structured read-only drawer panels",()=>{
  assert.match(detail,/disabled>Pay online/);assert.match(detail,/No message was sent/);assert.doesNotMatch(detail,/api\.|localStorage|fetch\(/);
  assert.match(css,/sw-blank-detail-body\{min-height:0;overflow:auto/);
 });
+
+
+test("Private lab phone shell is scoped to measured chrome, not role dialogs or desktop",()=>{
+ const lab=read("src/pages/OnboardingLab.jsx"),css=read("src/pages/OnboardingLab.css");
+ assert.match(lab,/useAnchoredPhoneDrawer\(ref,phone\)/);
+ assert.match(lab,/data-lab-shell="true" data-lab-phone=\{phone\?"true":undefined\}/);
+ assert.match(lab,/if\(!allowed\)return <LabShell>/);
+ assert.match(lab,/return <LabShell preview>/);
+ assert.match(css,/main\[data-lab-shell="true"\]\[data-lab-phone="true"\]\{\s*position:fixed;inset:var\(--sw-phone-drawer-top,115px\) 0 var\(--sw-phone-drawer-bottom,84px\)/);
+ assert.match(css,/overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);
+});

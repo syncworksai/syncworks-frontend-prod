@@ -5,8 +5,8 @@ import { useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import {readPilotDock, invalidatePilotDock} from "../../api/pilotDockReads";
 import {getWorkspaceRecords,addVictoriaTask,markWorkspaceTask,itemType} from "../../api/syncWorkspaceRecords";
-import {getLiveWeather} from "../../api/liveContext";
-import {getBrowserCurrentLocation} from "../../api/locationContext";
+import {getFreeHomeForecast} from "../../api/homeForecast";
+import {sydneySavedForecast} from "./sydneySavedForecast.mjs";
 import { AVATARS, getAvatarPhotoForUser } from "../sync/JarvisAvatar";
 import {getPilotAgentsForUser} from "../sync/pilotAgentRoster";
 import "./OfficeAgentDockV27.css";
@@ -25,7 +25,6 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const [workRefresh, setWorkRefresh] = useState(0);
   const [panel,setPanel]=useState(initialPanel);
   const [quickBrief,setQuickBrief]=useState(initialPanel==="brief");
-  const briefAttempt=useRef(false);
   const [readBrief,setReadBrief]=useState(false);
   const [reviewOpen,setReviewOpen]=useState(false);
   const [scheduleOpen,setScheduleOpen]=useState(false);
@@ -55,21 +54,6 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     finally{setScheduleBusy(false);}
   }
 
-  const autoPlanDate=useRef("");
-  useEffect(()=>{
-    if(!permitted||selected!=="executive-female"||panel!=="brief"||quickBrief)return;
-    const today=new Date().toLocaleDateString("en-CA");
-    if(autoPlanDate.current===today||scheduleBusy)return;
-    autoPlanDate.current=today;
-    let alive=true;
-    setScheduleBusy(true);
-    api.post("/sync-ai/assist/pilot/chief/schedule/",{mode:"auto"},{timeout:45000}).then(({data})=>{
-      if(!alive)return;
-      setScheduleDraft(data);setScheduleKeys((data.proposed||[]).map(e=>e.key));
-      setScheduleNotice("Your schedule is saved in the shared calendar. "+(data.created_ids||[]).length+" new blocks added.");window.dispatchEvent(new Event("syncworks:tasks-changed"));
-    }).catch(()=>{if(alive){autoPlanDate.current="";setScheduleNotice("Automatic plan unavailable. Use Build my schedule to retry.");}}).finally(()=>{if(alive)setScheduleBusy(false);});
-    return()=>{alive=false;autoPlanDate.current="";setScheduleBusy(false);};
-  },[permitted,selected,panel,quickBrief]);
   const [outlookRange,setOutlookRange]=useState("today");
   const [showPlan,setShowPlan]=useState(false);
   const [showArchive,setShowArchive]=useState(false);
@@ -194,7 +178,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     const now=new Date(context.local_time||brief.generated_at);
     const hour=Number.isNaN(now.getTime())?12:now.getHours();
     const paragraphs=[(hour<12?"Good morning":hour<18?"Good afternoon":"Good evening")+". Let's get your day organized."];
-    if(weather.available)paragraphs.push("Before you head out, "+(forecast.temperature!=null?"it is around "+Math.round(forecast.temperature)+" degrees with "+clean(forecast.short_forecast||"current conditions"):"here is your local outlook")+". "+(dailyWeather.high!=null&&dailyWeather.low!=null?"Expect a high of "+Math.round(dailyWeather.high)+" and a low of "+Math.round(dailyWeather.low)+" degrees. ":"")+(dailyWeather.rain!=null?"There is a "+Math.round(dailyWeather.rain)+" percent chance of precipitation today. ":"")+weatherAdvice());
+    if(weather.available)paragraphs.push("Before you head out, "+(forecast.temperature!=null?"your local forecast is around "+Math.round(forecast.temperature)+" degrees with "+clean(forecast.short_forecast||"forecast conditions"):"here is your local outlook")+". "+(dailyWeather.high!=null&&dailyWeather.low!=null?"Expect a high of "+Math.round(dailyWeather.high)+" and a low of "+Math.round(dailyWeather.low)+" degrees. ":"")+(dailyWeather.rain!=null?"There is a "+Math.round(dailyWeather.rain)+" percent chance of precipitation today. ":"")+weatherAdvice());
     const calendar=context.calendar||{};
     const events=(calendar.events||[]).filter(e=>!e.metadata?.task_unscheduled).slice(0,3);
     const formatTime=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?"time not confirmed":d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});};
@@ -222,27 +206,17 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     return paragraphs;
   })():[];
   async function loadWeather(){
-    setWeatherLoading(true);setWeatherError("");
+    if(weatherLoading)return;
+    setWeatherLoading(true);setWeatherError("");setWeatherOverride(null);
     try{
-      const location=await getBrowserCurrentLocation({enableHighAccuracy:false,timeout:10000,maximumAge:900000});
-      const data=await getLiveWeather(location);const current=data?.current||{};
-      if(current.temp_f==null&&!current.description&&!current.condition)throw Error("No current weather returned");
-      const tz=data?.location?.timezone;
-      const localDate=d=>{try{const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;}catch{return null;}};
-      const day=(Array.isArray(data.daily)?data.daily:[]).find(row=>{
-        const stamp=row.timestamp??row.dt??row.date;
-        if(typeof row.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(row.date))return row.date===localDate(new Date());
-        if(stamp==null)return false;
-        const d=new Date(typeof stamp==="number"&&stamp<1e12?stamp*1000:stamp);
-        return !Number.isNaN(d.getTime())&&localDate(d)===localDate(new Date());
-      })||{};
-      const numeric=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
-      const rawRain=numeric(day.precip_probability);
-      const pop=numeric(day.pop);
-      setWeatherOverride({available:true,alerts:Array.isArray(data.alerts)?data.alerts:[],daily_summary:{high:numeric(day.high_f??day.temp_high_f??day.max_temp_f??day.temp?.max??day.temperature?.max),low:numeric(day.low_f??day.temp_low_f??day.min_temp_f??day.temp?.min??day.temperature?.min),rain:rawRain!=null&&rawRain>=0&&rawRain<=100?rawRain:pop!=null&&pop>=0&&pop<=1?pop*100:null},current_period:{temperature:numeric(current.temp_f),temperature_unit:"F",short_forecast:current.description||current.condition||"Current conditions"}});
-    }catch(e){setWeatherError(e?.code===1?"Location access is off. Enable it to update local weather.":e?.code===3?"Location lookup timed out. Try refreshing weather.":e?.response?.status?"Weather service unavailable (HTTP "+e.response.status+").":"Weather could not be updated. Try again.");}finally{setWeatherLoading(false);}
+      // Explicit refresh uses the same free saved-location source as Home.
+      // It never asks for current-position access.
+      const saved=sydneySavedForecast(await getFreeHomeForecast());
+      if(!saved){setWeatherError("Saved-location forecast unavailable. Review your Home city in Weather.");return;}
+      setWeatherOverride(saved);
+    }catch{setWeatherError("Saved-location forecast unavailable. Review your Home city in Weather.");}
+    finally{setWeatherLoading(false);}
   }
-  useEffect(()=>{if(selected==="executive-female"&&panel==="brief"&&!weatherOverride)void loadWeather();},[selected,panel]);
   useEffect(()=>{if(feedRef.current)feedRef.current.scrollTop=0;},[panel]);
 
   const audioRef=useRef(null);
@@ -260,11 +234,9 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     }).catch(()=>{if(alive)setCorrespondence({state:"error",items:[]});});
     return()=>{alive=false;controller.abort();};
   },[selected,panel,workRefresh]);
-  useEffect(()=>{
-    if(selected==="executive-female"&&panel==="brief"&&!quickBrief)runDailyReview();
-  },[selected,panel,quickBrief]);
   const [spokenKey,setSpokenKey]=useState("");
-  const [autoSpeak,setAutoSpeak]=useState(true);
+  // Text-first each session. Paid audio requires a Listen tap or explicit session opt-in.
+  const [autoSpeak,setAutoSpeak]=useState(false);
   const [rememberConversation,setRememberConversation]=useState(()=>{try{return localStorage.getItem("sw_sydney_memory_opt_in_v1")==="yes";}catch{return false;}});
   const [showAssignedWork,setShowAssignedWork]=useState(false);
   const [conversationId,setConversationId]=useState(()=>crypto.randomUUID());
@@ -344,7 +316,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     const evening=hour>=18;
     const out=[hour<12?"Good morning! Ready to make today count? "+quote:!evening?"Good afternoon! Let’s keep that momentum going.":"Good evening! Let’s wrap up the day and get you ready for tomorrow."];
     if(severeAlerts.length)out.push("There are weather alerts to review before heading out.");
-    if(weather.available&&forecast.temperature!=null)out.push("It's around "+Math.round(forecast.temperature)+" degrees"+(forecast.short_forecast?", "+clean(forecast.short_forecast):"")+". "+weatherAdvice()+(dailyWeather.high!=null&&dailyWeather.low!=null?" Today's high is "+Math.round(dailyWeather.high)+" and low is "+Math.round(dailyWeather.low)+".":"")+(dailyWeather.rain!=null?" Rain chance is "+Math.round(dailyWeather.rain)+" percent.":""));
+    if(weather.available&&forecast.temperature!=null)out.push("Your local forecast is around "+Math.round(forecast.temperature)+" degrees"+(forecast.short_forecast?", "+clean(forecast.short_forecast):"")+". "+weatherAdvice()+(dailyWeather.high!=null&&dailyWeather.low!=null?" Today's high is "+Math.round(dailyWeather.high)+" and low is "+Math.round(dailyWeather.low)+".":"")+(dailyWeather.rain!=null?" Rain chance is "+Math.round(dailyWeather.rain)+" percent.":""));
     else out.push("I haven't confirmed your local weather yet.");
     const matches=correspondence.items.filter(t=>t.evidence?.matches?.length);
     if(matches.length)out.push("There is saved correspondence to review for "+matches.map(t=>({inspection:"Roxana's inspection",marcus:"Roxana's housing assistance",tiffany:"debt consolidation",ymca:"your YMCA application"})[t.key]).filter(Boolean).join(", ")+".");
@@ -363,12 +335,6 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     return out;
   })():[];
   async function listenBrief(){if(brief)await speakText((quickBrief?quickNarrative:narrative).join("\n\n"),"brief");}
-  useEffect(()=>{
-    if(!visible||selected!=="executive-female"||panel!=="brief"||!quickBrief||!brief||briefAttempt.current)return;
-    if(correspondence.state==="loading"||weatherLoading)return;
-    briefAttempt.current=true;
-    void speakText(quickNarrative.join("\n\n"),"brief");
-  },[visible,selected,panel,quickBrief,brief,correspondence.state,weatherLoading]);
   useEffect(()=>{if(!visible)stopVoice();},[visible]);
 
   const [chatDraft, setChatDraft] = useState("");
@@ -504,7 +470,6 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
     }
     setChatError("");
     setQuickBrief(mode==="brief");
-    briefAttempt.current=false;
     setReadBrief(mode==="brief");
     setPanel(mode==="brief"?"brief":"chat");
     setShowChatSettings(mode==="settings");
@@ -1251,7 +1216,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
   const conversation = visible && active && shown.some(person => person.id === active.id) ? createPortal(
     <div className={"sw-ai-conversation-overlay"+(panel==="brief"&&quickBrief?" sw-ai-quick-overlay":"")} role="presentation" onMouseDown={event => {if(event.target===event.currentTarget){if(placement==="launcher")onDismiss?.();else setSelected(null);}}}>
       <section className={`sw-ai-conversation ${active.id==="executive-female"?"sw-ai-conversation--sydney":""} ${panel==="brief"?(quickBrief?"sw-ai-conversation--quick":"sw-ai-conversation--command"):""}`} style={dialogTheme} role="dialog" aria-modal="true" aria-labelledby="sw-ai-conversation-title" data-bubble-theme={theme}>
-        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();if(placement==="launcher")onDismiss?.();else setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Replay briefing"}</button><button type="button" onClick={()=>{stopVoice();briefAttempt.current=false;setWorkRefresh(v=>v+1);void loadWeather();}}>Refresh</button><button type="button" onClick={()=>{stopVoice();goAction("/customer/health");}}>{new Date().getHours()>=18?"Log meals / workout":"Workout & meals"}</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
+        {panel==="brief"&&quickBrief?<><header className="sw-ai-conversation-header"><div className="sw-ai-conversation-identity"><img className="sw-ai-conversation-photo" src={active.photo} alt=""/><div><h2 id="sw-ai-conversation-title">Your daily briefing</h2><p>Sydney · Chief of Staff</p></div></div><button type="button" className="sw-ai-conversation-close" aria-label="Close briefing" onClick={()=>{stopVoice();if(placement==="launcher")onDismiss?.();else setSelected(null);}}><X size={19}/></button></header><div className={"sw-brief-hud-wave"+(speaking?" is-speaking":"")} aria-hidden="true">{Array.from({length:32},(_,i)=><span key={i} style={{height:(8+Math.abs(Math.sin(i*1.31))*24)+"px",animationDelay:(i%9)*-70+"ms"}}/>)}</div><div className="sw-ai-quick-story" aria-live="polite">{briefError?<p>{briefError}</p>:!brief?<p>I'm getting your day together…</p>:quickNarrative.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{voiceNotice&&<p role="status">{voiceNotice}</p>}</div><div className="sw-ai-quick-actions"><button type="button" disabled={!brief} onClick={listenBrief}>{voiceLoading?"Cancel audio":speaking?"Stop audio":audioReady?"Play audio":"Listen · voice credits"}</button><button type="button" onClick={()=>{stopVoice();setWorkRefresh(v=>v+1);void loadWeather();}}>Refresh</button><button type="button" onClick={()=>{stopVoice();goAction("/customer/health");}}>{new Date().getHours()>=18?"Log meals / workout":"Workout & meals"}</button><button type="button" onClick={()=>{setQuickBrief(false);setReadBrief(true);}}>Open full briefing</button></div></>:<>
         <header className="sw-ai-conversation-header">
           <div className="sw-ai-conversation-identity">
             <img className="sw-ai-conversation-photo" src={active.photo} onError={e=>{if(active.fallbackPhoto&&!e.currentTarget.src.endsWith(active.fallbackPhoto))e.currentTarget.src=active.fallbackPhoto;}} alt={`${active.name}, ${active.role}`} />
@@ -1264,7 +1229,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           </div>
           <div className="sw-ai-header-actions">{active.id==="executive-female"&&<><button type="button" title="New conversation" aria-label="New conversation" disabled={chatBusy} onClick={()=>{stopVoice();setConversationId(crypto.randomUUID());setShowAssignedWork(false);setChatHistory(old=>({...old,[active.id]:[]}));setChatDraft("");setPanel("chat");setShowChatSettings(false);}}><SquarePen size={19}/></button><button type="button" title="Settings" aria-label="Sydney settings" aria-expanded={showChatSettings} onClick={()=>setShowChatSettings(v=>!v)}><Settings size={19}/></button></>}<button type="button" className="sw-ai-conversation-close" aria-label="Close employee conversation" onClick={()=>placement==="launcher"?onDismiss?.():setSelected(null)}><X size={19}/></button></div>
         </header>
-        {active.id==="executive-female"&&showChatSettings&&<div className="sw-ai-chat-audio sw-ai-settings-panel"><label><input type="checkbox" checked={autoSpeak} onChange={e=>{setAutoSpeak(e.target.checked);if(!e.target.checked)stopVoice();}}/> Speak replies automatically</label><label><input type="checkbox" checked={rememberConversation} onChange={e=>{const enabled=e.target.checked;setRememberConversation(enabled);try{localStorage.setItem("sw_sydney_memory_opt_in_v1",enabled?"yes":"no");}catch{}}}/> Remember conversations</label>{rememberConversation&&<button type="button" className="sw-ai-review-nav" onClick={resetConversationMemory}>Reset recall</button>}<small>New conversation clears this window, not saved recall or tasks.</small>{memoryNotice&&<span role="status">{memoryNotice}</span>}{voiceNotice&&<span role="status">{voiceNotice}</span>}</div>}
+        {active.id==="executive-female"&&showChatSettings&&<div className="sw-ai-chat-audio sw-ai-settings-panel"><label><input type="checkbox" checked={autoSpeak} onChange={e=>{setAutoSpeak(e.target.checked);if(!e.target.checked)stopVoice();}}/> Speak replies automatically (uses voice credits)</label><label><input type="checkbox" checked={rememberConversation} onChange={e=>{const enabled=e.target.checked;setRememberConversation(enabled);try{localStorage.setItem("sw_sydney_memory_opt_in_v1",enabled?"yes":"no");}catch{}}}/> Remember conversations</label>{rememberConversation&&<button type="button" className="sw-ai-review-nav" onClick={resetConversationMemory}>Reset recall</button>}<small>New conversation clears this window, not saved recall or tasks.</small>{memoryNotice&&<span role="status">{memoryNotice}</span>}{voiceNotice&&<span role="status">{voiceNotice}</span>}</div>}
         <div className="sw-ai-conversation-toolbar">
           <button type="button" onClick={()=>goAction("/sync/assist/assignments?new=1&role="+encodeURIComponent(active.roleKey||"CHIEF_OF_STAFF"))}><BriefcaseBusiness size={15}/> Assign work</button>
           <button type="button" onClick={()=>{if(active.id==="executive-female"){stopVoice();setScheduleOpen(false);setReadBrief(false);setReviewOpen(false);setShowPlan(false);setShowArchive(false);setTodoOpen(false);setPanel(v=>v==="brief"?"chat":"brief");}else{setSelected(null);openEmployee(active);}}}><Maximize2 size={15}/> {active.id==="executive-female"?(panel==="brief"?"Back to chat":"Daily briefing"):"Employee workspace"}</button>
@@ -1287,7 +1252,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
         {panel==="brief"?<div className="sw-ai-command-body">
           <nav className="sw-ai-command-nav" aria-label="Executive workspace" onClick={e=>{if(e.target.closest("button")&&!e.target.closest("[data-schedule-build]"))setScheduleOpen(false)}}><button data-schedule-build type="button" className="sw-ai-review-nav" onClick={buildSchedule} disabled={scheduleBusy}>Build my schedule</button>
 
-          <div className="sw-ai-brief-controls sw-ai-conversation-toolbar"><button type="button" onClick={listenBrief} disabled={!brief} aria-busy={voiceLoading}>{voiceLoading?<><LoaderCircle size={15} className="animate-spin"/> Preparing audio… (cancel)</>:speaking?"Stop audio":audioReady?"Play audio":"Listen to briefing"}</button><button type="button" onClick={()=>{setShowPlan(false);setShowArchive(false);setTodoOpen(false);setReviewOpen(false);setReadBrief(v=>!v)}} disabled={!brief} aria-expanded={readBrief}>{readBrief?"Hide briefing":"Read briefing"}</button><button type="button" title="Refresh briefing" aria-label="Refresh briefing" onClick={()=>{stopVoice();setWorkRefresh(v=>v+1)}}><RefreshCw size={15}/></button></div>
+          <div className="sw-ai-brief-controls sw-ai-conversation-toolbar"><button type="button" onClick={listenBrief} disabled={!brief} aria-busy={voiceLoading}>{voiceLoading?<><LoaderCircle size={15} className="animate-spin"/> Preparing audio… (cancel)</>:speaking?"Stop audio":audioReady?"Play audio":"Listen · voice credits"}</button><button type="button" onClick={()=>{setShowPlan(false);setShowArchive(false);setTodoOpen(false);setReviewOpen(false);setReadBrief(v=>!v)}} disabled={!brief} aria-expanded={readBrief}>{readBrief?"Hide briefing":"Read briefing"}</button><button type="button" title="Refresh briefing" aria-label="Refresh briefing" onClick={()=>{stopVoice();setWorkRefresh(v=>v+1)}}><RefreshCw size={15}/></button></div>
           <div className="sw-ai-conversation-toolbar"><button type="button" aria-expanded={showPlan} disabled={!brief} onClick={()=>{setShowArchive(false);setReadBrief(false);setTodoOpen(false);setReviewOpen(false);setShowPlan(v=>!v)}}>{showPlan?"Hide plan":"My plan"}</button><button type="button" onClick={archiveBrief} disabled={!brief||archiveBusy}>Save briefing</button><button type="button" aria-expanded={showArchive} onClick={()=>{setShowPlan(false);setReadBrief(false);setTodoOpen(false);setReviewOpen(false);openArchive()}}>Archive</button></div>
           <div className="sw-ai-conversation-toolbar"><button type="button" onClick={()=>{setShowPlan(false);setReadBrief(false);setShowArchive(false);setReviewOpen(false);setTodoOpen(v=>!v);if(!todoOpen)loadTodos();}}>{todoOpen?"Hide tasks":"My to-do list"}</button><button type="button" onClick={()=>goAction("/calendar")}>Edit schedule</button><button type="button" onClick={()=>goAction("/customer/projects")}>Projects</button></div>
 
@@ -1295,10 +1260,10 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           </nav>
           <div className="sw-ai-conversation-feed sw-ai-command-content" ref={feedRef} onScroll={e=>{resumeScroll.current=e.currentTarget.scrollTop;}}>
           {!scheduleOpen&&!showPlan&&!showArchive&&!todoOpen&&!reviewOpen&&<section className="sw-ai-brief-story"><h3>Correspondence requiring attention</h3><p>Saved follow-up checks only. A matching email is not proof that a reply is required. No automatic sending.</p>{correspondence.state==="loading"?<p>Retrieving saved correspondence…</p>:correspondence.state==="error"?<p>Correspondence status unavailable. Refresh briefing to retry.</p>:correspondence.state==="ready"?(correspondence.items.length?correspondence.items.slice().sort((a,b)=>Number(Boolean(b.evidence?.matches?.length))-Number(Boolean(a.evidence?.matches?.length))).map(t=><details key={t.key}><summary>{({inspection:"Roxana inspection · Sarah",marcus:"Roxana MHA · Sarah",tiffany:"Debt consolidation · Whitney",ymca:"YMCA application · Sydney"})[t.key]} — {t.evidence?.status==="BLOCKED"?"Check blocked":t.evidence?.matches?.length?"Saved email to review":t.evidence?.status==="CHECKED"?"Monitoring — no saved matches":"Not checked yet"}</summary>{t.checked_at&&<p>Last recorded check: {new Date(t.checked_at).toLocaleDateString()}</p>}{(t.evidence?.matches||[]).slice(0,3).map((m,i)=><p key={i}><strong>{m.subject}</strong>{m.preview?" — "+m.preview:""}</p>)}{t.evidence?.status==="BLOCKED"&&<p>{t.evidence.reason}</p>}<button type="button" onClick={()=>goAction("/sync/assist/email")}>Open correspondence</button><button type="button" onClick={()=>goAction("/customer/tasks")}>Open follow-up tasks</button></details>):<p>No tracked correspondence follow-ups.</p>):null}</section>}
-          {!scheduleOpen&&!readBrief&&!showPlan&&!showArchive&&!todoOpen&&!reviewOpen&&<section className="sw-ai-brief-story"><h3>Your daily operating plan</h3><p>{scheduleBusy?"Sydney is preparing your schedule…":scheduleNotice||"Your schedule will be prepared automatically when you open the briefing."}</p><button type="button" onClick={()=>{if(scheduleDraft)setScheduleOpen(true);else buildSchedule();}} disabled={scheduleBusy}>{scheduleDraft?"Review calendar plan":"Build my schedule"}</button></section>}
+          {!scheduleOpen&&!readBrief&&!showPlan&&!showArchive&&!todoOpen&&!reviewOpen&&<section className="sw-ai-brief-story"><h3>Your daily operating plan</h3><p>{scheduleBusy?"Sydney is preparing your schedule…":scheduleNotice||"Review a proposed schedule first. No calendar blocks are saved until you select and save them."}</p><button type="button" onClick={()=>{if(scheduleDraft)setScheduleOpen(true);else buildSchedule();}} disabled={scheduleBusy}>{scheduleDraft?"Review calendar plan":"Build my schedule"}</button></section>}
           {scheduleOpen&&<section className="sw-ai-brief-story"><h3>Build my schedule · Next seven days</h3><p>Review the proposed calendar blocks. Existing appointments are not changed.</p>{scheduleNotice&&<p role="status">{scheduleNotice}</p>}{scheduleBusy&&<p role="status">Preparing your schedule…</p>}{scheduleDraft&&<><p>{scheduleDraft.proposed.length} proposed blocks · {scheduleDraft.existing.length} existing appointments · {scheduleDraft.skipped.length} conflicts skipped</p>{!scheduleDraft.workout_plan_recorded&&<button type="button" onClick={()=>goAction("/customer/health")}>Plan workout in Health</button>}{scheduleDraft.proposed.map(e=><label className="sw-ai-action-row" key={e.key}><input type="checkbox" checked={scheduleKeys.includes(e.key)} onChange={v=>setScheduleKeys(old=>v.target.checked?[...old,e.key]:old.filter(k=>k!==e.key))}/><span><strong>{e.title}</strong><br/>{new Date(e.start_at).toLocaleString()} – {new Date(e.end_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span></label>)}<button type="button" disabled={scheduleBusy||!scheduleKeys.length} onClick={applySchedule}>Save {scheduleKeys.length} selected blocks</button><details><summary>Existing appointments and conflicts</summary>{scheduleDraft.existing.map(e=><p key={e.id}>{e.title} · {new Date(e.start_at).toLocaleString()}</p>)}{scheduleDraft.skipped.map((e,i)=><p key={i}>{e.date} · {e.title} — {e.reason}</p>)}</details><details><summary>Open tasks to review</summary>{scheduleDraft.tasks.map(t=><p key={t.id}>{t.title}{t.note?" — "+t.note:""}</p>)}</details></>}<button type="button" onClick={()=>goAction("/calendar")}>Open calendar</button></section>}
           {reviewOpen&&<section className="sw-ai-brief-evidence"><h3>Morning review &amp; progress</h3>
-          {reviewBusy?<p>Reconciling your task list…</p>:reviewError?<p role="alert">{reviewError} <button type="button" onClick={()=>runDailyReview()}>Retry</button></p>:dailyReview?<><p>{dailyReview.created} new tasks added in this review.</p><h3>Completed since previous saved briefing</h3>{dailyReview.tasks.filter(t=>t.recently_completed).length?dailyReview.tasks.filter(t=>t.recently_completed).map(t=><p key={t.id}>✓ {t.title}</p>):<p>No recorded completions in this period.</p>}<h3>Still to do — have you completed any of these?</h3>{dailyReview.tasks.filter(t=>t.status==="OPEN").map(t=><div className="sw-ai-action-row" key={t.id}><span>{t.title}{t.due_date?" · "+t.due_date:""}</span><button type="button" disabled={reviewBusy} onClick={()=>runDailyReview([t.id])}>Done</button>{safeRoute(t.url)&&<button type="button" onClick={()=>goAction(t.url,t)}>Start</button>}{taskNotes(t)}</div>)}<button type="button" onClick={()=>runDailyReview()}>Refresh progress</button></>:<button type="button" onClick={()=>runDailyReview()}>Start daily review</button>}
+          {reviewBusy?<p>Reconciling your task list…</p>:reviewError?<p role="alert">{reviewError} <button type="button" onClick={()=>runDailyReview()}>Retry</button></p>:dailyReview?<><p>{dailyReview.created} new tasks added in this review.</p><h3>Completed since previous saved briefing</h3>{dailyReview.tasks.filter(t=>t.recently_completed).length?dailyReview.tasks.filter(t=>t.recently_completed).map(t=><p key={t.id}>✓ {t.title}</p>):<p>No recorded completions in this period.</p>}<h3>Still to do — have you completed any of these?</h3>{dailyReview.tasks.filter(t=>t.status==="OPEN").map(t=><div className="sw-ai-action-row" key={t.id}><span>{t.title}{t.due_date?" · "+t.due_date:""}</span><button type="button" disabled={reviewBusy} onClick={()=>runDailyReview([t.id])}>Done</button>{safeRoute(t.url)&&<button type="button" onClick={()=>goAction(t.url,t)}>Start</button>}{taskNotes(t)}</div>)}<button type="button" onClick={()=>runDailyReview()}>Refresh progress (may add tasks)</button></>:<button type="button" onClick={()=>runDailyReview()}>Start daily review (may add tasks)</button>}
           </section>}
           {noteNotice&&<p role="status">{noteNotice}</p>}{todoNotice&&<p role="status">{todoNotice}</p>}
           {todoOpen&&<div className="sw-ai-brief-story"><h3>My tasks</h3>{todoBusy?<p>Updating tasks…</p>:!todoReady?<button type="button" onClick={loadTodos}>Retry task list</button>:todoRows.filter(t=>!t.metadata?.project_id&&["OPEN","DONE"].includes(t.metadata?.task_status||"OPEN")).map(t=><div key={t.id} className="sw-ai-action-row"><span>{t.title}</span><button type="button" disabled={todoBusy} onClick={()=>finishTodo(t,t.metadata?.task_status==="DONE"?"OPEN":"DONE")}>{t.metadata?.task_status==="DONE"?"Reopen":"Complete"}</button>{safeRoute(t.metadata?.action_url)&&<button type="button" onClick={()=>goAction(t.metadata.action_url,t)}>Go to</button>}{taskNotes(t)}</div>)}<form onSubmit={e=>{e.preventDefault();saveAction({key:"manual:"+todoDraft.trim(),title:todoDraft.trim()});}}><input aria-label="New task" maxLength={180} value={todoDraft} onChange={e=>setTodoDraft(e.target.value)} placeholder="Add a task"/><button disabled={todoBusy||!todoDraft.trim()} type="submit">Add</button></form></div>}
@@ -1306,7 +1271,7 @@ export default function OfficeAgentDock({ user, placement = "home", theme = "fut
           {showArchive&&<div className="sw-ai-brief-story">{archiveBusy?<p>Loading archive…</p>:archiveRows.length?archiveRows.map(row=><details key={row.id}><summary>{new Date(row.saved_at).toLocaleString()}</summary>{String(row.text||"").split("\n\n").map((part,i)=><p key={i}>{part}</p>)}</details>):<p>No saved briefings.</p>}</div>}
           {voiceNotice&&<p role="status">{voiceNotice}</p>}
           {briefError?<p role="alert">{briefError}</p>:!brief?<p><LoaderCircle size={15} className="animate-spin"/> Loading executive briefing…</p>:<>
-          <div className="sw-ai-brief-context"><strong>{brief.date} · {brief.executive_context?.local_time?new Date(brief.executive_context.local_time).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"Time unavailable"}</strong><p>{weather.available?[forecast.temperature!=null?forecast.temperature+"°"+(forecast.temperature_unit||"F"):"",forecast.short_forecast].filter(Boolean).join(" · "):"Local weather not connected"}</p>{weather.available&&<><p>High {tempLabel(dailyWeather.high)} · Low {tempLabel(dailyWeather.low)} · Rain {rainLabel}</p>{weatherAdvice()&&<p>{weatherAdvice()}</p>}{severeAlerts.length>0&&<div role="alert"><strong>Be weather aware</strong>{severeAlerts.map((a,i)=><p key={i}>{a.event||a.headline||a.title}</p>)}<button type="button" onClick={()=>goAction("/customer/weather")}>View weather alerts</button></div>}</>}{!weather.available&&<button type="button" disabled={weatherLoading} onClick={loadWeather}>{weatherLoading?"Getting weather…":"Use my location for weather"}</button>}{weatherError&&<p role="status">{weatherError}</p>}</div>
+          <div className="sw-ai-brief-context"><strong>{brief.date} · {brief.executive_context?.local_time?new Date(brief.executive_context.local_time).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"Time unavailable"}</strong><p>{weather.available?[(weather.source==="NWS_FORECAST"?"Saved-location forecast":"Weather outlook"),forecast.temperature!=null?forecast.temperature+"°"+(forecast.temperature_unit||"F"):"",forecast.short_forecast].filter(Boolean).join(" · "):"Local weather not connected"}</p>{weather.available&&<><p>High {tempLabel(dailyWeather.high)} · Low {tempLabel(dailyWeather.low)} · Rain {rainLabel}</p>{weatherAdvice()&&<p>{weatherAdvice()}</p>}{severeAlerts.length>0&&<div role="alert"><strong>Be weather aware</strong>{severeAlerts.map((a,i)=><p key={i}>{a.event||a.headline||a.title}</p>)}<button type="button" onClick={()=>goAction("/customer/weather")}>View weather alerts</button></div>}</>}{!weather.available&&<button type="button" disabled={weatherLoading} onClick={loadWeather}>{weatherLoading?"Getting weather…":"Refresh saved-city forecast"}</button>}{weatherError&&<p role="status">{weatherError}</p>}</div>
 
           {showPlan&&<div className="sw-ai-brief-story"><div className="sw-ai-conversation-toolbar">{[["today","Today"],["week","Week"],["month","Month"]].map(([key,label])=><button key={key} type="button" aria-pressed={outlookRange===key} onClick={()=>setOutlookRange(key)}>{label}</button>)}</div><h3>Recorded schedule</h3>{(brief.schedule_outlook||[]).filter(e=>{const now=new Date(brief.generated_at),start=new Date(e.start_at);if(outlookRange==="today")return start.toDateString()===now.toDateString();const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()+(outlookRange==="week"?7:30));return start>=now&&start<=cutoff;}).map(e=><p key={e.id}><strong>{e.title}</strong><br/>{new Date(e.start_at).toLocaleString()} · {e.status==="ENDED"?"Window ended":e.status==="IN_PROGRESS"?"In progress":e.minutes_until>=0&&e.minutes_until<=60?"Starts in "+e.minutes_until+" minutes":"Upcoming"}</p>)}<button type="button" onClick={()=>goAction("/calendar")}>Open calendar</button><h3>Active projects</h3>{(brief.project_progress||[]).filter(p=>p.status==="ACTIVE").map(p=><div key={p.id}><strong>{p.title}</strong><p>{p.done} of {p.total} recorded tasks completed</p>{p.next_tasks.map(t=><p key={t.id}>{t.title}</p>)}</div>)}<button type="button" onClick={()=>goAction("/customer/projects")}>Open projects & complete tasks</button></div>}
           {readBrief&&<><article className="sw-ai-brief-story">{narrative.map((paragraph,n)=><p key={n}>{paragraph}</p>)}</article><section className="sw-ai-brief-story"><h3>Recommended actions</h3>{suggestedActions.map(a=><div className="sw-ai-action-row" key={a.key}><span>{a.title}</span><button type="button" onClick={()=>goAction(a.url)}>Go to</button><button type="button" disabled={todoBusy} onClick={()=>saveAction(a)}>Add to list</button></div>)}</section>
