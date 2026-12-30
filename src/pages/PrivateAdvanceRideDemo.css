@@ -53,3 +53,5 @@
 @media(max-width:340px){.sw-taxi-head .sw-demo-workspace-role button{font-size:9px;min-height:23px}}
 
 .sw-demo-signup-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sw-demo-signup-options button{padding:5px 3px;font-size:12px}.sw-taxi-card:has(.sw-demo-signup-options){padding:7px}
+
+.sw-taxi-footer .sw-taxi-policy-confirm{font-size:10px;color:#e6cba0;line-height:1.25;margin:0;border:1px solid var(--taxi-edge);border-radius:7px;padding:4px 6px}
