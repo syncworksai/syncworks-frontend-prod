@@ -129,3 +129,12 @@ test("shared header and Concierge use the metallic S without wordmark or portrai
  assert.match(panel,/<h2 className="font-bold">Concierge<\/h2>/);
  assert.equal((panel.match(/syncworks-metallic-s-desktop\.webp/g)||[]).length,2);
 });
+
+test("rideshare plan prompts destination before pickup, time and optional contact details locally",()=>{
+ const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
+ assert.ok(draft.indexOf('key:"destination"')<draft.indexOf('key:"pickup"'));
+ assert.ok(draft.indexOf('key:"pickup"')<draft.indexOf('key:"when"'));
+ for(const label of ["Where to?","Where are you coming from?","When do you need the ride?","Contact phone","Ride details","Use a company I know","Help me find a company","Your ride plan · not booked"]) assert.ok(draft.includes(label),label);
+ assert.match(draft,/cannot verify ride company availability or send alerts/);
+ assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
+});
