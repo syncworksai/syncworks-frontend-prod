@@ -466,7 +466,8 @@ test("Full Business Home mobile controls stay close to current scoped KPIs with 
 import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../src/components/upgrade/approvedModuleCatalog.mjs";
 test("commercial module display uses approved monthly prices and unreleased checkout is disabled",()=>{
  assert.equal(modulePrice("FINANCE"),"$9.99 / month");assert.equal(modulePrice("FITNESS"),"$9.99 / month");assert.equal(modulePrice("SYDNEY"),"$19.99 / month");assert.equal(modulePrice("PM"),"$49.99 / month");assert.equal(modulePrice("GROWTH"),"$49.95 / month");assert.equal(CHECKOUT_RELEASED,false);
- assert.equal(new Set(APPROVED_MODULES.map(row=>row.key)).size,8);
+ assert.equal(new Set(APPROVED_MODULES.map(row=>row.key)).size,9);
+ assert.equal(modulePrice("LEADS"),"$29.99 / month");assert.equal(modulePrice("SBO"),"$49.99 / month");assert.equal(modulePrice("SBO_FLAT"),"$99.99 / month");
  const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8"),upgrade=readFileSync("src/pages/Upgrade.jsx","utf8");assert.doesNotMatch(plans,/\$12\.99|\$22\.99|\$34\.99/);assert.doesNotMatch(upgrade,/\$0\.99|\$2\.99/);assert.match(upgrade,/if\(!CHECKOUT_RELEASED\)/);
 });
 
@@ -681,11 +682,15 @@ test("Mobile checkout estimate uses canonical selections without promo or checko
  assert.deepEqual(toggleEstimateModule(["SBO"],"SBO"),[]);
  assert.deepEqual(toggleEstimateModule([],"FAKE"),[]);
  assert.equal(estimatePlanModules(["SBO","LEADS"]).totalCents,2999);
- assert.equal(estimatePlanModules(["SBO","SBO","FITNESS","FINANCE"]).totalCents,3997);
- assert.equal(estimatePlanModules(["SBO","GROWTH"]).totalCents,6994);
+ assert.equal(estimatePlanModules(["SBO","SBO","FITNESS","FINANCE"]).totalCents,6997);
+ assert.equal(estimatePlanModules(["SBO","GROWTH"]).totalCents,9994);
  assert.equal(estimatePlanModules(["SBO","GROWTH"]).possibleBundle,true);
  assert.equal(estimatePlanModules(["LEADS","GROWTH"]).possibleBundle,false);
- assert.equal(estimateMoney(3997),"$39.97");
+ assert.equal(estimateMoney(6997),"$69.97");
+ assert.deepEqual(toggleEstimateModule(["LEADS","SBO","GROWTH"],"SBO_FLAT"),["GROWTH","SBO_FLAT"]);
+ assert.equal(estimatePlanModules(["LEADS","SBO","SBO_FLAT"]).totalCents,9999);
+ assert.equal(estimatePlanModules(["SBO_FLAT","GROWTH"]).totalCents,14994);
+ assert.equal(estimatePlanModules(["SBO_FLAT","GROWTH"]).possibleBundle,true);
  assert.equal(CHECKOUT_RELEASED,false);
  const p=readFileSync("src/pages/CustomerPlans.jsx","utf8");
  assert.match(p,/location.state\?\.businessPlanReview/);
@@ -1014,3 +1019,4 @@ test("Phone Home header actions have no visual frames and preserve centered 44px
  assert.match(header,/onClick=\{\(\) => setOpen\(\(value\) => !value\)\}[\s\S]*?aria-label="Open SyncWorks app navigation"[\s\S]*?<MenuIcon open=\{open\}/);
  assert.match(home,/onClick=\{\(\)=>showPanel\("updates"\)\} aria-label="Review alerts and updates"[\s\S]*?className="sw-simple-badge"/);
 });
+test("business plans are mutually exclusive and commercial policy remains display only",async()=>{const {BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT,BUSINESS_TIER_CODES}=await import("../src/components/upgrade/approvedModuleCatalog.mjs");assert.match(BUSINESS_FEE_DISCLOSURE,/business-paid 1%/);assert.match(BUSINESS_FEE_DISCLOSURE,/maximum \$50 per transaction/);assert.match(BUSINESS_FEE_DISCLOSURE,/No confirmed minimum/);assert.match(BUSINESS_FEE_DISCLOSURE,/cash, check and external POS/);assert.match(BUSINESS_PLAN_REPLACEMENT,/no duplicate workspace or dual plan charge/);assert.equal(BUSINESS_TIER_CODES.SBO_FLAT,"FULL_BUSINESS_FLAT");const finance=readFileSync("src/pages/sbo/SboFinance.jsx","utf8");assert.doesNotMatch(finance,/billing\/subscription\/subscribe|\$19\.99/);assert.match(finance,/Checkout pending verification/);});
