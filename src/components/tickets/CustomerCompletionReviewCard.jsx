@@ -328,7 +328,7 @@ export default function CustomerCompletionReviewCard({
         </button>
       </div>
 
-      {!alreadyClosed ? (
+      {!alreadyClosed && onCloseTicket ? (
         <button
           type="button"
           onClick={onCloseTicket}
@@ -337,11 +337,11 @@ export default function CustomerCompletionReviewCard({
         >
           {closeBusy ? "Closing request…" : "Close this request"}
         </button>
-      ) : (
+      ) : alreadyClosed ? (
         <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-950/50 p-3 text-center text-xs font-bold text-slate-500">
           This request is closed.
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
