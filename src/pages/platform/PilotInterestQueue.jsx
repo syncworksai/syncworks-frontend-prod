@@ -6,12 +6,12 @@ const btn="min-h-10 rounded-xl border border-[#5b5043] px-3 text-sm text-[#e0c5a
 export default function PilotInterestQueue() {
   const [open,setOpen]=useState(false),[data,setData]=useState(null),[filter,setFilter]=useState(""),[page,setPage]=useState(1),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const seq=useRef(0),tokenRef=useRef(null);
-  useEffect(()=>{const clear=()=>{if(tokenRef.current!==getToken()){seq.current++;setData(null);setOpen(false);setBusy(false);setError("");}};window.addEventListener("storage",clear);return()=>{window.removeEventListener("storage",clear);seq.current++;};},[]);
+  useEffect(()=>{const clear=()=>{if(tokenRef.current!==getToken()){seq.current++;setData(null);setOpen(false);setBusy(false);setError("");}};window.addEventListener("storage",clear);window.addEventListener("focus",clear);const timer=setInterval(clear,1000);return()=>{clearInterval(timer);window.removeEventListener("storage",clear);window.removeEventListener("focus",clear);seq.current++;};},[]);
   async function load(targetPage=1,targetFilter=filter){
     const token=getToken();tokenRef.current=token;const n=++seq.current;setBusy(true);setError("");setData(null);
     try{
       const r=await api.get("/platform/pilot-interest/",{params:{page:targetPage,...(targetFilter?{stage:targetFilter}:{})},expectedAuthToken:token});
-      if(n===seq.current&&token===getToken()){setData(r.data);setPage(targetPage);}
+      if(n===seq.current&&token===getToken()){if(!Array.isArray(r.data?.rows)){setError("Private pilot interest response was unavailable.");return;}setData(r.data);setPage(targetPage);}
     }catch{if(n===seq.current&&token===getToken())setError("Private pilot interest queue unavailable.");}
     finally{if(n===seq.current)setBusy(false);}
   }
