@@ -535,10 +535,14 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  assert.equal(validateDemoRide({...details,dropoff:details.pickup}).ok,false);
  assert.equal(validateDemoRide({...details,pickup:"Actual address"}).ok,false);
  const req=makeDemoRide(details);
- assert.equal(req.status,"REQUESTED");
+ assert.equal(req.status,"REQUESTED");assert.equal(req.booking_confirmed,false);assert.equal(req.dispatch_confirmed,false);assert.equal(req.payment_processed,false);
  assert.equal(req.business_name,D.business);
+ assert.equal(req.contact_phone,undefined);
+ assert.equal(makeDemoRide({...details,includePhone:true,sharePhone:false}),null);
+ const consented=makeDemoRide({...details,includePhone:true,sharePhone:true});
+ assert.equal(consented.contact_phone,"202-555-0142");assert.equal(consented.share_consent,true);assert.equal(consented.contact_phone_verified,false);
  assert.equal(makeDemoRide({...details,date:"2026-12-30"}),null);
- assert.equal(decideDemoRide(req,"ACCEPTED").status,"ACCEPTED");
+ assert.equal(decideDemoRide(req,"ACCEPTED").status,"ACCEPTED");assert.equal(decideDemoRide(req,"ACCEPTED").business_accepted,true);assert.equal(decideDemoRide(req,"ACCEPTED").booking_confirmed,false);
  assert.equal(decideDemoRide(req,"DECLINED").status,"DECLINED");
  assert.equal(decideDemoRide(decideDemoRide(req,"ACCEPTED"),"DECLINED").status,"ACCEPTED");
  assert.equal(decideDemoRide(req,"DISPATCHED"),req);
@@ -549,5 +553,7 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  assert.match(ui,/Confirm sample request/);
  assert.match(ui,/Confirm simulated decision/);
  assert.match(ui,/Return trips require a separate request/);
+ assert.match(ui,/Self-reported sample number only; no verification or SMS/);
+ assert.match(ui,/Explicitly share this fictional number only with/);
  assert.doesNotMatch(ui,/api\.|fetch\(|localStorage|navigator\.geolocation|window\.open/);
 });
