@@ -1,3 +1,4 @@
+import {canonicalRolodexReturnPath,isRolodexReturnTarget} from "../utils/businessQrCodes.mjs";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Login from "./Login";
@@ -30,6 +31,7 @@ function normalizeState(value) {
 
 function safeReturnPath(value, fallback = "/customer") {
   const path = String(value || "").trim();
+  if(isRolodexReturnTarget(path)&&!["/customer/rolodex","/customer/business-cards"].includes(path))return canonicalRolodexReturnPath(path)||fallback;
   return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
 }
 
@@ -381,6 +383,7 @@ export default function Register() {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const returnTo = safeReturnPath(queryParams.get("next"));
+  const rolodexReturn=canonicalRolodexReturnPath(queryParams.get("next"));
   const invitedEmail = normalizeEmail(queryParams.get("email"));
   const requestedRole = String(queryParams.get("role") || "").trim().toLowerCase();
   const chosenRole = requestedRole === "investor" ? "owner" :
@@ -402,7 +405,7 @@ export default function Register() {
   const signedInTarget = isPropertyInvite ? claimPath(invitationFromLink) :
     chosenRole === "pm" ? "/onboarding/property-management" :
     chosenRole === "business" ? "/onboarding/business" :
-    chosenRole === "retail" || chosenRole === "food" ? `/onboarding/business?vertical=${chosenRole}` : "/customer";
+    chosenRole === "retail" || chosenRole === "food" ? `/onboarding/business?vertical=${chosenRole}` : rolodexReturn || "/customer";
   const [preparedToken,setPreparedToken]=useState(()=>chosenRole==="business"?(location.hash.match(/^#prepared=([A-Za-z0-9_-]{43})$/)?.[1]||""):"");
   const [preparedReview,setPreparedReview]=useState(null);
   const [preparedBusy,setPreparedBusy]=useState(false);
@@ -422,7 +425,7 @@ export default function Register() {
   const [inviteCode, setInviteCode] = useState(() => String(invitationFromLink).trim());
   const signInPath = isPropertyInvite
     ? `/login?next=${encodeURIComponent(claimPath(inviteCode))}&email=${encodeURIComponent(email || invitedEmail)}`
-    : returnTo.startsWith("/employee/invite?code=") ? `/login?next=${encodeURIComponent(returnTo)}&email=${encodeURIComponent(email || invitedEmail)}` : "/login";
+    : (returnTo.startsWith("/employee/invite?code=")||rolodexReturn) ? `/login?next=${encodeURIComponent(returnTo)}&email=${encodeURIComponent(email || invitedEmail)}` : "/login";
   const [challengeId, setChallengeId] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [registrationProof, setRegistrationProof] = useState("");
@@ -506,7 +509,7 @@ export default function Register() {
     document.body.style.overflow = "hidden";
     function handleEscape(event) {
       if (event.key === "Escape" && !infoOpen && !updatesOpen && stage !== "WELCOME") {
-        navigate("/login");
+        navigate(rolodexReturn?signInPath:"/login");
       }
     }
     window.addEventListener("keydown", handleEscape);
@@ -514,7 +517,7 @@ export default function Register() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [navigate, infoOpen, updatesOpen, stage]);
+  }, [navigate, infoOpen, updatesOpen, stage,rolodexReturn,signInPath]);
 
   async function handleStartVerification(event) {
     event.preventDefault();
@@ -769,7 +772,7 @@ export default function Register() {
                 </h1>
               </div>
             </div>
-            <button type="button" onClick={() => navigate("/login")} aria-label="Close registration and return to SyncWorks home" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/70 text-lg text-slate-300 transition hover:border-cyan-400 hover:text-white">×</button>
+            <button type="button" onClick={() => navigate(signInPath)} aria-label="Close registration and return to SyncWorks home" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/70 text-lg text-slate-300 transition hover:border-cyan-400 hover:text-white">×</button>
           </div>
           <p className="mt-3 text-xs leading-5 text-slate-400">
             {onboardingIntent

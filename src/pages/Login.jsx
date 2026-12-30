@@ -1,3 +1,4 @@
+import {canonicalRolodexReturnPath,isRolodexReturnTarget} from "../utils/businessQrCodes.mjs";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -70,6 +71,7 @@ const PLATFORM_GROUPS = [
 
 function safeReturnPath(value, fallback = "/customer") {
   const path = String(value || "").trim();
+  if(isRolodexReturnTarget(path)&&!["/customer/rolodex","/customer/business-cards"].includes(path))return canonicalRolodexReturnPath(path)||fallback;
   return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
 }
 
@@ -140,6 +142,7 @@ export default function Login({ backgroundOnly = false }) {
   const location = useLocation();
   const explicitReturn = searchParams.get("next") || location.state?.from;
   const returnTo = safeReturnPath(explicitReturn, "/");
+  const rolodexReturn = canonicalRolodexReturnPath(explicitReturn);
   const inviteRole = returnTo.startsWith("/tenant/accept") ? "tenant" : returnTo.startsWith("/investor/accept") ? "owner" : null;
   const applicantInvite = returnTo.startsWith("/pm/apply?token=");
   const employeeInvite = returnTo.startsWith("/employee/invite?code=");
@@ -156,12 +159,12 @@ export default function Login({ backgroundOnly = false }) {
     const signUpEmail = String(emailOrUser || invitedEmail).trim();
     if (signUpEmail.includes("@")) signupParams.set("email",signUpEmail);
   }
-  if (applicantInvite || employeeInvite || partnerInvite) {
+  if (applicantInvite || employeeInvite || partnerInvite || rolodexReturn) {
     signupParams.set("role", "personal");
     signupParams.set("next", returnTo);
     if (emailOrUser.trim().includes("@")) signupParams.set("email", emailOrUser.trim());
   }
-  const signupPath = (inviteRole && invitedCode) || applicantInvite || employeeInvite || partnerInvite ? `/register?${signupParams.toString()}` : "/get-started";
+  const signupPath = (inviteRole && invitedCode) || applicantInvite || employeeInvite || partnerInvite || rolodexReturn ? `/register?${signupParams.toString()}` : "/get-started";
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);

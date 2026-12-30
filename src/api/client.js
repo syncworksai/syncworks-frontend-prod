@@ -332,6 +332,7 @@ function isCustomerServiceRequestCreate(config) {
 
 function shouldExcludeBusinessContext(config, token) {
   return (
+    (normalizedPath(config).startsWith("/advance-ride/") && !normalizedPath(config).startsWith("/advance-ride/business/")) ||
     isSalesRequest(config) ||
     isPlatformRequest(config) ||
     isTenantRequest(config) ||
@@ -447,6 +448,10 @@ api.interceptors.request.use(
     const token = getToken();
     if (config.expectedAuthToken !== undefined && (!config.expectedAuthToken || config.expectedAuthToken !== token)) {
       throw new Error("Authenticated session changed before request.");
+    }
+
+    if (config.expectedActiveBusinessId !== undefined && (String(getActiveBusinessId()) !== config.expectedActiveBusinessId || String(resolveBusinessId()) !== config.expectedActiveBusinessId)) {
+      throw new Error("Selected business changed before request.");
     }
 
     if (token) {

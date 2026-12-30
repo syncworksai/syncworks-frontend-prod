@@ -1,5 +1,6 @@
 // src/components/CustomerTickets.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import AdvanceRideRecords from "../components/requests/new-request/AdvanceRideRecords";
 import { Search, SlidersHorizontal, RefreshCw, ChevronRight } from "lucide-react";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
@@ -358,6 +359,7 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
     <header><div><h1>{title}</h1><p role="status">{ticketVerified?`${filtered.length} request${filtered.length===1?"":"s"}${partial?" loaded (more may exist)":""}`:loading?"Loading requests…":"Requests not verified"}</p></div><button type="button" aria-label="Refresh requests" onClick={load} disabled={loading}><RefreshCw size={19}/></button></header>
     <div className="sw-mobile-request-controls"><label><Search size={18}/><input aria-label="Search requests, address, ZIP or ticket number" placeholder="Search requests" value={q} onChange={e=>setQ(e.target.value)}/></label><label className="sw-mobile-request-filter"><SlidersHorizontal size={18}/><select aria-label="Filter requests" value={status} onChange={e=>setStatus(e.target.value)}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}{ticketVerified?` (${counts[f.key]||0})`:""}</option>)}</select></label></div>
     <div ref={listRef} className="sw-mobile-request-list" aria-label="Requests list">
+      <AdvanceRideRecords/>
       {err&&<p role="alert" className="sw-mobile-request-error">{err} <button type="button" onClick={load}>Retry</button></p>}
       {loading&&<p role="status">Loading…</p>}
       {ticketVerified&&!loading&&!err&&!filtered.length&&<p>No matching requests. Try another filter or clear your search.</p>}
@@ -385,6 +387,7 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
           </div>
         ) : null}
 
+        {!embedded&&<AdvanceRideRecords/>}
         <section className="rounded-[2rem] border border-slate-800 bg-slate-950/55 p-4 shadow-[0_0_40px_rgba(15,23,42,0.35)]">
           <div className="flex items-center gap-2">
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-cyan-400/20 bg-cyan-400/10 text-lg">
