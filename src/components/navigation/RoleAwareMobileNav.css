@@ -516,3 +516,79 @@ nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button[data-m
 nav[data-simple-customer-nav] > button[data-metallic-center="true"][aria-current="page"] > img[data-metallic-center-mark="true"] {
   border-color:#f0d4a1!important;
 }
+
+/* Personal mobile dock: the approved transparent metallic S reads like the
+ * neighboring icons, not a second framed button. Preserve the original
+ * 32px mark row's outer tap-target/dock height while matching label baselines.
+ * Other role centers retain their existing styling and all routes stay intact. */
+nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] {
+  min-height:calc(41px + 1.15em);
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"],
+nav[data-simple-customer-nav="true"][data-simple-customer-surface]:not([data-sync-theme="light"]) > button[data-metallic-center="true"] {
+  min-height:calc(43px + 1.15em);
+}
+nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] > img[data-metallic-center-mark="true"] {
+  width:36px!important;
+  height:21px!important;
+  max-width:100%;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  object-fit:contain!important;
+  object-position:center;
+  filter:drop-shadow(0 0 2px rgba(222,193,140,.28))!important;
+  transform:scale(1.2)!important;
+  transform-origin:center;
+  animation:none!important;
+}
+@media(max-width:340px){
+  nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] > img[data-metallic-center-mark="true"] {
+    width:32px!important;
+    height:19px!important;
+  }
+}
+
+/* Personal mobile dark dock only: neutral smoked-glass capsule, no gold rim.
+ * Keep every existing tap cell, label, dock inset and safe-area position. The
+ * background is readable dark charcoal even where backdrop-filter is absent. */
+nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]),
+body:has([data-syncworks-global-header="true"][data-phone-menu="true"]:not([data-menu-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]),
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) {
+  border-radius:999px!important;
+  border-color:rgba(192,198,207,.18)!important;
+  background:rgba(16,18,22,.97)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.24)!important;
+}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
+  nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]),
+  body:has([data-syncworks-global-header="true"][data-phone-menu="true"]:not([data-menu-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]),
+  body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) {
+    background:rgba(16,18,22,.72)!important;
+    -webkit-backdrop-filter:blur(12px) saturate(115%);
+    backdrop-filter:blur(12px) saturate(115%);
+  }
+}
+nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button,
+body:has([data-syncworks-global-header="true"][data-phone-menu="true"]:not([data-menu-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button,
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button {
+  border-radius:999px!important;
+  border-color:transparent!important;
+  background:transparent!important;
+  color:#e8d6b7!important;
+  box-shadow:none!important;
+}
+nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button:is([aria-current="page"],[aria-current="location"]),
+body:has([data-syncworks-global-header="true"][data-phone-menu="true"]:not([data-menu-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button:is([aria-current="page"],[aria-current="location"]),
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button:is([aria-current="page"],[aria-current="location"]) {
+  background:rgba(235,239,245,.16)!important;
+  border-color:transparent!important;
+  color:#f2e1c4!important;
+  box-shadow:none!important;
+}
+nav.sw-simple-customer-nav[data-simple-customer-nav="true"]:not([data-sync-theme="light"]) > button:focus-visible {
+  outline:2px solid #e7c891!important;
+  outline-offset:-2px;
+}
