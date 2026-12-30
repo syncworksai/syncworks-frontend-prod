@@ -79,7 +79,10 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    check(calDrawer().innerText.includes("Credit card")&&calDrawer().innerText.includes("Utilities bill"),"Category labels missing on selected day");
    const bill=qa(".sw-finance-calendar-record").find(b=>b.textContent.includes("Synthetic bill 1"));check(bill,"Selected bill missing");bill.click();
    await until(()=>btn("Close edit financial record")&&q('input[type="date"]'),"Existing edit drawer");
-   check(q('input[type="date"]').value===date,"Existing edit date lost");await tap("Close edit financial record");
+   check(q('input[type="date"]').value===date,"Existing edit date lost");
+   const arrearsInput=Array.from(d().querySelectorAll("label")).find(el=>el.innerText.includes("Recorded arrears (optional)"))?.querySelector("input");
+   check(arrearsInput&&arrearsInput.value===""&&arrearsInput.min==="0","Optional arrears field missing or value guessed");
+   await tap("Close edit financial record");
    await until(()=>!btn("Close edit financial record"),"Close edit drawer");
    day().click();await until(()=>calDrawer()?.open,"Calendar date drawer reopened");
    await tap("Add for this date",calDrawer());await tap("Add bill / recurring expense",calDrawer());
