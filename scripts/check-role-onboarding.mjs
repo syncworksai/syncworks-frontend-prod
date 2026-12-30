@@ -522,7 +522,7 @@ test("business offering editors browse groups without automatically authorizing 
  assert.match(settings,/individually selected exact services/);
 });
 
-import {ADVANCE_RIDE_DEMO,demoRideMatches,demoRideProvider,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
+import {ADVANCE_RIDE_DEMO,DEMO_SHARE_CODE,DEMO_SHARE_DESTINATION,demoShareProvider,demoRideMatches,demoRideProvider,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
 test("private advance rides enforce previous local calendar day cutoff and explicit local owner decision",()=>{
  const D=ADVANCE_RIDE_DEMO,details={pickup:D.places[0],dropoff:D.places[1],date:D.date,time:D.time,timezone:D.timezone,cutoff:D.cutoff,zip:"00001",providerId:"saved-taxi"};
  assert.deepEqual(demoLocalClock("America/Chicago"),{date:"2026-12-30",time:"09:00"});
@@ -550,6 +550,13 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  const ui=readFileSync("src/pages/PrivateAdvanceRideDemo.jsx","utf8"),lab=readFileSync("src/pages/OnboardingLab.jsx","utf8");
  assert.match(lab,/if\(preview==="advance-ride-demo"\)return <LabShell conciergeDemo><PrivateAdvanceRideDemo key=\{owner\}/);
  assert.match(ui,/Book a ride/);
+ assert.equal(DEMO_SHARE_DESTINATION,"/customer/rolodex?code="+DEMO_SHARE_CODE);
+ assert.equal(demoShareProvider(DEMO_SHARE_CODE).name,D.business);
+ assert.equal(demoShareProvider("SW-OTHER"),null);
+ assert.equal(demoRideMatches("00001",[]).saved.length,0);
+ assert.equal(demoRideMatches("00001",["saved-taxi"]).saved[0].name,D.business);
+ assert.match(ui,/Add to Rolodex \(simulation\)/);
+ assert.match(ui,/Simulate verified account/);
  assert.match(ui,/No eligible provider in this sample ZIP/);
  assert.equal(demoRideMatches("00001").saved[0].id,"saved-taxi");
  assert.equal(demoRideMatches("00002").saved.length,0);

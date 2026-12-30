@@ -4,6 +4,9 @@ export const ADVANCE_RIDE_DEMO=Object.freeze({
  clock:"2026-12-30T15:00:00Z",timezone:"America/Chicago",cutoff:"17:00",
  date:"2026-12-31",time:"09:00",places:["Example House A · Demo District","Example Office B · Demo District","Example Market C · Demo District","Example Station D · Demo District"]
 });
+export const DEMO_SHARE_CODE="SW-DEMO-SILVERLINE-EXAMPLE";
+export const DEMO_SHARE_DESTINATION="/customer/rolodex?code="+DEMO_SHARE_CODE;
+export function demoShareProvider(code){return code===DEMO_SHARE_CODE?{id:"saved-taxi",name:ADVANCE_RIDE_DEMO.business}:null;}
 export const DEMO_ZIPS=Object.freeze(["00001","00002","00003"]);
 const FIXTURES=Object.freeze([
  {id:"saved-taxi",name:ADVANCE_RIDE_DEMO.business,saved:true,active:true,coverageVerified:true,service:"advance-ride",zips:["00001"]},
@@ -12,10 +15,10 @@ const FIXTURES=Object.freeze([
  {id:"unverified",name:"Unverified Taxi (FICTIONAL)",saved:false,active:true,coverageVerified:false,service:"advance-ride",zips:["00001","00002","00003"]},
  {id:"inactive",name:"Inactive Taxi (FICTIONAL)",saved:false,active:false,coverageVerified:true,service:"advance-ride",zips:["00003"]}
 ]);
-export function demoRideMatches(zip){
+export function demoRideMatches(zip,savedIds=["saved-taxi"]){
  if(!DEMO_ZIPS.includes(zip))return {saved:[],network:[]};
  const matches=FIXTURES.filter(p=>p.active===true&&p.coverageVerified===true&&p.service==="advance-ride"&&p.zips.includes(zip));
- return {saved:matches.filter(p=>p.saved===true),network:matches.filter(p=>p.saved===false)};
+ return {saved:matches.filter(p=>savedIds.includes(p.id)),network:matches.filter(p=>!savedIds.includes(p.id))};
 }
 export function demoRideProvider(zip,id){const m=demoRideMatches(zip);return [...m.saved,...m.network].find(p=>p.id===id)||null;}
 export const DEMO_ZONES=["America/Chicago","America/New_York"];
