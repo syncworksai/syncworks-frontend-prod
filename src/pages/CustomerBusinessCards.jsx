@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {Building2, CalendarDays, ChevronLeft, ChevronRight, X, Star, Phone, Mail, ExternalLink, Info} from "lucide-react";
 import "./RolodexCompact.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { extractBusinessCardCode } from "../utils/businessQrCodes.mjs";
 import "./CustomerRolodex.css";
-import api from "../api/client";
+import api,{getToken} from "../api/client";
+import {useAuth} from "../auth/AuthContext";
 import ModeBar from "../components/ModeBar";
 import Button from "../components/ui/Button";
 import AddBusinessCardModal from "../components/BusinessCards/AddBusinessCardModal";
@@ -239,6 +240,10 @@ export default function CustomerBusinessCards() {
   const nav = useNavigate();
   const [urlParams, setUrlParams] = useSearchParams();
   const incomingCode = urlParams.get("code") || "";
+  const {user}=useAuth();const qrSession=getToken();const qrOwner=String(user?.id||"");const qrClaimLock=useRef(false);const qrScope=useRef({owner:qrOwner,session:qrSession});qrScope.current={owner:qrOwner,session:qrSession};
+  const [savedRideBusiness,setSavedRideBusiness]=useState(null);const [qrBusy,setQrBusy]=useState(false);
+  useEffect(()=>{setQrBusy(false);setSavedRideBusiness(null);},[qrOwner,qrSession]);
+  const currentQrScope=(scope)=>!!scope?.session&&!!scope?.owner&&qrScope.current.owner===scope.owner&&qrScope.current.session===scope.session&&getToken()===scope.session;
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -257,17 +262,18 @@ export default function CustomerBusinessCards() {
   useEffect(()=>setPage(0),[search,activeGroup]);
   useEffect(()=>{if(!opened)return;const onKey=e=>{if(e.key==="Escape")setOpened(null)};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[opened]);
 
-  async function load() {
+  async function load(expectedScope=null) {
     setLoading(true);
     setErr("");
     try {
-      const res = await api.get("/me/favorites/businesses/");
-      setItems(safeList(res.data));
+      const res = await api.get("/me/favorites/businesses/",expectedScope?{expectedAuthToken:expectedScope.session}:undefined);
+      if(!expectedScope||currentQrScope(expectedScope))setItems(safeList(res.data));
     } catch (e) {
+      if(expectedScope&&!currentQrScope(expectedScope))return;
       setErr(e?.response?.data?.detail || e?.message || "Failed to load business cards.");
       setItems([]);
     } finally {
-      setLoading(false);
+      if(!expectedScope||currentQrScope(expectedScope))setLoading(false);
     }
   }
 
@@ -380,15 +386,27 @@ export default function CustomerBusinessCards() {
   const [qrPreview, setQrPreview] = useState(null);
   const [qrPreviewError, setQrPreviewError] = useState("");
   useEffect(() => {
+    const scope={owner:qrOwner,session:qrSession};if(incomingCode)setSavedRideBusiness(null);
     const code = extractBusinessCardCode(incomingCode);
     if (!incomingCode) { setQrPreview(null); setQrPreviewError(""); return; }
-    if (!code) { setQrPreview(null); setQrPreviewError("Unrecognized business QR. Ask the business for an updated SyncWorks code."); return; }
+    if (!code||!currentQrScope(scope)||urlParams.getAll("code").length!==1||[...urlParams.keys()].length!==1) { setQrPreview(null); setQrPreviewError("Unrecognized business QR. Ask the business for an updated SyncWorks code."); return; }
     let alive = true;
-    api.get("/me/business-cards/resolve/", { params: { code } })
-      .then(({ data }) => { if(alive) {setQrPreview({ code, business:data?.business });setQrPreviewError("");} })
-      .catch((e) => {if(alive) {setQrPreview(null);setQrPreviewError(e?.response?.data?.detail || "Unable to verify this business QR.");}});
+    setQrPreview(null);setQrPreviewError("");
+    api.get("/me/business-cards/resolve/", { params: { code },expectedAuthToken:scope.session })
+      .then(({ data }) => { if(alive&&currentQrScope(scope)) {const business=data?.business;if(!Number.isSafeInteger(Number(business?.id))||Number(business?.id)<1||typeof business?.name!=="string")throw Error("Invalid business preview");setQrPreview({code,business,scope});setQrPreviewError("");} })
+      .catch(() => {if(alive&&currentQrScope(scope)) {setQrPreview(null);setQrPreviewError("Unable to verify this business QR.");}});
     return () => {alive = false;};
-  }, [incomingCode]);
+  }, [incomingCode,qrOwner,qrSession]);
+
+  async function claimReviewedQr(){
+    const preview=qrPreview,scope=preview?.scope,businessId=Number(preview?.business?.id);if(qrClaimLock.current||!currentQrScope(scope)||!Number.isSafeInteger(businessId)||businessId<1)return;
+    qrClaimLock.current=true;setQrBusy(true);setErr("");setQrPreviewError("");setOk("");
+    try{const response=await api.post("/me/favorites/businesses/claim/",{code:preview.code,expected_business_id:businessId},{expectedAuthToken:scope.session});if(!currentQrScope(scope))return;
+      const business=response?.data?.business;if(Number(business?.id)!==businessId||!response?.data?.id)throw Error("Unverified business claim");
+      setQrPreview(null);const next=new URLSearchParams(urlParams);next.delete("code");setUrlParams(next,{replace:true});setOk("Business card saved.");await load(scope);
+      if(currentQrScope(scope)&&Array.isArray(business.services_offered)&&business.services_offered.some(service=>service?.key==="rideshare-delivery-mobility--ride-share-driver--scheduled-ride"))setSavedRideBusiness({name:business.name,businessId,scope});
+    }catch{if(currentQrScope(scope)){setQrPreview(null);setQrPreviewError("Business save could not be verified. Reopen the current official QR and review the business again. No ride was requested.");}}finally{qrClaimLock.current=false;if(currentQrScope(scope))setQrBusy(false);}
+  }
 
   function clearQrPreview() {
     setQrPreview(null);
@@ -453,7 +471,8 @@ export default function CustomerBusinessCards() {
       <main className="sw-rolodex-main sw-rolo-compact-main">
         <div className="sw-rolodex-head"><div><p>SYNCWORKS / APPS</p><h1>My Rolodex</h1><span>Save, discover and request service from trusted businesses.</span></div><button type="button" onClick={()=>nav("/customer/new-request")}>New Request</button></div>
         {qrPreviewError ? <div role="alert" className="rounded-2xl border border-rose-400/40 bg-rose-950/60 p-3 text-sm text-rose-100">{qrPreviewError}<button type="button" className="ml-3 underline" onClick={clearQrPreview}>Dismiss</button></div> : null}
-        {qrPreview?.business ? <section className="rounded-3xl border border-cyan-300/60 bg-slate-950/80 p-4 shadow-xl"><div className="text-xs font-black uppercase tracking-widest text-cyan-300">Scanned business card</div><h2 className="mt-2 text-xl font-black">{qrPreview.business.name}</h2><p className="mt-1 text-xs text-slate-300">{qrPreview.business.headline || "Verify this business before saving."}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={busy} className="min-h-11 rounded-xl bg-cyan-400 px-4 font-bold text-slate-950 disabled:opacity-60" onClick={async()=>{try{await addByCode(qrPreview.code);clearQrPreview();}catch{}}}>{busy?"Saving…":"Save to Rolodex"}</button><button type="button" onClick={clearQrPreview} className="min-h-11 rounded-xl border border-slate-500 px-4">Not now</button></div></section> : null}
+        {savedRideBusiness&&currentQrScope(savedRideBusiness.scope)&&<section className="rounded-xl border border-current/25 p-3"><p>{savedRideBusiness.name} advertises scheduled rides. Eligibility is verified only after you provide both ZIPs.</p><button type="button" className="min-h-11 rounded-lg border border-current/25 px-3" onClick={()=>nav("/customer?concierge=1&intent=ride",{state:{rideProviderHint:savedRideBusiness.businessId}})}>Book a ride</button></section>}
+        {qrPreview?.business&&currentQrScope(qrPreview.scope) ? <section className="rounded-3xl border border-cyan-300/60 bg-slate-950/80 p-4 shadow-xl"><div className="text-xs font-black uppercase tracking-widest text-cyan-300">Scanned business card</div><h2 className="mt-2 text-xl font-black">{qrPreview.business.name}</h2><p className="mt-1 text-xs text-slate-300">{qrPreview.business.headline || "Verify this business before saving."}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={busy||qrBusy} className="min-h-11 rounded-xl bg-cyan-400 px-4 font-bold text-slate-950 disabled:opacity-60" onClick={claimReviewedQr}>{qrBusy?"Saving…":"Save to Rolodex"}</button><button type="button" onClick={clearQrPreview} className="min-h-11 rounded-xl border border-slate-500 px-4">Not now</button></div></section> : null}
         <div className="sw-rolo-toolbar">
           <div className="sw-rolo-toolbar-actions">
             <button type="button" onClick={()=>nav(-1)} disabled={busy}>Back</button>

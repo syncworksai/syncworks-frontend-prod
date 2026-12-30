@@ -241,6 +241,7 @@ function AccountScopedTicketCreator({
   onOpenAvailability = null,
   onListBusiness = null,
   initialSearchQuery = "",
+  rideProviderHint = null,
   initialPriority = "",
   initialZip = "",
 }) {
@@ -943,6 +944,7 @@ function AccountScopedTicketCreator({
               ) : null}
               <MarketplaceSearchPanel
                 initialSearchQuery={initialSearchQuery}
+                rideProviderHint={rideProviderHint}
                 onListBusiness={onListBusiness}
                 onFindBusinesses={typeof onOpenAvailability==="function"?service=>onOpenAvailability({selectedService:service,serviceZip,fullServiceAddress}):null}
                 routeChooser={!isBusinessInternal ? (<RequestRouteChooser

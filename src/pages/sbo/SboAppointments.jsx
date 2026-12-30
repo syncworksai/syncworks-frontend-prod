@@ -1,3 +1,4 @@
+import AdvanceRideRecords from "../../components/requests/new-request/AdvanceRideRecords";
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Clock3, LoaderCircle, Mail, RefreshCw, Send, Settings2, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -113,6 +114,7 @@ export default function SboAppointments() {
           </div>
         </section>
 
+        <AdvanceRideRecords owner/>
         {notice ? <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[.06] p-4 text-sm text-cyan-100">{notice}</div> : null}
 
         <div className="grid gap-4 lg:grid-cols-[.9fr_1.1fr]">

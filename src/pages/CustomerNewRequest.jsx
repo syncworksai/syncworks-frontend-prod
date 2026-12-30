@@ -27,6 +27,8 @@ export default function CustomerNewRequest({ embedded = false } = {}) {
   }, [embedded]);
   const location = useLocation();
   const requestPrefill = location.state?.requestPrefill || {};
+  const hint=location.state?.rideProviderHint;
+  const rideProviderHint=new URLSearchParams(location.search).get("intent")==="ride"&&Number.isSafeInteger(hint)&&hint>0?hint:null;
   const jarvisDetails = typeof location.state?.jarvisDescription === "string" ? location.state.jarvisDescription.slice(0, 3000) : "";
 
   function handleCreated({ id }) {
@@ -45,6 +47,7 @@ export default function CustomerNewRequest({ embedded = false } = {}) {
         mode={MARKETPLACE_MODES.CUSTOMER_MARKETPLACE}
         initialDetails={jarvisDetails || requestPrefill.details || ""}
         initialSearchQuery={requestPrefill.serviceQuery || ""}
+        rideProviderHint={rideProviderHint}
         initialPriority={requestPrefill.priority || ""}
         initialZip={requestPrefill.zip || ""}
         title="New Request"

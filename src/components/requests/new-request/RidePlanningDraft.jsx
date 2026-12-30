@@ -1,60 +1,44 @@
-import React, { useState } from "react";
-
-// Local planning only. No persistence, location lookup, provider verification,
-// marketplace handoff, contact, dispatch, payment or service-request submission.
+import React,{useState,useRef,useEffect} from 'react';
+import {getToken} from '../../../api/client';
+import {rideCandidates,submitAdvanceRide,riderDetail} from '../../../api/advanceRide';
+import {readCandidates,readRide,makeRideBody,validZip,rideStatus,suggestedSavedCandidate} from '../../../api/advanceRideContract.mjs';
 const questions=[
-  {key:"destination",question:"Where to?",label:"Destination",placeholder:"Enter destination address or place",max:200},
-  {key:"pickup",question:"Where are you coming from?",label:"Pickup",placeholder:"Enter pickup address or place",max:200},
-  {key:"when",question:"When do you need the ride?",label:"Ride date and time",placeholder:"e.g. Today at 8 AM",max:100},
-  {key:"phone",question:"What phone number would you like to include in your ride plan? (Optional)",label:"Contact phone",placeholder:"Phone number (optional)",max:32,type:"tel",optional:true},
-  {key:"details",question:"Any other details, such as luggage or accessibility needs? (Optional)",label:"Ride details",placeholder:"Optional details",max:300,optional:true},
+ {key:'dropoff_address',label:'Destination',question:'Where to?',placeholder:'Street address',max:240},
+ {key:'destination_zip',label:'Destination ZIP',question:'What is the destination ZIP?',type:'text',inputMode:'numeric',max:5},
+ {key:'pickup_address',label:'Pickup',question:'Where are you coming from?',placeholder:'Street address',max:240},
+ {key:'pickup_zip',label:'Pickup ZIP',question:'What is the pickup ZIP?',type:'text',inputMode:'numeric',max:5},
+ {key:'requested_date',label:'Ride date',question:'Which date?',type:'date'},
+ {key:'requested_time',label:'Ride time',question:'What local time should the business review?',type:'time'},
 ];
-const empty={destination:"",pickup:"",when:"",phone:"",details:"",company:""};
-export default function RidePlanningDraft({savedProviders=[]}) {
-  const [choice,setChoice]=useState("");
-  const [values,setValues]=useState(empty);
-  const [step,setStep]=useState(0);
-  const field=questions[step];
-  const change=(key,value)=>setValues(previous=>({...previous,[key]:value}));
-  const advance=()=>{if(field&&(field.optional||values[field.key].trim()))setStep(step+1);};
-  const choose=value=>{setChoice(value);change("company","");setStep(value==="existing"?6:7);};
-  const goBack=()=>setStep(value=>Math.max(0,value===7&&choice==="find"?5:value-1));
-  const review=step===7;
-  return <section aria-label="Rideshare planning draft" className="rounded-xl border border-current/25 p-3 space-y-3">
-    <p className="text-sm font-semibold">It sounds like you're looking for a rideshare.</p>
-    <p className="text-xs opacity-80">Passenger ride booking is not available in Concierge yet. This is an unsaved planning draft; no company, driver, availability or price is verified.</p>
-    {field && <form onSubmit={e=>{e.preventDefault();advance();}} className="space-y-3">
-      {step>0 && values[questions[step-1].key] && <p className="ml-5 rounded-lg border border-current/15 p-2 text-sm break-words">{values[questions[step-1].key]}</p>}
-      <label className="block text-sm font-semibold">{field.question}
-        <input key={field.key} aria-label={field.label} value={values[field.key]} onChange={e=>change(field.key,e.target.value)} maxLength={field.max} type={field.type||"text"} placeholder={field.placeholder} className="mt-2 block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/>
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={!field.optional&&!values[field.key].trim()} className="rounded-lg border border-current/30 px-3 py-2 text-sm disabled:opacity-50">Continue ↑</button>
-        {field.optional&&<button type="button" onClick={()=>{change(field.key,"");setStep(step+1);}} className="rounded-lg border border-current/25 p-2 text-sm">Skip</button>}
-      </div>
-    </form>}
-    {step===5 && <>
-      <p className="text-sm">Do you already have a company you'd like to use, or do you need to find one?</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={()=>choose("existing")} className="rounded-lg border border-current/30 p-2 text-sm">Use a company I know</button>
-        <button type="button" onClick={()=>choose("find")} className="rounded-lg border border-current/30 p-2 text-sm">Help me find a company</button>
-      </div>
-    </>}
-    {step===6 && <>
-      {savedProviders.length>0 && <label className="block text-xs">Choose a saved Rolodex company (not verified for rides)
-        <select aria-label="Saved Rolodex company" value="" onChange={e=>{if(e.target.value)change("company",e.target.value);}} className="block w-full rounded-lg bg-[Canvas] border border-current/25 p-2 text-base"><option value="">Choose saved company</option>{savedProviders.filter(row=>row.name).map(row=><option key={row.id} value={row.name}>{row.name}</option>)}</select>
-      </label>}
-      <label className="block text-sm">Which company?<input aria-label="Company name" value={values.company} onChange={e=>change("company",e.target.value)} maxLength={120} className="block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/></label>
-      <button type="button" disabled={!values.company.trim()} onClick={()=>setStep(7)} className="rounded-lg border border-current/30 p-2 text-sm disabled:opacity-50">Review ride plan</button>
-    </>}
-    {review && <div className="rounded-lg border border-current/20 p-3 space-y-2" aria-live="polite">
-      <h3 className="font-bold text-sm">Your ride plan · not booked</h3>
-      <p className="text-sm break-words">Company: {choice==="existing"?values.company:"Not selected"}</p>
-      <p className="text-sm break-words">Destination: {values.destination}</p><p className="text-sm break-words">Pickup: {values.pickup}</p><p className="text-sm break-words">When: {values.when}</p>
-      {values.phone&&<p className="text-sm break-words">Phone: {values.phone}</p>}{values.details&&<p className="text-sm break-words">Details: {values.details}</p>}
-      <p className="text-xs">I cannot verify ride company availability or send alerts from this draft. Contact a trusted ride company directly to confirm availability and pricing. Nothing was sent or charged.</p>
-      <button type="button" onClick={()=>setStep(0)} className="underline text-sm">Edit ride plan</button>
-    </div>}
-    {step>0&&!review&&<button type="button" onClick={goBack} className="underline text-sm">Back</button>}
-  </section>;
+const empty={dropoff_address:'',destination_zip:'',pickup_address:'',pickup_zip:'',requested_date:'',requested_time:'',contact_phone:'',share_consent:false};
+const button='rounded-lg border border-current/30 min-h-11 px-3 py-2 text-sm disabled:opacity-50';
+const input='mt-2 block w-full min-w-0 rounded-lg border border-current/25 p-2 text-base bg-transparent';
+function Summary({data}){return <div className="space-y-1 break-words text-sm"><p>Destination: {data.dropoff_address}, {data.destination_zip}</p><p>Pickup: {data.pickup_address}, {data.pickup_zip}</p><p>Requested: {data.requested_date} at {data.requested_time}{data.timezone?` (${data.timezone})`:''}</p>{data.contact_phone&&data.share_consent&&<p>Callback: {data.contact_phone} (self-reported, unverified)</p>}</div>;}
+export default function RidePlanningDraft({savedProviders=[],savedProvidersLoading=false,rideProviderHint=null,onPendingChange}){
+ const [values,setValues]=useState(empty),[step,setStep]=useState(0),[matches,setMatches]=useState(null),[selected,setSelected]=useState(null),[review,setReview]=useState(null),[receipt,setReceipt]=useState(null),[error,setError]=useState(''),[pending,setPending]=useState(false),[uncertain,setUncertain]=useState(false),[unavailable,setUnavailable]=useState(false),[hint,setHint]=useState(rideProviderHint),[hintMissing,setHintMissing]=useState(false);
+ const session=useRef(getToken()),alive=useRef(false),lock=useRef(false),key=useRef(null);useEffect(()=>{alive.current=true;return()=>{alive.current=false;onPendingChange?.(false);};},[]);
+ const current=()=>alive.current&&!!session.current&&session.current===getToken();
+ function busy(value){lock.current=value;setPending(value);onPendingChange?.(value);}
+ function change(event){const {name,value,type,checked}=event.target;setValues(old=>({...old,[name]:type==='checkbox'?checked:value,...(name==='contact_phone'?{share_consent:false}:{})}));setError('');}
+ const suggested=suggestedSavedCandidate(matches,hint,savedProviders);
+ const field=questions[step];const fieldValid=field&&values[field.key].trim()&&(field.key.endsWith('_zip')?validZip(values[field.key]):true);
+ function next(event){event.preventDefault();if(fieldValid){setStep(s=>s+1);setError('');}}
+ function edit(){if(pending||uncertain)return;setStep(0);setMatches(null);setSelected(null);setReview(null);setUnavailable(false);setError('');key.current=null;setValues(v=>({...v,contact_phone:'',share_consent:false}));}
+ async function find(){if(lock.current||savedProvidersLoading||!current()||!validZip(values.pickup_zip)||!validZip(values.destination_zip))return;busy(true);setError('');try{const r=await rideCandidates(session.current,values.pickup_zip,values.destination_zip);if(!current())return;const data=readCandidates(r.data);if(data.match_type==='SAVED'){
+ // A server-side favorite must also be present in the account-scoped Rolodex read; no local/device records.
+ const savedIds=new Set(savedProviders.filter(p=>p.saved_source==='account').map(p=>Number(p.id)));
+ if(data.candidates.some(row=>!savedIds.has(row.business_id)))throw Error('Account-saved business could not be verified.');
+ }if(hint&&!suggestedSavedCandidate(data,hint,savedProviders)){setHintMissing(true);setHint(null);}setMatches(data);setUnavailable(false);setStep(7);}catch(e){if(current()){setUnavailable(true);setMatches(null);setStep(7);setError('Ride inquiry is unavailable or eligibility could not be verified. Your details stay in this local plan; nothing was sent.');}}finally{if(current())busy(false);}}
+ function select(candidate){setSelected(candidate);setValues(v=>({...v,contact_phone:'',share_consent:false}));setStep(8);setError('');}
+ function prepare(e){e.preventDefault();try{setReview(makeRideBody(values,selected));key.current=null;setStep(9);setError('');}catch(e){setError(e.message);}}
+ async function confirm(){if(lock.current||!current()||!review||!selected)return;busy(true);setError('');try{if(!key.current)key.current=crypto.randomUUID();const r=await submitAdvanceRide(session.current,review,key.current);if(!current())return;const confirmed=readRide(r.data,{businessName:selected.business_name,businessId:selected.business_id,source:selected.source,body:review});setReceipt(confirmed);setReview(null);setUncertain(false);setValues(empty);setStep(10);}catch(e){if(current()){const status=e?.response?.status;if(!uncertain&&[400,403,404,409].includes(status)){setReview(null);setSelected(null);setMatches(null);setStep(6);key.current=null;setError('This request was not accepted. Eligibility, cutoff or details may have changed. Review your ZIPs and check businesses again.');}else{setUncertain(true);setError('Submission was not verified. Retry this exact request with the same key or check Requests. Do not assume a pickup was booked.');}}}finally{if(current())busy(false);}}
+ async function refresh(){if(lock.current||!current()||!receipt)return;busy(true);setError('');try{const r=await riderDetail(session.current,receipt.request_id);if(current())setReceipt(readRide(r.data,{businessName:receipt.business_name,businessId:receipt.business_id,source:receipt.source,requestId:receipt.request_id}));}catch{if(current())setError('Could not verify the latest request status.');}finally{if(current())busy(false);}}
+ return <section aria-label="Rideshare planning draft" className="rounded-xl border border-current/25 p-3 space-y-3"><p className="text-sm font-semibold">It sounds like you're looking for a rideshare.</p><p className="text-xs opacity-80">An advance request is not a reservation. No fare, driver, capacity, dispatch or pickup is confirmed.</p>{error&&<p role="alert" className="text-sm break-words">{error}</p>}
+ {field&&<form onSubmit={next} className="space-y-3"><label className="block text-sm font-semibold">{field.question}<input key={field.key} aria-label={field.label} name={field.key} value={values[field.key]} onChange={change} type={field.type||'text'} inputMode={field.inputMode} maxLength={field.max} placeholder={field.placeholder} className={input} required autoComplete="off"/></label><button type="submit" disabled={!fieldValid} className={button}>Continue ↑</button>{step>0&&<button className={button} type="button" onClick={()=>setStep(s=>s-1)}>Back</button>}</form>}
+ {step===6&&<div className="space-y-2"><Summary data={values}/><p className="text-xs">Check only your pickup and destination ZIPs against eligible ride businesses. Your street addresses, name and phone are not sent during this lookup.</p><button className={button} type="button" disabled={pending||savedProvidersLoading} onClick={find}>{pending?'Checking…':'Find eligible ride businesses'}</button><button className={button} type="button" onClick={edit} disabled={pending}>Edit plan</button></div>}
+ {step===7&&<div className="space-y-2">{hintMissing&&<p role="status" className="text-sm">Your previously selected saved business is not verified as eligible for both ZIPs. No alternate business has been chosen.</p>}{unavailable||matches?.match_type==='NONE'?<><h3 className="font-semibold">Your ride plan · not sent</h3><Summary data={values}/><p className="text-xs">{unavailable?'Ride requests are unavailable.':'No eligible saved or opted-in network business matched both ZIPs.'} Contact a trusted ride company directly. No company was contacted or payment made.</p><button className={button} type="button" onClick={edit}>Edit ride plan</button></>:<><h3 className="font-semibold">{matches?.match_type==='SAVED'?'Eligible businesses saved in your Rolodex':'Eligible opted-in ride businesses'}</h3><p className="text-xs">Select one company explicitly. ZIP coverage and pilot eligibility are not live availability or a pickup guarantee.</p>{matches?.candidates.map(row=><button key={row.business_id} className={`${button} block w-full text-left`} type="button" onClick={()=>select(row)}>{row.business_name}{suggested?.business_id===row.business_id?" (previously selected saved business)":""} · submit before {row.preceding_day_cutoff} previous day ({row.timezone})</button>)}<button className={button} type="button" onClick={edit}>Edit ride plan</button></>}</div>}
+ {step===8&&selected&&<form onSubmit={prepare} className="space-y-3"><h3 className="font-semibold">Request {selected.business_name}</h3><p className="text-xs">Requests must arrive before {selected.preceding_day_cutoff} on the previous local calendar day ({selected.timezone}). No same-day rides. No booking is guaranteed.</p><label>Optional callback phone<input name="contact_phone" type="tel" maxLength={32} value={values.contact_phone} onChange={change} className={input} autoComplete="off"/></label>{values.contact_phone.trim()&&<label className="flex gap-2 items-start text-sm"><input name="share_consent" type="checkbox" checked={values.share_consent} onChange={change} required/>Share this unverified number only with {selected.business_name}. No SMS will be sent.</label>}<button type="submit" className={button}>Review ride request</button><button className={button} type="button" onClick={()=>{setSelected(null);setValues(v=>({...v,contact_phone:'',share_consent:false}));setStep(7);}}>Change business</button></form>}
+ {step===9&&review&&selected&&<section aria-label="Review ride request" className="space-y-2"><h3 className="font-semibold">Review before sending to {selected.business_name}</h3><Summary data={{...review,timezone:selected.timezone}}/><p className="text-xs">Confirm to share these exact journey details, available account display name, and consented callback only with this selected business. No reason for travel is needed. They will review the request. No dispatch, booking, fare, or payment is confirmed.</p><button className={button} type="button" disabled={pending} onClick={confirm}>{uncertain?'Retry same confirmed request':'Confirm and send ride request'}</button>{!uncertain&&<button className={button} type="button" disabled={pending} onClick={()=>{setReview(null);setStep(8);}}>Back</button>}</section>}
+ {step===10&&receipt&&<section aria-label="Ride request receipt" className="space-y-2"><h3 className="font-semibold">Ride request recorded</h3><p className="break-all text-xs">Request {receipt.request_id}</p><p>{receipt.business_name} · {rideStatus(receipt.status)}</p><Summary data={receipt}/><button type="button" className={button} disabled={pending} onClick={refresh}>Refresh ride status</button><p className="text-xs">This is not a booked or dispatched ride. Changes and cancellation are not available in this pilot draft. See Requests to review recorded ride status.</p></section>}
+ </section>;
 }

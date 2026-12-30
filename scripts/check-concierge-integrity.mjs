@@ -115,8 +115,8 @@ test("Concierge uses conservative intent matcher with explicit passenger ride li
  assert.doesNotMatch(source,/onConciergeSavedProvider\(row\)/);
  assert.match(source,/isPassengerRideIntent\(conciergeNeeds\[activeNeed\]\) \? <RidePlanningDraft/);
  const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
- assert.match(draft,/Passenger ride booking is not available in Concierge yet/);
- assert.match(draft,/Your ride plan · not booked/);
+ assert.match(draft,/An advance request is not a reservation/);
+ assert.match(draft,/Your ride plan · not sent/);
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
 });
 
@@ -134,12 +134,12 @@ test("shared header and Concierge use the metallic S without wordmark or portrai
  assert.equal((panel.match(/syncworks-metallic-s-desktop\.webp/g)||[]).length,2);
 });
 
-test("rideshare plan prompts destination before pickup, time and optional contact details locally",()=>{
+test("rideshare plan asks exact manual destination/pickup ZIPs before eligible lookup and named review",()=>{
  const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
- assert.ok(draft.indexOf('key:"destination"')<draft.indexOf('key:"pickup"'));
- assert.ok(draft.indexOf('key:"pickup"')<draft.indexOf('key:"when"'));
- for(const label of ["Where to?","Where are you coming from?","When do you need the ride?","Contact phone","Ride details","Use a company I know","Help me find a company","Your ride plan · not booked"]) assert.ok(draft.includes(label),label);
- assert.match(draft,/cannot verify ride company availability or send alerts/);
+ assert.ok(draft.indexOf("key:'dropoff_address'")<draft.indexOf("key:'pickup_address'"));
+ assert.ok(draft.indexOf("key:'pickup_address'")<draft.indexOf("key:'requested_date'"));
+ for(const label of ["Where to?","Where are you coming from?","Destination ZIP","Pickup ZIP","Which date?","Optional callback phone","Find eligible ride businesses","Confirm and send ride request","Your ride plan · not sent"])assert.ok(draft.includes(label),label);
+ assert.match(draft,/No eligible saved or opted-in network business matched both ZIPs/);
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
 });
 
