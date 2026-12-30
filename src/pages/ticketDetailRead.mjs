@@ -19,3 +19,13 @@ export function latestRecordedTicketEvent(ticket){
  const fields=["created_at","assigned_at","accepted_at","scheduled_at","en_route_at","on_site_at","started_at","awaiting_approval_at","completed_at","invoiced_at","paid_at","closed_at","cancelled_at","archived_at"];
  return fields.map(field=>ticket?.[field]).filter(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]??null;
 }
+
+// Quote/work-note panels are deliberately available only for known direct
+// provider tickets. An accepted Marketplace ticket retains its Marketplace
+// origin; do not navigate to an unsupported blank tab after starting work.
+export function providerDirectWorkAvailable(ticket){
+ return ticket?.is_marketplace===false;
+}
+export function providerStartTab(ticket){
+ return providerDirectWorkAvailable(ticket)?"work":"overview";
+}

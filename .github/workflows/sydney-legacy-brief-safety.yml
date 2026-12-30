@@ -1,0 +1,22 @@
+name: Sydney legacy briefing consent boundaries
+on:
+  pull_request:
+    paths:
+      - 'src/components/customer/OfficeAgentDockV27.jsx'
+      - 'src/components/customer/sydneySavedForecast.mjs'
+      - 'src/api/homeForecast.js'
+      - 'src/api/freeHomeForecast.mjs'
+      - 'scripts/check-sydney-legacy-brief*.mjs'
+      - '.github/workflows/sydney-legacy-brief-safety.yml'
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/check-sydney-legacy-brief.mjs
+      - run: node scripts/check-sydney-legacy-brief-browser.mjs

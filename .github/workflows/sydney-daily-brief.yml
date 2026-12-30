@@ -1,0 +1,22 @@
+name: Sydney deterministic daily brief boundary
+on:
+  pull_request:
+    paths:
+      - 'src/components/customer/SydneyQuickChat.jsx'
+      - 'src/components/customer/sydneyQuickTaskIntent.mjs'
+      - 'src/api/syncAi.js'
+      - 'src/pages/SyncAssistant.jsx'
+      - 'scripts/check-sydney-daily-brief*.mjs'
+      - '.github/workflows/sydney-daily-brief.yml'
+jobs:
+  daily-brief:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/check-sydney-daily-brief.mjs
+      - run: node scripts/check-sydney-daily-brief-browser.mjs
