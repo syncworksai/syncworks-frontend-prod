@@ -72,9 +72,9 @@ export default function GlobalModeBar() {
   async function requestInstallFromMenu(){
     setInstallNotice("");
     const result=await webAppInstall.promptFromUserClick();
-    if(result==="accepted")setInstallNotice("Follow remaining browser instructions.");
-    else if(result==="dismissed")setInstallNotice("Installation dismissed. Open guide when ready.");
-    else setInstallNotice("No browser prompt. Open the install guide.");
+    if(result==="accepted")setInstallNotice("Follow browser instructions");
+    else if(result==="dismissed")setInstallNotice("Install dismissed · open guide");
+    else setInstallNotice("No prompt · open guide");
   }
   const [menuSection, setMenuSection] = useState("dashboards");
   const [businessExpanded, setBusinessExpanded] = useState(false);
