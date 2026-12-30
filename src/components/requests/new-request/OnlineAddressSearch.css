@@ -1,0 +1,16 @@
+/* Future isolated online autocomplete; no layout effects outside its own card. */
+.sw-online-address-search{display:grid;gap:8px;min-width:0;padding:9px;border:1px solid #a78a554d;border-radius:12px;background:#14110e;color:#f3eee3;font:inherit}
+.sw-online-address-search *{box-sizing:border-box;min-width:0}
+.sw-online-address-search p{margin:0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.sw-online-address-search label{display:grid;gap:4px;font-size:12px;color:#e3c797}
+.sw-online-address-search input:not([type=checkbox]){width:100%;min-height:44px;padding:7px;border:1px solid #6c583b;border-radius:7px;background:#080807;color:#fff;font-size:16px;outline-offset:2px}
+.sw-online-address-search button{min-height:44px;padding:7px 9px;border:1px solid #8c7351;border-radius:8px;background:#201b15;color:#f0d7ad;font:inherit;font-size:13px;overflow-wrap:anywhere;text-align:center}
+.sw-online-address-search button:disabled{opacity:.45;cursor:not-allowed}
+.sw-online-address-search .sw-online-address-consent{display:flex;align-items:flex-start;gap:8px;min-height:44px;line-height:1.45}
+.sw-online-address-consent input{width:18px;height:18px;flex:none;accent-color:#dec18b;margin-top:2px}
+.sw-online-address-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}.sw-online-address-heading strong{font-size:14px}
+.sw-online-address-bias{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.65fr) minmax(0,.9fr);gap:5px}
+.sw-online-address-results{display:grid;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.sw-online-address-results button{text-align:left}
+.sw-online-address-credit a{color:#e2c795;text-decoration:underline}
+.sw-online-address-search :is(button,a,input):focus-visible{outline:2px solid #e8ca92;outline-offset:2px}
