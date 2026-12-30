@@ -221,3 +221,32 @@ test("ride address suggestions reuse session-scoped loaded receipt, no extra pla
  assert.match(field,/onClick=\{\(\)=>\{setSelected\(row\);onChange\(row.address\);\}\}/);assert.match(field,/No matching saved address/);
  for(const source of [draft,field])assert.doesNotMatch(source,/api\.(?:get|post|patch)|fetch\(|localStorage|geolocation|PlaceSearchField/);
 });
+
+import {EMPTY_REVIEWED_ADDRESS,reviewedAddressDraft,sameReviewedAddress,findOwnedReviewedDuplicate,verifiedReviewedSave,mergeSameSessionSavedLocations} from "../src/components/requests/new-request/reviewedSavedAddressModel.mjs";
+test("reviewed saved address requires separate full fields and exact private SAVED payload",()=>{
+ const base={...EMPTY_REVIEWED_ADDRESS,label:"Gym",street:"101 Fictional Main St",unit:"Suite 2",city:"Example",state:"al",zip:"00501"};
+ for(const fields of [{...base,label:""},{...base,street:""},{...base,city:""},{...base,state:"ZZ"},{...base,zip:"00501-1234"},{...base,street:"one\nother"},{...base,label:"a".repeat(81)}])assert.equal(reviewedAddressDraft(fields).valid,false);
+ const result=reviewedAddressDraft({...base,reuse_existing:false,kind:"HOME",latitude:22,country:"CA",is_default_service:true});
+ assert.deepEqual(result.payload,{reuse_existing:true,kind:"SAVED",label:"Gym",address_line1:"101 Fictional Main St",address_line2:"Suite 2",city:"Example",state:"AL",postal_code:"00501",country:"US",is_default_service:false});
+ assert.equal(reviewedAddressDraft({label:"YMCA",street:"",unit:"",city:"",state:"",zip:""}).valid,false);
+});
+test("reviewed address exact owned duplicate never relabels Home/Work, no fuzzy unit/ZIP merge",()=>{
+ const p=reviewedAddressDraft({label:"Gym",street:"101 Fictional Main St",unit:"Suite 2",city:"Example",state:"AL",zip:"00501"}).payload;
+ const home={id:3,kind:"HOME",label:"Home existing",address_line1:"101  fictional Main St",address_line2:"suite 2",city:"EXAMPLE",state:"al",postal_code:"00501",country:"us",is_default_service:true,latitude:22,longitude:33};
+ assert(sameReviewedAddress(home,p));assert(!sameReviewedAddress({...home,address_line2:"Suite 3"},p));assert(!sameReviewedAddress({...home,postal_code:"00501-1234"},p));
+ const own={source:"IDENTITY",homeLocation:home,savedLocations:[]};
+ const duplicate=findOwnedReviewedDuplicate(own,p);assert.equal(duplicate.id,3);assert.equal(duplicate.label,"Home existing");assert.equal(duplicate.is_default_service,true);assert.equal("latitude" in duplicate,false);
+ assert.equal(findOwnedReviewedDuplicate({...own,source:"LEGACY"},p),null);
+ const saved=verifiedReviewedSave({status:200,data:home},p);assert.equal(saved.created,false);assert.equal(saved.row.label,"Home existing");
+ const newRow={...p,id:4};delete newRow.reuse_existing;
+ assert.equal(verifiedReviewedSave({status:201,data:newRow},p).created,true);
+ for(const bad of [{status:201,data:home},{status:201,data:{...newRow,label:"Other"}},{status:201,data:{...newRow,latitude:22}},{status:200,data:{...home,address_line2:"Suite 3"}},{status:202,data:newRow}])assert.equal(verifiedReviewedSave(bad,p),null);
+ const overlay=mergeSameSessionSavedLocations(null,[verifiedReviewedSave({status:201,data:newRow},p).row]);assert.equal(savedRideLocations(overlay)[0].label,"Gym");assert.equal(mergeSameSessionSavedLocations(null,[]),null);
+});
+test("private address write is isolated, explicit, scoped, and does not submit a ride",()=>{
+ const review=read("src/components/requests/new-request/ReviewedSavedAddress.jsx"),draft=read("src/components/requests/new-request/RidePlanningDraft.jsx"),field=read("src/components/requests/new-request/SavedRideAddressField.jsx");
+ for(const text of ['SAVE_PATH="/identity/locations/save-reviewed/"','!confirmed||held||lock.current','client.post(SAVE_PATH,review.payload','verifiedReviewedSave(result,review.payload)','readSession()===session.current','controller.current?.abort()','onUncertain?.()'])assert.ok(review.includes(text),text);
+ assert.match(review,/No automatic retry/);assert.doesNotMatch(review,/localStorage|sessionStorage|geolocation|PlaceSearchField|fetch\(/);
+ assert.match(draft,/if\(saveReviewOpen\|\|saveReviewBusy\)return/);assert.match(draft,/if\(receipt.server\)clearCustomerRequestProfileCache\(\)/);assert.match(draft,/setSavedOverlay\(\[\]\)/);
+ assert.match(field,/Save this address/);assert.match(field,/saveBlocked/);assert.match(field,/\/profile\?panel=location/);assert.match(read("src/App.jsx"),/path="\/profile"/);assert.match(read("src/pages/IdentitySettings.jsx"),/get\("panel"\)==="location"/);
+});
