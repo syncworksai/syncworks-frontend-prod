@@ -470,3 +470,49 @@ nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-s
 nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-grid>button{background:transparent!important;color:#e5d5b7!important}
 nav.sw-role-mobile-nav[data-role-theme]:not([data-role-theme=light]):not([data-syncfit-route=true]) .sw-role-mobile-nav-grid>button.active{background:var(--sw-classic-selected)!important;border-color:var(--sw-classic-active)!important;color:var(--sw-classic-gold)!important}
 }
+
+/* The metallic S is intentionally the dominant mark in the shared dock.
+ * Reserve a wider footprint, not extra dock height; contain the entire asset.
+ * Only branded centers opt in, leaving SYNCFIT portraits and role actions alone. */
+nav[data-simple-customer-nav] > button[data-metallic-center="true"] > img[data-metallic-center-mark="true"],
+nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button[data-metallic-center="true"] .sw-role-mobile-nav-center-orb > img[data-metallic-center-mark="true"] {
+  display:block;
+  flex:none;
+  box-sizing:border-box;
+  width:48px!important;
+  height:32px!important;
+  max-width:100%;
+  padding:1px 2px!important;
+  object-fit:contain!important;
+  object-position:center;
+  border:1px solid #a98b5a!important;
+  border-radius:9px!important;
+  background:linear-gradient(150deg,#33281c 0%,#100e0b 55%,#080706 100%)!important;
+  box-shadow:inset 0 1px 0 #eac88b26,0 1px 4px #0005!important;
+  filter:brightness(1.12) contrast(1.04)!important;
+  transform:none!important;
+  animation:none!important;
+}
+/* The role dock's outer orb must not crop the same wide mark or add a second halo. */
+nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button.sw-role-mobile-nav-center[data-metallic-center="true"] > .sw-role-mobile-nav-center-orb {
+  flex:none;
+  width:48px!important;
+  height:32px!important;
+  max-width:100%;
+  border:0!important;
+  padding:0!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  animation:none!important;
+  overflow:visible;
+}
+nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button.sw-role-mobile-nav-center[data-metallic-center="true"] > .sw-role-mobile-nav-center-orb::after {display:none!important}
+nav[data-simple-customer-nav] > button[data-metallic-center="true"]:focus-visible,
+nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button[data-metallic-center="true"]:focus-visible {
+  outline:2px solid #e7c891!important;
+  outline-offset:-2px;
+}
+nav[data-simple-customer-nav] > button[data-metallic-center="true"][aria-current="page"] > img[data-metallic-center-mark="true"] {
+  border-color:#f0d4a1!important;
+}
