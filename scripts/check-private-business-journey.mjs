@@ -57,3 +57,14 @@ test('advance ride stays direct; callback is only sample and no automatic bookin
  const invalid={...request,contact_phone:'205-555-1234'};assert.strictEqual(change(empty,{...C,type:'SUBMIT',request:invalid,route:'DIRECT'}),empty);
  const extra=submit({...request,rider:'Not the sample',business_name:'Not the sample',private_note:'wrong'},'DIRECT');assert.equal(extra.request.rider,D.rider);assert.equal(extra.request.business_name,D.business);assert.ok(!('private_note' in extra.request));
 });
+
+test('optional luggage remains scoped to sample ride and named owner without capacity or payment claims',()=>{
+ const request=ride('saved-taxi','00001'),empty=createDemoJourney();
+ assert.equal('luggage' in request,false);
+ const pending=submit({...request,luggage:'2'},'DIRECT');
+ assert.equal(select(pending,C).request.luggage,'2');assert.equal(select(pending,B('saved-taxi')).request.luggage,'2');assert.equal(select(pending,B('network-taxi')).request,null);
+ assert.equal(as(pending,'ACCEPT','saved-taxi').request.luggage,'2');assert.equal(pending.request.booking_confirmed,false);assert.equal(pending.request.dispatch_confirmed,false);assert.equal(pending.request.payment_processed,false);
+ assert.equal(submit({...request,luggage:'0'},'DIRECT').request.luggage,'0');assert.equal(submit({...request,luggage:'7+'},'DIRECT').request.luggage,'7+');assert.equal('luggage' in submit({...request,luggage:''},'DIRECT').request,false);
+ for(const luggage of ['invalid',-1,{},'medical visit'])assert.strictEqual(change(empty,{...C,type:'SUBMIT',request:{...request,luggage},route:'DIRECT'}),empty);
+ assert.equal('luggage' in submit({...hvac(),luggage:'2'},'DIRECT').request,false);
+});
