@@ -483,7 +483,7 @@ export default function Upgrade() {
             title="Full Business · Metered"
             badge={promoApplied ? "Access Active" : "Business Owner"}
             price={promoApplied ? "$0 with access code" : modulePrice("SBO")}
-            subtitle="CRM and Leads together. Business-paid 1% on eligible collected transactions, capped at $50."
+            subtitle="CRM and Leads together. Business-paid 1% of eligible collected pre-tax service subtotal, capped at $50."
             bullets={[
               "Marketplace routing and customer requests",
               "Job tracking, invoices, and collections",
@@ -601,7 +601,7 @@ export default function Upgrade() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold text-slate-100">Full Business · Metered</div>
-                <div className="text-xs text-slate-400 mt-1">CRM and Leads together; metered 1% eligible transaction fee, capped at $50.</div>
+                <div className="text-xs text-slate-400 mt-1">CRM and Leads together; metered 1% of eligible collected pre-tax service subtotal, capped at $50.</div>
               </div>
               <Pill tone="indigo">{modulePrice("SBO")}</Pill>
             </div><p className="mt-2 text-xs">Leads Only {modulePrice("LEADS")} · Full Business Flat {modulePrice("SBO_FLAT")}</p><p className="mt-2 text-xs">{BUSINESS_PLAN_REPLACEMENT} {BUSINESS_FEE_DISCLOSURE}</p>
