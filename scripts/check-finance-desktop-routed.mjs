@@ -58,9 +58,12 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
     check(buttons.map(x=>x.textContent.trim()).join('|')==='Home|Brief|Concierge|Tasks|Apps',"Personal dock targets changed");
     check(!!mark&&mark.complete&&mark.naturalWidth>0,"Metallic S missing");
     const c=rect(center),m=rect(mark),n=rect(nav),style=w().getComputedStyle(mark);
-    check(c.width>=44&&c.height>=44&&m.width>=46&&m.height>=30&&style.objectFit==='contain',"Center mark too small or clipped");
+    // Approved borderless optical mark is 36×21 CSS px at 1.2 scale (43.2×25.2 visible); tap target independently at least 44×44.
+    const compact=cfg.w<=340,expectedMarkWidth=compact?38.4:43.2,expectedMarkHeight=compact?22.8:25.2;
+    check(c.width>=44&&c.height>=44&&Math.abs(m.width-expectedMarkWidth)<=1&&Math.abs(m.height-expectedMarkHeight)<=1&&style.objectFit==='contain',"Center mark or tap size changed: "+JSON.stringify({c,m}));
     check(m.left>=c.left&&m.right<=c.right&&m.top>=c.top&&m.bottom<=c.bottom&&c.bottom<=n.bottom&&n.bottom<=cfg.h,"Center mark escapes dock");
-    check(['rgb(169, 139, 90)','rgb(240, 212, 161)'].includes(style.borderTopColor)&&style.backgroundImage.includes('linear-gradient'),"Champagne treatment missing");
+    check(new URL(mark.src).pathname==='/brands/syncworks-metallic-s-desktop.webp',"Approved metallic S asset changed");
+    check(parseFloat(style.borderTopWidth)===0&&parseFloat(style.borderRightWidth)===0&&parseFloat(style.borderBottomWidth)===0&&parseFloat(style.borderLeftWidth)===0&&style.backgroundImage==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.boxShadow==='none'&&style.filter.includes('drop-shadow(')&&style.filter.includes('222, 193, 140'),"Approved borderless champagne halo changed: "+JSON.stringify({border:style.borderTopWidth,background:style.backgroundImage,color:style.backgroundColor,shadow:style.boxShadow,filter:style.filter}));
     check(center.contains(d().elementFromPoint(m.left+m.width/2,m.top+m.height/2)),"Center button is covered");
     center.focus();if(center.matches(':focus-visible'))check(w().getComputedStyle(center).outlineWidth==='2px',"Center focus indicator missing");center.blur();
     return {width:m.width,height:m.height,tapWidth:c.width,tapHeight:c.height};
