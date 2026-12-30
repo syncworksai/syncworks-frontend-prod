@@ -5,6 +5,15 @@ import {useAuth} from "../auth/AuthContext";
 import api,{getToken} from "../api/client";
 import {freshLab,labNext,labSteps,SAMPLE_PERSON,verifiedLabAccess,BLANK_DASHBOARDS,tenantDemoWeek} from "./onboardingLabModel.mjs";
 import "./OnboardingLab.css";
+import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
+import {useAnchoredPhoneDrawer} from "../components/shell/useAnchoredPhoneDrawer";
+
+// Reuse measured phone chrome without changing the shared nav or role demo dialogs.
+function LabShell({children,preview}){
+ const ref=useRef(null),phone=useCustomerPhoneMode();
+ useAnchoredPhoneDrawer(ref,phone);
+ return <main ref={ref} className="sw-onboard-lab" data-lab-shell="true" data-lab-phone={phone?"true":undefined} data-onboarding-lab={preview?"true":undefined}>{children}</main>;
+}
 
 // Founder proof is the existing server-authorized immutable account pilot.
 // No registration, identity update, provider call, chat, email or invite occurs in this component.
@@ -14,7 +23,7 @@ export default function OnboardingLab({preview="lab"}){
  useEffect(()=>{let alive=true;const controller=new AbortController(),token=getToken();verifiedToken.current=null;setProof({owner,status:"checking"});if(!isAuthed||!owner||!token){setProof({owner,status:"denied"});return()=>{alive=false;controller.abort()}};api.get("/sync-ai/freelance/pilot/access/",{signal:controller.signal,timeout:10000,expectedAuthToken:token}).then(({data})=>{if(!alive)return;const allowed=verifiedLabAccess(data,owner,getToken()===token,isAuthed);if(allowed)verifiedToken.current=token;setProof({owner,status:allowed?"ready":"denied"});}).catch(e=>{if(alive)setProof({owner,status:[401,403].includes(e?.response?.status)?"denied":"unavailable"})});return()=>{alive=false;controller.abort();verifiedToken.current=null}},[owner,isAuthed,retry]);
  useEffect(()=>{const recheck=()=>{if(document.visibilityState!=="hidden")setRetry(n=>n+1)};window.addEventListener("storage",recheck);return()=>window.removeEventListener("storage",recheck)},[]);
  const allowed=isAuthed&&proof.owner===owner&&proof.status==="ready"&&verifiedToken.current&&verifiedToken.current===getToken();
- if(!allowed)return <main className="sw-onboard-lab"><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></main>;
+ if(!allowed)return <LabShell><div className="sw-lab-panel"><h1>Private Onboarding Lab</h1><p role="status">{proof.status==="checking"?"Verifying founder access…":proof.status==="unavailable"?"Founder access could not be verified.":"This preview is not available for this account."}</p>{proof.status==="unavailable"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>}<Link to="/customer">Return Home</Link></div></LabShell>;
  return preview==="lab"?<LabPreview key={owner}/>:<BlankDashboard key={owner+preview} role={preview}/>;
 }
 function LabPreview(){
@@ -27,7 +36,7 @@ function LabPreview(){
  const next=()=>setState(labNext);
  const field=(label,value)=><div className="sw-lab-field"><small>{label}</small><strong>{value||"Not entered"}</strong></div>;
  const choice=(label,value,onClick)=><button type="button" aria-pressed={value} onClick={onClick}>{label}</button>;
- return <main className="sw-onboard-lab" data-onboarding-lab="true">
+ return <LabShell preview>
    <header className="sw-lab-head"><Link to="/private"><ArrowLeft size={16}/> Private</Link><button type="button" onClick={reset}><RotateCcw size={16}/> Reset</button></header>
    <section className="sw-lab-panel">
     <div className="sw-lab-badge"><ShieldCheck size={16}/> Founder preview · fiction only</div><h1>Onboarding Lab</h1>
@@ -58,7 +67,7 @@ function LabPreview(){
       <footer className="sw-lab-actions"><button type="button" onClick={()=>state.step===0?reset():move(state.step-1)}>Back</button><button type="button" onClick={next} disabled={step.id==="verify"&&!state.verified}>{state.step===steps.length-1?"Finish preview":step.id==="accountReview"?"Simulate account creation":"Continue"}</button></footer>
     </>}
    </section>
- </main>;
+ </LabShell>;
 }
 const PERSONAL_COUNT=labSteps("personal").length;
 

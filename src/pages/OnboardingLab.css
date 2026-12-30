@@ -111,3 +111,16 @@
 .sw-demo-tenant-card h3{font-size:15px;color:#dfc18d;margin:0}.sw-demo-tenant-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #ffffff16;padding-top:7px}
 .sw-demo-tenant-row small{font-size:12px;color:#b5b5b9}.sw-demo-tenant-row strong{font-size:13px;text-align:right;overflow-wrap:anywhere}
 .sw-demo-tenant-note{border:1px solid #dfc18d44;padding:9px;border-radius:10px}
+
+/* Keep the lab and its access-status view between the measured global header
+   and role dock on phones. Long steps scroll inside this panel; blank role
+   dialogs, live registration, and the desktop workspace are unchanged. */
+html:has(main[data-lab-shell="true"][data-lab-phone="true"]),
+body:has(main[data-lab-shell="true"][data-lab-phone="true"]){overflow:hidden!important}
+main[data-lab-shell="true"][data-lab-phone="true"]{
+ position:fixed;inset:var(--sw-phone-drawer-top,115px) 0 var(--sw-phone-drawer-bottom,84px);
+ width:100%;height:auto;min-height:0;max-width:640px;margin:0 auto;
+ padding:8px 12px 12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+main[data-lab-shell="true"][data-lab-phone="true"]>.sw-lab-head,
+main[data-lab-shell="true"][data-lab-phone="true"]>.sw-lab-panel{flex:0 0 auto;min-width:0}
