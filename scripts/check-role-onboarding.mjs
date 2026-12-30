@@ -521,3 +521,20 @@ test("business offering editors browse groups without automatically authorizing 
  assert.match(settings,/exactOfferings\.length/);
  assert.match(settings,/individually selected exact services/);
 });
+
+test("Login alone uses approved metallic S and black champagne at all widths, without changing auth behavior",()=>{
+ const login=read("src/pages/Login.jsx"),theme=read("src/pages/LoginBrand.css");
+ assert.match(login,/import "\.\/LoginBrand\.css"/);
+ assert.match(login,/src="\/brands\/syncworks-metallic-s-desktop\.webp"/);
+ assert.doesNotMatch(login,/(?:cyan-|text-blue-|fuchsia-|violet-|sky-|syncworks-icon-192|syncworks-water-hero)/);
+ assert.match(theme,/\.sw-auth-desktop-login\{background:#000/);
+ assert.match(login,/data-login-standalone=\{backgroundOnly \? undefined : "true"\}/);
+ assert.match(theme,/body:has\(\[data-login-standalone="true"\]\)/);
+ assert.match(theme,/\.sw-auth-desktop-login \.sw-login-primary\{background:linear-gradient/);
+ assert.match(theme,/focus-visible\{outline:2px solid #dfc18d/);
+ assert.match(theme,/@media\(max-width:1023px\)[\s\S]*?\.sw-login-access\{order:-1\}/);
+ assert.match(login,/await login\(\{ email: isEmail \? value : "", username: isEmail \? "" : value, password \}\)/);
+ assert.match(login,/nav\(returnTo, \{ replace: true \}\)/);
+ assert.match(login,/autoComplete="username"\s+required/);assert.match(login,/autoComplete="current-password"\s+required/);
+ assert.match(login,/to="\/forgot-password"/);assert.match(login,/onSubmit=\{onSubmit\}/);
+});
