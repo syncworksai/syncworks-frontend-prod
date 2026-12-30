@@ -33,6 +33,7 @@ import { useAuth } from "../auth/AuthContext";
 import ModeBar from "../components/ModeBar";
 import { useWorkspaceAppearance } from "../components/customer/CustomerWorkspace";
 import "./FinanceOneScreenV36.css";
+import FinanceSevenDay from "./FinanceSevenDay";
 import FinanceFormDrawer from "../components/finance/FinanceFormDrawer";
 import FinanceOverview,{FinanceQuickActions,FinanceOverviewCategories,FinanceInventory,FinancePlanRows,HouseholdFinanceOverview,FinancePlanningGroups,FinancePlanScenario,FinanceHouseholdActions} from "./FinanceOverviewCompact";
 import {buildFinanceOverview,knownAmount,knownMoney,planComparison} from "./financeOverviewModel.mjs";
@@ -624,6 +625,7 @@ export default function CustomerFinance({mobilePaymentAction}) {
           {overviewDrawerOpen?<ResponsiveWorkspaceDrawer label="Financial details" onDismiss={()=>setOverviewDrawerOpen(false)} variant="side" desktopProps={{className:"sw-finance-overview-drawer is-open",role:"dialog","aria-modal":"true","aria-label":"Financial details"}} drawerProps={{"data-finance-flow":"overview"}}>{phone=><div className={phone?"sw-finance-overview-drawer is-open":"contents"} data-flow-content={phone?true:undefined}>
             <div className="sw-finance-overview-drawer-header"><strong>Financial details</strong><button type="button" onClick={() => setOverviewDrawerOpen(false)} aria-label="Close financial details"><X size={18}/></button></div>
             <div className="sw-finance-overview-drawer-scroll">
+          <button type="button" className="sw-finance-tab-action mb-2" onClick={()=>{setOverviewDrawerOpen(false);setPlanView("cash");setTab("plan")}}>Open 7-day cash review <ChevronRight size={16}/></button>
           <div className="grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
             <Section title="Monthly cash flow" subtitle="Plan first; connected transactions will replace estimates with actual spending." right={<TrendingUp className="h-4 w-4 text-emerald-300" />}>
               <div className="grid grid-cols-2 gap-2"><MiniStat label="Listed inflow" value={knownMoney(overviewModel.metrics[1].value)} tone="emerald" /><MiniStat label="Listed outflow" value={knownMoney(overviewModel.metrics[2].value)} tone="amber" /></div>
@@ -652,8 +654,8 @@ export default function CustomerFinance({mobilePaymentAction}) {
         </> : null}
 
         {dashboard && tab === "plan" ? <>
-          <div className="sw-finance-segment sw-finance-planning-switch" aria-label="Planning categories"><button type="button" aria-pressed={planView==="debts"} onClick={()=>setPlanView("debts")}>Debt review</button><button type="button" aria-pressed={planView==="goals"} onClick={()=>setPlanView("goals")}>Budgets & goals</button></div>
-          {planView==="debts"?<Section className="sw-finance-debt-plan" title="Debt Plan 1 — review only" subtitle="Compare recorded balances and rates. No funds are paid or moved." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
+          <div className="sw-finance-segment sw-finance-planning-switch" aria-label="Planning categories"><button type="button" aria-pressed={planView==="cash"} onClick={()=>setPlanView("cash")}>7-day cash</button><button type="button" aria-pressed={planView==="debts"} onClick={()=>setPlanView("debts")}>Debt review</button><button type="button" aria-pressed={planView==="goals"} onClick={()=>setPlanView("goals")}>Budgets & goals</button></div>
+          {planView==="cash"?<FinanceSevenDay model={overviewModel} onEdit={editInventory}/>:planView==="debts"?<Section className="sw-finance-debt-plan" title="Debt Plan 1 — review only" subtitle="Compare recorded balances and rates. No funds are paid or moved." right={<TrendingDown className="h-4 w-4 text-cyan-300" />}>
             <div className="sw-finance-plan-metrics grid grid-cols-2 gap-2 sm:grid-cols-3"><MiniStat label="Recorded debt" value={knownMoney(overviewModel.metrics[3].value)} tone="rose" /><MiniStat label="Known minimums" value={liabilities.some(row=>knownAmount(row.minimum_payment??row.next_payment_amount)!==null)?knownMoney(personalPlan.known_minimum_payments):"Not recorded"} tone="amber" /><MiniStat label="Review" value={String(comparison.review.length)+" records"} tone="violet" /></div>
             {comparison.comparisonIncomplete?<p className="sw-finance-note mt-2">Missing balance, rate or minimum: no overall extra-payment target is recommended.</p>:currentTarget?<p className="sw-finance-note mt-2">Recorded comparison candidate: {currentTarget.name}. Review all essential spending and current cash first.</p>:<p className="sw-finance-note mt-2">No verified comparison candidate yet.</p>}
             <FinancePlanRows comparison={comparison} hasScenario={!!currentTarget} onEdit={id=>{const item=liabilities.find(row=>Number(row.id)===Number(id));if(item)openDebtEdit(item);}}/>
