@@ -1,4 +1,4 @@
-import {modulePrice,BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT} from "../../components/upgrade/approvedModuleCatalog.mjs";
+import {modulePrice,BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT,MONTHLY_PLATFORM_FEE_REVIEW,OVERDUE_PLATFORM_FEE_REVIEW} from "../../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -255,26 +255,6 @@ export default function SboFinance() {
     }
   }
 
-  async function setupCard() {
-    setBusyAction("card");
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await api.post("/billing/setup-card/");
-      const url = response?.data?.url;
-      if (!url) throw new Error("Setup URL missing.");
-      window.location.assign(url);
-    } catch (requestError) {
-      setError(
-        requestError?.response?.data?.detail ||
-          "Unable to start payment-method setup."
-      );
-    } finally {
-      setBusyAction("");
-    }
-  }
-
   const openFinanceTab=(tab)=>setFinanceTab(tab);
 
   async function startConnect() {
@@ -469,13 +449,14 @@ export default function SboFinance() {
                 title="Platform billing method"
                 description={
                   cardReady
-                    ? "A payment method is available for subscriptions and platform fees."
-                    : "Add a business card for recurring charges and reconciled platform fees."
+                    ? "A payment method is recorded. Autopay consent and fee eligibility must be verified separately."
+                    : "Optional Stripe-hosted payment setup is pending verification; this review will not authorize charges."
                 }
                 ok={cardReady}
-                actionLabel={cardReady ? "Card ready" : "Add card"}
+                actionLabel={cardReady ? "Card recorded" : "Payment setup held"}
+                disabled={!cardReady}
                 busy={busyAction === "card"}
-                onAction={cardReady ? () => {} : setupCard}
+                onAction={cardReady ? () => {} : () => setError("Payment setup is held pending commercial verification.")}
               />
 
               <ReadinessRow
@@ -612,6 +593,14 @@ export default function SboFinance() {
 
           </BusinessFinanceDetail>
           <BusinessFinanceDetail active={financeTab==="reconciliation"} label="Fee reconciliation" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
+          <GlassCard title="Monthly platform fee review" subtitle="Policy preview · no verified monthly amount or payment status" tone="amber">
+            <p className="text-sm text-slate-300">{MONTHLY_PLATFORM_FEE_REVIEW}</p>
+            <p className="mt-3 text-sm text-slate-300">{OVERDUE_PLATFORM_FEE_REVIEW}</p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">Monthly invoice / payment link pending verification</button>
+              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">Optional Stripe payment method / autopay setup held</button>
+            </div>
+          </GlassCard>
           <GlassCard
             title="Platform fee reconciliation"
             subtitle={BUSINESS_FEE_DISCLOSURE}
@@ -630,8 +619,7 @@ export default function SboFinance() {
                 <Banknote className="h-6 w-6 text-cyan-200" />
                 <div className="mt-3 font-black text-white">External payments</div>
                 <div className="mt-2 text-sm leading-6 text-slate-400">
-                  Cash, check, Zelle, Venmo, Cash App, Square, and Clover still close
-                  the invoice inside SyncWorks.
+                  Cash, check, external POS, Venmo and Cash App can be recorded against eligible actual collections. Recording a payment is not authorization to charge.
                 </div>
               </div>
 
@@ -651,7 +639,7 @@ export default function SboFinance() {
               className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-500/15 px-4 text-sm font-black text-amber-100"
             >
               <Banknote aria-hidden="true" className="h-4 w-4" />
-              Open cash fee invoices
+              Open existing cash fee invoice records
             </button>
           </GlassCard>
           </BusinessFinanceDetail>
