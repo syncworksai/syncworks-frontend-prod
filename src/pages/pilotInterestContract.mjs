@@ -1,5 +1,5 @@
 const SOURCES = ["website","facebook","instagram","email","referral","other"];
-export const PILOT_CONSENT_VERSION="2026-12-29-v1";
+export const PILOT_CONSENT_VERSION="2026-12-29-v2";
 export function pilotAttribution(search) {
   const params=new URLSearchParams(search);
   const source=params.get("source");
