@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import api,{getToken} from "../../api/client";
 import PaymentMigrationChecklist from "../../components/payments/PaymentMigrationChecklist";
+import PilotInterestQueue from "./PilotInterestQueue";
 
 const STATUSES = [
   ["NEW", "New"], ["CONTACTED", "Contacted"], ["INVITED", "Invited"],
@@ -239,6 +240,7 @@ export default function GodModeProspects({ pilotOnly = false }) {
 
   return (
     <section className="space-y-5">
+      {!pilotOnly && <PilotInterestQueue />}
       <div className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_80%_0%,rgba(6,182,212,.11),transparent_50%),#071124] p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
