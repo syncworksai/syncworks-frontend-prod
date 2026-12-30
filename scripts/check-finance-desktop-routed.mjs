@@ -8,7 +8,7 @@ assert.ok(chrome,"Existing runner Chromium required");
 const root=path.resolve("dist"),index=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const fixtureToday=new Date().toISOString().slice(0,10);
 const liabilities=[{id:1,name:"Closed synthetic card",kind:"CREDIT_CARD",metadata:{account_status:"CLOSED"},outstanding_balance:"600",apr:"20",minimum_payment:"10"},{id:2,name:"Unknown synthetic card",kind:"CREDIT_CARD",outstanding_balance:"700",apr:null,minimum_payment:null},...Array.from({length:29},(_,i)=>({id:10+i,name:"Synthetic card "+String(i+1).padStart(2,"0"),kind:"CREDIT_CARD",outstanding_balance:String(i+200),apr:i>=3&&i<13?null:"10",minimum_payment:"11",metadata:i===0?{disputed:true}:i===2?{paid_this_cycle:true}:{},next_payment_date:i===1?fixtureToday:"2031-06-12"})),{id:81,name:"Synthetic mortgage",kind:"MORTGAGE",outstanding_balance:"99999",minimum_payment:"900",apr:"6",next_payment_date:"2031-06-12"},{id:82,name:"Synthetic car",kind:"AUTO_LOAN",outstanding_balance:"12000",minimum_payment:"300",apr:"8",next_payment_date:"2031-06-12"}];
-const accounts=[{id:40,name:"Synthetic cash",kind:"CHECKING",current_balance:"900"},{id:41,name:"Unknown savings",kind:"SAVINGS",current_balance:null}];
+const accounts=[{id:40,name:"Synthetic cash",kind:"CHECKING",currency:"USD",current_balance:"900"},{id:41,name:"Unknown savings",kind:"SAVINGS",currency:"USD",current_balance:null}];
 const obligations=Array.from({length:6},(_,i)=>({id:60+i,name:"Synthetic bill "+i,category:i===0?"HOUSING":"UTILITIES",expected_amount:"25",next_due_date:i===1?fixtureToday:i%2===0?null:"2031-06-01",cadence:"MONTHLY"}));
 const income_sources=[{id:91,name:"Synthetic income",kind:"PAYCHECK",amount:"2000",next_income_date:"2031-06-01",cadence:"MONTHLY"}];
 const dashboard={accounts,liabilities,obligations,income_sources,planned_month:{expected_income:"2000",expected_outflow:"1400",expected_bills:"150"},connections:[],budgets:Array.from({length:9},(_,i)=>({id:110+i,name:"Synthetic budget "+i,monthly_limit:"44"})),goals:Array.from({length:8},(_,i)=>({id:130+i,name:"Synthetic goal "+i,current_amount:"20",target_amount:"100"}))};
@@ -101,6 +101,15 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    await tap("Plan",q(".sw-finance-header"));await until(()=>q(".sw-finance-plan-list"),"live Plan");
    check(q(".sw-finance-plan-list").textContent.includes("Needs review")&&!d().body.innerText.includes("Recorded comparison candidate: Closed"),"Unsafe closed-debt target");
    const planOver=tabFits("Plan review"),reviewNames=new Set();
+   await tap("7-day cash",q(".sw-finance-planning-switch"));await until(()=>q("[data-finance-seven-day]"),"Seven-day personal cash review");
+   const sevenDayOver=tabFits("Seven-day cash"),seven=q("[data-finance-seven-day]");
+   check(seven.innerText.includes("$36.00")&&seven.innerText.includes("$900.00")&&seven.innerText.includes("Available cash is not verified"),"Seven-day recorded amounts or availability warning missing");
+   check(!seven.innerText.includes("Synthetic household")&&!seven.innerText.includes("fixture-private-balance"),"Personal cash review contains household data");
+   const dueButton=Array.from(seven.querySelectorAll("button")).find(b=>b.querySelector("small")?.textContent==="Recorded due");check(!!dueButton,"Due control missing");dueButton.click();
+   await until(()=>q("[data-finance-tab-drawer]")?.open,"Seven-day due drawer");
+   check(q("[data-finance-tab-drawer]").innerText.includes("Synthetic bill 1")&&q("[data-finance-tab-drawer]").innerText.includes("Synthetic card 02"),"Dated personal rows missing");
+   await tap("Close seven-day review");
+   await tap("Debt review",q(".sw-finance-planning-switch"));await until(()=>q(".sw-finance-plan-list"),"Debt review restored");
    for(let i=0;i<40;i++){for(const row of qa(".sw-finance-plan-list .sw-finance-compact-row strong"))reviewNames.add(row.textContent);const next=btn("Next page",q(".sw-finance-plan-list"));if(!next||next.disabled)break;next.click();await wait()}
    check(reviewNames.size>=13&&reviewNames.has("Closed synthetic card"),"Debt review paging lost closed or missing-rate records");
    const rate=qa(".sw-finance-plan-list .sw-finance-segment button").find(b=>b.textContent.startsWith("Recorded-rate"));rate.click();await wait();
@@ -122,7 +131,7 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
    check(members.size===12,"Household members inaccessible");check(d().body.innerText.includes("Finance private")&&!d().body.innerText.includes("fixture-private-balance"),"Private sharing status lost or detail exposed");
    await tap("Close household details");await tap("How sharing works",household);await until(()=>q("[data-finance-tab-drawer]")?.open,"Sharing help drawer");check(q("[data-finance-tab-drawer]").innerText.includes("Connection is not permission"),"Sharing instructions lost");await tap("Close household details");
    check(!!btn("Manage family & sharing",household),"Existing sharing navigation lost");
-   return {...r,passed:true,paged:names.size,accountRows,accountOver,planOver,compareOver,budgetOver,goalOver,householdOver,reviewPaged:reviewNames.size,memberPaged:members.size};
+   return {...r,passed:true,paged:names.size,accountRows,accountOver,planOver,sevenDayOver,compareOver,budgetOver,goalOver,householdOver,reviewPaged:reviewNames.size,memberPaged:members.size};
   }finally{f.remove()}
  }
  (async()=>{for(const cfg of configs){try{results.push(await run(cfg))}catch(e){results.push({...cfg,passed:false,error:String(e)})}}document.getElementById("receipt").textContent=JSON.stringify(results)})();
