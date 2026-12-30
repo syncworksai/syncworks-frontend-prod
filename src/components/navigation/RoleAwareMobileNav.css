@@ -516,3 +516,37 @@ nav.sw-role-mobile-nav[data-role-theme] .sw-role-mobile-nav-grid > button[data-m
 nav[data-simple-customer-nav] > button[data-metallic-center="true"][aria-current="page"] > img[data-metallic-center-mark="true"] {
   border-color:#f0d4a1!important;
 }
+
+/* Personal mobile dock: the approved transparent metallic S reads like the
+ * neighboring icons, not a second framed button. Preserve the original
+ * 32px mark row's outer tap-target/dock height while matching label baselines.
+ * Other role centers retain their existing styling and all routes stay intact. */
+nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] {
+  min-height:calc(41px + 1.15em);
+}
+body:has([data-customer-mobile-home="true"]:not([data-workspace-theme="light"])) nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"],
+nav[data-simple-customer-nav="true"][data-simple-customer-surface]:not([data-sync-theme="light"]) > button[data-metallic-center="true"] {
+  min-height:calc(43px + 1.15em);
+}
+nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] > img[data-metallic-center-mark="true"] {
+  width:36px!important;
+  height:21px!important;
+  max-width:100%;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  object-fit:contain!important;
+  object-position:center;
+  filter:drop-shadow(0 0 2px rgba(222,193,140,.28))!important;
+  transform:scale(1.2)!important;
+  transform-origin:center;
+  animation:none!important;
+}
+@media(max-width:340px){
+  nav[data-simple-customer-nav="true"] > button[data-metallic-center="true"] > img[data-metallic-center-mark="true"] {
+    width:32px!important;
+    height:19px!important;
+  }
+}
