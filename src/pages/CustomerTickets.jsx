@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal, RefreshCw, ChevronRight } from "lucide-react
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {mobileAppsBounds} from "../components/customer/customerMobileLayout.mjs";
 import "./CustomerRequestsMobile.css";
+import {customerLifecycle} from "../components/tickets/customerRequestLifecycle.mjs";
 import {requestPageSize,requestPage} from "./customerRequestPagination.mjs";
 import { useNavigate } from "react-router-dom";
 import api,{getToken} from "../api/client";
@@ -200,7 +201,8 @@ function resolveCustomerFriendlyTitle(ticket) {
   return "Service Request";
 }
 
-function statusGroup(status) {
+function statusGroup(status,ticket) {
+  if(customerLifecycle(ticket)?.attention)return "ATTENTION";
   const s = String(status || "").toUpperCase();
   if (["COMPLETED", "CLOSED", "CANCELLED"].includes(s)) return "COMPLETED";
   if (["INVOICED", "PAID", "PAYMENT_DUE", "OVERDUE"].includes(s)) return "PAYMENT";
@@ -208,7 +210,8 @@ function statusGroup(status) {
   return "ACTIVE";
 }
 
-function statusLabel(status) {
+function statusLabel(status,ticket) {
+  const lifecycle=customerLifecycle(ticket);if(lifecycle?.attention)return lifecycle.label;
   const s = String(status || "NEW").toUpperCase();
   const labels = {
     NEW: "New", OPEN: "Open", ASSIGNED: "Assigned", ACCEPTED: "Accepted",
@@ -220,7 +223,8 @@ function statusLabel(status) {
   return labels[s] || titleCase(s);
 }
 
-function StatusPill({ status }) {
+function StatusPill({ status,ticket }) {
+  if(customerLifecycle(ticket)?.attention)return <span className="rounded-full border border-amber-400/30 px-2.5 py-1 text-xs font-bold text-amber-100">{statusLabel(status,ticket)}</span>;
   const s = String(status || "").toUpperCase();
   const base = "rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ";
   if (["PAID", "COMPLETED", "CLOSED"].includes(s)) {
@@ -271,6 +275,7 @@ function SourcePill({ ticket }) {
 
 const FILTERS = [
   { key: "ALL", label: "All" },
+  { key: "ATTENTION", label: "Needs Attention" },
   { key: "ACTIVE", label: "Active" },
   { key: "SCHEDULED", label: "Scheduled" },
   { key: "PAYMENT", label: "Payment" },
@@ -327,7 +332,7 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
     return list
       .filter((t) => {
         if (st === "ALL") return true;
-        return statusGroup(t?.status) === st;
+        return statusGroup(t?.status,t) === st;
       })
       .filter((t) => {
         if (!qq) return true;
@@ -345,9 +350,9 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
   }, [visibleTickets, q, status]);
 
   const counts = useMemo(() => {
-    const base = { ALL: visibleTickets.length, ACTIVE: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
+    const base = { ALL: visibleTickets.length, ACTIVE: 0, ATTENTION: 0, SCHEDULED: 0, PAYMENT: 0, COMPLETED: 0 };
     visibleTickets.forEach((ticket) => {
-      const group = statusGroup(ticket?.status);
+      const group = statusGroup(ticket?.status,ticket);
       if (base[group] !== undefined) base[group] += 1;
     });
     return base;
@@ -361,7 +366,7 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
       {err&&<p role="alert" className="sw-mobile-request-error">{err} <button type="button" onClick={load}>Retry</button></p>}
       {loading&&<p role="status">Loading…</p>}
       {ticketVerified&&!loading&&!err&&!filtered.length&&<p>No matching requests. Try another filter or clear your search.</p>}
-      {currentRows.map(t=><button className="sw-mobile-request-row" type="button" key={t.id} onClick={()=>nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}><div className="sw-mobile-request-main"><strong title={resolveCustomerFriendlyTitle(t)}>{resolveCustomerFriendlyTitle(t)}</strong><small>Ticket #{t.id} · {t.created_at?new Date(t.created_at).toLocaleDateString():"Date unavailable"}</small><small className="sw-mobile-request-location" title={t.service_address||undefined}>{t.service_address||(t.service_zip?`ZIP ${t.service_zip}`:"Location pending")}</small><div className="sw-mobile-request-pills"><span data-status={String(t.status||"NEW").toUpperCase()}>{statusLabel(t.status)}</span><span>{requestSource(t).label}</span></div></div><ChevronRight size={18} aria-hidden="true"/></button>)}
+      {currentRows.map(t=><button className="sw-mobile-request-row" type="button" key={t.id} onClick={()=>nav(`/tickets/${t.id}?return=${encodeURIComponent("/customer/tickets")}`)}><div className="sw-mobile-request-main"><strong title={resolveCustomerFriendlyTitle(t)}>{resolveCustomerFriendlyTitle(t)}</strong><small>Ticket #{t.id} · {t.created_at?new Date(t.created_at).toLocaleDateString():"Date unavailable"}</small><small className="sw-mobile-request-location" title={t.service_address||undefined}>{t.service_address||(t.service_zip?`ZIP ${t.service_zip}`:"Location pending")}</small><div className="sw-mobile-request-pills"><span data-status={String(t.status||"NEW").toUpperCase()}>{statusLabel(t.status,t)}</span><span>{requestSource(t).label}</span></div></div><ChevronRight size={18} aria-hidden="true"/></button>)}
     </div>
     {ticketVerified&&filtered.length>0&&<div className="sw-mobile-request-pages" aria-label="Request pages"><button type="button" disabled={currentPage===0} onClick={()=>setMobilePage(currentPage-1)}>Previous</button><span role="status">{first+1}–{first+currentRows.length} of {filtered.length}{partial?" loaded":""}</span><button type="button" disabled={currentPage>=pageCount-1} onClick={()=>setMobilePage(currentPage+1)}>Next</button></div>}
   </section>;
@@ -467,7 +472,7 @@ export default function CustomerTickets({ title = "My Requests", embedded = fals
                 className="group cursor-pointer rounded-[1.75rem] border border-slate-800 bg-slate-950/55 p-4 outline-none transition hover:border-cyan-400/25 hover:bg-slate-900/45 focus:ring-2 focus:ring-cyan-500/30"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill status={t.status} />
+                  <StatusPill status={t.status} ticket={t} />
                   <SourcePill ticket={t} />
                 </div>
 

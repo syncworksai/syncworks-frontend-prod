@@ -882,10 +882,8 @@ function BoardTicketCard({
                   </SmallBtn>
                 ) : null}
 
-                {!["PAID", "COMPLETED", "CANCELLED", "CLOSED"].includes(status) ? (
-                  <SmallBtn tone="rose" onClick={() => onAction(ticket.id, "cancel")} disabled={isBusy}>
-                    {isBusy ? "..." : "Cancel"}
-                  </SmallBtn>
+                {ticket?.provider_can_decline_assigned===true ? (
+                  <Link to={`/tickets/${ticket.id}`} className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-semibold">Review decline in ticket</Link>
                 ) : null}
               </>
             ) : null}

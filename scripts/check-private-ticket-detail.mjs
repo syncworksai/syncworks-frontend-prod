@@ -106,3 +106,43 @@ test("starting accepted marketplace work stays on overview; direct tickets retai
  assert.match(source,/activeTab === "quote" && !isCustomer && directWorkAvailable/);
  assert.match(source,/notes: \[isCustomer \? "messages" : directWorkAvailable \? "work" : "overview"/);
 });
+
+import {customerLifecycle,customerLifecycleAction,providerDeclineAllowed} from "../src/components/tickets/customerRequestLifecycle.mjs";
+test("declined request lifecycle actions require exact ticket, explicit confirmation, and pre-work state",()=>{
+ const ticket={id:42,status:"NEW",customer_request_lifecycle:{state:"needs_attention",can_cancel:true,can_reroute:true,requires_review_for_changes:false,events:[{type:"declined",at:"2026-12-30T12:00:00Z",label:"Provider declined",business_name:"Synthetic business",ticket_number:42,private_note:"not projected"}]}};
+ assert.equal(customerLifecycle(ticket).label,"Needs Attention");
+ assert.equal(customerLifecycle(ticket).events[0].private_note,undefined);
+ assert.equal(customerLifecycleAction(ticket,"cancel",true),"cancel");
+ assert.equal(customerLifecycleAction(ticket,"reroute",true),"send-to-marketplace");
+ assert.equal(customerLifecycleAction(ticket,"reroute",false),null);
+ assert.equal(customerLifecycleAction({...ticket,status:"IN_PROGRESS"},"cancel",true),null);
+ assert.equal(customerLifecycleAction({...ticket,en_route_at:"2026-12-30T12:00:00Z"},"cancel",true),null);
+ assert.equal(customerLifecycleAction({...ticket,id:43},"cancel",true),null);
+ assert.equal(customerLifecycleAction({id:42,status:"NEW"},"cancel",true),null);
+ assert.equal(customerLifecycleAction({...ticket,customer_request_lifecycle:{...ticket.customer_request_lifecycle,state:"review_required"}},"cancel",true),null);
+ assert.equal(providerDeclineAllowed({...ticket,provider_can_decline_assigned:true},"capacity",true),true);
+ assert.equal(providerDeclineAllowed({...ticket,provider_can_decline_assigned:true},"capacity",false),false);
+ assert.equal(providerDeclineAllowed({...ticket,provider_can_decline_assigned:true,status:"ON_SITE"},"capacity",true),false);
+ assert.equal(providerDeclineAllowed(ticket,"capacity",true),false);
+ const active={...ticket,status:"SCHEDULED",customer_request_lifecycle:{...ticket.customer_request_lifecycle,state:"active",requires_review_for_changes:true}};
+ assert.equal(customerLifecycle(active).attention,false);
+ assert.equal(customerLifecycle(active).label,null);
+ assert.equal(customerLifecycle(active).requiresReviewForChanges,true);
+ assert.equal(customerLifecycleAction(active,"cancel",true),null);
+ assert.equal(customerLifecycleAction({...ticket,customer_request_lifecycle:{...ticket.customer_request_lifecycle,requires_review_for_changes:true}},"reroute",true),null);
+ assert.equal(customerLifecycle({...ticket,customer_request_lifecycle:{...ticket.customer_request_lifecycle,requires_review_for_changes:undefined}}),null);
+ assert.equal(providerDeclineAllowed({...ticket,provider_can_decline_assigned:true},"private note",true),false);
+});
+test("new lifecycle UI requires explicit review and server receipt",()=>{
+ const component=readFileSync("src/components/tickets/CustomerLifecycleAttention.jsx","utf8");
+ const detail=readFileSync("src/pages/TicketDetail.jsx","utf8");
+ const list=readFileSync("src/pages/CustomerTickets.jsx","utf8");
+ assert.match(component,/Confirm return to Marketplace/);
+ assert.match(component,/Changes or cancellation require review with your provider/);
+ assert.match(component,/Confirm cancellation/);
+ assert.match(component,/Confirm decline/);
+ assert.match(component,/expectedAuthToken:token/);
+ assert.match(detail,/CustomerLifecycleAttention/);
+ assert.doesNotMatch(detail,/providerAction\("cancel"\)/);
+ assert.match(list,/Needs Attention/);
+});
