@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const ui=fs.readFileSync(new URL("../src/components/platform/growth/BusinessMailboxCard.jsx",import.meta.url),"utf8");
+const parent=fs.readFileSync(new URL("../src/components/platform/PlatformGrowthEngineTab.jsx",import.meta.url),"utf8");
+assert.match(parent,/<BusinessMailboxCard \/>/);
+assert.match(ui,/offline_access User.Read Mail.Read/);
+assert.match(ui,/login\.microsoftonline\.com/);
+assert.match(ui,/expectedAuthToken/);
+assert.match(ui,/read_only===true/);
+assert.match(ui,/No personal or property mailbox access/);
+assert.match(ui,/window\.confirm\(/);
+assert.match(ui,/epoch.current\+\+/);
+assert.doesNotMatch(ui,/Mail\.Send|Mail\.ReadWrite|Calendars\.ReadWrite|dangerouslySetInnerHTML|localStorage/);
+assert.doesNotMatch(ui,/jlord@syncworksapp\.com/);
+console.log("Business mailbox UI consent, founder endpoint, read-only and session isolation contract passed.");
