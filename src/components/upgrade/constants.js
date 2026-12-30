@@ -3,7 +3,7 @@ export const DEFAULT_RADIUS = 25;
 export const QUICK_RADII = [5, 10, 25, 50, 100];
 
 // MVP display price (until backend returns plan/amount)
-export const MVP_PLAN_LABEL = "$19.99 / month";
+export const MVP_PLAN_LABEL = "Business plan and billing verification pending";
 
 /**
  * Custom icons for the "Industry" tiles (roots)
