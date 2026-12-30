@@ -249,7 +249,7 @@ function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSe
         <div><dt>Balance due</dt><dd>{money(invoice.balance_due)}</dd></div>
         <div><dt>Status</dt><dd>{String(invoice.derived_state||"DRAFT").replaceAll("_"," ")}</dd></div>
         <div><dt>Due date</dt><dd>{fmtDate(invoice.due_date)}</dd></div>
-        <div><dt>Platform fee · {invoice.platform_fee_collected?"collected":"tracked"}</dt><dd>{money(invoice.platform_fee_amount)}</dd></div>
+        <div><dt>Recorded platform fee · legacy / review only</dt><dd>{invoice.platform_fee_amount==null||String(invoice.platform_fee_amount).trim()===""||!Number.isFinite(Number(invoice.platform_fee_amount))?"Not verified":money(invoice.platform_fee_amount)}</dd></div>
       </dl>
 
       <div className="mt-5 rounded-3xl border border-white/10 bg-white/[.02] p-4">
