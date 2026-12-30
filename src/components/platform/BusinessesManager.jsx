@@ -3,6 +3,7 @@ import { CheckCircle2, Clock3, RefreshCw, ShieldCheck, XCircle } from "lucide-re
 import api from "../../api/client";
 import { useNavigate } from "react-router-dom";
 import useFounderAudience from "./useFounderAudience";
+import FounderCommercialReview from "./FounderCommercialReview";
 import {AudienceRow,DirectoryControls,DirectoryPages,ClassificationReview} from "./FounderAudienceDirectory";
 
 const CHECK_LABELS = {
@@ -143,6 +144,7 @@ export default function BusinessesManager() {
     <p>Billing: {row.billing_profile?row.billing_profile.is_locked?"Locked":"Not locked":"No billing profile"} · Card setup: {row.billing_profile?row.billing_profile.stripe_setup_complete?"Ready":"Not ready":"—"}</p>
     {row.billing_profile?.lock_reason&&<p>{row.billing_profile.lock_reason}</p>}
     {(row.billing_profile?.next_due_date||row.billing_profile?.grace_until)&&<p>Due: {row.billing_profile.next_due_date||"—"} · Grace: {row.billing_profile.grace_until||"—"}</p>}
+    <FounderCommercialReview businessId={row.id}/>
     <ClassificationReview row={row} audience="BUSINESSES" onSaved={directory.refresh}/>
     <div className="sw-founder-outreach-options">
      <button type="button" onClick={()=>navigate(`/platform/business-assist?support_business=${row.id}`)}>Assist / Add Ticket</button>
