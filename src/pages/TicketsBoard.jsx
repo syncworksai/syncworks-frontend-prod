@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import api from "../api/client";
+import api,{getToken} from "../api/client";
+import {providerArchiveAction} from "../components/tickets/customerRequestHistory.mjs";
 import ModeBar from "../components/ModeBar";
 import "./TicketsBoardCompact.css";
 import { useAuth } from "../auth/AuthContext";
@@ -712,9 +713,9 @@ function BoardTicketCard({
             <SmallBtn tone={saved ? "cyan" : "slate"} onClick={() => onSavedToggle(ticket.id)}>
               {saved ? "Unsave" : "Save"}
             </SmallBtn>
-            <SmallBtn tone={archived ? "emerald" : "amber"} onClick={() => onArchiveToggle(ticket.id, archived)} disabled={isBusy}>
+            {providerArchiveAction(ticket)&&<SmallBtn tone={archived ? "emerald" : "amber"} onClick={() => onArchiveToggle(ticket.id, archived)} disabled={isBusy}>
               {archived ? "Restore" : "Archive"}
-            </SmallBtn>
+            </SmallBtn>}
             <Link
               to={`/tickets/${ticket.id}`}
               className="inline-flex h-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/12 px-3 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-500/18"
@@ -1022,7 +1023,7 @@ function CompactTicketRow({ ticket, saved, onSavedToggle, onArchiveToggle, isSbo
           <SmallBtn tone={saved ? "cyan" : "slate"} onClick={() => onSavedToggle(ticket.id)}>
             {saved ? "Unsave" : "Save"}
           </SmallBtn>
-          {isSboLike ? (
+          {isSboLike && providerArchiveAction(ticket) ? (
             <SmallBtn tone={archived ? "emerald" : "amber"} disabled={busy} onClick={() => onArchiveToggle(ticket.id, archived)}>
               {archived ? "Restore" : "Archive"}
             </SmallBtn>
@@ -1052,6 +1053,7 @@ export default function TicketsBoard() {
   const [viewMode, setViewMode] = useState(view === "marketplace" ? "queue" : "cards");
 
   const [items, setItems] = useState([]);
+  const archiveActionLock=useRef(false);
   const [pageMeta, setPageMeta] = useState(null);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -1277,54 +1279,21 @@ export default function TicketsBoard() {
   }
 
 async function onArchiveToggle(ticketId, archived) {
-  setErr("");
-  setActingId(ticketId);
-
+  const target=items.find(t=>Number(t?.id)===Number(ticketId));
+  const endpoint=providerArchiveAction(target),token=getToken();
+  if(archiveActionLock.current||!token||endpoint!==(archived?"unarchive":"archive"))return;
+  archiveActionLock.current=true;setErr("");setActingId(ticketId);
   try {
-    await api.post(
-      `/tickets/${ticketId}/${archived ? "unarchive" : "archive"}/`,
-      {}
-    );
-
-    setItems((prev) => {
-      const id = Number(ticketId);
-
-      if (view === "archived" && archived) {
-        return prev.filter((t) => Number(t.id) !== id);
-      }
-
-      if (view !== "archived" && !archived) {
-        return prev.filter((t) => Number(t.id) !== id);
-      }
-
-      return prev.map((t) =>
-        Number(t.id) === id
-          ? {
-              ...t,
-              is_archived: !archived,
-              archived_at: archived ? null : new Date().toISOString(),
-            }
-          : t
-      );
-    });
-
-    await load();
+    await api.post(`/tickets/${ticketId}/${endpoint}/`,{}, {expectedAuthToken:token,timeout:12000});
+    if(token===getToken())await load();
   } catch (e) {
-    const lock = parseLockError(e);
-
-    if (lock) {
-      await loadBilling();
-      setErr(lock.detail);
-    } else {
-      setErr(
-        e?.response?.data?.detail ||
-          (archived
-            ? "Failed to restore ticket"
-            : "Failed to archive ticket")
-      );
+    if(token===getToken()){
+      const lock=parseLockError(e);
+      if(lock){await loadBilling();setErr(lock.detail);}
+      else {await load();setErr("Archive result could not be verified. Check the refreshed board before retrying.");}
     }
   } finally {
-    setActingId(null);
+    archiveActionLock.current=false;setActingId(null);
   }
 }
 
