@@ -593,11 +593,11 @@ export default function SboFinance() {
 
           </BusinessFinanceDetail>
           <BusinessFinanceDetail active={financeTab==="reconciliation"} label="Fee reconciliation" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
-          <GlassCard title="Monthly platform fee review" subtitle="Policy preview · no verified monthly amount or payment status" tone="amber">
+          <GlassCard title="Monthly business invoice review" subtitle="Policy preview · no verified monthly amount or payment status" tone="amber">
             <p className="text-sm text-slate-300">{MONTHLY_PLATFORM_FEE_REVIEW}</p>
             <p className="mt-3 text-sm text-slate-300">{OVERDUE_PLATFORM_FEE_REVIEW}</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">Monthly invoice / payment link pending verification</button>
+              <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">One Stripe-hosted monthly invoice / payment link pending verification</button>
               <button type="button" disabled className="rounded-xl border border-slate-700 p-3 text-xs opacity-60">Optional Stripe payment method / autopay setup held</button>
             </div>
           </GlassCard>
@@ -625,9 +625,9 @@ export default function SboFinance() {
 
               <div className="rounded-3xl border border-slate-800 bg-slate-950/55 p-5">
                 <WalletCards className="h-6 w-6 text-violet-200" />
-                <div className="mt-3 font-black text-white">Cash fee invoices</div>
+                <div className="mt-3 font-black text-white">Historical cash fee records</div>
                 <div className="mt-2 text-sm leading-6 text-slate-400">
-                  For verified metered plans, reconcile eligible recorded collections without
+                  For verified metered plans, reconcile eligible recorded collections on the next monthly invoice without
                   charging the underlying customer twice.
                 </div>
               </div>
@@ -639,7 +639,7 @@ export default function SboFinance() {
               className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-500/15 px-4 text-sm font-black text-amber-100"
             >
               <Banknote aria-hidden="true" className="h-4 w-4" />
-              Open existing cash fee invoice records
+              Open historical cash fee invoice records
             </button>
           </GlassCard>
           </BusinessFinanceDetail>
