@@ -4,6 +4,7 @@ const ui=fs.readFileSync(new URL("../src/components/platform/growth/BusinessMail
 const parent=fs.readFileSync(new URL("../src/components/platform/PlatformGrowthEngineTab.jsx",import.meta.url),"utf8");
 assert.match(parent,/<BusinessMailboxCard \/>/);
 assert.match(ui,/offline_access User.Read Mail.Read/);
+assert.match(ui,/form_post/);
 assert.match(ui,/login\.microsoftonline\.com/);
 assert.match(ui,/expectedAuthToken/);
 assert.match(ui,/read_only===true/);
