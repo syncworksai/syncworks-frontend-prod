@@ -23,3 +23,5 @@
 @media(max-width:340px){.sw-taxi-grid{grid-template-columns:minmax(0,1fr)}.sw-taxi-head img{width:31px}.sw-taxi-head small{font-size:10px}}
 
 .sw-taxi-card .sw-taxi-check{display:flex;flex-direction:row;align-items:flex-start;gap:7px}.sw-taxi-card .sw-taxi-check input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:none;accent-color:var(--taxi-gold)}
+
+.sw-home-demo-tiles{margin:8px 0}.sw-home-demo-tiles button{min-height:48px;color:#f4f0e8;opacity:1!important;background:#17130f}.sw-home-demo-pinhead{display:flex;justify-content:space-between;align-items:center;margin:7px 0}.sw-home-demo-pinhead button{min-height:34px;padding:4px 8px}.sw-home-demo-pin{display:flex!important;flex-direction:column;gap:3px;min-height:50px!important}.sw-home-demo-pin small{font-size:10px;color:#cbbfa8}.sw-home-demo-edit{border-top:1px solid var(--taxi-edge);display:grid;gap:5px;padding:6px 0}.sw-home-demo-edit strong{font-size:13px}

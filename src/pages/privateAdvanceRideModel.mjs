@@ -51,6 +51,25 @@ export function makeDemoRide(details){
  return Object.freeze({request_id:ADVANCE_RIDE_DEMO.requestId,business_name:demoRideProvider(details.zip,details.providerId).name,provider_id:details.providerId,coverage_zip:details.zip,coverage_availability_verified:false,rider:ADVANCE_RIDE_DEMO.rider,pickup_address:details.pickup,dropoff_address:details.dropoff,requested_date:details.date,requested_time:details.time,timezone:details.timezone,preceding_day_cutoff:details.cutoff,status:"REQUESTED",business_accepted:false,booking_confirmed:false,dispatch_confirmed:false,payment_processed:false,...(details.includePhone===true&&details.sharePhone===true?{contact_phone:ADVANCE_RIDE_DEMO.phone,share_consent:true,contact_phone_verified:false}:{})});
 }
 export function decideDemoRide(request,decision){
- if(!request||request.request_id!==ADVANCE_RIDE_DEMO.requestId||request.status!=="REQUESTED"||!["ACCEPTED","DECLINED"].includes(decision))return request;
+ if(!request||![ADVANCE_RIDE_DEMO.requestId,"DEMO-HVAC-01"].includes(request.request_id)||request.status!=="REQUESTED"||!["ACCEPTED","DECLINED"].includes(decision))return request;
  return Object.freeze({...request,status:decision,business_accepted:decision==="ACCEPTED"});
+}
+
+// Generic home pins are explicit, local-only, and limited to saved sample businesses.
+export const DEMO_HOME_BUSINESSES=Object.freeze([
+ {id:"saved-taxi",name:"Silverline Taxi",service:"advance-ride"},
+ {id:"saved-hvac",name:"Example HVAC",service:"hvac"}
+]);
+export const DEMO_PIN_LIMIT=2;
+export function demoHomePins(pins,savedIds,{action,id,direction}){
+ const current=[...new Set(pins)].filter(x=>savedIds.includes(x)&&DEMO_HOME_BUSINESSES.some(b=>b.id===x)).slice(0,DEMO_PIN_LIMIT);
+ if(action==="add"&&savedIds.includes(id)&&DEMO_HOME_BUSINESSES.some(b=>b.id===id)&&!current.includes(id)&&current.length<DEMO_PIN_LIMIT)return [...current,id];
+ if(action==="remove")return current.filter(x=>x!==id);
+ if(action==="move"&&[-1,1].includes(direction)){const a=current.indexOf(id),b=a+direction;if(a>=0&&b>=0&&b<current.length){[current[a],current[b]]=[current[b],current[a]];}}
+ return current;
+}
+export function demoHomeBusiness(id,savedIds){return savedIds.includes(id)?DEMO_HOME_BUSINESSES.find(b=>b.id===id)||null:null;}
+export function makeDemoHvac(details){
+ if(details.zip!=="00001"||!ADVANCE_RIDE_DEMO.places.includes(details.pickup)||!["No cooling","No heating","Unusual noise"].includes(details.problem)||!["Routine appointment","Soon, not an emergency"].includes(details.urgency)||!dateParts(details.date)||!isTime(details.time))return null;
+ return Object.freeze({request_id:"DEMO-HVAC-01",business_name:"Example HVAC (FICTIONAL)",service:"hvac",pickup_address:details.pickup,coverage_zip:details.zip,problem:details.problem,urgency:details.urgency,requested_date:details.date,requested_time:details.time,status:"REQUESTED",business_accepted:false,booking_confirmed:false,dispatch_confirmed:false,payment_processed:false});
 }

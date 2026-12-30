@@ -522,7 +522,7 @@ test("business offering editors browse groups without automatically authorizing 
  assert.match(settings,/individually selected exact services/);
 });
 
-import {ADVANCE_RIDE_DEMO,DEMO_SHARE_CODE,DEMO_SHARE_DESTINATION,demoShareProvider,demoRideMatches,demoRideProvider,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
+import {ADVANCE_RIDE_DEMO,demoHomePins,demoHomeBusiness,makeDemoHvac,DEMO_SHARE_CODE,DEMO_SHARE_DESTINATION,demoShareProvider,demoRideMatches,demoRideProvider,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
 test("private advance rides enforce previous local calendar day cutoff and explicit local owner decision",()=>{
  const D=ADVANCE_RIDE_DEMO,details={pickup:D.places[0],dropoff:D.places[1],date:D.date,time:D.time,timezone:D.timezone,cutoff:D.cutoff,zip:"00001",providerId:"saved-taxi"};
  assert.deepEqual(demoLocalClock("America/Chicago"),{date:"2026-12-30",time:"09:00"});
@@ -549,7 +549,15 @@ test("private advance rides enforce previous local calendar day cutoff and expli
  assert.equal(privatePreviewTab("advance-ride-demo"),"advance-ride-demo");
  const ui=readFileSync("src/pages/PrivateAdvanceRideDemo.jsx","utf8"),lab=readFileSync("src/pages/OnboardingLab.jsx","utf8");
  assert.match(lab,/if\(preview==="advance-ride-demo"\)return <LabShell conciergeDemo><PrivateAdvanceRideDemo key=\{owner\}/);
- assert.match(ui,/Book a ride/);
+ assert.match(ui,/Add to Home \(optional\)/);
+ assert.deepEqual(demoHomePins([],["saved-taxi"],{action:"add",id:"saved-hvac"}),[]);
+ const pinned=demoHomePins([],["saved-taxi","saved-hvac"],{action:"add",id:"saved-taxi"});
+ assert.deepEqual(demoHomePins(pinned,["saved-taxi","saved-hvac"],{action:"add",id:"saved-taxi"}),["saved-taxi"]);
+ assert.deepEqual(demoHomePins(["saved-taxi","saved-hvac"],["saved-taxi","saved-hvac"],{action:"move",id:"saved-hvac",direction:-1}),["saved-hvac","saved-taxi"]);
+ assert.deepEqual(demoHomePins(["saved-taxi"],["saved-taxi"],{action:"remove",id:"saved-taxi"}),[]);
+ assert.equal(demoHomeBusiness("saved-hvac",[]),null);
+ assert.equal(makeDemoHvac({...details,zip:"00003",problem:"No cooling",urgency:"Routine appointment"}),null);
+ assert.equal(makeDemoHvac({...details,problem:"No cooling",urgency:"Routine appointment"}).service,"hvac");
  assert.equal(DEMO_SHARE_DESTINATION,"/customer/rolodex?code="+DEMO_SHARE_CODE);
  assert.equal(demoShareProvider(DEMO_SHARE_CODE).name,D.business);
  assert.equal(demoShareProvider("SW-OTHER"),null);
