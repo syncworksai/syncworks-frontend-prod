@@ -3,7 +3,7 @@ import DesktopToolSearch from "./DesktopToolSearch";
 import DesktopPublicShare from "./DesktopPublicShare";
 import {useAnchoredPhoneDrawer,usePhoneDrawerFocus} from "../shell/useAnchoredPhoneDrawer";
 import {phoneAlertSurface} from "./phoneAlertSurface.mjs";
-import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical,Headset,BookOpen} from "lucide-react";
+import {Home,Building2,House,Users,BriefcaseBusiness,ShieldCheck,Target,Layers,Grid2X2,CalendarDays,Inbox,Settings,UserRound,ClipboardList,Plus,HeartPulse,Trophy,Sparkles,WalletCards,FlaskConical,Headset,BookOpen,Download} from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -16,6 +16,7 @@ import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import {contextualRouteMode,explicitRouteOwner,parentRouteFor} from "./routeOwnership.mjs";
 import {simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 import {isDesktopOfficeView} from "../customer/desktopHomeView.mjs";
+import {webAppInstall} from "./webAppInstall.mjs";
 
 const MENU_ICONS={CUSTOMER:Home,SBO:Building2,PM:House,EMPLOYEE:Users,SALES:BriefcaseBusiness,PLATFORM:ShieldCheck,Office:BriefcaseBusiness,Apps:Grid2X2,"To-do list":ClipboardList,Requests:ClipboardList,"New request":Plus,Health:HeartPulse,Sports:Trophy,Tenant:UserRound,"Property Owner":House,Inbox,Calendar:CalendarDays,Settings};
 function MenuGlyph({phone,icon:Icon=Layers,glyph,tone="sky"}){return <span className="sw-global-menu-symbol" data-menu-icon-tone={phone?tone:undefined} aria-hidden="true">{phone?<Icon size={20} strokeWidth={1.8}/>:glyph}</span>}
@@ -58,6 +59,16 @@ export default function GlobalModeBar() {
   useEffect(()=>{if(isAuthed&&routeOwner==="CUSTOMER"&&mode!=="CUSTOMER")setMode("CUSTOMER");},[isAuthed,routeOwner,displayedMode,mode,setMode]);
   const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,displayedMode||"CUSTOMER");
   const [open, setOpen] = useState(false);
+  const [installState,setInstallState]=useState(()=>webAppInstall.state());
+  const [installNotice,setInstallNotice]=useState("");
+  useEffect(()=>webAppInstall.subscribe(setInstallState),[]);
+  async function requestInstallFromMenu(){
+    setInstallNotice("");
+    const result=await webAppInstall.promptFromUserClick();
+    if(result==="accepted")setInstallNotice("Follow your browser’s remaining instructions if shown.");
+    else if(result==="dismissed")setInstallNotice("Installation dismissed; you can use the website or open the guide.");
+    else setInstallNotice("Your browser did not expose an install prompt. Open the guide instead.");
+  }
   const [menuSection, setMenuSection] = useState("dashboards");
   const [businessExpanded, setBusinessExpanded] = useState(false);
   const [menuTheme, setMenuTheme] = useState("legacy");
@@ -208,6 +219,11 @@ export default function GlobalModeBar() {
             {isGodMode ? <button type="button" role="tab" aria-selected={menuSection === "private"} className={menuSection === "private" ? "is-active" : ""} onClick={() => setMenuSection("private")}>Private</button> : null}
           </div>
           <div className="sw-global-menu-panel" role="tabpanel">
+          {menuSection!=="private"&&<>
+            {installState.canPrompt?<button type="button" className={linkClass(false)} onClick={requestInstallFromMenu}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>Install SyncWorks</strong><small>Open browser install prompt</small></span></button>:<a href="/install.html" target="_blank" rel="noopener noreferrer" className={linkClass(false)}><MenuGlyph phone={phoneMode} icon={Download} glyph="↓" tone="amber"/><span className="sw-global-menu-text"><strong>{installState.installed?"Install help":"Install SyncWorks"}</strong><small>{installState.installed?"Web app detected · guide":"Add to Home Screen guide"}</small></span><span className="sw-global-menu-chevron">›</span></a>}
+            {installNotice&&<p role="status" className="sw-global-private-note">{installNotice}</p>}
+          </>}
+
           {menuSection === "private" && isGodMode ? <>
             <div className="sw-global-private-grid">
               <Link to="/private" onClick={() => setOpen(false)} className={linkClass(location.pathname==="/private"&&!new URLSearchParams(location.search).get("tab"))}><MenuGlyph phone={phoneMode} icon={FlaskConical} glyph="◈" tone="violet"/><span className="sw-global-menu-text"><strong>Sterling Showcase</strong><small>Sample business &amp; reports</small></span><span className="sw-global-menu-chevron">›</span></Link>
