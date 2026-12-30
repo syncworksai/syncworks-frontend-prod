@@ -124,3 +124,15 @@ main[data-lab-shell="true"][data-lab-phone="true"]{
 }
 main[data-lab-shell="true"][data-lab-phone="true"]>.sw-lab-head,
 main[data-lab-shell="true"][data-lab-phone="true"]>.sw-lab-panel{flex:0 0 auto;min-width:0}
+
+.sw-lab-existing{display:flex;flex-direction:column;gap:8px}
+.sw-signup-embedded{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;width:min(100%,520px);height:min(80dvh,760px);max-width:520px;margin:auto;gap:6px;border:1px solid #67583e;border-radius:16px;background:#0b0a09;padding:8px;overflow:hidden}
+.sw-signup-embedded .sw-lab-panel{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;padding:9px;gap:7px}
+.sw-signup-embedded .sw-lab-head{flex:none;align-items:center}.sw-signup-embedded .sw-lab-head span{font-size:12px;color:#e2c497}
+.sw-signup-embedded .sw-lab-panel h1{font-size:17px}.sw-signup-embedded .sw-lab-panel h2{font-size:16px}
+.sw-signup-embedded .sw-lab-question{padding:7px;gap:6px}.sw-signup-embedded .sw-lab-field{padding:6px}.sw-signup-embedded .sw-lab-actions{flex:none}
+.sw-signup-content{min-height:0;overflow:auto;flex:1}.sw-signup-embedded .sw-lab-choices button{font-size:13px}.sw-signup-embedded .sw-lab-head button{font-size:12px}
+@media(max-width:767px){main[data-concierge-demo-shell=true] .sw-signup-embedded{height:100%;max-width:none;min-height:0}}
+@media(max-width:340px){.sw-signup-embedded .sw-lab-panel{padding:6px;gap:5px}.sw-signup-embedded .sw-lab-panel h1{font-size:15px}.sw-signup-embedded .sw-lab-panel h2{font-size:14px}.sw-signup-embedded .sw-lab-panel p{font-size:12px}.sw-signup-embedded .sw-lab-question{padding:5px}.sw-signup-embedded .sw-lab-field{padding:4px}.sw-signup-embedded .sw-lab-field strong{font-size:12px}}
+
+.sw-signup-embedded .sw-lab-panel:has(.sw-lab-answers){overflow:hidden}.sw-signup-embedded .sw-lab-panel .sw-lab-answers{overflow:auto;overscroll-behavior:contain;flex:1;align-content:start;min-height:0}.sw-signup-embedded .sw-lab-panel .sw-lab-question{flex:none}.sw-signup-embedded .sw-lab-panel .sw-lab-progress-line{flex:none}
