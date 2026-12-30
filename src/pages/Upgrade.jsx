@@ -1,4 +1,4 @@
-import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../components/upgrade/approvedModuleCatalog.mjs";
+import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED,BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT} from "../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
@@ -441,7 +441,7 @@ export default function Upgrade() {
                 disabled={promoApplied || promoLoading}
                 className="mt-1 shrink-0"
               />
-              <span>I understand that SWFF26 waives eligible SyncWorks subscription charges, but does not waive the 1% SyncWorks platform transaction fee. Final payment terms apply when payments are enabled.</span>
+              <span>I understand that SWFF26 waives eligible SyncWorks subscription charges, but does not waive a platform transaction fee where applicable to the verified plan. Final payment terms apply when payments are enabled.</span>
             </label>
           ) : null}
 
@@ -480,10 +480,10 @@ export default function Upgrade() {
         <div className="mt-6 grid lg:grid-cols-2 gap-4">
           <Card
             tone="indigo"
-            title="Start a Business (SBO)"
+            title="Full Business · Metered"
             badge={promoApplied ? "Access Active" : "Business Owner"}
             price={promoApplied ? "$0 with access code" : modulePrice("SBO")}
-            subtitle="Run a service business with tickets, scheduling, payments, team management, and automation."
+            subtitle="CRM and Leads together. Business-paid 1% on eligible collected transactions, capped at $50."
             bullets={[
               "Marketplace routing and customer requests",
               "Job tracking, invoices, and collections",
@@ -551,7 +551,7 @@ export default function Upgrade() {
           />
         </div>
 
-        <div className="mt-6 rounded-3xl border border-slate-800 p-4"><div className="font-semibold">Additional approved plans</div>{APPROVED_MODULES.filter(row=>["SYDNEY","LEADS","GROWTH"].includes(row.key)).map(row=><div key={row.key} className="mt-2 flex justify-between gap-3"><span>{row.name} · {row.detail}</span><span>{modulePrice(row.key)} · pending</span></div>)}</div>
+        <div className="mt-6 rounded-3xl border border-slate-800 p-4"><div className="font-semibold">Additional approved plans</div><p className="mt-2 text-xs">{BUSINESS_PLAN_REPLACEMENT} {BUSINESS_FEE_DISCLOSURE}</p>{APPROVED_MODULES.filter(row=>["SYDNEY","LEADS","SBO_FLAT","GROWTH"].includes(row.key)).map(row=><div key={row.key} className="mt-2 flex justify-between gap-3"><span>{row.name} · {row.detail}</span><span>{modulePrice(row.key)} · pending</span></div>)}</div>
         <div className="mt-8 rounded-3xl border border-slate-800 bg-slate-950/45 p-5">
           <div className="text-sm font-semibold text-slate-100">Optional add-ons</div>
           <div className="mt-2 text-sm text-slate-300 leading-relaxed">
@@ -600,11 +600,11 @@ export default function Upgrade() {
           <div className="rounded-3xl border border-slate-800 bg-slate-950/50 p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-semibold text-slate-100">Start a Business (SBO)</div>
-                <div className="text-xs text-slate-400 mt-1">Business operations and marketplace workflow.</div>
+                <div className="text-sm font-semibold text-slate-100">Full Business · Metered</div>
+                <div className="text-xs text-slate-400 mt-1">CRM and Leads together; metered 1% eligible transaction fee, capped at $50.</div>
               </div>
-              <Pill tone="indigo">$19.99 / mo</Pill>
-            </div>
+              <Pill tone="indigo">{modulePrice("SBO")}</Pill>
+            </div><p className="mt-2 text-xs">Leads Only {modulePrice("LEADS")} · Full Business Flat {modulePrice("SBO_FLAT")}</p><p className="mt-2 text-xs">{BUSINESS_PLAN_REPLACEMENT} {BUSINESS_FEE_DISCLOSURE}</p>
           </div>
 
           <div className="rounded-3xl border border-slate-800 bg-slate-950/50 p-4">
