@@ -139,7 +139,15 @@ test("install control is explicit, one-use, and truthfully reports browser state
   handlers.get('appinstalled')();assert.deepEqual(controller.state(),{installed:true,canPrompt:false});
   assert.deepEqual(createWebAppInstallController({navigator:{standalone:true}}).state(),{installed:true,canPrompt:false});
   const nav=read("src/components/navigation/GlobalModeBar.jsx");
-  assert.ok(nav.indexOf('Install SyncWorks')>nav.indexOf('className="sw-global-menu-panel"'));
+  const installStart=nav.indexOf('className="sw-global-menu-install"');
+  const panelStart=nav.indexOf('className="sw-global-menu-panel"');
+  assert.ok(installStart>nav.indexOf('className="sw-global-menu-tabs"'));
+  assert.ok(installStart<nav.indexOf('Install SyncWorks')&&nav.indexOf('Install SyncWorks')<panelStart);
+  assert.match(nav,/menuSection!=="private"&&<div className="sw-global-menu-install">/);
+  assert.match(read('src/components/navigation/GlobalModeBarMotion.css'),/\.sw-global-menu-install\{flex:0 0 auto;/);
+  assert.match(nav,/try\{await logout\(\);\}finally\{setOpen\(false\);navigate\("\/login",\{replace:true\}\);/);
+  assert.match(nav,/disabled=\{signingOut\} onClick=\{signOutFromMenu\}/);
   assert.ok(nav.includes('href="/install.html"'));assert.ok(nav.includes('onClick={requestInstallFromMenu}'));
   const guide=read("public/install.html");assert.match(guide,/iPhone \(Safari\)/);assert.match(guide,/Android \(Chrome\)/);assert.match(guide,/Open as Web App/);assert.doesNotMatch(guide,/<script\b/i);
 });
+
