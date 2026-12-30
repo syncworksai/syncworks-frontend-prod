@@ -1,5 +1,6 @@
 // src/components/business/BusinessServiceOfferingsEditor.jsx
 import React, { useMemo, useState } from "react";
+import {exactServiceLeaves, exactSelectedServiceIds} from "./exactServiceSelection.mjs";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 const list = (value) =>
@@ -133,7 +134,8 @@ export default function BusinessServiceOfferingsEditor({
 }) {
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState(() => new Set());
-  const groups = useMemo(() => buildGroups(categories), [categories]);
+  const groups = useMemo(() => {const exact=new Set(exactServiceLeaves(categories).map(row=>row.id));return buildGroups(categories).map(group=>({...group,services:group.services.filter(row=>exact.has(idOf(row)))})).filter(group=>group.services.length);}, [categories]);
+  const exactIds=useMemo(()=>exactSelectedServiceIds(categories,selectedServiceIds),[categories,selectedServiceIds]);
   const selected = useMemo(
     () => new Set((selectedServiceIds || []).map(Number).filter(Boolean)),
     [selectedServiceIds]
@@ -153,14 +155,7 @@ export default function BusinessServiceOfferingsEditor({
   }, [groups, query]);
 
   function enableExactMode() {
-    const next = new Set(selected);
-    groups.forEach((group) => {
-      if (selected.has(Number(group.id))) {
-        group.services.forEach((service) => next.add(idOf(service)));
-        next.delete(Number(group.id));
-      }
-    });
-    setSelectedServiceIds([...next].filter(Boolean));
+    // Opening the leaf picker must not add or remove any saved offering.
     setDetailedServicesEnabled(true);
     setOpenGroups(new Set(groups.map((group) => group.id)));
   }
@@ -175,17 +170,9 @@ export default function BusinessServiceOfferingsEditor({
   }
 
   function toggleGroup(group) {
-    if (!detailedServicesEnabled) {
-      enableExactMode();
-      return;
-    }
-    const ids = group.services.map(idOf).filter(Boolean);
-    const allSelected = ids.length > 0 && ids.every((id) => selected.has(id));
-    setSelectedServiceIds((current) => {
-      const next = new Set((current || []).map(Number).filter(Boolean));
-      ids.forEach((id) => (allSelected ? next.delete(id) : next.add(id)));
-      return [...next];
-    });
+    // Browse only. Explicitly select each leaf offered; never expand a broad category.
+    if (!detailedServicesEnabled) enableExactMode();
+    setOpenGroups(current=>new Set([...current,group.id]));
   }
 
   function toggleOpen(id) {
@@ -215,7 +202,7 @@ export default function BusinessServiceOfferingsEditor({
               {detailedServicesEnabled ? "Exact service matching is active" : "Choose what kind of business you operate"}
             </div>
             <div className="mt-1 max-w-3xl text-xs leading-5 text-slate-300">
-              Select a broad category, then choose the exact services this business accepts.
+              Choose each exact service this business accepts. Broad selections do not qualify for Marketplace requests.
             </div>
           </div>
           {!detailedServicesEnabled ? (
@@ -224,7 +211,7 @@ export default function BusinessServiceOfferingsEditor({
             </button>
           ) : (
             <span className="rounded-full border border-emerald-400/30 px-3 py-1 text-[11px] font-black text-emerald-100">
-              {selected.size} enabled
+              {exactIds.length} exact services
             </span>
           )}
         </div>
@@ -256,7 +243,7 @@ export default function BusinessServiceOfferingsEditor({
             const ids = group.services.map(idOf).filter(Boolean);
             const selectedCount = ids.filter((id) => selected.has(id)).length;
             const expanded = openGroups.has(group.id) || Boolean(query.trim());
-            const allSelected = detailedServicesEnabled && ids.length > 0 && selectedCount === ids.length;
+            
 
             return (
               <section key={group.id} className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/55">
@@ -268,7 +255,7 @@ export default function BusinessServiceOfferingsEditor({
                     </span>
                   </button>
                   <button type="button" onClick={() => toggleGroup(group)} className="rounded-2xl border border-fuchsia-400/30 px-3 py-2 text-xs font-black text-fuchsia-100">
-                    {allSelected ? "Clear Group" : "Select All"}
+                    Review services
                   </button>
                   <button type="button" onClick={() => toggleOpen(group.id)} className="rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300">
                     {expanded ? "Hide" : "Choose Services"}
@@ -319,7 +306,7 @@ export default function BusinessServiceOfferingsEditor({
           Save Service Changes
         </button>
         <div className="mt-2 text-center text-[11px] text-slate-500">
-          Selected services are saved to this Business profile.
+          Only individually selected exact services qualify for Marketplace. Existing broad selections remain unchanged until you edit them.
         </div>
       </div>
     </div>
