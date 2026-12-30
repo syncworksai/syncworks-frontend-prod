@@ -23,6 +23,9 @@ import TicketCustomerCard from "../components/tickets/TicketCustomerCard";
 import TicketLifecycleCard from "../components/tickets/TicketLifecycleCard";
 import TicketArchiveToolsCard from "../components/tickets/TicketArchiveToolsCard";
 import TicketNextActionCard from "../components/tickets/TicketNextActionCard";
+import {CustomerLifecycleAttention,ProviderDeclineReview} from "../components/tickets/CustomerLifecycleAttention";
+import {customerLifecycle} from "../components/tickets/customerRequestLifecycle.mjs";
+import {customerArchiveLabel,customerRequestGroups} from "../components/tickets/customerRequestHistory.mjs";
 import CustomerRequestTracker from "../components/tickets/CustomerRequestTracker";
 import CustomerCompletionReviewCard from "../components/tickets/CustomerCompletionReviewCard";
 import TicketCommandCenter from "../components/tickets/TicketCommandCenter";
@@ -1432,6 +1435,8 @@ function TicketDetailScope() {
               <div className="space-y-4">
                 {isCustomer ? (
                   <>
+                    {customerRequestGroups(ticket).includes("HISTORY")&&<section className="rounded-2xl border border-slate-700 p-3 text-sm" aria-label="Request history"><strong>History · {customerArchiveLabel(ticket)||"Recorded request"}</strong><p className="mt-1 text-xs text-slate-400">Recorded updates and available invoice details remain accessible.</p></section>}
+                    <CustomerLifecycleAttention key={ticketId} ticket={ticket} onRefresh={loadTicket} onOpenMessages={()=>setActiveTab("messages")} onOpenInvoice={()=>setActiveTab("invoice")}/>
                     <CustomerRequestTracker
                       ticket={ticket}
                       onOpenMessages={() => setActiveTab("messages")}
@@ -1457,7 +1462,7 @@ function TicketDetailScope() {
                       ticketId={ticketId}
                       onBookAgain={bookAgainWithAssignedBusiness}
                       onOpenMessages={() => setActiveTab("messages")}
-                      onCloseTicket={closeTicket}
+                      onCloseTicket={customerLifecycle(ticket)?.state==="review_required"?null:closeTicket}
                       onAfterChange={loadTicket}
                       closeBusy={actionBusy}
                     />
@@ -1533,11 +1538,6 @@ function TicketDetailScope() {
                           <Btn tone="cyan" onClick={() => setActiveTab("invoice")}>
                             Open Invoice
                           </Btn>
-                          {!isMarketplace && !["PAID", "COMPLETED", "CANCELLED", "CLOSED"].includes(status) ? (
-                            <Btn tone="rose" onClick={() => providerAction("cancel")} disabled={loading || actionBusy}>
-                              Cancel
-                            </Btn>
-                          ) : null}
                           {isMarketplace && !assigned && status === "NEW" ? (
                             <Btn tone="rose" onClick={declineMarketplace} disabled={loading || actionBusy}>
                               Deny Marketplace
@@ -1547,6 +1547,7 @@ function TicketDetailScope() {
                       </div>
                     </div>
 
+                    <ProviderDeclineReview key={ticketId} ticket={ticket} onRefresh={loadTicket}/>
                     <TicketLifecycleCard ticket={ticket} />
                     <div id="ticket-archive-records" className="scroll-mt-28">
                       <TicketArchiveToolsCard

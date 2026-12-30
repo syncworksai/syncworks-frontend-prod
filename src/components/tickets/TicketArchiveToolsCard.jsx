@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import api from "../../api/client";
+import React, { useRef,useState } from "react";
+import api,{getToken} from "../../api/client";
+import {providerArchiveAction,archivedReceipt} from "./customerRequestHistory.mjs";
 
 function Btn({ children, tone = "slate", className = "", disabled = false, ...props }) {
   const tones = {
@@ -26,26 +27,25 @@ export default function TicketArchiveToolsCard({
   onExport,
   onAfterChange,
 }) {
-  const archived = !!ticket?.is_archived || !!ticket?.archived_at;
+  const archived=archivedReceipt(ticket),endpoint=providerArchiveAction(ticket),token=getToken();
+  const locked=useRef(false);
+  const [hold,setHold]=useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [ok, setOk] = useState("");
 
   async function toggleArchive() {
-    if (!ticket?.id || busy) return;
+    if (!endpoint || busy || hold || locked.current || !token || token!==getToken()) return;
+    locked.current=true;
     setBusy(true);
     setErr("");
-    setOk("");
 
     try {
-      const endpoint = archived ? "unarchive" : "archive";
-      await api.post(`/tickets/${ticket.id}/${endpoint}/`);
-      setOk(archived ? "Ticket restored." : "Ticket archived.");
-      await onAfterChange?.();
+      await api.post(`/tickets/${ticket.id}/${endpoint}/`,{}, {expectedAuthToken:token,timeout:12000});
+      if(token===getToken())await onAfterChange?.();
     } catch (e) {
-      setErr(e?.response?.data?.detail || "Archive action failed.");
+      setHold(true);setErr("Archive result could not be verified. Refresh records before retrying.");
     } finally {
-      setBusy(false);
+      locked.current=false;setBusy(false);
     }
   }
 
@@ -76,11 +76,6 @@ export default function TicketArchiveToolsCard({
         </div>
       ) : null}
 
-      {ok ? (
-        <div className="mt-3 text-xs text-emerald-200 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3">
-          {ok}
-        </div>
-      ) : null}
 
       <div className="mt-4 grid md:grid-cols-2 gap-3">
         <div className="rounded-2xl border border-slate-800 bg-slate-950/30 p-4">
@@ -98,12 +93,14 @@ export default function TicketArchiveToolsCard({
         <div className="rounded-2xl border border-slate-800 bg-slate-950/30 p-4">
           <div className="text-sm font-semibold">Archive Queue</div>
           <div className="text-xs text-slate-400 mt-2">
-            Archive tickets that are done so your live workspace stays clean.
+            Archive only eligible finished tickets. Records, invoices and reconciliation remain available; archive is not deletion.
           </div>
           <div className="mt-3 flex gap-2 flex-wrap">
-            <Btn tone={archived ? "emerald" : "amber"} onClick={toggleArchive} disabled={busy}>
+            {endpoint&&!hold&&<Btn tone={archived ? "emerald" : "amber"} onClick={toggleArchive} disabled={busy}>
               {busy ? "Saving…" : archived ? "Unarchive Ticket" : "Archive Ticket"}
-            </Btn>
+            </Btn>}
+            {hold&&<Btn onClick={onAfterChange}>Refresh records</Btn>}
+            {!endpoint&&!hold&&<span className="text-xs text-slate-400">Archive action not available for this record.</span>}
           </div>
         </div>
       </div>
