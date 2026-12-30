@@ -11,6 +11,9 @@ export default function FounderCommercialReview({businessId}){
  if(isPlatformAdmin!==true||!isFounderPilot(user)||!Number.isSafeInteger(businessId)||businessId<=0)return null;
  const fields=[
   ["Verified current plan","Not verified"],
+  ["Eligible collected pre-tax service subtotal","No verified amount"],
+  ["Separate tax line / determination provenance","Not verified; location, category, registration, exemptions and effective date required"],
+  ["Customer pass-through eligibility","Not verified; business remains liable"],
   ["Eligible platform fees accrued","No verified amount"],
   ["Invoiced / outstanding platform fees","No verified amount"],
   ["Actually collected by SyncWorks (provider receipt)","No verified amount"],
