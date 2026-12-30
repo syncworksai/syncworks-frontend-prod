@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import {contextualRouteMode,explicitRouteOwner,parentRouteFor,validatedReturn} from "../src/components/navigation/routeOwnership.mjs";
+import {contextualRouteMode,explicitRouteOwner,parentRouteFor,validatedReturn,hasActiveBusinessMembership} from "../src/components/navigation/routeOwnership.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const app = read("src/App.jsx");
@@ -86,6 +86,12 @@ assert.equal(validatedReturn(returning("/pm"),{CUSTOMER:true}),null);
 for(const invalid of ["//evil.example","/\\evil.example","https://evil.example","/customer/../pm","/customer/%2f../pm","/customer?return=%2Fpm","/login","/platform","/customer#bad"])assert.equal(validatedReturn(returning(invalid),access),null);
 assert.equal(validatedReturn(returning("/customer?workspace=apps"),access),"/customer?workspace=apps");
 assert.ok(globalModeBar.includes('routeOwner==="CUSTOMER"&&mode!=="CUSTOMER"'),"Explicit personal entry reconciles stale workspace mode");
+assert.ok(globalModeBar.includes('routeOwner==="SBO"&&mode!=="SBO"&&hasActiveBusinessMembership'), "Explicit business route reconciles stale personal mode only with verified membership");
+const memberships=[{id:77,business_id:1,business:{id:1}},{business:{id:2},workspace_hidden:true}];
+assert.equal(hasActiveBusinessMembership("1",memberships,{SBO:true}),true);
+for(const id of ["2","77","999",""])assert.equal(hasActiveBusinessMembership(id,memberships,{SBO:true}),false);
+assert.equal(hasActiveBusinessMembership("1",memberships,{SBO:false}),false);
+assert.equal(hasActiveBusinessMembership("1",[],{SBO:true}),false);
 for(const file of ["src/pages/CustomerNewRequest.jsx","src/pages/CustomerTickets.jsx"])assert.ok(read(file).includes('encodeURIComponent("/customer/tickets")'),"Customer ticket origin must be explicit");
 assert.ok(read("src/pages/TicketDetail.jsx").includes("mode:storedMode"),"Ticket presentation derives from validated customer origin without elevating role");
 

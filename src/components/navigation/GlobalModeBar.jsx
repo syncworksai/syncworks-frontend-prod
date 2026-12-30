@@ -13,7 +13,7 @@ import api,{getToken} from "../../api/client";
 import {verifiedMobileRoleLinks,portalWorkspaceStatus} from "./verifiedMobileRoleLinks.mjs";
 import { requestWorkspaceAppearance } from "../customer/workspaceAppearanceNavigation.mjs";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
-import {contextualRouteMode,explicitRouteOwner,parentRouteFor} from "./routeOwnership.mjs";
+import {contextualRouteMode,explicitRouteOwner,parentRouteFor,hasActiveBusinessMembership} from "./routeOwnership.mjs";
 import {simpleCustomerModule} from "../customer/customerMobileLayout.mjs";
 import {isDesktopOfficeView} from "../customer/desktopHomeView.mjs";
 import {webAppInstall} from "./webAppInstall.mjs";
@@ -56,7 +56,11 @@ export default function GlobalModeBar() {
   const phoneMode=useCustomerPhoneMode();
   const displayedMode=contextualRouteMode(location.pathname,location.search,mode,availableModes);
   const routeOwner=explicitRouteOwner(location.pathname);
-  useEffect(()=>{if(isAuthed&&routeOwner==="CUSTOMER"&&mode!=="CUSTOMER")setMode("CUSTOMER");},[isAuthed,routeOwner,displayedMode,mode,setMode]);
+  useEffect(()=>{
+    if(!isAuthed)return;
+    if(routeOwner==="CUSTOMER"&&mode!=="CUSTOMER")setMode("CUSTOMER");
+    else if(routeOwner==="SBO"&&mode!=="SBO"&&hasActiveBusinessMembership(activeBusinessId,myBusinesses,availableModes))setMode("SBO");
+  },[isAuthed,routeOwner,mode,setMode,activeBusinessId,myBusinesses,availableModes]);
   const simpleModule=phoneMode&&simpleCustomerModule(location.pathname,displayedMode||"CUSTOMER");
   const [open, setOpen] = useState(false);
   const [signingOut,setSigningOut]=useState(false);

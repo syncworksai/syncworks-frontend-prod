@@ -5,6 +5,7 @@ import api from "../api/client";
 import ModeBar from "../components/ModeBar";
 import "./TicketsBoardCompact.css";
 import { useAuth } from "../auth/AuthContext";
+import { hasActiveBusinessMembership } from "../components/navigation/routeOwnership.mjs";
 import PriorityBadge, { isPriorityOne, priorityRank } from "../components/tickets/PriorityBadge";
 import TicketMobileActionBar from "../components/tickets/TicketMobileActionBar";
 import MarketplaceOpportunityFilters, {
@@ -1043,10 +1044,10 @@ function CompactTicketRow({ ticket, saved, onSavedToggle, onArchiveToggle, isSbo
 
 export default function TicketsBoard() {
   const nav = useNavigate();
-  const { mode, activeBusinessId, user } = useAuth();
+  const { mode, activeBusinessId, user, myBusinesses, availableModes } = useAuth();
   const [params, setParams] = useSearchParams();
 
-  const businessOrigin = params.get("workspace") === "business" && Boolean(activeBusinessId);
+  const businessOrigin = params.get("workspace") === "business" && hasActiveBusinessMembership(activeBusinessId, myBusinesses, availableModes);
   const isCustomer = mode === "CUSTOMER" && !businessOrigin;
   const isSboLike = businessOrigin || mode === "SBO" || mode === "EMPLOYEE" || mode === "PROPERTY_MGR" || mode === "PM";
 
