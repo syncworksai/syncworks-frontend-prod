@@ -467,7 +467,7 @@ import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../src/components/
 test("commercial module display uses approved monthly prices and unreleased checkout is disabled",()=>{
  assert.equal(modulePrice("FINANCE"),"$9.99 / month");assert.equal(modulePrice("FITNESS"),"$9.99 / month");assert.equal(modulePrice("SYDNEY"),"$19.99 / month");assert.equal(modulePrice("PM"),"$49.99 / month");assert.equal(modulePrice("GROWTH"),"$49.95 / month");assert.equal(CHECKOUT_RELEASED,false);
  assert.equal(new Set(APPROVED_MODULES.map(row=>row.key)).size,9);
- assert.equal(modulePrice("LEADS"),"$29.99 / month");assert.equal(modulePrice("SBO"),"$49.99 / month");assert.equal(modulePrice("SBO_FLAT"),"$99.99 / month");
+ assert.equal(modulePrice("LEADS"),"$29.95 / month");assert.equal(modulePrice("SBO"),"$49.95 / month");assert.equal(modulePrice("SBO_FLAT"),"$99.95 / month");
  const plans=readFileSync("src/pages/CustomerPlans.jsx","utf8"),upgrade=readFileSync("src/pages/Upgrade.jsx","utf8");assert.doesNotMatch(plans,/\$12\.99|\$22\.99|\$34\.99/);assert.doesNotMatch(upgrade,/\$0\.99|\$2\.99/);assert.match(upgrade,/if\(!CHECKOUT_RELEASED\)/);
 });
 
@@ -681,15 +681,15 @@ test("Mobile checkout estimate uses canonical selections without promo or checko
  assert.deepEqual(toggleEstimateModule(["SBO","FITNESS"],"LEADS"),["FITNESS","LEADS"]);
  assert.deepEqual(toggleEstimateModule(["SBO"],"SBO"),[]);
  assert.deepEqual(toggleEstimateModule([],"FAKE"),[]);
- assert.equal(estimatePlanModules(["SBO","LEADS"]).totalCents,2999);
- assert.equal(estimatePlanModules(["SBO","SBO","FITNESS","FINANCE"]).totalCents,6997);
- assert.equal(estimatePlanModules(["SBO","GROWTH"]).totalCents,9994);
+ assert.equal(estimatePlanModules(["SBO","LEADS"]).totalCents,2995);
+ assert.equal(estimatePlanModules(["SBO","SBO","FITNESS","FINANCE"]).totalCents,6993);
+ assert.equal(estimatePlanModules(["SBO","GROWTH"]).totalCents,9990);
  assert.equal(estimatePlanModules(["SBO","GROWTH"]).possibleBundle,true);
  assert.equal(estimatePlanModules(["LEADS","GROWTH"]).possibleBundle,false);
- assert.equal(estimateMoney(6997),"$69.97");
+ assert.equal(estimateMoney(6993),"$69.93");
  assert.deepEqual(toggleEstimateModule(["LEADS","SBO","GROWTH"],"SBO_FLAT"),["GROWTH","SBO_FLAT"]);
- assert.equal(estimatePlanModules(["LEADS","SBO","SBO_FLAT"]).totalCents,9999);
- assert.equal(estimatePlanModules(["SBO_FLAT","GROWTH"]).totalCents,14994);
+ assert.equal(estimatePlanModules(["LEADS","SBO","SBO_FLAT"]).totalCents,9995);
+ assert.equal(estimatePlanModules(["SBO_FLAT","GROWTH"]).totalCents,14990);
  assert.equal(estimatePlanModules(["SBO_FLAT","GROWTH"]).possibleBundle,true);
  assert.equal(CHECKOUT_RELEASED,false);
  const p=readFileSync("src/pages/CustomerPlans.jsx","utf8");
@@ -1021,4 +1021,4 @@ test("Phone Home header actions have no visual frames and preserve centered 44px
 });
 test("business plans are mutually exclusive and commercial policy remains display only",async()=>{const {BUSINESS_FEE_DISCLOSURE,BUSINESS_PLAN_REPLACEMENT,BUSINESS_TIER_CODES}=await import("../src/components/upgrade/approvedModuleCatalog.mjs");assert.match(BUSINESS_FEE_DISCLOSURE,/business-paid 1%/);assert.match(BUSINESS_FEE_DISCLOSURE,/maximum \$50 per transaction/);assert.match(BUSINESS_FEE_DISCLOSURE,/No confirmed minimum/);assert.match(BUSINESS_FEE_DISCLOSURE,/cash, check, external POS, Venmo and Cash App/);assert.match(BUSINESS_PLAN_REPLACEMENT,/no duplicate workspace or dual plan charge/);assert.equal(BUSINESS_TIER_CODES.SBO_FLAT,"FULL_BUSINESS_FLAT");const finance=readFileSync("src/pages/sbo/SboFinance.jsx","utf8");assert.doesNotMatch(finance,/billing\/subscription\/subscribe|\$19\.99/);assert.match(finance,/Checkout pending verification/);});
 
-test("monthly fee review keeps invoices, payment method and overdue restrictions held",async()=>{const {MONTHLY_PLATFORM_FEE_REVIEW,OVERDUE_PLATFORM_FEE_REVIEW}=await import("../src/components/upgrade/approvedModuleCatalog.mjs");assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/One Stripe-hosted monthly invoice/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/separate line items/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/prior month.s verified eligible Metered platform fee/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/no repeated outstanding balance/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/bot add-ons only if separately approved/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/Flat Full Business has no variable platform fee/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/February \$49\.99 base \+ \$50\.00 verified January fee = \$99\.99/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/autopay requires separate, explicit consent/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/No automatic charge/);assert.match(OVERDUE_PLATFORM_FEE_REVIEW,/90 days overdue/);assert.match(OVERDUE_PLATFORM_FEE_REVIEW,/History and export, active jobs, billing\/payment, support and appeal/);const finance=readFileSync("src/pages/sbo/SboFinance.jsx","utf8");assert.match(finance,/no verified monthly amount or payment status/);assert.doesNotMatch(finance,/billing\/setup-card\//);assert.match(finance,/type="button" disabled[^>]*>One Stripe-hosted monthly invoice \/ payment link pending verification/);assert.match(finance,/type="button" disabled[^>]*>Optional Stripe payment method \/ autopay setup held/);});
+test("monthly fee review keeps invoices, payment method and overdue restrictions held",async()=>{const {MONTHLY_PLATFORM_FEE_REVIEW,OVERDUE_PLATFORM_FEE_REVIEW}=await import("../src/components/upgrade/approvedModuleCatalog.mjs");assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/One Stripe-hosted monthly invoice/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/separate line items/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/prior month.s verified eligible Metered platform fee/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/no repeated outstanding balance/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/bot add-ons only if separately approved/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/Flat Full Business has no variable platform fee/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/February \$49\.95 base \+ \$50\.00 verified January fee = \$99\.95/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/autopay requires separate, explicit consent/);assert.match(MONTHLY_PLATFORM_FEE_REVIEW,/No automatic charge/);assert.match(OVERDUE_PLATFORM_FEE_REVIEW,/90 days overdue/);assert.match(OVERDUE_PLATFORM_FEE_REVIEW,/History and export, active jobs, billing\/payment, support and appeal/);const finance=readFileSync("src/pages/sbo/SboFinance.jsx","utf8");assert.match(finance,/no verified monthly amount or payment status/);assert.doesNotMatch(finance,/billing\/setup-card\//);assert.match(finance,/type="button" disabled[^>]*>One Stripe-hosted monthly invoice \/ payment link pending verification/);assert.match(finance,/type="button" disabled[^>]*>Optional Stripe payment method \/ autopay setup held/);});
