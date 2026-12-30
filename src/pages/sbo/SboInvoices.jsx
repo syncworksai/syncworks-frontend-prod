@@ -1,3 +1,6 @@
+import {getToken} from "../../api/client";
+import MerchantTaxReview from "../../components/tickets/MerchantTaxReview";
+import {canReviewInvoiceTax,canIssueReviewedInvoice,merchantReviewPayload} from "../../components/tickets/invoiceReviewState.mjs";
 import ResponsiveWorkspaceDrawer from "../../components/shell/ResponsiveWorkspaceDrawer";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -210,6 +213,8 @@ function PaymentPanel({ invoice, busy, onRecord }) {
 function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSendDraft, phoneDrawer=false }) {
   if (!invoice) return null;
   const open = !["PAID", "VOID"].includes(invoice.derived_state);
+  const taxReviewed=invoice.tax_review_status==="BUSINESS_REVIEWED";
+  const issueAllowed=canManage&&canIssueReviewedInvoice(invoice);
   const [editing,setEditing]=useState(false);
   const [requestingRefund,setRequestingRefund]=useState(false);
   const emailAvailable=Boolean(String(invoice.customer_email||"").trim());
@@ -227,11 +232,14 @@ function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSe
 
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Invoice quick actions">
         {canManage&&invoice.derived_state==="DRAFT"&&<button type="button" onClick={()=>setEditing(v=>!v)} className="sw-invoice-toolbar-button"><Pencil size={15}/> Quick edit</button>}
-        {canManage&&["SENT","OVERDUE","PARTIALLY_PAID","PAID"].includes(invoice.derived_state)&&invoice.customer_email&&<button type="button" disabled={busy} onClick={()=>onAction("email")} className="sw-invoice-toolbar-button disabled:opacity-40"><Mail size={15}/> Send via SyncWorks</button>}
-        {canManage&&invoice.derived_state!=="VOID"&&<button type="button" disabled={invoice.derived_state==="DRAFT"} title={invoice.derived_state==="DRAFT"?"Issue the invoice in SyncWorks before emailing the customer.":"Opens an editable email draft"} onClick={()=>onSendDraft(invoice)} className="sw-invoice-toolbar-button disabled:opacity-40"><Mail size={15}/> {invoice.derived_state==="DRAFT"?"Issue first to email":emailAvailable?"Open prefilled email":"Copy invoice link"}</button>}
+        {canManage&&taxReviewed&&["SENT","OVERDUE","PARTIALLY_PAID","PAID"].includes(invoice.derived_state)&&invoice.customer_email&&<button type="button" disabled={busy} onClick={()=>onAction("email")} className="sw-invoice-toolbar-button disabled:opacity-40"><Mail size={15}/> Send via SyncWorks</button>}
+        {canManage&&invoice.derived_state!=="VOID"&&<button type="button" disabled={invoice.derived_state==="DRAFT"||!taxReviewed} title={!taxReviewed?"Merchant tax review not verified.":invoice.derived_state==="DRAFT"?"Issue the invoice in SyncWorks before emailing the customer.":"Opens an editable email draft"} onClick={()=>onSendDraft(invoice)} className="sw-invoice-toolbar-button disabled:opacity-40"><Mail size={15}/> {!taxReviewed?"Email held · tax review required":invoice.derived_state==="DRAFT"?"Issue first to email":emailAvailable?"Open prefilled email":"Copy invoice link"}</button>}
         {canManage&&Number(invoice.amount_paid)>0&&<button type="button" onClick={()=>setRequestingRefund(v=>!v)} className="sw-invoice-toolbar-button"><RotateCcw size={15}/> Refund review</button>}
       </div>
       {canManage&&<p className="mt-2 text-xs text-slate-400">Email opens your device mail app as a draft. It does not attach a PDF, send automatically or mark the invoice delivered. The customer link requires sign-in.</p>}
+      {canManage&&!editing&&canReviewInvoiceTax(invoice)&&<MerchantTaxReview key={invoice.id} invoice={invoice} busy={busy} onReview={payload=>onAction("review-tax",payload)}/>}
+      {canManage&&invoice.derived_state==="DRAFT"&&!taxReviewed&&!canReviewInvoiceTax(invoice)&&<p className="mt-3 text-xs text-amber-200">Tax-review eligibility unavailable. Issue is held.</p>}
+      {taxReviewed&&invoice.derived_state==="DRAFT"&&<p className="mt-3 text-xs text-emerald-200">Business tax review recorded; issuing remains a separate action. Payment is held.</p>}
       {editing&&<InvoiceEditForm invoice={invoice} busy={busy} onSave={payload=>onEdit(payload).then(ok=>{if(ok)setEditing(false);})} onCancel={()=>setEditing(false)}/>}
       {requestingRefund&&<RefundReviewForm invoice={invoice} busy={busy} onRequest={payload=>onAction("request-refund",payload).then(ok=>{if(ok)setRequestingRefund(false);})} onCancel={()=>setRequestingRefund(false)}/>}
       {invoice.card_last4&&<div className="mt-3 flex items-center gap-2 text-xs text-emerald-200"><CreditCard size={15}/>{invoice.card_brand||"Card"} ending •••• {invoice.card_last4} · Stripe-confirmed payment</div>}
@@ -257,12 +265,12 @@ function DetailPanel({ invoice, busy, canManage, onClose, onAction, onEdit, onSe
       </div>
 
       {canManage&&open ? <div className="mt-4 flex flex-wrap gap-2">
-        {invoice.derived_state === "DRAFT" ? <button type="button" disabled={busy} onClick={() => onAction("send")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-500 px-4 text-sm font-black text-slate-950 disabled:opacity-40"><Send className="h-4 w-4" />Issue in SyncWorks</button> : null}
-        {["SENT", "OVERDUE", "PARTIALLY_PAID"].includes(invoice.derived_state) ? <button type="button" disabled={busy} onClick={() => onAction("reminder")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-400/25 bg-violet-500/10 px-4 text-sm font-black text-violet-100 disabled:opacity-40"><Clock3 className="h-4 w-4" />Notify in SyncWorks</button> : null}
+        {invoice.derived_state === "DRAFT" ? <button type="button" disabled={busy||!issueAllowed} onClick={() => onAction("send")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-500 px-4 text-sm font-black text-slate-950 disabled:opacity-40"><Send className="h-4 w-4" />{issueAllowed?"Issue in SyncWorks":"Issue held · tax review required"}</button> : null}
+        {taxReviewed&&["SENT", "OVERDUE", "PARTIALLY_PAID"].includes(invoice.derived_state) ? <button type="button" disabled={busy} onClick={() => onAction("reminder")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-400/25 bg-violet-500/10 px-4 text-sm font-black text-violet-100 disabled:opacity-40"><Clock3 className="h-4 w-4" />Notify in SyncWorks</button> : null}
         <button type="button" disabled={busy} onClick={() => onAction("void", { reason: "Voided from Invoice Center" })} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/[.06] px-4 text-sm font-black text-rose-200 disabled:opacity-40"><XCircle className="h-4 w-4" />Void</button>
       </div> : null}
 
-      {canManage&&open ? <div className="mt-4"><PaymentPanel invoice={invoice} busy={busy} onRecord={(payload) => onAction("record-payment", payload)} /></div> : null}
+      {canManage&&open ? <div className="mt-4 rounded-2xl border border-amber-400/20 p-3 text-sm">Manual payment recording is review only until receipt and settlement controls are verified. Existing payment history remains below.</div> : null}
 
       <div className="mt-5 rounded-3xl border border-white/10 bg-white/[.02] p-4">
         <div className="font-black text-white">Invoice timeline</div>
@@ -285,13 +293,14 @@ export default function SboInvoices() {
   const [filter, setFilter] = useState(() => {const requested=new URLSearchParams(window.location.search).get("state")?.toUpperCase()||"ALL";return FILTERS.includes(requested)?requested:"ALL";});
   const [workspaceTab,setWorkspaceTab]=useState("invoices");
   const [selected, setSelected] = useState(null);
+  const invoiceActionLock=useRef(false);
   const [showNewInvoice,setShowNewInvoice]=useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [reminderSettings,setReminderSettings]=useState(null);
-  const canManage=Boolean(data.permissions?.can_manage_invoices);
+  const canManage=data.permissions?.can_manage_invoices===true;
   const [reminderBusy,setReminderBusy]=useState(false);
   const [showReminderSettings,setShowReminderSettings]=useState(false);
   const [reminderDays,setReminderDays]=useState("2");
@@ -334,16 +343,21 @@ export default function SboInvoices() {
   }
 
   async function runAction(action, payload = {}) {
-    if (!selected?.id) return false;
-    setBusy(true); setNotice(""); setError("");
+    const token=getToken();
+    if (!selected?.id||!canManage||busy||!token||invoiceActionLock.current) return false;
+    if(action==="record-payment"||action==="send"&&!canIssueReviewedInvoice(selected)||["email","reminder"].includes(action)&&selected.tax_review_status!=="BUSINESS_REVIEWED"){setError("Action is held pending verified tax review or settlement controls.");return false;}
+    if(action==="review-tax"){payload=merchantReviewPayload(selected,payload.treatment,payload.tax,payload.reference,payload.confirmed);if(!payload)return false;}
+    invoiceActionLock.current=true;setBusy(true); setNotice(""); setError("");
     try {
-      const updated = await invoiceAction(selected.id, action, payload);
+      const updated = await invoiceAction(selected.id, action, payload,{expectedAuthToken:token,timeout:12000});
+      if(token!==getToken())return false;
+      if(action==="review-tax"&&(Number(updated?.id)!==Number(selected.id)||updated.tax_review_status!=="BUSINESS_REVIEWED"))throw new Error("Tax-review receipt not verified.");
       setSelected(updated);
-      setNotice(action === "email"?"Invoice email accepted by configured provider; final delivery is not confirmed.":action === "request-refund"?"Refund review logged. No funds were returned.":action === "record-payment" ? "External payment recorded; reconcile against the actual receipt." : "Invoice updated in SyncWorks; external email delivery is not implied.");
+      setNotice(action==="review-tax"?"Merchant tax review verified in SyncWorks. No invoice issued and no payment collected.":action === "email"?"Invoice email accepted by configured provider; final delivery is not confirmed.":action === "request-refund"?"Refund review logged. No funds were returned.":action === "record-payment" ? "External payment recorded; reconcile against the actual receipt." : "Invoice updated in SyncWorks; external email delivery is not implied.");
       await load();
       return true;
     } catch (e) { setError(e?.response?.data?.detail || "Unable to update invoice.");return false; }
-    finally { setBusy(false); }
+    finally { invoiceActionLock.current=false;setBusy(false); }
   }
 
   async function saveDraft(payload) {
@@ -355,6 +369,7 @@ export default function SboInvoices() {
   }
 
   async function openEmailDraft(invoice) {
+    if(!canManage||invoice?.tax_review_status!=="BUSINESS_REVIEWED"||invoice?.derived_state==="DRAFT"){setError("Email held pending verified tax review and invoice issue.");return;}
     if(!invoice.customer_email){try{await navigator.clipboard.writeText(`${window.location.origin}/customer/invoices?invoice_id=${invoice.id}`);setNotice("Customer invoice link copied; recipient must sign in. Add customer email in their profile.");}catch{setNotice("No customer email found. Copy the invoice link manually from the customer portal.");}return;}
     window.location.href=buildInvoiceMailto(invoice);
     setNotice("Email draft opened. Confirm and send it from your mail app; SyncWorks has not marked delivery.");
