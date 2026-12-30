@@ -10,6 +10,7 @@ import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import {onboardingPhoneValue} from "../components/sbo/businessOnboardingLayout.mjs";
 import "../components/sbo/SboSetupWizardPhone.css";
 import BusinessDigitalCardPreview from "../components/business/BusinessDigitalCardPreview";
+import BusinessExactTerritoryEditor from "../components/business/BusinessExactTerritoryEditor";
 import BusinessServiceAreasEditor, { normalizeServiceAreas } from "../components/business/BusinessServiceAreasEditor";
 import BusinessServiceOfferingsEditor from "../components/business/BusinessServiceOfferingsEditor";
 import {exactSelectedServiceIds} from "../components/business/exactServiceSelection.mjs";
@@ -544,7 +545,7 @@ export default function SboSettings() {
   const navigate = useNavigate();
   const location = useLocation();
   const phoneMode=useCustomerPhoneMode();
-  const { activeBusinessId, myBusinesses = [], reloadBusinesses } = useAuth();
+  const { user, activeBusinessId, myBusinesses = [], reloadBusinesses } = useAuth();
   const resolvedBusinessId = activeBusinessId || (myBusinesses.length === 1 ? String(myBusinesses[0]?.business?.id || myBusinesses[0]?.business_id || myBusinesses[0]?.id || "") : "");
   const [wizardOpen, setWizardOpen] = useState(() => new URLSearchParams(location.search).get("setup") === "1");
 
@@ -970,7 +971,7 @@ export default function SboSettings() {
               <h1 className="mt-1 text-xl font-bold text-white">{SETTINGS_SECTIONS[currentSectionIndex]?.label}</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{({
                 business: "Introduce your company. Your business name, contact information and profile help customers recognize and reach you.",
-                marketplace: "Choose where you operate. SyncWorks uses your location and coverage settings to match nearby requests to the right company.",
+                marketplace: "Choose where you operate. Exact ZIP territory is confirmed by the owner coverage receipt, not inferred from the headquarters address.",
                 services: "Choose the work you actually offer. Only selected service types should be used for job matching; review the list before going live.",
                 communication: "Choose how your team handles messages. Internal inbox and email notifications help you avoid missed customers and jobs.",
                 card: "Review the public-facing contact card, QR code and Connect Code before sharing your business.",
@@ -1113,11 +1114,12 @@ export default function SboSettings() {
               </div>
 
               <BusinessVerificationStatus key={resolvedBusinessId} businessId={resolvedBusinessId} />
+              <BusinessExactTerritoryEditor key={resolvedBusinessId} businessId={resolvedBusinessId} ownerKey={user?.id} />
               <div className="mt-5 border-t border-slate-800 pt-5">
                 <div className="mb-4">
                   <div className="text-sm font-black text-white">Where can your business operate?</div>
                   <div className="mt-1 text-xs text-slate-400">
-                    Start with your local ZIP radius, or select additional states where you intend to operate. State coverage is not yet used for live marketplace routing.
+                    Legacy planning areas may be saved below. Exact ZIP routing is configured separately above; cities, states and other planning areas do not expand an explicit territory.
                   </div>
                 </div>
                 <BusinessServiceAreasEditor
@@ -1143,16 +1145,16 @@ export default function SboSettings() {
                   )}
                 >
                   {marketplaceReady
-                    ? "Marketplace configuration ready for review"
-                    : "Marketplace setup incomplete"}
+                    ? "Legacy/profile details ready for review"
+                    : "Legacy/profile details incomplete"}
                 </div>
                 <div className="mt-1 text-xs leading-5 text-slate-300">
                   {marketplaceReady
-                    ? `Exact services and declared coverage are entered (approximately ${radius} miles from ${baseZip}). Availability and entitlement are checked separately.`
+                    ? `Exact services and legacy base/radius are entered. Review the verified territory above; availability and entitlement are checked separately.`
                     : `Complete: ${marketplaceMissing.join(", ") || "turn on marketplace access"}.`}
                 </div>
                 <div className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Headquarters and service coverage are different concepts. The matcher uses declared coverage; an exact service and covered location are required.
+                  Headquarters and service coverage are separate. The server checks the current territory, exact service and fulfillment compatibility.
                 </div>
               </div>
             </Card>

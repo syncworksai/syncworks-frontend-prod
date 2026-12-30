@@ -1,0 +1,7 @@
+.sw-exact-territory{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #6d583d;border-radius:16px;background:#11100e;color:#f4f0e8}
+.sw-exact-territory h3{font-size:15px;font-weight:800;color:#e1c494;margin:0}.sw-exact-territory p,.sw-exact-territory label{font-size:12px;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.sw-exact-territory label:not(.sw-exact-territory-check){display:grid;gap:5px}.sw-exact-territory textarea{width:100%;min-width:0;max-width:100%;padding:8px;border:1px solid #6d583d;border-radius:9px;background:#0b0a08;color:#fff;resize:vertical;font-size:16px}
+.sw-exact-territory button{min-height:44px;border:1px solid #9f8359;border-radius:10px;background:#372b1b;color:#f0d8ad;font-weight:700;padding:8px;text-align:center}.sw-exact-territory button:disabled{opacity:.45;cursor:not-allowed}
+.sw-exact-territory .sw-exact-territory-check{display:flex;gap:7px;align-items:flex-start}.sw-exact-territory-check input{width:18px;height:18px;flex:none;accent-color:#dfc18d;margin-top:2px}
+.sw-exact-territory .sw-exact-territory-sub{color:#c4b8a5;font-size:11px}.sw-exact-territory .sw-exact-territory-warning,.sw-exact-territory [role=alert]{color:#ffd4bb}
+.sw-exact-territory :is(button,input,textarea):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
