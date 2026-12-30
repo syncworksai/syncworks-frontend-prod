@@ -209,3 +209,20 @@ test("desktop God Mode black/champagne is scoped to its founder route and preser
  assert.doesNotMatch(desktop,/sw-god-opsdesk-success|sw-god-opsdesk-error|bg-emerald-|bg-green-|bg-rose-|bg-red-|filter:invert/);
  assert.match(dashboard,/setTab\("overview"\)/);assert.match(dashboard,/aria-label="Close panel"/);assert.match(dashboard,/<BroadcastsManager/);
 });
+
+test("Founder commercial workspace review distinguishes proposed prices from verified collections",()=>{
+ const panel=read("src/components/platform/FounderCommercialReview.jsx"),manager=read("src/components/platform/BusinessesManager.jsx");
+ assert.match(manager,/FounderCommercialReview businessId=\{row.id\}/);
+ assert.match(panel,/isPlatformAdmin!==true\|\|!isFounderPilot\(user\)/);
+ assert.match(panel,/Verified current plan/);
+ assert.match(panel,/Eligible platform fees accrued/);
+ assert.match(panel,/Invoiced \/ outstanding platform fees/);
+ assert.match(panel,/Actually collected by SyncWorks \(provider receipt\)/);
+ assert.match(panel,/Projected next invoice/);
+ assert.match(panel,/Projection as of/);
+ assert.match(panel,/No verified timestamp/);
+ assert.match(panel,/Refund \/ adjustment reconciliation/);
+ assert.match(panel,/autopay consent/);
+ assert.match(panel,/Missing figures are not zero/);
+ assert.doesNotMatch(panel,/api\.(get|post|patch|delete)|customer_email|customer_phone|new Date\(/);
+});
