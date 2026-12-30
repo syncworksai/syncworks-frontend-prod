@@ -713,6 +713,36 @@ export function searchMarketplaceServices(query, limit = 40) {
   }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||a.service.label.localeCompare(b.service.label)).slice(0,limit).map(row=>row.service);
 }
 
+// Concierge accepts conversational intent, not broad directory navigation.
+// Only actual service-label/alias evidence is considered; context nouns alone
+// and category/vertical-only hits must not launch a guided service intake.
+const conciergeClean = value => safeLower(value).replace(/[^a-z0-9]+/g, " ").trim()
+  .replace(/\b(?:detailed|detailing)\b/g, "detail")
+  .replace(/\b(?:mowed|mowing)\b/g, "mow")
+  .replace(/\b(?:cleaned|cleaning)\b/g, "clean");
+const conciergeContext = new Set("i me my we our a an the to for of in on at is are need want looking find someone somebody can you please help near local business businesses service services this next today tomorrow weekend get done home house work job place from going go with do some something".split(" "));
+export function isPassengerRideIntent(query) {
+  const q = conciergeClean(query);
+  if (/\b(?:ride on|riding) (?:lawn )?mower\b/.test(q)) return false;
+  return /\b(?:rides?|rideshare|ride share|taxi|cab|uber|lyft|shuttle|chauffeur|carpool|passenger transport|transportation|transport me|drive me|give me a lift|need a lift|pick me up|drop me off)\b/.test(q);
+}
+export function searchConciergeServices(query, limit = 50) {
+  const q = conciergeClean(query);
+  if (!q || isPassengerRideIntent(q)) return [];
+  const terms = new Set(q.split(" ").filter(word => word.length > 1 && !conciergeContext.has(word)));
+  if (!terms.size) return [];
+  const phrase = value => (" " + q + " ").includes(" " + value + " ");
+  return FLAT_MARKETPLACE_SERVICES.map(service => {
+    const fields = [service.label, ...(service.searchTerms || [])].map(conciergeClean).filter(Boolean);
+    const scores = fields.map(field => {
+      const meaningful = field.split(" ").filter(word=>terms.has(word));
+      // A complete known alias or label is stronger than one distinctive word.
+      return meaningful.length ? (phrase(field) ? 100 + field.split(" ").length * 5 : meaningful.length * 15) : 0;
+    });
+    return {service,score:Math.max(0,...scores)};
+  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||a.service.label.localeCompare(b.service.label)).slice(0,limit).map(row=>row.service);
+}
+
 export function getServicesForVertical(verticalKey) {
   return FLAT_MARKETPLACE_SERVICES.filter((service) => service.verticalKey === verticalKey);
 }
