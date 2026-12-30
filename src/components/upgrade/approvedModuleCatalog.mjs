@@ -14,7 +14,9 @@ export const modulePrice=(key)=>{const row=APPROVED_MODULES.find(m=>m.key===key)
 export const CHECKOUT_RELEASED=false;
 export const BUSINESS_PLAN_KEYS=Object.freeze(["LEADS","SBO","SBO_FLAT"]);
 export const BUSINESS_TIER_CODES=Object.freeze({LEADS:"LEADS_ONLY",SBO:"CRM_LEADS_METERED",SBO_FLAT:"FULL_BUSINESS_FLAT"});
-export const BUSINESS_FEE_DISCLOSURE="Metered Full Business: business-paid 1% on eligible actually collected SyncWorks-recorded transactions, including cash, check and external POS; maximum $50 per transaction. No confirmed minimum. Flat Full Business has no additional 1% platform fee. Processor and external POS fees are separate. Eligibility, proration, downgrade and commercial checkout are pending verification.";
+export const BUSINESS_FEE_DISCLOSURE="Metered Full Business: business-paid 1% on eligible actually collected SyncWorks-recorded transactions, including cash, check, external POS, Venmo and Cash App; maximum $50 per transaction. No confirmed minimum. Flat Full Business has no additional 1% platform fee. Processor and external POS fees are separate. Eligibility, proration, downgrade and commercial checkout are pending verification.";
+export const MONTHLY_PLATFORM_FEE_REVIEW="Monthly platform fee review applies only to eligible verified metered collections. Review recorded transactions before a separate SyncWorks-hosted invoice/payment link is available. Optional payment methods use Stripe-hosted setup; autopay requires separate, explicit consent. No automatic charge, invoice or payment setup is enabled by this review.";
+export const OVERDUE_PLATFORM_FEE_REVIEW="Unpaid fees would receive warnings. After 90 days overdue, a verified review may restrict new business functions; no restriction is activated here. History and export, active jobs, billing/payment, support and appeal remain available.";
 export const BUSINESS_PLAN_REPLACEMENT="One business workspace, one business plan. An upgrade replaces the existing plan; no duplicate workspace or dual plan charge. No billing or entitlement changes during review.";
 
 export function toggleEstimateModule(keys,key){
