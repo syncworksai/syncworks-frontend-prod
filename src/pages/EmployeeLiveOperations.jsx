@@ -66,7 +66,7 @@ function JobCard({ job, nowMs, busyId, onClock, onOpen }) {
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-white/[.025] p-3"><div className="flex items-center gap-2 text-xs font-black text-violet-100"><Route className="h-4 w-4" />Drive</div><div className="mt-2 text-lg font-black text-white">{job.travel?.minutes ?? 0} min</div><div className="mt-1 text-xs text-slate-500">{job.travel?.miles != null ? `${job.travel.miles} mi` : "Distance estimated"}{job.travel?.traffic_delay_minutes ? ` · +${job.travel.traffic_delay_minutes} min traffic` : ""}</div></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.025] p-3"><div className="flex items-center gap-2 text-xs font-black text-violet-100"><Route className="h-4 w-4" />Drive</div><div className="mt-2 text-lg font-black text-white">{job.travel?.minutes==null?"Manual":`${job.travel.minutes} min`}</div><div className="mt-1 text-xs text-slate-500">{job.travel?.miles != null ? `${job.travel.miles} mi` : "No distance calculated"}{job.travel?.traffic_delay_minutes ? ` · +${job.travel.traffic_delay_minutes} min traffic` : ""}</div></div>
         <WeatherCard weather={job.weather} />
       </div>
 
@@ -108,13 +108,13 @@ export default function EmployeeLiveOperations() {
       <main className="mx-auto max-w-6xl space-y-4 px-4 py-5">
         <button type="button" onClick={() => nav("/pm/staff")} className="min-h-11 w-full rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3 text-left text-xs font-black text-cyan-100">Property management team assignments →</button>
         <section className="rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_88%_8%,rgba(14,165,233,.16),transparent_30%),rgba(2,6,23,.94)] p-5 sm:p-7">
-          <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SYNC Field Assistant</div><h1 className="mt-2 text-3xl font-black text-white">Know what you're doing, where you're going, and what can slow you down.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Today's jobs combine your work clock, live traffic when available, travel estimates, weather at each stop, SLA risk and directions. The clock follows the assigned job so the office can see real progress without calling the technician.</p>
+          <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SYNC Field Assistant</div><h1 className="mt-2 text-3xl font-black text-white">Know what you're doing, where you're going, and what can slow you down.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Today's assigned jobs include the work clock, schedule status and an optional Maps directions link. Travel and weather are not checked automatically. The clock records real progress without calling the technician.</p>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="text-3xl font-black text-white">{data.summary?.jobs || 0}</div><div className="text-xs text-slate-500">Today's jobs</div></div>
           <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><AlertTriangle className="h-5 w-5 text-amber-200"/><div className="mt-2 text-3xl font-black text-white">{data.summary?.at_risk || 0}</div><div className="text-xs text-slate-500">At risk</div></div>
-          <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><Route className="h-5 w-5 text-violet-200"/><div className="mt-2 text-3xl font-black text-white">{data.summary?.traffic_delay_minutes || 0}</div><div className="text-xs text-slate-500">Traffic delay min</div></div>
+          <div className="rounded-2xl border border-white/10 bg-white/[.025] p-4"><Route className="h-5 w-5 text-violet-200"/><div className="mt-2 text-3xl font-black text-white">{data.summary?.traffic_delay_minutes??"—"}</div><div className="text-xs text-slate-500">Traffic delay (if available)</div></div>
           <div className={`rounded-2xl border p-4 ${active ? "border-emerald-400/25 bg-emerald-500/[.06]" : "border-white/10 bg-white/[.025]"}`}><TimerReset className="h-5 w-5 text-emerald-200"/><div className="mt-2 text-sm font-black text-white">{active ? active.title : "No active clock"}</div><div className="text-xs text-slate-500">{active ? "Work timer running" : "Start a job when work begins"}</div></div>
         </section>
 
