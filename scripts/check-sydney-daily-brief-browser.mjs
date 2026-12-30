@@ -22,17 +22,17 @@ try{
  const posts=()=>events.filter(e=>e.type==="post");
  window.runBrief=async()=>{
   for(let i=0;i<60&&!document.querySelector("dialog[open]");i++)await wait();
-  for(let i=0;i<60&&document.body.textContent.includes("Opening your conversation");i++)await wait();
+  for(let i=0;i<60&&document.querySelector("dialog")?.innerText.includes("Opening your conversation");i++)await wait();
   check(posts().length===0,"Unrequested POST on mount");
   if(cfg.wrongOwner){check(!find("Give me my daily brief")&&!document.querySelector("textarea"),"Other owner status exposed composer");return {passed:true,wrongOwner:true,posts:0};}
-  if(cfg.old){check(!find("Give me my daily brief")&&find("Send message to Sydney")?.disabled,"Server without brief readiness allowed sending");check(document.body.textContent.includes("will not be sent to AI"),"Missing old-server safe notice");return {passed:true,old:true,posts:0};}
+  if(cfg.old){check(!find("Give me my daily brief")&&find("Send message to Sydney")?.disabled,"Server without brief readiness allowed sending");check(document.querySelector("dialog")?.innerText.includes("will not be sent to AI"),"Missing old-server safe notice");return {passed:true,old:true,posts:0};}
   await tap("Give me my daily brief");
   check(posts().length===0,"Selecting prompt triggered send");
   check(document.querySelector("textarea")?.value==="Give me my daily brief","Prompt not populated");
   await tap("Send message to Sydney");
   check(posts().length===1&&posts()[0].url==="/sync-ai/assistant/quick-chat/"&&posts()[0].data.message==="Give me my daily brief"&&typeof posts()[0].data.time_zone==="string"&&!Object.hasOwn(posts()[0].data,"request_id"),"Brief was not dispatched as one read-only task-style request");
-  if(cfg.badReceipt){check(!document.body.textContent.includes("Other owner PRIVATE fixture")&&document.querySelector("textarea")?.value==="Give me my daily brief","Wrong owner response displayed or draft lost");return {passed:true,badReceipt:true,posts:1};}
-  check(document.body.textContent.includes("Morning appointment and due task")&&document.body.textContent.includes("Daily brief (no AI credits)"),"Verified daily brief was not shown directly");
+  if(cfg.badReceipt){check(!document.querySelector("dialog")?.innerText.includes("Other owner PRIVATE fixture")&&document.querySelector("textarea")?.value==="Give me my daily brief","Wrong owner response displayed or draft lost");return {passed:true,badReceipt:true,posts:1};}
+  check(document.querySelector("dialog")?.innerText.includes("Morning appointment and due task")&&document.querySelector("dialog")?.innerText.includes("Daily brief (no AI credits)"),"Verified daily brief was not shown directly");
   await tap("What are my tasks today?");
   await tap("Send message to Sydney");
   check(posts().length===2&&posts()[1].data.message==="What are my tasks today?"&&!Object.hasOwn(posts()[1].data,"request_id"),"Existing no-credit task prompt broken");
