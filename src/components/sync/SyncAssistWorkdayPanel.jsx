@@ -359,10 +359,15 @@ export default function SyncAssistWorkdayPanel() {
           </span>
         ))}
       </div>}
-      {workerStatus && <p className="mt-1 shrink-0 truncate text-[10px] text-amber-200">
-        Durable queue records are available. Independent execution: {workerStatus.workday_execution_paused===true?"paused (worker may still report heartbeats)":workerStatus.worker_deployed ? "recent worker runs observed" : "not yet verified"}.
-        Saved goals are not execution evidence. Review receipts and job state.
-      </p>}
+      {workerStatus && <div className="mt-1 shrink-0 text-[11px] leading-4">
+        <p className="text-amber-200">
+          General worker: {workerStatus.workday_execution_paused===true?"paused":workerStatus.worker_deployed?"recent runs observed":"not yet verified"}.
+        </p>
+        {workerStatus.targeted_pilot && <p role="status" className={workerStatus.targeted_pilot.status==="scheduled_receipt_verified"?"text-emerald-200":"text-amber-200"}>
+          Isolated pilot: {workerStatus.targeted_pilot.status==="scheduled_receipt_verified"?"scheduled execution receipt verified":workerStatus.targeted_pilot.status==="manual_receipt_verified"?"manual receipt verified; scheduled execution not established":"no verified execution receipt yet"}.
+          {["scheduled_receipt_verified","manual_receipt_verified"].includes(workerStatus.targeted_pilot.status) && <> Job: {workerStatus.targeted_pilot.job_state==="WAITING"?"awaiting your review":String(workerStatus.targeted_pilot.job_state || "unknown").toLowerCase()}. {workerStatus.targeted_pilot.recorded_at && <>Recorded {new Date(workerStatus.targeted_pilot.recorded_at).toLocaleString()}.</>}</>}
+        </p>}
+      </div>}
       {successMessage && <div role="status" className="mt-1 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100"><span>{successMessage}</span><button type="button" onClick={() => setSuccessMessage("")} aria-label="Dismiss completion confirmation" className="rounded-md border border-emerald-400/35 px-2 py-1">Dismiss</button></div>}
       {error && <div role="alert" className="mt-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-rose-400/30 bg-rose-950/20 p-2 text-xs text-rose-200"><span>{error}</span><button type="button" onClick={refresh} disabled={busy} className="shrink-0 rounded-lg border border-rose-400/40 px-2 py-1">Retry</button></div>}
       <div className="sw-workday-mobile-switcher" role="group" aria-label="Workday view"><button type="button" aria-pressed={mobileView==="results"} onClick={()=>setMobileView("results")}>Assigned work</button><button type="button" aria-pressed={mobileView==="create"} onClick={()=>setMobileView("create")}>New assignment</button></div>
