@@ -1,0 +1,12 @@
+.sw-choice-preview{border:1px solid rgba(192,198,207,.21);border-radius:16px;background:rgba(255,255,255,.025);color:inherit;padding:12px;min-width:0;font-size:14px;line-height:1.45}
+.sw-choice-preview fieldset{border:0;min-width:0;margin:0;padding:0;display:grid;gap:10px}
+.sw-choice-preview legend{font-weight:700;font-size:16px;margin-bottom:8px}
+.sw-choice-preview p{margin:0;overflow-wrap:anywhere}
+.sw-choice-grid{display:flex;flex-wrap:wrap;gap:8px}
+.sw-choice-preview label{display:grid;gap:4px;min-width:0}
+.sw-choice-preview .sw-choice-tap{display:flex;align-items:center;gap:8px;border:1px solid rgba(192,198,207,.24);border-radius:12px;min-height:44px;padding:7px 10px;cursor:pointer;box-sizing:border-box}
+.sw-choice-preview input:is([type=checkbox],[type=radio]){width:19px;height:19px;flex:none;accent-color:#dfc18d}
+.sw-choice-preview input:not([type=checkbox],[type=radio]){box-sizing:border-box;width:100%;min-height:44px;padding:8px;border:1px solid rgba(192,198,207,.24);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.sw-choice-preview button{min-height:44px;padding:8px 12px;color:inherit;border:1px solid rgba(192,198,207,.32);border-radius:12px;background:rgba(255,255,255,.04);font:inherit;font-weight:650;cursor:pointer}
+.sw-choice-preview button:disabled{opacity:.45;cursor:default}
+.sw-choice-preview :is(button,input):focus-visible{outline:2px solid #dfc18d;outline-offset:2px}
