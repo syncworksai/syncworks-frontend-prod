@@ -720,18 +720,40 @@ const conciergeClean = value => safeLower(value).replace(/[^a-z0-9]+/g, " ").tri
   .replace(/\b(?:detailed|detailing)\b/g, "detail")
   .replace(/\b(?:mowed|mowing)\b/g, "mow")
   .replace(/\b(?:cleaned|cleaning)\b/g, "clean");
-const conciergeContext = new Set("i me my we our a an the to for of in on at is are need want looking find someone somebody can you please help near local business businesses service services this next today tomorrow weekend get done home house work job place from going go with do some something".split(" "));
+const conciergeContext = new Set("i me my we our a an the to for of in on at is are need want looking find someone somebody can you please help near local business businesses service services this next today tomorrow weekend get done home house work job place from going go with do some something repair fix install replace cut clean start work working".split(" "));
 export function isPassengerRideIntent(query) {
   const q = conciergeClean(query);
   if (/\b(?:ride on|riding) (?:lawn )?mower\b/.test(q)) return false;
   return /\b(?:rides?|rideshare|ride share|taxi|cab|uber|lyft|shuttle|chauffeur|carpool|passenger transport|transportation|transport me|drive me|give me a lift|need a lift|pick me up|drop me off)\b/.test(q);
 }
+export function isAirConditioningIntent(value) {
+  return /\b(?:ac|a\/c|air conditioning|air conditioner|hvac)\b/i.test(value || "");
+}
+export function conciergeHvacIntent(value) {
+  if (!isAirConditioningIntent(value)) return "";
+  const q=conciergeClean(value);
+  if (/\b(?:new|install(?:ation)?|replace(?:ment)?|upgrade)\b/.test(q)) return "INSTALL";
+  if (/\b(?:maintenance|tune up|tuneup|service check|preventive|filter)\b/.test(q)) return /\bfilter\b/.test(q)?"FILTER":"MAINTENANCE";
+  if (/\b(?:not cool(?:ing)?|won t cool|doesn t cool|blowing (?:warm|hot) air|stopped working|not working|won t turn on|no cold air|no cooling)\b/.test(q)) return "PROBLEM";
+  return "CLARIFY";
+}
+export function isImmediateDangerIntent(value) {
+  const q=conciergeClean(value);
+  if (/\b(?:no|not|without) (?:any )?(?:smoke|sparks?|fire|gas smell)\b/.test(q)) return false;
+  return /\b(?:smoke (?:coming|from)|(?:sparking|smoking) (?:outlet|wire|panel)|(?:outlet|wire|panel) (?:sparking|smoking)|electrical fire|smell(?:ing)? gas|gas leak|carbon monoxide alarm)\b/.test(q);
+}
 export function searchConciergeServices(query, limit = 50) {
   const q = conciergeClean(query);
-  if (!q || isPassengerRideIntent(q)) return [];
+  if (!q || isPassengerRideIntent(q) || isImmediateDangerIntent(q)) return [];
+  const hvac=conciergeHvacIntent(query);
+  const hvacKey={PROBLEM:"hvac_ac_not_cooling",MAINTENANCE:"hvac_maintenance",FILTER:"hvac_filter_change"}[hvac];
+  if(hvac) return hvacKey ? [findServiceByKey(hvacKey)].filter(Boolean) : [];
+  if(/\b(?:car|vehicle|truck)\b/.test(q) && /\b(?:won t start|doesn t start|not starting|will not start)\b/.test(q)) return [findServiceByKey("mobile_mechanic")].filter(Boolean);
+  if(/\b(?:mow|cut)\b/.test(q) && /\b(?:lawn|grass)\b/.test(q)) return [findServiceByKey("lawn_mowing")].filter(Boolean);
+  if(/\bclean (?:my |the |our )?(?:house|home)\b/.test(q) && !/\b(?:deep|carpet|window|gutter|move out)\b/.test(q)) return [findServiceByKey("house_cleaning")].filter(Boolean);
   const terms = new Set(q.split(" ").filter(word => word.length > 1 && !conciergeContext.has(word)));
   if (!terms.size) return [];
-  const phrase = value => (" " + q + " ").includes(" " + value + " ");
+  const phrase = value => (" " + q.replace(/\b(?:my|our|the)\b/g,"").replace(/ +/g," ") + " ").includes(" " + value + " ");
   return FLAT_MARKETPLACE_SERVICES.map(service => {
     const fields = [service.label, ...(service.searchTerms || [])].map(conciergeClean).filter(Boolean);
     const scores = fields.map(field => {

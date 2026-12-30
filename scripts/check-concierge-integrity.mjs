@@ -111,13 +111,17 @@ test("explicit real service intent keeps known service matches",()=>{
 });
 test("Concierge uses conservative intent matcher with explicit passenger ride limitation",()=>{
  const source=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx");
- assert.match(source,/searchConciergeServices\(normalized, 50\)/);
+ assert.match(source,/searchConciergeServices\(need, 50\)/);
  assert.match(source,/!isPassengerRideIntent\(conciergeText\)/);
  assert.match(source,/isPassengerRideIntent\(conciergeNeeds\[activeNeed\]\) \? <RidePlanningDraft/);
  const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
  assert.match(draft,/Passenger ride booking is not available in Concierge yet/);
  assert.match(draft,/Your ride plan · not booked/);
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
+});
+
+test("AC intent distinguishes repairs, maintenance, installation and danger",()=>{
+ for(const [query,expected] of [["AC not cooling",["hvac_ac_not_cooling"]],["AC maintenance",["hvac_maintenance"]],["I need to install a new AC",[]],["I need AC help",[]],["smoke coming from outlet",[]],["my car won't start",["mobile_mechanic"]],["cut my grass",["lawn_mowing"]],["clean my house",["house_cleaning"]],["someone to repair work",[]]])assert.deepEqual(searchConciergeServices(query).map(row=>row.key),expected,query);
 });
 
 test("shared header and Concierge use the metallic S without wordmark or portrait",()=>{
