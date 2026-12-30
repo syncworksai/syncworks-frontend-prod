@@ -1,6 +1,7 @@
 // src/components/tickets/CustomerInvoicePanel.jsx
-import React, { useMemo, useState } from "react";
-import api from "../../api/client";
+import React, { useMemo, useRef,useState } from "react";
+import api,{getToken} from "../../api/client";
+import {canOpenVerifiedCheckout} from "./invoiceReviewState.mjs";
 
 function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -171,18 +172,23 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
       0
   );
   const status = upper(inv?.status);
-  const meta = statusMeta(status);
-  const canPay = Boolean(inv?.id) && !["PAID", "VOID", "CANCELLED"].includes(status);
+  const balance=Number(inv?.balance_due);
+  const canPay=inv?.balance_due!=null&&String(inv.balance_due).trim()!==""&&Number.isFinite(balance)&&balance>0&&canOpenVerifiedCheckout(inv,false,false)&&!["PAID","VOID","CANCELLED","DRAFT"].includes(status);
+  const terminal=["PAID","VOID","CANCELLED"].includes(status);
+  const meta=canPay||terminal?statusMeta(status):{...statusMeta(status),label:"Review only",eyebrow:"Payment unavailable",headline:"Invoice review",detail:"Payment is not available until the invoice and secure payment setup are verified."};
+  const checkoutLock=useRef(false),token=getToken();
   const items = useMemo(() => normalizeItems(inv), [inv]);
 
   async function startCheckout() {
-    if (!inv?.id || busy) return;
+    if (!canPay||!canOpenVerifiedCheckout(inv,busy,refreshing)||checkoutLock.current||!token||token!==getToken()) return;
+    checkoutLock.current=true;
 
     setErr("");
     setBusy(true);
 
     try {
-      const response = await api.post(`/billing/invoices/${inv.id}/checkout/`);
+      const response = await api.post(`/billing/invoices/${inv.id}/checkout/`,{}, {expectedAuthToken:token,timeout:12000});
+      if(token!==getToken())return;
       const data = response?.data || {};
       const url = data?.checkout_url || data?.url || "";
 
@@ -201,7 +207,7 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
           "Could not start payment checkout."
       );
       setBusy(false);
-    }
+    } finally {checkoutLock.current=false;}
   }
 
   async function refreshInvoice() {
@@ -227,7 +233,7 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
         </div>
         <div className="mt-4 text-lg font-black text-white">No invoice yet</div>
         <div className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
-          Once the business finishes the work and sends an invoice, the balance and secure payment button will appear here.
+          Once a verified invoice is issued, its recorded details appear here. Payment remains unavailable unless explicitly authorized.
         </div>
         <button
           type="button"
@@ -386,7 +392,7 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
               disabled={busy}
               className="min-h-[56px] w-full rounded-2xl border border-cyan-200/30 bg-gradient-to-r from-cyan-500 to-blue-600 px-5 text-base font-black text-white shadow-[0_0_28px_rgba(34,211,238,0.22)] disabled:opacity-50"
             >
-              {busy ? "Opening secure checkout…" : `Pay ${money(total)}`}
+              {busy ? "Opening secure checkout…" : Number.isFinite(balance)&&balance>0?`Pay ${money(balance)}`:"Review secure checkout"}
             </button>
 
             <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-slate-500">
@@ -401,7 +407,7 @@ export default function CustomerInvoicePanel({ ticketId, invoice, onAfterPay }) 
               A record of this invoice remains attached to your service request.
             </div>
           </section>
-        ) : null}
+        ) : !terminal ? <section className="rounded-2xl border border-slate-700 p-3 text-sm">Payment review only. No payment action is available.</section> : null}
 
         <button
           type="button"

@@ -45,3 +45,39 @@ test("Business invoice details and new draft use native phone drawers without ch
  assert.match(draft,/Nothing is stored in SyncWorks, billed or sent/);
  assert.match(draft,/No email is sent until you explicitly send it/);
 });
+
+import {canOpenVerifiedCheckout,canIssueReviewedInvoice,canReviewInvoiceTax,merchantReviewPayload} from "../src/components/tickets/invoiceReviewState.mjs";
+test("customer invoice payment respects explicit server permission and REVIEW_ONLY",()=>{
+ const invoice={id:14,can_pay:true,balance_due:"100.00",status:"SENT"};
+ assert.equal(canOpenVerifiedCheckout(invoice),true);
+ for(const v of [{...invoice,can_pay:false},{...invoice,can_pay:undefined},{...invoice,payment_action_status:"REVIEW_ONLY"},{...invoice,status:"PAID"},{...invoice,derived_state:"REVIEW_ONLY"},{...invoice,balance_due:null}])assert.equal(canOpenVerifiedCheckout(v),false);
+ const ticketPanel=readFileSync("src/components/tickets/CustomerInvoicePanel.jsx","utf8");
+ assert.match(ticketPanel,/canOpenVerifiedCheckout/);
+ assert.match(ticketPanel,/Payment review only/);
+ assert.doesNotMatch(ticketPanel,/Boolean\(inv\?\.id\) && !\[/);
+});
+test("merchant tax review is explicit, exact, unpaid draft only, and separate from issue",()=>{
+ const draft={id:14,status:"DRAFT",amount_paid:"0.00",tax_review_status:"REVIEW_REQUIRED"};
+ assert.equal(canReviewInvoiceTax(draft),true);
+ assert.equal(canIssueReviewedInvoice(draft),false);
+ assert.equal(canIssueReviewedInvoice({...draft,tax_review_status:"BUSINESS_REVIEWED"}),true);
+ assert.equal(canIssueReviewedInvoice({...draft,tax_review_status:undefined}),false);
+ assert.deepEqual(merchantReviewPayload(draft,"TAXABLE","10.00","verified basis",true),{confirmed:true,treatment:"TAXABLE",tax:"10.00",reference:"verified basis"});
+ assert.deepEqual(merchantReviewPayload(draft,"EXEMPT","0","verified exemption",true),{confirmed:true,treatment:"EXEMPT",tax:"0.00",reference:"verified exemption"});
+ for(const args of [["TAXABLE","0","basis",true],["NON_TAXABLE","1","basis",true],["TAXABLE","1.001","basis",true],["TAXABLE","1","",true],["TAXABLE","1","basis",false],["UNKNOWN","1","basis",true]])assert.equal(merchantReviewPayload(draft,...args),null);
+ assert.equal(merchantReviewPayload({...draft,status:"SENT"},"TAXABLE","1","basis",true),null);
+ assert.equal(merchantReviewPayload({...draft,amount_paid:"1"},"TAXABLE","1","basis",true),null);
+ assert.match(page,/onAction\("review-tax",payload\)/);
+ assert.match(page,/Issue held · tax review required/);
+ assert.match(page,/action==="record-payment"/);
+ assert.match(page,/No invoice issued and no payment collected/);
+ const form=readFileSync("src/components/tickets/MerchantTaxReview.jsx","utf8");
+ assert.match(form,/Confirm merchant tax review/);
+ assert.match(form,/SyncWorks does not determine the tax rate/);
+ assert.doesNotMatch(form,/api\.post|checkout|payment method/);
+ const legacy=readFileSync("src/components/tickets/InvoicePanel.jsx","utf8");
+ assert.match(legacy,/canIssueReviewedInvoice\(invoice\?\.raw\)/);
+ assert.doesNotMatch(legacy,/Invoice is now ready for payment|invoiceTotal \* feeRate/);
+ assert.match(legacy,/Recorded platform fee · legacy \/ review only/);
+ assert.match(page,/Recorded platform fee · legacy \/ review only/);
+});

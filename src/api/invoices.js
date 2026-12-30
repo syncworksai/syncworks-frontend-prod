@@ -22,8 +22,8 @@ export async function createInvoiceFromTicket(ticketId, payload = {}) {
   return response?.data || {};
 }
 
-export async function invoiceAction(invoiceId, actionName, payload = {}) {
-  const response = await api.post(`/sync-ai/business/invoices/${invoiceId}/${actionName}/`, payload);
+export async function invoiceAction(invoiceId, actionName, payload = {}, options = {}) {
+  const response = await api.post(`/sync-ai/business/invoices/${invoiceId}/${actionName}/`, payload, options);
   return response?.data || {};
 }
 

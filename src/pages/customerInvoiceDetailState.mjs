@@ -1,3 +1,4 @@
+import {canOpenVerifiedCheckout} from "../components/tickets/invoiceReviewState.mjs";
 // Only a response for the latest requested invoice may populate the detail.
 export function invoiceDetailResult(requestedId,result,sequence,currentSequence){
  if(sequence!==currentSequence)return "STALE";
@@ -5,5 +6,5 @@ export function invoiceDetailResult(requestedId,result,sequence,currentSequence)
 }
 // Preserve the server's checkout permission; never infer it from balance.
 export function canOpenInvoiceCheckout(invoice,busy,loading){
- return Boolean(invoice?.id)&&invoice.can_pay===true&&!busy&&!loading;
+ return canOpenVerifiedCheckout(invoice,busy,loading);
 }
