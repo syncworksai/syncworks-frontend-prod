@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import SyncStartupScreen from "../components/SyncStartupScreen";
@@ -168,6 +168,10 @@ export default function Login({ backgroundOnly = false }) {
   const [loading, setLoading] = useState(false);
   const [signInOpen, setSignInOpen] = useState(() => employeeInvite);
   const [activeRole, setActiveRole] = useState(ROLE_OPTIONS[0].id);
+  const [mobileExploreOpen, setMobileExploreOpen] = useState(false);
+  const mobileExploreTrigger = useRef(null), mobileExploreClose = useRef(null);
+  const closeMobileExplore = () => {setMobileExploreOpen(false);requestAnimationFrame(()=>mobileExploreTrigger.current?.focus());};
+  useEffect(()=>{if(mobileExploreOpen)mobileExploreClose.current?.focus()},[mobileExploreOpen]);
   useEffect(() => { if (partnerInvite) setSignInOpen(true); }, [partnerInvite]);
 
   useEffect(() => {
@@ -206,6 +210,31 @@ export default function Login({ backgroundOnly = false }) {
 
   return (
     <div data-login-standalone={backgroundOnly ? undefined : "true"} className="sw-auth-desktop-login min-h-screen bg-black text-[#f4f0e8]">
+      {!backgroundOnly&&<section className="sw-login-mobile-entry" aria-label="Welcome to SyncWorks" inert={signInOpen||undefined}>
+        {mobileExploreOpen?<div className="sw-login-mobile-explore">
+          <header><h1>Explore SyncWorks</h1><button ref={mobileExploreClose} type="button" onClick={closeMobileExplore} aria-label="Close Explore">Close</button></header>
+          <div className="sw-login-mobile-explore-body">
+            <p>One secure login for personal life, businesses, properties, and teams.</p>
+            <div className="sw-login-mobile-roles" aria-label="Explore roles">{ROLE_OPTIONS.map(role=><button key={role.id} type="button" aria-pressed={activeRole===role.id} onClick={()=>setActiveRole(role.id)}>{role.label}</button>)}</div>
+            <article><p>{selectedRole.eyebrow}</p><h2>{selectedRole.label}</h2><ul>{selectedRole.items.map(item=><li key={item}>{item}</li>)}</ul></article>
+            <Link to={signupPath}>Choose an account</Link>
+            <a href="/discover">About SyncWorks</a>
+            <Link to="/tenant/accept">Accept tenant invitation</Link>
+            <Link to="/investor/accept">Claim owner / partner access</Link>
+          </div>
+        </div>:<div className="sw-login-mobile-welcome">
+          <div className="sw-login-mobile-brand"><img src="/brands/syncworks-metallic-s-desktop.webp" alt="" /><p>SYNCWORKS</p></div>
+          <h1>Everything connected.<br/><span>One SyncWorks.</span></h1>
+          <p>Connect your personal life, business and properties in one secure workspace.</p>
+          {inviteRole&&invitedCode?<div className="sw-login-mobile-invite">Pending {inviteRole==="tenant"?"tenant":"owner / partner"} invitation. Use the invited email, or create your account.</div>:null}
+          <div className="sw-login-mobile-actions">
+            <button type="button" className="sw-login-primary" onClick={()=>setSignInOpen(true)}>Sign in</button>
+            <Link to={signupPath}>{signupPath.includes("role=")?"Create account for invitation":"Create account"}</Link>
+            <button ref={mobileExploreTrigger} type="button" onClick={()=>setMobileExploreOpen(true)} aria-expanded={mobileExploreOpen}>Explore SyncWorks</button>
+          </div>
+          <small>One account. Every workspace.</small>
+        </div>}
+      </section>}
       <header className="sticky top-0 z-40 border-b border-[#383127] bg-black backdrop-blur-xl" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <a href="#top" className="inline-flex items-center gap-3 text-lg font-black tracking-tight sm:text-xl" aria-label="SyncWorks — back to top">
