@@ -945,7 +945,8 @@ test("desktop Home displays only verified workspaces and positive optional acces
  assert.doesNotMatch(home,/Business workspace unavailable\.|Property workspace unavailable\./);
  assert.match(home,/portrait=sydneyVisible\?"\/brands\/sydney-desktop-portrait\.webp":null/);
  assert.match(home,/sydneyVisible&&currentChat\?\.open/);assert.match(css,/\.sw-desktop-home-sidebar-brand span\{color:var\(--desktop-home-accent\)/);
- assert.match(header,/\{phoneMode&&<span[^>]+>SYNCWORKS<\/span>\}/);
+ assert.doesNotMatch(header,/\{phoneMode&&<span[^>]+>SYNCWORKS<\/span>\}/);
+ assert.match(header,/aria-label="Open SyncWorks home"/);
  assert.match(header,/!phoneMode&&!desktopOffice&&<div className="sw-desktop-header-actions"/);assert.match(header,/<DesktopPublicShare\/>/);assert.match(header,/<Link to="\/support"[^>]+aria-label="SyncWorks support"/);
  assert.match(share,/PUBLIC_SYNCWORKS_SHARE_URL="https:\/\/syncworksapp\.com\/get-started"/);assert.match(share,/navigator.clipboard.writeText\(PUBLIC_SYNCWORKS_SHARE_URL\)/);assert.match(share,/url:PUBLIC_SYNCWORKS_SHARE_URL/);assert.doesNotMatch(share,/window.location|location.href|getToken|localStorage|api.post|fetch\(/);
  const portrait=readFileSync("public/brands/sydney-desktop-portrait.webp");assert.equal(portrait.toString("ascii",0,4),"RIFF");assert.equal(portrait.toString("ascii",8,12),"WEBP");
