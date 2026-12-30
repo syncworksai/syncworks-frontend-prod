@@ -119,3 +119,13 @@ test("Concierge uses conservative intent matcher with explicit passenger ride li
  assert.match(draft,/Your ride plan · not booked/);
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
 });
+
+test("shared header and Concierge use the metallic S without wordmark or portrait",()=>{
+ const global=read("src/components/navigation/GlobalModeBar.jsx");
+ const brand=global.split("\n").find(line=>line.includes('aria-label="Open SyncWorks home"'));
+ assert.ok(brand);assert.match(brand,/syncworks-metallic-s-desktop\.webp/);assert.doesNotMatch(brand,/>SYNCWORKS</);
+ const panel=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx");
+ assert.doesNotMatch(panel,/jarvis-avatars\/concierge\.png/);
+ assert.match(panel,/<h2 className="font-bold">Concierge<\/h2>/);
+ assert.equal((panel.match(/syncworks-metallic-s-desktop\.webp/g)||[]).length,2);
+});
