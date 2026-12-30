@@ -174,3 +174,24 @@ test("customer satisfaction accepts only exact owned receipt and explicit one-ra
  assert.match(ui,/expectedAuthToken:token/);
  assert.doesNotMatch(ui,/localStorage|Customer service feedback:/);
 });
+
+import {customerRequestGroups,customerArchiveLabel,providerArchiveAction} from "../src/components/tickets/customerRequestHistory.mjs";
+test("request history keeps archived, completed, paid, closed and cancelled distinct from active billing",()=>{
+ for(const status of ["COMPLETED","PAID","CLOSED","CANCELLED"]){assert.deepEqual(customerRequestGroups({id:7,status}),["HISTORY"]);assert.equal(customerArchiveLabel({id:7,status}),status[0]+status.slice(1).toLowerCase());}
+ assert.deepEqual(customerRequestGroups({id:7,status:"INVOICED"}),["PAYMENT"]);
+ assert.deepEqual(customerRequestGroups({id:7,status:"INVOICED",paid_at:"2026-12-30T12:00:00Z"}),["HISTORY"]);
+ assert.deepEqual(customerRequestGroups({id:7,status:"NEW",is_archived:true}),["HISTORY"]);
+ assert.equal(customerArchiveLabel({id:7,status:"CANCELLED",is_archived:true}),"Cancelled · Archived");
+ assert.deepEqual(customerRequestGroups({id:7,status:"SCHEDULED"}),["SCHEDULED"]);
+ assert.equal(providerArchiveAction({id:7,status:"COMPLETED"}),null);
+ assert.equal(providerArchiveAction({id:7,status:"COMPLETED",provider_can_archive:true}),"archive");
+ assert.equal(providerArchiveAction({id:7,is_archived:true,provider_can_archive:true}),null);
+ assert.equal(providerArchiveAction({id:7,is_archived:true,provider_can_unarchive:true}),"unarchive");
+ assert.equal(providerArchiveAction({id:0,provider_can_archive:true}),null);
+ const list=readFileSync("src/pages/CustomerTickets.jsx","utf8"),board=readFileSync("src/pages/TicketsBoard.jsx","utf8"),card=readFileSync("src/components/tickets/TicketArchiveToolsCard.jsx","utf8");
+ assert.match(list,/label: "History"/);
+ assert.match(list,/label: "Payment Due"/);
+ assert.match(board,/providerArchiveAction\(ticket\)/);
+ assert.match(card,/providerArchiveAction\(ticket\)/);
+ assert.doesNotMatch(board,/archived_at: archived \? null : new Date/);
+});
