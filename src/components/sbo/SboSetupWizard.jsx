@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import ResponsiveWorkspaceDrawer from "../shell/ResponsiveWorkspaceDrawer";
-import {modulePrice} from "../upgrade/approvedModuleCatalog.mjs";
+import {modulePrice,BUSINESS_PLAN_KEYS,BUSINESS_PLAN_REPLACEMENT,BUSINESS_FEE_DISCLOSURE} from "../upgrade/approvedModuleCatalog.mjs";
 import "./SboSetupWizardPhone.css";
 import {onboardingPhoneValue,serviceSelectionPage} from "./businessOnboardingLayout.mjs";
 import {useBusinessOnboardingFocus} from "./useBusinessOnboardingFocus";
@@ -449,7 +449,7 @@ export default function SboSetupWizard({
     let progress={};
     try{if(progressKey)progress=JSON.parse(localStorage.getItem(progressKey)||"{}");}catch{}
     setStep(Number.isInteger(progress.step)?Math.min(3,Math.max(0,progress.step)):0);
-    setPlanChoice(progress.planChoice==="LEADS"?"LEADS":"SBO");
+    setPlanChoice(BUSINESS_PLAN_KEYS.includes(progress.planChoice)?progress.planChoice:"SBO");
     setBillingCycle(local.billingCycle || "monthly");
     setPlanPromo(local.planPromo || "");
     setJarvisAutomate(!!local.jarvisAutomate);
@@ -904,7 +904,7 @@ export default function SboSetupWizard({
                   <li>2. Review the details, then accept or decline. Accepting can create a job for scheduling, completion and invoicing.</li>
                   <li>3. Payments are separate and remain subject to processor and fee verification.</li>
                 </ol>
-                <p className="mt-2 text-xs text-slate-300">Leads Only lets you review eligible requests; Full Business adds CRM and job-management tools. Plan review appears next. Proposed platform transaction fee: 1% (minimum $0.50, maximum $20), subject to verification; no fee is collected during setup.</p>
+                <p className="mt-2 text-xs text-slate-300">Leads Only lets you review eligible requests; Full Business adds CRM and job-management tools. {BUSINESS_PLAN_REPLACEMENT} {BUSINESS_FEE_DISCLOSURE}</p>
                 <p className="mt-2 text-xs text-amber-200">Your selection above is permission to receive eligible requests, not permission to publish a public profile. Confirm public visibility and verified offerings in Business Settings before publication. Leave off or change later if you do not want Marketplace requests.</p>
               </div></OptionalSetupDetails>
               <div className="sw-setup-state-note mt-3 rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3 text-xs text-slate-300">
@@ -1070,7 +1070,7 @@ export default function SboSetupWizard({
                 <div className="rounded-2xl border border-sky-400/25 bg-[#091b2b] p-4">
                   <h3 className="text-lg font-bold text-white">Choose what you need</h3>
                   <p className="mt-2 text-xs text-slate-300">Planning preference only. Paid checkout and trial eligibility are pending verification.</p>
-                  <div className="grid gap-2 mt-3">{[["LEADS","Leads Only","Receive and review eligible customer requests."],["SBO","Full Business","CRM, scheduling, assignments, invoices and business tools."]].map(([key,label,detail])=><label key={key} className="rounded-xl border border-slate-700 p-3 flex items-start gap-2"><input type="radio" name="business-plan-review" checked={planChoice===key} onChange={()=>setPlanChoice(key)}/><span><strong>{label} · {modulePrice(key)}</strong><small className="block text-slate-400">{detail}</small></span></label>)}</div>
+                  <div className="grid gap-2 mt-3">{[["LEADS","Leads Only","Receive and review eligible customer requests."],["SBO","Full Business · Metered","CRM and Leads; business-paid 1% eligible collected pre-tax service subtotal, capped at $50."],["SBO_FLAT","Full Business · Flat","CRM and Leads; no additional 1% transaction fee."]].map(([key,label,detail])=><label key={key} className="rounded-xl border border-slate-700 p-3 flex items-start gap-2"><input type="radio" name="business-plan-review" checked={planChoice===key} onChange={()=>setPlanChoice(key)}/><span><strong>{label} · {modulePrice(key)}</strong><small className="block text-slate-400">{detail}</small></span></label>)}</div>
                   <p className="mt-3 text-xs text-amber-200">No subscription, trial, payment or Marketplace publication occurs here. Payment processing and business contact verification are separate. Review available plans after saving.</p>
                   <OptionalSetupDetails phone={phoneLayout} title="Business settings & billing details"><p className="mt-2 text-xs text-slate-300">Business hours and additional settings remain available in Business Settings. Promotional codes are handled only in the final verified billing flow.</p></OptionalSetupDetails>
                 </div>
