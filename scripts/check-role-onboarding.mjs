@@ -521,3 +521,33 @@ test("business offering editors browse groups without automatically authorizing 
  assert.match(settings,/exactOfferings\.length/);
  assert.match(settings,/individually selected exact services/);
 });
+
+import {ADVANCE_RIDE_DEMO,demoLocalClock,validateDemoRide,makeDemoRide,decideDemoRide} from "../src/pages/privateAdvanceRideModel.mjs";
+test("private advance rides enforce previous local calendar day cutoff and explicit local owner decision",()=>{
+ const D=ADVANCE_RIDE_DEMO,details={pickup:D.places[0],dropoff:D.places[1],date:D.date,time:D.time,timezone:D.timezone,cutoff:D.cutoff};
+ assert.deepEqual(demoLocalClock("America/Chicago"),{date:"2026-12-30",time:"09:00"});
+ assert.equal(validateDemoRide(details).ok,true);
+ assert.equal(validateDemoRide({...details,date:"2026-12-30"}).ok,false);
+ assert.equal(validateDemoRide({...details,cutoff:"09:00"}).ok,false);
+ assert.equal(validateDemoRide(details,"2026-12-30T22:00:00Z").ok,true);
+ assert.equal(validateDemoRide({...details,timezone:"America/New_York"},"2026-12-30T22:00:00Z").ok,false);
+ assert.equal(validateDemoRide({...details,date:"2027-02-31"}).ok,false);
+ assert.equal(validateDemoRide({...details,dropoff:details.pickup}).ok,false);
+ assert.equal(validateDemoRide({...details,pickup:"Actual address"}).ok,false);
+ const req=makeDemoRide(details);
+ assert.equal(req.status,"REQUESTED");
+ assert.equal(req.business_name,D.business);
+ assert.equal(makeDemoRide({...details,date:"2026-12-30"}),null);
+ assert.equal(decideDemoRide(req,"ACCEPTED").status,"ACCEPTED");
+ assert.equal(decideDemoRide(req,"DECLINED").status,"DECLINED");
+ assert.equal(decideDemoRide(decideDemoRide(req,"ACCEPTED"),"DECLINED").status,"ACCEPTED");
+ assert.equal(decideDemoRide(req,"DISPATCHED"),req);
+ assert.equal(privatePreviewTab("advance-ride-demo"),"advance-ride-demo");
+ const ui=readFileSync("src/pages/PrivateAdvanceRideDemo.jsx","utf8"),lab=readFileSync("src/pages/OnboardingLab.jsx","utf8");
+ assert.match(lab,/if\(preview==="advance-ride-demo"\)return <LabShell conciergeDemo><PrivateAdvanceRideDemo key=\{owner\}/);
+ assert.match(ui,/rider=returning-demo/);
+ assert.match(ui,/Confirm sample request/);
+ assert.match(ui,/Confirm simulated decision/);
+ assert.match(ui,/Return trips require a separate request/);
+ assert.doesNotMatch(ui,/api\.|fetch\(|localStorage|navigator\.geolocation|window\.open/);
+});
