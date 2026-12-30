@@ -180,11 +180,3 @@ export function conciergeRouteDecision(service,answers){
 export function conciergeFulfillmentPreference(service,answers){
  return service?.backendCategoryKey==="business-admin-professional--notary--mobile-notary-visit"?"Mobile visit":answers.find(row=>["groomLocation","photoLocation","notaryLocation"].includes(row.id))?.answer || "";
 }
-export function exactConciergeProvider(provider,service,postal,preference=""){
- const keys=Array.isArray(provider?.service_keys)?provider.service_keys:[];
- const zip=value=>String(value||"").replace(/[^0-9]/g,"").slice(0,5);
- const scoped=provider?.saved_source==="account"&&!provider?.is_online_only&&provider?.business_presence_mode!=="online"&&zip(postal).length===5&&zip(provider?.base_zip)===zip(postal);
- const needsMobile=["Mobile / at my location","Mobile visit","On-site / venue"].includes(preference);
- if(!scoped||needsMobile&&!["on_site","hybrid"].includes(provider?.business_presence_mode))return false;
- return !!service?.categoryId&&keys.some(key=>String(key)===String(service.backendCategoryKey)||String(key)===String(service.categoryId));
-}

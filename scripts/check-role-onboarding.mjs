@@ -619,3 +619,19 @@ test("interactive founder demo shares one synthetic business journey across role
  assert.match(ui,/aria-label="Synthetic workspace role"/);assert.match(ui,/customerView\.attention/);assert.match(ui,/customerView\.invoice/);assert.match(ui,/customer_details_held/);assert.match(ui,/businessView\.actions/);
  assert.doesNotMatch(ui,/api\.|fetch\(|localStorage|sessionStorage/);assert.doesNotMatch(model,/api\.|fetch\(|localStorage|sessionStorage/);
 });
+
+import {parseTerritoryZipList,ownerTerritoryReceipt,verifiedTerritorySave,TERRITORY_ZIP_LIMIT} from "../src/components/business/exactTerritoryModel.mjs";
+test("owner territory requires server authority, combined default and exact ZIP-only opt-in",()=>{
+ const receipt={business_id:7,mode:"COMBINED",recommended_mode:"COMBINED",radius_evidence:"LOCAL_POSTAL_DATA_AVAILABLE",radius_basis:"ZIP_CENTROID_STRAIGHT_LINE",zip_codes:["36117","00501"],can_edit:true,base_zip:"36117",service_radius_miles:250,effective_service_radius_miles:200,coverage_availability_verified:false};
+ assert.deepEqual(parseTerritoryZipList("36117, 00501\n36116"),{valid:true,zipCodes:["36117","00501","36116"]});
+ assert.equal(parseTerritoryZipList("36117 36117").valid,false);assert.equal(parseTerritoryZipList("36117-1234").valid,false);assert.equal(parseTerritoryZipList("AL").valid,false);
+ assert.equal(parseTerritoryZipList(Array.from({length:TERRITORY_ZIP_LIMIT+1},(_,i)=>String(i).padStart(5,"0")).join(",")).valid,false);
+ assert.deepEqual(parseTerritoryZipList(""),{valid:true,zipCodes:[]});
+ for(const bad of [{...receipt,can_edit:false},{...receipt,coverage_availability_verified:true},{...receipt,recommended_mode:"EXPLICIT_ZIP"},{...receipt,radius_evidence:"VERIFIED"},{...receipt,radius_basis:"DRIVING"},{...receipt,effective_service_radius_miles:201},{...receipt,effective_service_radius_miles:undefined}])assert.equal(ownerTerritoryReceipt(bad,7),null);
+ assert.equal(ownerTerritoryReceipt(receipt,8),null);assert.equal(ownerTerritoryReceipt(receipt,7).recommendedMode,"COMBINED");assert.equal(ownerTerritoryReceipt(receipt,7).effectiveRadius,200);
+ assert.equal(verifiedTerritorySave(receipt,7,"ZIP_ONLY",["36117","00501"]),null);assert.equal(verifiedTerritorySave(receipt,7,"COMBINED",["36117"]),null);assert.deepEqual(verifiedTerritorySave(receipt,7,"COMBINED",["00501","36117"]).zipCodes,["36117","00501"]);
+ assert.equal(verifiedTerritorySave({...receipt,mode:"LEGACY",zip_codes:[]},7,"COMBINED",[]),null);assert.deepEqual(verifiedTerritorySave({...receipt,mode:"ZIP_ONLY",radius_evidence:"NOT_APPLICABLE",zip_codes:[]},7,"ZIP_ONLY",[]).zipCodes,[]);
+ const editor=read("src/components/business/BusinessExactTerritoryEditor.jsx"),settings=read("src/pages/SboSettings.jsx");
+ assert.match(editor,/api.patch\(.*territory\//);assert.match(editor,/\{mode:expectedMode,zip_codes:expected\}/);assert.match(editor,/confirmed/);assert.match(editor,/receipt.mode==="LEGACY"\?receipt.recommendedMode:receipt.mode/);assert.match(editor,/No additional ZIPs/);assert.match(editor,/An empty ZIP-only territory stops all matching/);assert.match(settings,/BusinessExactTerritoryEditor/);
+ assert.doesNotMatch(editor,/localStorage|service_radius_miles:|base_zip:/);
+});

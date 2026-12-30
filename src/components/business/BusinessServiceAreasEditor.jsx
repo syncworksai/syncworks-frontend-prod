@@ -31,7 +31,7 @@ export default function BusinessServiceAreasEditor({
             .filter(Boolean);
 
     if (type !== "NATIONWIDE" && !values.length) { setLocationError("Choose at least one location before adding this area."); return; }
-    if (type === "ZIP" && values.some(v => !/^\\d{5}$/.test(v))) { setLocationError("Enter five-digit ZIP codes separated by commas."); return; }
+    if (type === "ZIP" && values.some(v => !/^\d{5}$/.test(v))) { setLocationError("Enter five-digit ZIP codes separated by commas."); return; }
     setLocationError("");
 
     const area = {
@@ -70,12 +70,12 @@ export default function BusinessServiceAreasEditor({
   return (
     <div className="space-y-4">
       <div className="rounded-3xl border border-cyan-500/25 bg-cyan-500/10 p-4">
-        <div className="text-sm font-black text-cyan-100">Current live coverage</div>
+        <div className="text-sm font-black text-cyan-100">Saved base and radius</div>
         <div className="mt-1 text-xs text-slate-300">
           {baseZip || "No ZIP"} • {radius || "0"} miles
         </div>
         <div className="mt-2 text-[11px] leading-5 text-slate-500">
-          Only the home ZIP and radius currently affect live marketplace matching. Additional states are planning coverage, not automatically active territories.
+          Base and radius are saved separately. Combined coverage uses your valid base ZIP, explicit additional ZIPs and locally verified ZIP-centroid distances; ZIP-only ignores the radius.
         </div>
       </div>
 
@@ -89,7 +89,7 @@ export default function BusinessServiceAreasEditor({
               <button key={value} type="button" onClick={()=>{setType(value);setLocationError("");setLocations("");setStates([]);}} aria-pressed={type===value} className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold ${type===value?"border-sky-400 bg-sky-400/15 text-sky-100":"border-slate-700 text-slate-300"}`}>{label}</button>
             )}
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-300">Use your home ZIP and radius for live nearby matching. City and statewide coverage are saved as planned areas until geographic matching is enabled on the server.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-300">These are legacy planning areas. Matching uses the separately confirmed coverage mode. No city or statewide expansion is enabled here.</p>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Alabama commercial projects" className="rounded-2xl border border-slate-800 bg-slate-950/75 px-3 py-3 text-sm" />
