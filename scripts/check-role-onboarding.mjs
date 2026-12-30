@@ -487,3 +487,36 @@ test("Priority Concierge questions branch for pet service and avoid unsafe or se
   assert.match(electric.questions.find(step=>step.id==="hazard").question,/smoke, sparks or burning smell/);
   assert.match(electric.warning,/not emergency dispatch/);
 });
+
+test("Private Business Journey is separately routed behind server founder proof and provides no actual actions",async()=>{
+ const {privatePreviewTab}=await import("../src/pages/onboardingLabModel.mjs");
+ const lab=read("src/pages/OnboardingLab.jsx"),menu=read("src/components/navigation/GlobalModeBar.jsx"),ui=read("src/pages/PrivateBusinessJourney.jsx"),model=read("src/pages/privateBusinessJourney.mjs");
+ assert.equal(privatePreviewTab("business-journey-demo"),"business-journey-demo");
+ assert.equal(privatePreviewTab("concierge-demo"),"concierge-demo");
+ assert.ok(lab.indexOf("if(!allowed)")<lab.indexOf('if(preview==="business-journey-demo")'));
+ assert.match(menu,/\["business-journey-demo","Business Journey Demo"/);
+ assert.doesNotMatch(ui+model,/fetch\(|axios|api\.post|localStorage\.|navigator\.geolocation|window\.open/);
+ assert.match(ui,/FOUNDER PRIVATE · FICTIONAL DEMO/);
+ assert.match(ui,/No real lead, provider, booking, invoice, payment, notification, or upgrade is created/);
+});
+
+test("Business journey illustrates scoped acceptance, independent leads, full business and continuity",async()=>{
+ const {journeySteps,SAMPLE_BUSINESS,JOURNEY_MODES,JOURNEY_ROUTES}=await import("../src/pages/privateBusinessJourney.mjs");
+ for (const [route] of JOURNEY_ROUTES) for (const [mode] of JOURNEY_MODES){
+  const s=journeySteps(route,mode),ids=s.map(x=>x.id);
+  assert.deepEqual(ids.slice(0,6),["customer","route","review","lead","accept","update"]);
+  assert.equal(ids.at(-1),"upgrade");
+  assert.match(s.find(x=>x.id==="review").status,/Not submitted/);
+  assert.equal(s.find(x=>x.id==="lead").status,"1 eligible open lead");
+  assert.equal(s.find(x=>x.id==="accept").status,"0 open · 1 accepted");
+  assert.ok(s.find(x=>x.id==="update").rows.some(([,v])=>v===SAMPLE_BUSINESS.ticket));
+  assert.ok(s.at(-1).rows.some(([,v])=>v.includes(SAMPLE_BUSINESS.id)));
+  assert.ok(s.at(-1).rows.some(([,v])=>v.includes(SAMPLE_BUSINESS.ticket)));
+  assert.match(s.at(-1).rows.at(-1)[1],/Pending confirmation/);
+  if(route==="marketplace")assert.match(s.find(x=>x.id==="accept").text,/First eligible/);
+  else assert.match(s.find(x=>x.id==="lead").text,/Only the selected/);
+  if(mode==="leads"){assert.deepEqual(ids.slice(6),["handoff","upgrade"]);assert.match(s.find(x=>x.id==="handoff").text,/independent business/);}
+  else{assert.deepEqual(ids.slice(6),["schedule","complete","invoice","upgrade"]);assert.match(s.find(x=>x.id==="invoice").status,/Not paid/);}
+ }
+ assert.deepEqual(journeySteps("bad","full"),[]);
+});
