@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { getToken } from "../../../api/client";
+import SavedRideAddressField from "./SavedRideAddressField";
 
 // Local planning only. No persistence, location lookup, provider verification,
 // marketplace handoff, contact, dispatch, payment or service-request submission.
@@ -10,12 +12,21 @@ const questions=[
   {key:"details",question:"Any other details, such as luggage or accessibility needs? (Optional)",label:"Ride details",placeholder:"Optional details",max:300,optional:true},
 ];
 const empty={destination:"",pickup:"",when:"",phone:"",details:"",company:""};
-export default function RidePlanningDraft({savedProviders=[]}) {
+export default function RidePlanningDraft({savedProviders=[],savedLocationProfile=null}) {
   const [choice,setChoice]=useState("");
   const [values,setValues]=useState(empty);
   const [step,setStep]=useState(0);
+  const session=useRef(getToken());
+  const [sessionValid,setSessionValid]=useState(()=>!!session.current);
+  useEffect(()=>{
+    const invalidate=()=>{if(!session.current||getToken()!==session.current){setSessionValid(false);setValues(empty);setChoice("");setStep(0);}};
+    window.addEventListener("storage",invalidate);window.addEventListener("focus",invalidate);
+    const timer=window.setInterval(invalidate,250);
+    return()=>{window.clearInterval(timer);window.removeEventListener("storage",invalidate);window.removeEventListener("focus",invalidate);};
+  },[]);
+  if(!sessionValid||getToken()!==session.current)return <p role="alert" className="text-sm">Your account changed. Reopen Concierge to start a new ride plan.</p>;
   const field=questions[step];
-  const change=(key,value)=>setValues(previous=>({...previous,[key]:value}));
+  const change=(key,value)=>{if(getToken()===session.current)setValues(previous=>({...previous,[key]:value}));};
   const advance=()=>{if(field&&(field.optional||values[field.key].trim()))setStep(step+1);};
   const choose=value=>{setChoice(value);change("company","");setStep(value==="existing"?6:7);};
   const goBack=()=>setStep(value=>Math.max(0,value===7&&choice==="find"?5:value-1));
@@ -25,9 +36,9 @@ export default function RidePlanningDraft({savedProviders=[]}) {
     <p className="text-xs opacity-80">Passenger ride booking is not available in Concierge yet. This is an unsaved planning draft; no company, driver, availability or price is verified.</p>
     {field && <form onSubmit={e=>{e.preventDefault();advance();}} className="space-y-3">
       {step>0 && values[questions[step-1].key] && <p className="ml-5 rounded-lg border border-current/15 p-2 text-sm break-words">{values[questions[step-1].key]}</p>}
-      <label className="block text-sm font-semibold">{field.question}
+      {["destination","pickup"].includes(field.key)?<SavedRideAddressField key={field.key} field={field} value={values[field.key]} profile={savedLocationProfile} onChange={value=>change(field.key,value)}/>:<label className="block text-sm font-semibold">{field.question}
         <input key={field.key} aria-label={field.label} value={values[field.key]} onChange={e=>change(field.key,e.target.value)} maxLength={field.max} type={field.type||"text"} placeholder={field.placeholder} className="mt-2 block w-full rounded-lg border border-current/25 p-2 text-base bg-transparent"/>
-      </label>
+      </label>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={!field.optional&&!values[field.key].trim()} className="rounded-lg border border-current/30 px-3 py-2 text-sm disabled:opacity-50">Continue ↑</button>
         {field.optional&&<button type="button" onClick={()=>{change(field.key,"");setStep(step+1);}} className="rounded-lg border border-current/25 p-2 text-sm">Skip</button>}

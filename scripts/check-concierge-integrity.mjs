@@ -206,3 +206,18 @@ test("saved provider suggestions require exact current server coverage evidence;
  assert.equal(savedEligibilityQuery({categoryId:17,exactCategoryResolved:false},"36117",""),null);
  assert.equal(savedEligibilityQuery({categoryId:17},"36x117",""),null);assert.equal(exactServicePostal("36117-1234"),"36117");
 });
+
+import {savedRideLocations,matchSavedRideLocations} from "../src/components/requests/new-request/savedRideLocations.mjs";
+test("rideshare suggestions use only valid account-saved identity receipt and discard coordinates",()=>{
+ const location=(id,kind,label,extra={})=>({id,kind,label,address_line1:"100 Test Street",address_line2:"Suite 3",city:"Example",state:"AL",postal_code:"00501",country:"US",latitude:11,longitude:20,...extra});
+ const home=location(1,"HOME","Home"),work=location(2,"WORK","Office"),ymca=location(3,"SAVED","YMCA"),profile={source:"IDENTITY",homeLocation:home,defaultServiceLocation:home,savedLocations:[home,work,ymca,location(4,"SAVED","Incomplete",{postal_code:""}),location(5,"SAVED","Foreign",{country:"CA"}),location(6,"OTHER","Wrong kind"),location(7,"SAVED","Bad street",{address_line1:""})]};
+ const rows=savedRideLocations(profile);assert.deepEqual(rows.map(row=>row.id),[1,2,3]);assert.equal(rows[0].address,"100 Test Street, Suite 3, Example, AL 00501");assert.equal(rows[0].zip,"00501");assert.equal("latitude" in rows[0],false);assert.deepEqual(matchSavedRideLocations(profile,"ymc").map(row=>row.id),[3]);assert.deepEqual(matchSavedRideLocations(profile,"work").map(row=>row.id),[2]);assert.deepEqual(matchSavedRideLocations(profile,"").map(row=>row.id),[1,2]);assert.deepEqual(matchSavedRideLocations(profile,"Unsaved YMCA branch"),[]);assert.deepEqual(savedRideLocations({...profile,source:"LEGACY"}),[]);assert.deepEqual(savedRideLocations(null),[]);
+});
+test("ride address suggestions reuse session-scoped loaded receipt, no extra place lookup or automatic data write",()=>{
+ const panel=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx"),draft=read("src/components/requests/new-request/RidePlanningDraft.jsx"),field=read("src/components/requests/new-request/SavedRideAddressField.jsx");
+ assert.doesNotMatch(panel,/<RidePlanningDraft[^>]*savedProviders=/);
+ assert.match(panel,/savedLocationProfile=\{currentSession\(\)&&locationStatus==="ready"\?locationProfile:null\}/);
+ assert.match(draft,/getToken\(\)!==session.current/);assert.match(draft,/setValues\(empty\)/);assert.match(draft,/window.addEventListener\("storage",invalidate\)/);
+ assert.match(field,/onClick=\{\(\)=>\{setSelected\(row\);onChange\(row.address\);\}\}/);assert.match(field,/No matching saved address/);
+ for(const source of [draft,field])assert.doesNotMatch(source,/api\.(?:get|post|patch)|fetch\(|localStorage|geolocation|PlaceSearchField/);
+});
