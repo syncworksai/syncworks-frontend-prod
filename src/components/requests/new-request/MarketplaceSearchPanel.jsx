@@ -15,7 +15,7 @@ import {
   cx,
 } from "./requestMarketplaceCatalog";
 import RidePlanningDraft from "./RidePlanningDraft";
-import {searchVerifiedConciergeLeaves,conciergeQuestions,conciergeRouteDecision,exactConciergeProvider,conciergeFulfillmentPreference} from "./conciergeServiceRegistry.mjs";
+import {searchVerifiedConciergeLeaves,conciergeQuestions,conciergeRouteDecision,exactConciergeProvider,conciergeFulfillmentPreference,splitConciergeNeeds} from "./conciergeServiceRegistry.mjs";
 import { attachResolvedCategory } from "./requestCategoryResolver";
 import api, { getToken } from "../../../api/client";
 import { buildStructuredIntake, buildServiceRequestPayload, getMissingSubmitRequirements } from "./requestPayloadBuilder";
@@ -300,7 +300,7 @@ export default function MarketplaceSearchPanel({
     event.preventDefault();
     if (!conciergeText.trim() || categoryLoading) return;
     setRideDraftRevision(value=>value+1); setSentMessage(conciergeText.trim()); setMatchCorrection(false);
-    const needs = conciergeText.trim().split(/(?:[;\n]+|,\s*|\s+and\s+|\s+also\s+)/i).map(value => value.trim()).filter(Boolean).slice(0, 5);
+    const needs = splitConciergeNeeds(conciergeText,categoryIndex);
     clearTimeout(timer.current); setThinking(false); setIntakeService(null); setAnswers([]); setNotes("");
     demandEvents.current.clear();
     setConciergeNeeds(needs); setConciergeText("");

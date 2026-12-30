@@ -108,16 +108,19 @@ export function classifyFrontendConciergeChip(chip){
  if(groupForChip[chip.key])return {status:"CLARIFY_GROUP",key:groupForChip[chip.key]};
  return {status:"UNMAPPED",key:""};
 }
+const legacyByLeaf=new Map();
+for(const chip of FLAT_MARKETPLACE_SERVICES){const result=classifyFrontendConciergeChip(chip);if(result.status==="EXACT_LEAF"&&!legacyByLeaf.has(result.key))legacyByLeaf.set(result.key,chip);}
+const knownByKey=new Map(CONCIERGE_LEAVES.map(leaf=>[leaf.key,leaf]));
 function resolveLeaf(leaf,index){
  const matches=(index?.leaves||[]).filter(row=>row.is_active!==false&&row.is_leaf!==false&&row.key===leaf.key&&norm(row.name)===norm(leaf.name)&&Number(row.id)>0);
  if(matches.length!==1)return null;
  const row=matches[0], group=CONCIERGE_GROUPS[leaf.groupKey];
  if(!group)return null;
  const labels=String(row.path||leaf.path).split(" → ");
- const exactChip=FLAT_MARKETPLACE_SERVICES.find(s=>classifyFrontendConciergeChip(s).key===leaf.key);
+ const exactChip=legacyByLeaf.get(leaf.key);
  return {...exactChip,key:leaf.key,label:leaf.name,categoryKey:leaf.groupKey,categoryLabel:labels[1]||leaf.groupKey,verticalKey:leaf.groupKey.split("--")[0],verticalLabel:labels[0]||"",categoryId:Number(row.id),backendCategoryKey:leaf.key,backendCategory:row,exactCategoryResolved:true,fulfillmentTypes:["ONSITE"],ticketType:"SERVICE",conciergeMode:group.mode,verifiedGroup:leaf.groupKey};
 }
-export function resolveKnownConciergeLeaf(key,index){const leaf=CONCIERGE_LEAVES.find(x=>x.key===key);return leaf?resolveLeaf(leaf,index):null;}
+export function resolveKnownConciergeLeaf(key,index){const leaf=knownByKey.get(key);return leaf?resolveLeaf(leaf,index):null;}
 export function searchVerifiedConciergeLeaves(query,index,limit=50){
  const q=norm(query);if(!q||isPassengerRideIntent(query)||isImmediateDangerIntent(query))return [];
  const hvac=conciergeHvacIntent(query);if(hvac==="INSTALL"||hvac==="CLARIFY")return [];
@@ -137,6 +140,16 @@ export function searchVerifiedConciergeLeaves(query,index,limit=50){
  }
  return matched.sort((a,b)=>b.score-a.score||a.label.localeCompare(b.label)).slice(0,limit);
 }
+// Do not split exact compound service names such as "Bath and nail trim."
+// A plain "and" splits only when both sides resolve to recognizable intents.
+export function splitConciergeNeeds(value,index){
+ const text=String(value||"").trim();
+ const recognized=part=>isPassengerRideIntent(part)||isImmediateDangerIntent(part)||searchVerifiedConciergeLeaves(part,index,1).length>0;
+ return text.split(/(?:[;\n]+|,\s*|\s+also\s+|\s+and\s+I need\s+)/i).flatMap(part=>{
+  const bits=part.split(/\s+and\s+/i).map(x=>x.trim()).filter(Boolean);
+  return bits.length>1&&bits.every(recognized)?bits:[part.trim()];
+ }).filter(Boolean).slice(0,5);
+}
 export function conciergeQuestions(service,request=""){
  const group=CONCIERGE_GROUPS[service?.verifiedGroup];if(!group)return [];
  const q=norm(request);let list=group.questions.slice();
@@ -145,7 +158,15 @@ export function conciergeQuestions(service,request=""){
  if(service.key==="home-property-services--landscaping--lawn-mowing")list=list.filter(x=>x.id!=="scope");
  if(service.key==="business-admin-professional--notary--mobile-notary-visit")list=list.filter(x=>x.id!=="notaryLocation");
  if(group.mode==="PLAN")list=[...list,question("planTime","What day/time would you prefer?",[],true)];
- return list.filter(x=>!(x.id==="onset"&&/\b(?:started|since) (?:yesterday|today|this morning)\b/.test(q))&&!(x.id==="symptom"&&/\bblowing (?:warm|hot) air\b/.test(q)));
+ const stated={
+  onset:/\b(?:started|since) (?:yesterday|today|this morning)\b/.test(q),
+  symptom:/\bblowing (?:warm|hot) air\b/.test(q),
+  size:service.verifiedGroup==="pets-animal-services--pet-grooming"&&/\b(?:small|medium|large|extra large) (?:dog|cat|pet)\b/.test(q),
+  count:service.verifiedGroup==="business-admin-professional--notary"&&/\b(?:one|two|three|four|five|[0-9]+) (?:documents?|signers?)\b/.test(q),
+  duration:service.verifiedGroup==="events-creative-lifestyle--photography"&&/\b(?:one|two|three|four|[0-9]+) (?:hours?|minutes?)\b/.test(q),
+  problem:service.verifiedGroup==="home-property-services--electrical"&&/\b(?:kitchen|bathroom|bedroom|garage) (?:outlet|fixture|circuit)\b/.test(q),
+ };
+ return list.filter(x=>!stated[x.id]);
 }
 export function conciergeRouteDecision(service,answers){
  if(!service||service.conciergeMode!=="SITE")return {canSubmit:false,reason:"This service needs a location, provider or fulfillment workflow that is not verified here. Keep these details as a local plan; nothing will be sent."};
