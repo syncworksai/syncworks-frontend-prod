@@ -86,8 +86,8 @@ test("phone Concierge keeps native modal and compact black glass with keyboard-s
  assert.match(source,/viewport.addEventListener\("resize",update\)/);
  assert.match(source,/viewport.removeEventListener\("resize",update\)/);
  assert.match(source,/aria-label="Close Concierge"/);
- assert.match(source,/sw-concierge-destinations/);
- assert.match(source,/onConciergeSavedProvider\(row\)/);
+ assert.doesNotMatch(source,/sw-concierge-destinations/);
+ assert.match(source,/exactConciergeProvider\(row,intakeService,postal,fulfillmentPreference\)/);
  assert.match(source,/onClick=\{closeConciergeForHandoff\}/);
  assert.ok(css.includes("@media(max-width:767px)"));
  assert.ok(css.includes("rgba(0,0,0,.94)"));
@@ -111,13 +111,17 @@ test("explicit real service intent keeps known service matches",()=>{
 });
 test("Concierge uses conservative intent matcher with explicit passenger ride limitation",()=>{
  const source=read("src/components/requests/new-request/MarketplaceSearchPanel.jsx");
- assert.match(source,/searchConciergeServices\(normalized, 50\)/);
- assert.match(source,/!isPassengerRideIntent\(conciergeText\)/);
+ assert.match(source,/searchVerifiedConciergeLeaves\(need, categoryIndex, 50\)/);
+ assert.doesNotMatch(source,/onConciergeSavedProvider\(row\)/);
  assert.match(source,/isPassengerRideIntent\(conciergeNeeds\[activeNeed\]\) \? <RidePlanningDraft/);
  const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
  assert.match(draft,/Passenger ride booking is not available in Concierge yet/);
  assert.match(draft,/Your ride plan · not booked/);
  assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
+});
+
+test("AC intent distinguishes repairs, maintenance, installation and danger",()=>{
+ for(const [query,expected] of [["AC not cooling",["hvac_ac_not_cooling"]],["AC maintenance",["hvac_maintenance"]],["I need to install a new AC",[]],["I need AC help",[]],["smoke coming from outlet",[]],["my car won't start",["mobile_mechanic"]],["cut my grass",["lawn_mowing"]],["clean my house",["house_cleaning"]],["someone to repair work",[]]])assert.deepEqual(searchConciergeServices(query).map(row=>row.key),expected,query);
 });
 
 test("shared header and Concierge use the metallic S without wordmark or portrait",()=>{
@@ -128,4 +132,63 @@ test("shared header and Concierge use the metallic S without wordmark or portrai
  assert.doesNotMatch(panel,/jarvis-avatars\/concierge\.png/);
  assert.match(panel,/<h2 className="font-bold">Concierge<\/h2>/);
  assert.equal((panel.match(/syncworks-metallic-s-desktop\.webp/g)||[]).length,2);
+});
+
+test("rideshare plan prompts destination before pickup, time and optional contact details locally",()=>{
+ const draft=read("src/components/requests/new-request/RidePlanningDraft.jsx");
+ assert.ok(draft.indexOf('key:"destination"')<draft.indexOf('key:"pickup"'));
+ assert.ok(draft.indexOf('key:"pickup"')<draft.indexOf('key:"when"'));
+ for(const label of ["Where to?","Where are you coming from?","When do you need the ride?","Contact phone","Ride details","Use a company I know","Help me find a company","Your ride plan · not booked"]) assert.ok(draft.includes(label),label);
+ assert.match(draft,/cannot verify ride company availability or send alerts/);
+ assert.doesNotMatch(draft,/api\.|fetch\(|localStorage|geolocation|onConciergeIntake/);
+});
+
+import {CONCIERGE_GROUPS,CONCIERGE_LEAVES,resolveKnownConciergeLeaf,searchVerifiedConciergeLeaves,conciergeQuestions,conciergeRouteDecision,exactConciergeProvider,classifyFrontendConciergeChip,conciergeFulfillmentPreference,splitConciergeNeeds} from "../src/components/requests/new-request/conciergeServiceRegistry.mjs";
+import {FLAT_MARKETPLACE_SERVICES} from "../src/components/requests/new-request/requestMarketplaceCatalog.js";
+const knownIndex={leaves:CONCIERGE_LEAVES.map((row,i)=>({...row,id:i+1,is_active:true,is_leaf:true}))};
+test("all 202 registered live non-demo backend leaves have exact runtime routing and relevant group questions",()=>{
+ assert.equal(CONCIERGE_LEAVES.length,202);assert.equal(Object.keys(CONCIERGE_GROUPS).length,65);
+ for(const leaf of CONCIERGE_LEAVES){
+  const service=resolveKnownConciergeLeaf(leaf.key,knownIndex);
+  assert.ok(service?.categoryId&&service.backendCategoryKey===leaf.key,leaf.key);
+  assert.ok(conciergeQuestions(service).length>=1,leaf.key);
+  assert.equal(resolveKnownConciergeLeaf(leaf.key,{leaves:[{...leaf,id:999,is_active:false,is_leaf:true}]}),null);
+  assert.equal(resolveKnownConciergeLeaf(leaf.key,{leaves:[{...leaf,id:999,is_active:true,is_leaf:false}]}),null);
+  assert.equal(resolveKnownConciergeLeaf(leaf.key,{leaves:[{...leaf,id:999,name:"wrong leaf",is_active:true,is_leaf:true}]}),null);
+ }
+ assert.equal(resolveKnownConciergeLeaf("syncworks-demo-hvac",knownIndex),null);
+ assert.equal(resolveKnownConciergeLeaf(CONCIERGE_LEAVES[0].groupKey,knownIndex),null);
+ const counts={};for(const chip of FLAT_MARKETPLACE_SERVICES){const result=classifyFrontendConciergeChip(chip);counts[result.status]=(counts[result.status]||0)+1;if(result.status==="EXACT_LEAF")assert.ok(resolveKnownConciergeLeaf(result.key,knownIndex));if(result.status==="CLARIFY_GROUP")assert.ok(CONCIERGE_GROUPS[result.key]);}
+ assert.deepEqual(counts,{UNMAPPED:105,EXACT_LEAF:44,CLARIFY_GROUP:35});
+});
+test("priority intents route only exact leaves, ambiguity and unsupported tasks do not produce guessed categories",()=>{
+ const match=q=>searchVerifiedConciergeLeaves(q,knownIndex);
+ assert.equal(match("dog groomer")[0].backendCategoryKey,"pets-animal-services--pet-grooming--dog-grooming");
+ assert.equal(match("mobile notary")[0].backendCategoryKey,"business-admin-professional--notary--mobile-notary-visit");
+ assert.equal(match("wedding photos")[0].backendCategoryKey,"events-creative-lifestyle--photography--wedding-photography");
+ assert.equal(match("outlet repair")[0].backendCategoryKey,"home-property-services--electrical--replace-outlet");assert.equal(match("outlet repair")[0].explicit,false);
+ assert.equal(match("photography").length,3);assert(match("photography").every(x=>!x.explicit));
+ assert.equal(match("notary").length,2);assert(match("notary").every(x=>!x.explicit));
+ for(const q of ["I need a ride from home to work","install a new AC","AC maintenance","fix my home","smoke coming from outlet","haircut"]) assert.deepEqual(match(q),[],q);
+ assert.deepEqual(searchVerifiedConciergeLeaves("dog groomer",{leaves:[{id:1,name:"Dog grooming",key:"wrong-key",is_leaf:true,is_active:true}]}),[]);
+});
+test("saved-provider matches must be account scoped exact service same ZIP and compatible declared mobile mode",()=>{
+ const service=searchVerifiedConciergeLeaves("dog grooming",knownIndex)[0];
+ const good={saved_source:"account",base_zip:"36117",business_presence_mode:"on_site",is_online_only:false,service_keys:[service.backendCategoryKey]};
+ assert(exactConciergeProvider(good,service,"36117","Mobile / at my location"));
+ for(const bad of [{...good,saved_source:"local"},{...good,base_zip:"36116"},{...good,base_zip:""},{...good,business_presence_mode:"in_person"},{...good,is_online_only:true},{...good,service_keys:["pets-animal-services--pet-grooming"]},{...good,service_keys:["unrelated"]}])assert.equal(exactConciergeProvider(bad,service,"36117","Mobile / at my location"),false);
+ assert.equal(conciergeRouteDecision(service,[{id:"groomLocation",answer:"Shop / drop-off"}]).canSubmit,false);
+ assert.equal(conciergeRouteDecision(service,[{id:"groomLocation",answer:"Mobile / at my location"}]).canSubmit,true);
+ assert.equal(conciergeRouteDecision(searchVerifiedConciergeLeaves("mobile notary",knownIndex)[0],[]).canSubmit,true);
+ assert.equal(conciergeFulfillmentPreference(searchVerifiedConciergeLeaves("mobile notary",knownIndex)[0],[]),"Mobile visit");
+});
+
+test("compound exact service names stay together and explicit details avoid duplicate questions",()=>{
+ assert.deepEqual(splitConciergeNeeds("Bath and nail trim",knownIndex),["Bath and nail trim"]);
+ assert.deepEqual(splitConciergeNeeds("mow lawn and clean my house",knownIndex),["mow lawn","clean my house"]);
+ const groom=searchVerifiedConciergeLeaves("dog grooming",knownIndex)[0];
+ assert(!conciergeQuestions(groom,"dog grooming for my large dog").some(x=>x.id==="size"));
+ assert(conciergeQuestions(groom,"dog grooming for my large dog").some(x=>x.id==="groomLocation"));
+ const photo=searchVerifiedConciergeLeaves("wedding photos",knownIndex)[0];
+ assert(!conciergeQuestions(photo,"wedding photos for two hours").some(x=>x.id==="duration"));
 });

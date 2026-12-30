@@ -281,7 +281,7 @@ function AccountScopedTicketCreator({
       selectedProvider.selected_services ||
       [];
     return Array.isArray(values)
-      ? values.map((item) => String(item?.key || item?.slug || item?.name || item || "")).filter(Boolean)
+      ? values.map((item) => String(item?.key || item?.slug || item?.id || item?.name || item || "")).filter(Boolean)
       : [];
   }, [routeMode, selectedProvider]);
 
