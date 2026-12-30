@@ -3,6 +3,7 @@ import api from "../../api/client";
 import { CHANNELS, DEMO_LEADS, EDITABLE_STATUSES } from "./growth/growthData";
 import { cx, fmtDateTime, normalizeSource, safeList, sourceTone, toneFromStatus } from "./growth/growthUtils";
 import GrowthKpiGrid from "./growth/GrowthKpiGrid";
+import BusinessMailboxCard from "./growth/BusinessMailboxCard";
 import AcquisitionFunnel from "./growth/AcquisitionFunnel";
 import GrowthConnectChannelsCard from "./growth/GrowthConnectChannelsCard";
 import GrowthAutomationControlCard from "./growth/GrowthAutomationControlCard";
@@ -618,6 +619,7 @@ export default function PlatformGrowthEngineTab() {
         </GlassCard>
       </div>
 
+      <BusinessMailboxCard />
       <GrowthAutomationControlCard />
 
       <Suspense fallback={suspenseFallback}>
