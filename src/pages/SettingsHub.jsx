@@ -306,14 +306,15 @@ function SettingsRegistry({embeddedSection,onNavigate}) {
               <FeeRow name="Personal" price="Free" note="Personal dashboard, requests, messaging and core account access." tone="emerald" />
               <FeeRow name="Sydney Premium" price={modulePrice("SYDNEY")} note="Optional personal AI assistance." />
               <FeeRow name="Leads Only" price={modulePrice("LEADS")} note="Marketplace lead access." />
-              <FeeRow name="Business" price={modulePrice("SBO")} note="Business operations workspace." tone="violet" />
+              <FeeRow name="Full Business · Metered" price={modulePrice("SBO")} note="CRM and Leads; 1% eligible collected transaction fee, business-paid, capped at $50." tone="violet" />
+              <FeeRow name="Full Business · Flat" price={modulePrice("SBO_FLAT")} note="CRM and Leads; no additional 1% platform fee." tone="violet" />
               <FeeRow name="Property Management" price={modulePrice("PM")} note="Property, unit, tenant and portfolio operations workspace." tone="violet" />
               <FeeRow name="Sales OS" price={modulePrice("SALESOS")} note="Pipeline and sales workflow workspace currently published in Upgrade." tone="emerald" />
               <FeeRow name="Finance" price={modulePrice("FINANCE")} note="Optional personal finance workspace." />
               <FeeRow name="SyncFit Premium" price={modulePrice("FITNESS")} note="Optional workout, nutrition and recovery workspace." tone="emerald" />
               <FeeRow name="Growth OS" price={modulePrice("GROWTH")} note="Standalone; $29.95/month with SBO, subject to eligibility." tone="violet" />
               <FeeRow name="Invite-based portals" price="Free" note="Tenant, employee and investor access is connected through scoped invites." tone="emerald" />
-              <FeeRow name="SyncWorks platform transaction fee" price="1% where applicable" note="Applied to eligible transactions handled through SyncWorks. Separate third-party processing fees are not SyncWorks platform fees." tone="amber" />
+              <FeeRow name="SyncWorks platform transaction fee" price="1% capped at $50 · metered only" note="Business-paid on eligible actually collected SyncWorks-recorded transactions, including cash, check and external POS. Minimum unconfirmed. Processor and external POS fees separate; no checkout or billing changes. One plan per business; proration, downgrade and eligibility pending verification." tone="amber" />
             </div>
           </Card>
         ) : null}
