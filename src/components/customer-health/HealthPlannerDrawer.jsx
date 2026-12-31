@@ -31,14 +31,14 @@ function dayLabel(value) {
 
 function statusTone(status) {
   if (status === "Completed") {
-    return "border-lime-300/30 bg-lime-300/12 text-lime-100";
+    return "syncfit-cal-status syncfit-cal-completed";
   }
 
   if (status === "Skipped" || status === "Rescheduled") {
-    return "border-amber-300/25 bg-amber-300/10 text-amber-100";
+    return "syncfit-cal-status syncfit-cal-changed";
   }
 
-  return "border-emerald-300/25 bg-emerald-300/10 text-emerald-100";
+  return "syncfit-cal-status syncfit-cal-planned";
 }
 
 function calendarCells(monthDate) {
@@ -310,12 +310,12 @@ export default function HealthPlannerDrawer({
   const cells = calendarCells(visibleMonth);
 
   return createPortal(
-    <div className="syncfit-calendar fixed inset-0 z-[90] bg-[#020403] text-white">
-      <section className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[radial-gradient(circle_at_top,rgba(112,255,61,0.12),transparent_30%),linear-gradient(180deg,#050806,#020403)]">
-        <header className="border-b border-lime-300/15 bg-[#030604]/96 px-3 py-3 backdrop-blur-xl sm:px-5">
+    <div className="syncfit-calendar fixed inset-0 z-[90] text-white" role="dialog" aria-modal="true" aria-label="Workout Calendar">
+      <section className="syncfit-calendar-shell flex h-[100dvh] w-full flex-col overflow-hidden">
+        <header className="syncfit-calendar-header px-3 py-3 sm:px-5">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-lime-300">
+              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#e2b5a0]">
                 Workout Calendar
               </div>
               <h2 className="mt-1 text-xl font-black text-white sm:text-3xl">
@@ -344,7 +344,7 @@ export default function HealthPlannerDrawer({
             <button
               type="button"
               onClick={goToday}
-              className="h-10 rounded-xl border border-lime-300/30 bg-lime-300/12 px-4 text-xs font-black text-lime-100"
+              className="h-10 rounded-xl border syncfit-cal-accent px-4 text-xs font-black"
             >
               Today
             </button>
@@ -391,12 +391,13 @@ export default function HealthPlannerDrawer({
                   key={dateKey}
                   type="button"
                   aria-pressed={selected}
+                  aria-label={date.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})+", "+entries.length+" workout"+(entries.length===1?"":"s")}
                   onClick={() => setSelectedYmd(dateKey)}
                   className={`min-h-[74px] overflow-hidden rounded-xl border p-1.5 text-left transition ${
                     selected
-                      ? "border-lime-300/45 bg-lime-300/12"
+                      ? "syncfit-cal-selected"
                       : isToday
-                      ? "border-emerald-300/30 bg-emerald-300/[0.08]"
+                      ? "syncfit-cal-today"
                       : "border-white/10 bg-white/[0.025]"
                   }`}
                 >
@@ -405,7 +406,7 @@ export default function HealthPlannerDrawer({
                       {date.getDate()}
                     </span>
                     {isToday ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(112,255,61,0.8)]" />
+                      <span className="h-1.5 w-1.5 rounded-full syncfit-cal-today-dot" />
                     ) : null}
                   </div>
 
@@ -435,7 +436,7 @@ export default function HealthPlannerDrawer({
           <section className="syncfit-calendar-selected mt-4 rounded-[1.5rem] border border-white/10 bg-white/[0.035] p-3 sm:p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-[9px] font-black uppercase tracking-[0.18em] text-lime-300">
+                <div className="text-[9px] font-black uppercase tracking-[0.18em] text-[#e2b5a0]">
                   Selected Day
                 </div>
                 <div className="mt-1 text-lg font-black text-white">
@@ -491,7 +492,7 @@ export default function HealthPlannerDrawer({
                         <button
                           type="button"
                           onClick={() => onStartWorkout?.(item)}
-                          className="h-10 rounded-xl border border-lime-300/30 bg-lime-300/15 text-xs font-black text-lime-100"
+                          className="h-10 rounded-xl border syncfit-cal-accent text-xs font-black"
                         >
                           Start This Workout
                         </button>
@@ -504,7 +505,7 @@ export default function HealthPlannerDrawer({
                                 ? swapWithToday(item)
                                 : moveToToday(item)
                             }
-                            className="h-10 rounded-xl border border-emerald-300/25 bg-emerald-300/10 text-xs font-black text-emerald-100"
+                            className="h-10 rounded-xl border syncfit-cal-secondary text-xs font-black"
                           >
                             {todayPlanned
                               ? "Swap With Today"
@@ -544,7 +545,7 @@ export default function HealthPlannerDrawer({
                   chooseWorkoutForDay(event.target.value);
                   event.target.value = "";
                 }}
-                className="h-11 rounded-xl border border-white/10 bg-[#050806] px-3 text-xs font-black text-white outline-none"
+                aria-label="Add saved workout" className="h-11 rounded-xl border border-white/10 px-3 text-xs font-black text-white outline-none"
               >
                 <option value="">Add saved workout...</option>
                 {(Array.isArray(workouts) ? workouts : []).map(

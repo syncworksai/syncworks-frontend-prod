@@ -338,3 +338,29 @@ test("Sophie meter displays only the current enforced combined server ledger; no
  const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");assert.match(coach,/const \[usageRead,setUsageRead\]=useState\(null\)/);assert.match(coach,/getHealthAiStatus\(\).then/);assert.match(coach,/meter.percent>=80/);assert.match(coach,/meter.percent>=90/);assert.match(coach,/Included usage exhausted/);assert.equal(coachUsageDollars(1),"<$0.01");
  for(const x of [null,{...status,paid_provider_calls_require_verified_budget:false},{...status,included_usage:{...status.included_usage,enforcement_active:false}}, {...status,included_usage:{...status.included_usage,status:"period_unverified"}},{...status,included_usage:{...status.included_usage,period_end:"2026-12-31T00:00:00Z"}},{...status,included_usage:{...status.included_usage,remaining_micros:0}},{...status,included_usage:{...status.included_usage,ai_micros:null}}])assert.equal(coachUsageMeter(x,now),null);
 });
+
+test("SyncFit phone Home, visible training tools and compact anchored menu preserve accessible actions",()=>{
+ const home=readFileSync(new URL("../src/components/customer-health/HealthMobileHome.jsx",import.meta.url),"utf8");
+ const chat=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
+ assert.match(home,/className="syncfit-desktop-home" title="Home"/);
+ assert.match(home,/aria-label="Open training tools" aria-expanded=\{toolsOpen\}/);
+ assert.match(css,/\.syncfit-lobby-page \[data-simple-health-lobby="true"\] \.sw-health-tools-layer\{display:flex!important/);
+ assert.match(css,/\.syncfit-lobby-page \[data-simple-health-lobby="true"\] \.syncfit-head-actions \.syncfit-desktop-home\{display:grid!important/);
+ assert.match(chat,/menuOpen&&sarahAllowed&&<CoachUsageMeter[^\n]+\n\s*<div className="sf-chat-extra">/);
+ for(const label of ["Workout plan","Nutrition","Replay latest","Play briefing","Latest message","Reset conversation"])assert.match(chat,new RegExp('aria-label="'+label+'"'));
+ assert.match(chat,/window.confirm\("Reset this conversation\?"\)/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-menu-group\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+ assert.match(css,/\.sf-chat-overlay \.syncfit-coach-options button\{min-height:44px!important;height:44px!important/);
+});
+test("Workout calendar keeps real selected day, status and action data; copper treatment is local",()=>{
+ const planner=readFileSync(new URL("../src/components/customer-health/HealthPlannerDrawer.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
+ assert.match(planner,/role="dialog" aria-modal="true" aria-label="Workout Calendar"/);
+ assert.match(planner,/aria-pressed=\{selected\}/);
+ assert.match(planner,/aria-label="Add saved workout"/);
+ assert.match(planner,/onClick=\{\(\) => onStartWorkout\?\.\(item\)\}/);
+ assert.match(planner,/chooseWorkoutForDay\(event.target.value\)/);
+ assert.doesNotMatch(planner,/bg-(?:lime|emerald)-|text-(?:lime|emerald)-/);
+ assert.match(css,/body>\.syncfit-calendar>\.syncfit-calendar-shell\{background:#080808!important;background-image:none!important/);
+});

@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 
-import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays, Phone } from "lucide-react";
+import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays, Phone, Bookmark, Utensils, RotateCcw, AudioLines, ArrowDown, Trash2 } from "lucide-react";
 import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
 import { createHealthCoachTurn, patchCustomerHealthProfile, getHealthLiveVoiceReadiness, getHealthAiStatus } from "../../api/customerHealth";
 import {getToken} from "../../api/client";
@@ -47,18 +47,18 @@ function CoachUsageMeter({read}) {
     </div>
   );
   return <section className="sf-chat-menu-usage" aria-label="Current billing period AI usage">
-    <div className="sf-chat-menu-heading">AI usage · Current billing period</div>
+    <div className="sf-chat-meter-heading"><div className="sf-chat-menu-heading">AI usage · Current billing period</div>{meter&&<strong>{meter.percent}%</strong>}</div>
     {read?.phase==="loading" ? <p role="status">Checking the usage ledger…</p> : !meter ?
       <><div className="sf-chat-meter-unverified" aria-hidden="true"/><p role="status">Usage not verified. Paid AI unavailable until verified. Local planning and guidance remain available.</p></> :
       <>
-        <p>{coachUsageDollars(meter.used)} used or reserved of {coachUsageDollars(meter.cap)} included · {coachUsageDollars(meter.remaining)} remaining</p>
+        <p className="sf-chat-meter-summary">{coachUsageDollars(meter.used)} used or reserved of {coachUsageDollars(meter.cap)} included · {coachUsageDollars(meter.remaining)} remaining</p>
         {bar("Combined",meter.used,meter.percent,"sf-chat-meter-combined")}
-        {bar("AI · fitness + nutrition",meter.ai,meter.aiPercent,"sf-chat-meter-ai")}
-        {bar("Speech",meter.speech,meter.speechPercent,"sf-chat-meter-speech")}
+        <div className="sf-chat-meter-breakdown">{bar("AI · fitness + nutrition",meter.ai,meter.aiPercent,"sf-chat-meter-ai")}
+        {bar("Speech",meter.speech,meter.speechPercent,"sf-chat-meter-speech")}</div>
         {meter.percent>=80&&<p className={meter.percent>=90?"sf-chat-meter-warning sf-chat-meter-urgent":"sf-chat-meter-warning"} role="status">
           {meter.percent>=100?"Included usage exhausted; local guidance remains available.":meter.percent>=90?"90%+ used or reserved. Review your remaining included allowance.":"80%+ used or reserved. Keep an eye on your included allowance."}
         </p>}
-        <p>One shared included budget. Period ends {new Date(meter.periodEnd).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}. Top-ups not active.</p>
+        <p className="sf-chat-meter-period">One shared included budget. Period ends {new Date(meter.periodEnd).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}. Top-ups not active.</p>
       </>}
   </section>;
 }
@@ -795,28 +795,25 @@ export default function CoachChatDrawer({
               <button type="button" onClick={onClose} aria-label="Close coach"><X size={20}/></button>
             </div>
           </div>
+          {menuOpen&&sarahAllowed&&<CoachUsageMeter read={usageRead?.owner===planningOwner&&getToken()===authToken?usageRead:null}/>}
           <div className="sf-chat-extra">
           {sarahAllowed&&callNote&&<div role="status" className="sf-chat-call-note mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<div className="mt-2 flex items-center gap-3">{onOpenWorkout&&<button type="button" onClick={onOpenWorkout} className="underline font-bold">Open Workout for local guidance</button>}<button type="button" onClick={()=>setCallNote("")} className="underline">Dismiss</button></div></div>}
           {!menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Coach plan shortcuts"><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
           {menuOpen && <div className="syncfit-coach-options" aria-label="Coach menu">
-            {sarahAllowed&&<CoachUsageMeter read={usageRead?.owner===planningOwner&&getToken()===authToken?usageRead:null}/>}
             <section className="sf-chat-menu-group" aria-label="Plan">
               <h3 className="sf-chat-menu-heading">Plan</h3>
-              <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
-              <button type="button" onClick={()=>{setShowPlan(v=>!v);setMenuOpen(false);}}>{showPlan?"Back to chat":"View saved plan"}</button>
-              <button type="button" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}>Nutrition</button>
+              <button type="button" aria-label="Workout plan" title="Workout plan" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}><CalendarDays aria-hidden="true" size={18}/><span>Workout plan</span></button>
+              <button type="button" aria-label={showPlan?"Back to chat":"View saved plan"} title={showPlan?"Back to chat":"View saved plan"} onClick={()=>{setShowPlan(v=>!v);setMenuOpen(false);}}><Bookmark aria-hidden="true" size={18}/><span>{showPlan?"Back to chat":"Saved plan"}</span></button>
+              <button type="button" aria-label="Nutrition" title="Nutrition" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}><Utensils aria-hidden="true" size={18}/><span>Nutrition</span></button>
             </section>
-            {sarahAllowed&&<section className="sf-chat-menu-group sf-chat-menu-audio" aria-label="Audio and briefing">
-              <h3 className="sf-chat-menu-heading">Audio &amp; briefing</h3>
-              <button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button>
-              <button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button>
-            </section>}
-            <section className="sf-chat-menu-group" aria-label="Conversation">
-              <h3 className="sf-chat-menu-heading">Conversation</h3>
-              <button type="button" onClick={()=>{setMenuOpen(false);jumpToLatest();}}>Latest message</button>
+            <section className="sf-chat-menu-group sf-chat-menu-audio" aria-label="Audio and conversation">
+              <h3 className="sf-chat-menu-heading">Audio &amp; conversation</h3>
+              {sarahAllowed&&<><button type="button" aria-label="Replay latest" title="Replay latest" onClick={()=>{setMenuOpen(false);replayLatest();}}><RotateCcw aria-hidden="true" size={18}/><span>Replay latest</span></button>
+              <button type="button" aria-label="Play briefing" title="Play briefing" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}><AudioLines aria-hidden="true" size={18}/><span>Play briefing</span></button></>}
+              <button type="button" aria-label="Latest message" title="Latest message" onClick={()=>{setMenuOpen(false);jumpToLatest();}}><ArrowDown aria-hidden="true" size={18}/><span>Latest message</span></button>
             </section>
             <section className="sf-chat-menu-reset" aria-label="Reset conversation">
-              <button type="button" onClick={()=>{if(window.confirm("Reset this conversation?"))handleResetChat();}}>Reset conversation</button>
+              <button type="button" aria-label="Reset conversation" title="Reset conversation" onClick={()=>{if(window.confirm("Reset this conversation?"))handleResetChat();}}><Trash2 aria-hidden="true" size={16}/><span>Reset conversation</span></button>
             </section>
           </div>}
           </div>
