@@ -76,8 +76,8 @@ export default function CalendarConnectionsDrawer({ open, onClose, returnTo = "/
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => connect("GOOGLE")} disabled={busy || data.providers?.google === false} className="rounded-3xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-left disabled:opacity-45"><Plus className="h-5 w-5 text-cyan-200" /><div className="mt-3 font-black text-white">Connect Google</div><div className="mt-1 text-xs text-slate-400">Google Calendar now · Gmail permission next</div></button>
-          <button type="button" onClick={() => connect("MICROSOFT")} disabled={busy || data.providers?.microsoft === false} className="rounded-3xl border border-violet-400/25 bg-violet-500/10 p-4 text-left disabled:opacity-45"><Plus className="h-5 w-5 text-violet-200" /><div className="mt-3 font-black text-white">Connect Outlook</div><div className="mt-1 text-xs text-slate-400">Calendar + optional Personal email intelligence</div></button>
+          <button type="button" onClick={() => connect("GOOGLE")} disabled={busy || data.providers?.google === false} className="rounded-3xl border border-cyan-400/25 bg-cyan-500/10 p-4 text-left disabled:opacity-45"><Plus className="h-5 w-5 text-cyan-200" /><div className="mt-3 font-black text-white">Connect Google</div><div className="mt-1 text-xs text-slate-400">Requests full Google Calendar access. Review consent.</div></button>
+          <button type="button" onClick={() => connect("MICROSOFT")} disabled={busy || data.providers?.microsoft === false} className="rounded-3xl border border-violet-400/25 bg-violet-500/10 p-4 text-left disabled:opacity-45"><Plus className="h-5 w-5 text-violet-200" /><div className="mt-3 font-black text-white">Connect Outlook</div><div className="mt-1 text-xs text-slate-400">Requests calendar read/write and mail read/send. Review consent.</div></button>
         </div>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
