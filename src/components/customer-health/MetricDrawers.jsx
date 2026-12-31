@@ -145,9 +145,9 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
     <HealthDrawer viewport open={open} onClose={onClose} title="Progress & Measurements" subtitle="Track your training and body metrics." navigation={<div className="syncfit-fuel-tabs">{[["measure","Measurements"],["history","History"]].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>} footer={tab==="measure"?<><p role="status" className="text-xs text-[#e2b5a0]">{saveNotice}</p><button type="button" className="syncfit-save-measure" onClick={addProgressLog}>Save progress & measurements</button></>:null}>
       <div key={tab} className="syncfit-progress-content syncfit-measurement-form space-y-4">
         {tab==="measure" && <>
-        <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/[0.06] p-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-200">Progress check-in</div>
-          <p className="mt-1 text-xs leading-5 text-slate-400">Measure under consistent conditions and use the same tape placement.</p>
+        <div className="rounded-2xl border border-[#805b49] bg-[#c58f7708] p-4">
+          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-[#e2b5a0]">Progress check-in</div>
+          <p className="mt-1 text-xs leading-5 text-[#d7c5ba]">Measure under consistent conditions and use the same tape placement.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -156,8 +156,8 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
         </div>
 
         <div>
-          <div className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-violet-200">Body measurements · inches</div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+          <div className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-[#e2b5a0]">Body measurements · inches</div>
+          <div className="syncfit-body-measurements grid grid-cols-2 gap-2 lg:grid-cols-3">
             <Field label="Waist" value={snapshot.waist} onChange={(v) => setSnapshot((p) => ({ ...p, waist: v }))} type="number" placeholder="in" />
             <Field label="Chest" value={snapshot.chest} onChange={(v) => setSnapshot((p) => ({ ...p, chest: v }))} type="number" placeholder="in" />
             <Field label="Hips" value={snapshot.hips} onChange={(v) => setSnapshot((p) => ({ ...p, hips: v }))} type="number" placeholder="in" />
@@ -177,12 +177,12 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
               {progressLogs.filter(log => log.type === "progress" || (!log.type && (log.measurements || log.weight))).slice(0, 8).map((log) => {
                 const measurements = measurementSummary(log.measurements);
                 return (
-                  <div key={log.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3">
+                  <div key={log.id} className="rounded-2xl border border-white/10 bg-[#100d0b] p-3">
                     <div className="text-sm font-black text-white">{prettyDate(log.date || log.ymd)}</div>
-                    <div className="mt-1 text-xs leading-5 text-slate-400">
+                    <div className="mt-1 text-xs leading-5 text-[#d7c5ba]">
                       Weight: {log.weight || "-"} | Steps: {safeNumber(log.steps).toLocaleString()} | Protein: {safeNumber(log.protein_today).toLocaleString()}g
                     </div>
-                    {measurements ? <div className="mt-1 text-xs leading-5 text-violet-200">{measurements} in</div> : null}
+                    {measurements ? <div className="mt-1 text-xs leading-5 text-[#e2b5a0]">{measurements} in</div> : null}
                     <button
                       type="button"
                       onClick={() => setProgressLogs((prev) => prev.filter((x) => x.id !== log.id))}
@@ -193,7 +193,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
                   </div>
                 );
               })}
-              {!progressLogs.some(log => log.type === "progress" || (!log.type && (log.measurements || log.weight))) ? <div className="text-sm text-slate-500">No progress logs yet.</div> : null}
+              {!progressLogs.some(log => log.type === "progress" || (!log.type && (log.measurements || log.weight))) ? <div className="text-sm text-[#b9a99e]">No progress logs yet.</div> : null}
             </div>
           </div>
 
@@ -217,7 +217,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
                   <summary className="cursor-pointer text-white">
                     <span className="block text-xs text-[#e2b5a0]">{dateLabel} · {status}</span>
                     <span className="block mt-1 font-bold">{session.workout_name || item.workout_name || session.name || "Workout"}</span>
-                    <span className="mt-2 grid grid-cols-3 gap-2 text-xs text-slate-200">
+                    <span className="mt-2 grid grid-cols-3 gap-2 text-xs text-[#e6d7cd]">
                       <span>Sets: {session.completed_sets ?? (exercises.length ? logs.length : "—")}</span>
                       <span>Volume: {volume ?? "—"}</span>
                       <span>Active: {session.active_seconds != null ? Math.floor(session.active_seconds/60)+":"+String(Math.floor(session.active_seconds%60)).padStart(2,"0") : "—"}</span>
@@ -227,14 +227,14 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
                   <div className="mt-3 space-y-2">
                     {exercises.filter(exercise => exercise.set_logs?.length).map((exercise,i) => <div key={exercise.id || i} className="rounded-xl border border-white/10 p-2">
                       <div className="text-sm font-bold text-white">{exercise.substitute_name || exercise.name || "Exercise"}</div>
-                      {exercise.set_logs.map((log,j)=><div key={log.id || j} className="text-xs text-slate-200 mt-1">Set {j+1}: {log.actual_weight ?? log.weight ?? "—"} {log.weight_unit || exercise.weight_unit || ""} × {log.actual_reps ?? log.reps ?? "—"} · {log.effort_label || log.perceived_difficulty || (log.rpe != null ? "RPE "+log.rpe : "Effort not logged")}</div>)}
+                      {exercise.set_logs.map((log,j)=><div key={log.id || j} className="text-xs text-[#e6d7cd] mt-1">Set {j+1}: {log.actual_weight ?? log.weight ?? "—"} {log.weight_unit || exercise.weight_unit || ""} × {log.actual_reps ?? log.reps ?? "—"} · {log.effort_label || log.perceived_difficulty || (log.rpe != null ? "RPE "+log.rpe : "Effort not logged")}</div>)}
                     </div>)}
-                    {!logs.length && <p className="text-xs text-slate-300">No individual set details available in this record.</p>}
+                    {!logs.length && <p className="text-xs text-[#d7c5ba]">No individual set details available in this record.</p>}
                     <button type="button" disabled={removing || !identity(item)} onClick={() => removeWorkout(item)} className="text-xs text-rose-200 underline">Remove record</button>
                   </div>
                 </details>;
               })}
-              {!history.length ? <div className="text-sm text-slate-500">No completed workouts yet.</div> : null}
+              {!history.length ? <div className="text-sm text-[#b9a99e]">No completed workouts yet.</div> : null}
             </div>
           </div>
         </div>

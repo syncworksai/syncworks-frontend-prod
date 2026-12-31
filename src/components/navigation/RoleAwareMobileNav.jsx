@@ -331,7 +331,7 @@ function AccountScopedMobileNav({passive=false}) {
     return { id: itemId, label: personalPilot&&itemId==="home"?"Dashboards":item?.label || itemId, Icon: item?.icon || Home, target, active: routeMatches(pathname, target), badge: itemId === "inbox" ? (unreadAvailable&&unreadProof?.owner===String(user?.id||user?.email||"")&&unreadProof?.scope===(["SBO","EMPLOYEE"].includes(navMode)?"BUSINESS":"PERSONAL")?unread:0) : personalPilot&&itemId==="agents"?assistantCounts.alerts:0 };
   });
   const openItem = (item) => {
-    if(personalPilot&&item.id==="home"){setAiTeamOpen(false);window.dispatchEvent(new Event("sw:dashboards-open"));return;}
+    if(personalPilot&&item.id==="home"){setAiTeamOpen(false);if(healthRoute){navigate("/customer",{state:{openSyncWorksDashboards:true}});return;}window.dispatchEvent(new Event("sw:dashboards-open"));return;}
     if(personalPilot&&item.id==="agents"){setMobileAgentId(null);setAiTeamOpen(v=>!v);return;}
     if (navMode === "SBO" && item.id === "more") {
       if (pathname === "/sbo") {
