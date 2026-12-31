@@ -236,7 +236,7 @@ function EquipmentChecklist({ selected, onToggle }) {
                         : "border-white/20 text-transparent"
                     }`}
                   >
-                    âœ“
+                    {active ? "✓" : ""}
                   </span>
                   <span className="text-xs font-bold">{item}</span>
                 </button>
