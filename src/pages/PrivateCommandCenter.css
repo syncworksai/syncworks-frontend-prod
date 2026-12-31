@@ -46,3 +46,18 @@ html:has(.cc-center),body:has(.cc-center){overflow:hidden!important;overscroll-b
 .cc-review span{color:var(--cc-muted);font-size:13px;line-height:1.35}
 @media(min-width:768px){.cc-links{grid-template-columns:repeat(4,minmax(0,1fr))}.cc-category>button{padding:16px}.cc-list{grid-auto-rows:minmax(75px,1fr)}.cc-center{gap:11px}.cc-tabs button,.cc-links a{font-size:14px}}
 @media(max-height:690px){.cc-center{gap:4px;padding:5px}.cc-category{gap:4px}.cc-category>button{padding:3px 5px}.cc-overview,.cc-body{gap:4px}.cc-message{min-height:14px}.cc-links{grid-template-columns:repeat(4,minmax(0,1fr))}.cc-links a{flex-direction:column;font-size:9px;gap:2px}.cc-links svg{width:13px;height:13px}}
+
+/* Command Center only. Match the existing native-inset Home rule on phones:
+   safe-area-inset-top may genuinely be zero for an installed iOS viewport.
+   No global body padding or shared chrome offsets changed. */
+.cc-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none}
+.cc-overview-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px;font-size:12px;line-height:1.18}
+.cc-unsorted strong{font-weight:650;color:var(--cc-gold);font-size:12px}
+.cc-unsorted small{color:var(--cc-muted);font-size:9px;line-height:1.18}
+@media(max-width:767px){
+ body:has([data-command-center]) [data-syncworks-global-header=true][data-phone-menu=true]{top:var(--cc-native-safe-top,env(safe-area-inset-top,0px))!important}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true] button[aria-label="Back to previous SyncWorks section"]) [data-command-center] .cc-header{grid-template-columns:minmax(0,1fr) 44px}
+ body:has([data-syncworks-global-header=true][data-phone-menu=true] button[aria-label="Back to previous SyncWorks section"]) [data-command-center] .cc-header>a{display:none!important}
+}
+
+@media(max-width:767px){.cc-category>button{border-radius:clamp(17px,5vw,24px)}.cc-overview-actions button,.cc-links a{border-radius:999px}}
