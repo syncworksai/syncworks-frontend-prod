@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { checkinPreset, findActiveCheckin, latestRecordedCheckin } from "../components/customer-health/progressCheckins.mjs";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
@@ -468,6 +469,7 @@ export default function CalendarPageV3() {
 
 function AccountCalendar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const phoneMode = useCustomerPhoneMode();
   useEffect(() => {
     if (!phoneMode) return;
@@ -533,6 +535,25 @@ function AccountCalendar() {
   const [draft, setDraft] = useState(() => blankDraft("EVENT"));
   const [captureText, setCaptureText] = useState("");
   const [listening, setListening] = useState(false);
+  const checkinHandled = useRef(null);
+  useEffect(()=>{
+    const preset=checkinPreset(location.state?.syncfitCheckin);
+    if(!preset||checkinHandled.current===location.key)return;
+    let live=true;
+    fetchPersonalCalendarEvents({maxDurationMs:12000}).then(rows=>{
+      if(!live)return;
+      checkinHandled.current=location.key;
+      const existing=findActiveCheckin(rows,preset.key);
+      if(existing){
+        setEditorSection("details");setEditingEvent(existing);setDraft({...draftFromEvent(existing),syncfitCheckin:preset.key});setShowComposer(true);setNotice("Existing SyncFit reminder opened for review.");
+        return;
+      }
+      setEditorSection("details");setEditingEvent(null);
+      setDraft({...blankDraft("EVENT"),title:preset.title,description:preset.description,recurrence:preset.recurrence,syncfitCheckin:preset.key});
+      setShowComposer(true);setNotice("Review this optional SyncFit reminder before saving.");
+    }).catch(()=>{if(live)setError("Could not verify existing SyncFit reminders. Retry before setting another.");});
+    return()=>{live=false};
+  },[location.key,location.state?.syncfitCheckin]);
   const [routingEvent, setRoutingEvent] = useState(null);
   const [routeDraft, setRouteDraft] = useState({ label: "", address: "", latitude: null, longitude: null });
 
@@ -626,10 +647,8 @@ function AccountCalendar() {
   const todayHealthPlan = useMemo(() => healthWeekPlan.find((item) => item?.ymd === ymd() && (item?.workout_name || item?.name) && !["SKIPPED", "RESCHEDULED", "CANCELLED", "CANCELED"].includes(String(item?.status || "").toUpperCase())) || null, [healthWeekPlan]);
   const nextHealthPlan = useMemo(() => healthWeekPlan.filter((item) => item?.ymd > ymd() && (item?.workout_name || item?.name) && !["COMPLETED", "SKIPPED", "CANCELLED", "CANCELED"].includes(String(item?.status || "").toUpperCase())).sort((a, b) => `${a.ymd}T${a.time || "23:59"}`.localeCompare(`${b.ymd}T${b.time || "23:59"}`))[0] || null, [healthWeekPlan]);
   const progressLogs = Array.isArray(healthProfile?.progress_json) ? healthProfile.progress_json : [];
-  const latestWeightLog = progressLogs.find((item) => item?.type === "weight" || item?.weight);
-  const latestMeasurementLog = progressLogs.find((item) => item?.measurements && Object.values(item.measurements || {}).some(Boolean));
-  const weightDue = daysSince(latestWeightLog?.ymd || latestWeightLog?.date || latestWeightLog?.created_at) >= 7;
-  const measurementDue = daysSince(latestMeasurementLog?.ymd || latestMeasurementLog?.date || latestMeasurementLog?.created_at) >= 28;
+  const weightDue = Boolean(healthProfile) && daysSince(latestRecordedCheckin(progressLogs,"weight")) >= 7;
+  const measurementDue = Boolean(healthProfile) && daysSince(latestRecordedCheckin(progressLogs,"measurements")) >= 28;
   const todayWorkoutEvent = todayEvents.find((event) => sourceKey(event) === "HEALTH");
 
   function openNew(kind = "EVENT", day = new Date(), hour = null) {
@@ -811,6 +830,7 @@ function AccountCalendar() {
     }
     const metadata = {
       ...(editingEvent?.metadata || {}),
+      ...(checkinPreset(draft.syncfitCheckin)?{syncfit_checkin:draft.syncfitCheckin}:{}),
       entity_type: draft.kind,
       event_category: ["BUSINESS","PROPERTY_MANAGEMENT"].includes(draft.event_category) ? draft.event_category : "PERSONAL",
       business_id: draft.event_category === "BUSINESS" && draft.business_id ? draft.business_id : null,
@@ -846,6 +866,16 @@ function AccountCalendar() {
     };
     setSavingEvent(true);
     try {
+      const checkin=checkinPreset(draft.syncfitCheckin || editingEvent?.metadata?.syncfit_checkin);
+      if(checkin){
+        if(draft.kind!=="EVENT" || draft.event_category!=="PERSONAL")throw new Error("SyncFit reminders belong to your personal calendar.");
+        const token=getToken();
+        const existing=findActiveCheckin(await fetchPersonalCalendarEvents({maxDurationMs:12000}),checkin.key);
+        if(token!==getToken())throw new Error("Calendar account changed. Review your reminder again.");
+        if(existing&&String(existing.id)!==String(editingEvent?.id || "")){
+          setEditingEvent(existing);setDraft({...draftFromEvent(existing),syncfitCheckin:checkin.key});setNotice("A matching reminder already exists. Review it before saving; no duplicate was created.");return;
+        }
+      }
       const response = editingEvent
         ? await api.patch(`/personal-calendar/events/${editingEvent.id}/`, payload)
         : await api.post("/personal-calendar/events/", payload);
@@ -856,6 +886,7 @@ function AccountCalendar() {
       if (String(verified?.data?.id) !== String(savedId)) {
         throw new Error("The saved event could not be verified.");
       }
+      if(checkin && (verified.data?.metadata?.syncfit_checkin!==checkin.key || String(verified.data?.recurrence_rule||"")!==payload.recurrence_rule))throw new Error("Reminder was not verified. Review the existing calendar record before retrying.");
       const committed = verified.data;
       setEvents(current => {
         const rest = current.filter(event => String(event.id) !== String(savedId));
@@ -1043,6 +1074,8 @@ function AccountCalendar() {
           </nav>
           <div className="sw-calendar-composer-fields">
             <div className="sw-cal-editor-panel" data-editor-panel="details" data-active={editorSection === "details"}>
+            {checkinPreset(draft.syncfitCheckin)&&<button type="button" onClick={()=>setEditorSection("options")} className="min-h-11 rounded-xl border border-[#805b49] bg-[#c58f7709] px-3 text-xs font-bold text-[#e2b5a0] lg:col-span-4">SyncFit reminder · {draft.recurrence==="WEEKLY"?"Weekly":draft.recurrence==="MONTHLY"?"Monthly":draft.recurrence==="DAILY"?"Daily":"Does not repeat"} · Edit repeat settings</button>}
+
             {draft.kind === "EVENT" && <fieldset className="sw-cal-event-category" aria-label="Event type">
               <legend>Calendar label</legend>
               <button type="button" aria-pressed={draft.event_category === "PERSONAL"} className={draft.event_category === "PERSONAL" ? "selected personal" : ""} onClick={() => setDraft(value => ({...value,event_category:"PERSONAL",business_id:"",business_name:""}))}>Personal</button>
