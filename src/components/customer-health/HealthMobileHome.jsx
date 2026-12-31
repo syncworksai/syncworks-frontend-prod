@@ -24,6 +24,7 @@ import {
   Scale,
   SmilePlus,
   Sparkles,
+  ShoppingBag,
   UserRound,
   Utensils,
 } from "lucide-react";
@@ -351,6 +352,7 @@ export default function HealthMobileHome({
                 { label: "Nutrition", detail: "Meals, macros and food logging", icon: Utensils, action: () => onOpen?.("nutrition-dashboard") },
                 { label: "Meal Plan", detail: "Build and review your nutrition plan", icon: Utensils, action: () => onOpen?.("meal-planner") },
                 { label: "Nutrition Goals", detail: "Calories, macros and dietary preferences", icon: Utensils, action: () => onOpen?.("nutrition-goals") },
+                { label: "Health Store", detail: "Optional product searches and disclosed affiliate links", icon: ShoppingBag, action: () => onOpen?.("shop") },
                 { label: "Recovery", detail: "Sleep and daily check-in", icon: Moon, action: () => onOpen?.("daily-goals") },
                 { label: "Body Metrics", detail: "Measurements and health profile", icon: Scale, action: () => onOpen?.("profile-intake") },
                 { label: "Performance", detail: "Trends, progress and records", icon: BarChart3, action: () => onOpen?.("progress") },

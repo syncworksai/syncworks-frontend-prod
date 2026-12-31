@@ -1,5 +1,7 @@
 // src/components/customer-health/MetricDrawers.jsx
 import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { compareRecordedMeasurements } from "./progressCheckins.mjs";
 import { deleteHealthWorkoutSession } from "../../api/customerHealth";
 import HealthDrawer from "./HealthDrawer";
 import { prettyDate, safeNumber, todayYmd, uid } from "./healthStorage";
@@ -91,6 +93,8 @@ export function StepsDrawer({ open, onClose, snapshot, setSnapshot }) {
 
 export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressLogs, setProgressLogs, history, setHistory }) {
   const [tab,setTab]=useState("measure");
+  const navigate=useNavigate();
+  const trends=tab==="trends"?compareRecordedMeasurements(progressLogs):[];
   const [saveNotice,setSaveNotice]=useState("");
   const removalLock=useRef(false);
   const [removing,setRemoving]=useState(false);
@@ -142,7 +146,7 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
   }
 
   return (
-    <HealthDrawer viewport open={open} onClose={onClose} title="Progress & Measurements" subtitle="Track your training and body metrics." navigation={<div className="syncfit-fuel-tabs">{[["measure","Measurements"],["history","History"]].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>} footer={tab==="measure"?<><p role="status" className="text-xs text-[#e2b5a0]">{saveNotice}</p><button type="button" className="syncfit-save-measure" onClick={addProgressLog}>Save progress & measurements</button></>:null}>
+    <HealthDrawer viewport open={open} onClose={onClose} title="Progress & Measurements" subtitle="Track your training and body metrics." navigation={<div className="syncfit-fuel-tabs syncfit-progress-tabs">{[["measure","Measurements"],["history","History"],["trends","Trends"]].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>} footer={tab==="measure"?<><p role="status" className="text-xs text-[#e2b5a0]">{saveNotice}</p><button type="button" className="syncfit-save-measure" onClick={addProgressLog}>Save progress & measurements</button></>:null}>
       <div key={tab} className="syncfit-progress-content syncfit-measurement-form space-y-4">
         {tab==="measure" && <>
         <div className="rounded-2xl border border-[#805b49] bg-[#c58f7708] p-4">
@@ -169,6 +173,20 @@ export function ProgressDrawer({ open, onClose, snapshot, setSnapshot, progressL
         </div>
 
         </>}
+        {tab==="trends" && <section className="syncfit-checkin-trends" aria-label="Recorded progress trends">
+          <p className="text-xs text-[#d7c5ba]">From your first recorded value to the latest. No estimated measurements.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {trends.map(row=><div key={row.id} className="rounded-xl border border-[#805b49] bg-[#110e0c] p-2">
+              <strong className="block text-xs text-[#e2b5a0]">{row.label}</strong>
+              <span className="block text-sm text-white">{row.latest?row.latest.value+" "+row.unit:"Not recorded"}</span>
+              <small className="block text-[#d7c5ba]">{row.change===null?(row.count?"One record":"No records"):("From "+row.first.value+" "+row.unit+" · "+(row.change>0?"+":"")+row.change+" "+row.unit)}</small>
+            </div>)}
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            {[[ "weight","Weekly weigh-in"],["measurements","Monthly measurements"]].map(([id,label])=><button key={id} type="button" className="min-h-11 rounded-full border border-[#805b49] text-xs text-[#e2b5a0] bg-[#c58f7709]" onClick={()=>{onClose();navigate("/calendar",{state:{syncfitCheckin:id}})}}>{label}</button>)}
+          </div>
+          <p className="text-xs text-[#d7c5ba]">Choose a reminder to review its date, time and recurrence in your calendar. Nothing is scheduled until you save.</p>
+        </section>}
         {tab==="history" && <>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">

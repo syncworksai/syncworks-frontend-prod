@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AMAZON_ASSOCIATE_TAG,
   HEALTH_STORE_CATEGORIES,
@@ -284,9 +285,9 @@ export default function SyncWorksAffiliateStore({
 
   const storeTitle = mode === "health" ? "SYNC Health Store" : "SYNC Store";
 
-  return (
-    <div className="fixed inset-0 z-[120] bg-black/78 backdrop-blur-sm">
-      <section className="absolute inset-0 flex flex-col overflow-hidden bg-[radial-gradient(circle_at_top_right,rgba(112,255,61,0.11),transparent_26%),radial-gradient(circle_at_top_left,rgba(52,223,255,0.08),transparent_30%),linear-gradient(180deg,#020403,#050806)] sm:inset-4 sm:rounded-[2rem] sm:border sm:border-[#70ff3d]/15">
+  const store = (
+    <div data-syncfit-store={mode==="health"?"true":undefined} className="fixed inset-0 z-[120] bg-black/78 backdrop-blur-sm">
+      <section role="dialog" aria-modal="true" aria-label={storeTitle} className="absolute inset-0 flex flex-col overflow-hidden bg-[radial-gradient(circle_at_top_right,rgba(112,255,61,0.11),transparent_26%),radial-gradient(circle_at_top_left,rgba(52,223,255,0.08),transparent_30%),linear-gradient(180deg,#020403,#050806)] sm:inset-4 sm:rounded-[2rem] sm:border sm:border-[#70ff3d]/15">
         <header className="sticky top-0 z-20 border-b border-white/10 bg-[#030604]/95 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -306,6 +307,16 @@ export default function SyncWorksAffiliateStore({
               Close
             </button>
           </div>
+          {mode==="health"&&<form className="syncfit-store-quick" onSubmit={submitSearch}>
+            <div className="grid grid-cols-3 gap-1" aria-label="Fitness quick search filters">
+              {[["Protein","protein","protein powder"],["Pre-workout","preworkout","pre workout supplements"],["Resistance bands","equipment","resistance bands"]].map(([label,id,query])=><button type="button" key={id} aria-pressed={search===query} className="min-h-11 rounded-full border border-[#805b49] bg-[#c58f7709] text-[10px] font-bold text-[#e2b5a0]" onClick={()=>{setCategory(id);setSearch(query)}}>{label}</button>)}
+            </div>
+            <p className="text-[10px] text-[#d7c5ba]">Quick filters only. SyncWorks may earn from purchases; affiliate account and tag status are not verified here.</p>
+            <div className="flex gap-2">
+              <input value={search} onChange={event=>setSearch(event.target.value)} aria-label="Fitness product search" placeholder="e.g. Ghost protein, C4, knee sleeves" className="min-w-0 flex-1 min-h-11 rounded-xl border border-[#805b49] bg-black/30 px-3 text-sm font-bold text-white"/>
+              <button type="submit" className="min-h-11 rounded-xl px-3 text-xs font-black">Search retailer ↗</button>
+            </div>
+          </form>}
         </header>
 
         <div className="flex-1 overflow-y-auto px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
@@ -313,7 +324,7 @@ export default function SyncWorksAffiliateStore({
             <section className="rounded-[1.5rem] border border-amber-300/20 bg-amber-300/[0.06] p-3">
               <div className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-200">Affiliate disclosure</div>
               <p className="mt-1 text-[11px] font-semibold leading-5 text-slate-300">
-                As an Amazon Associate I earn from qualifying purchases. Amazon buttons on this page are paid affiliate links using SyncWorks tracking ID {AMAZON_ASSOCIATE_TAG}.
+                {mode==="health" ? <>SyncWorks may earn a commission on qualifying purchases. Amazon links contain a configured affiliate tracking ID; account and tag status are not verified here. Opening links is optional and never places an order.</> : <>As an Amazon Associate I earn from qualifying purchases. Amazon buttons on this page are paid affiliate links using SyncWorks tracking ID {AMAZON_ASSOCIATE_TAG}.</>}
               </p>
             </section>
 
@@ -336,7 +347,7 @@ export default function SyncWorksAffiliateStore({
 
                 <form onSubmit={submitSearch} className="rounded-2xl border border-white/10 bg-black/25 p-3">
                   <label className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500">Search Amazon fitness</label>
-                  <div className="mt-2 flex gap-2">
+                  {mode!=="health"&&<div className="mt-2 flex gap-2">
                     <input
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
@@ -346,7 +357,7 @@ export default function SyncWorksAffiliateStore({
                     <button type="submit" className="h-11 rounded-xl bg-[#70ff3d] px-4 text-xs font-black text-[#041006]">
                       Search
                     </button>
-                  </div>
+                  </div>}
 
                   <div className="mt-3 border-t border-white/10 pt-3">
                     <div className="flex items-center justify-between gap-2">
@@ -514,4 +525,5 @@ export default function SyncWorksAffiliateStore({
       </section>
     </div>
   );
+  return mode==="health"&&typeof document!=="undefined"?createPortal(store,document.body):store;
 }
