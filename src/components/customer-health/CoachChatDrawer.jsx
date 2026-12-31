@@ -378,6 +378,16 @@ export default function CoachChatDrawer({
     useState(false);
   const [menuOpen, setMenuOpen] =
     useState(false);
+  const [usageRead,setUsageRead]=useState(null);
+  useEffect(()=>{
+    if(!open||!menuOpen||!sarahAllowed||!planningOwner||getToken()!==authToken){setUsageRead(null);return;}
+    let active=true;
+    setUsageRead({owner:planningOwner,phase:"loading"});
+    // Existing authenticated GET only: no provider, reservation or paid operation.
+    getHealthAiStatus().then(status=>{if(active&&getToken()===authToken)setUsageRead({owner:planningOwner,phase:"loaded",status});})
+      .catch(()=>{if(active&&getToken()===authToken)setUsageRead({owner:planningOwner,phase:"unverified"});});
+    return()=>{active=false;};
+  },[open,menuOpen,sarahAllowed,planningOwner,authToken]);
   const [sending, setSending] =
     useState(false);
   const [providerNote, setProviderNote] =

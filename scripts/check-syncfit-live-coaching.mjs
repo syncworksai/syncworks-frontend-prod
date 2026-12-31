@@ -335,6 +335,6 @@ test("Sophie meter displays only the current enforced combined server ledger; no
  const meter=coachUsageMeter(status,now);
  assert.deepEqual([meter.used,meter.remaining,meter.percent,meter.aiPercent,meter.speechPercent],[800000,1200000,40,30,10]);
  assert.equal(coachUsageDollars(800000),"$0.80");
- const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");assert.match(coach,/meter.percent>=80/);assert.match(coach,/meter.percent>=90/);assert.match(coach,/Included usage exhausted/);assert.equal(coachUsageDollars(1),"<$0.01");
+ const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");assert.match(coach,/const \[usageRead,setUsageRead\]=useState\(null\)/);assert.match(coach,/getHealthAiStatus\(\).then/);assert.match(coach,/meter.percent>=80/);assert.match(coach,/meter.percent>=90/);assert.match(coach,/Included usage exhausted/);assert.equal(coachUsageDollars(1),"<$0.01");
  for(const x of [null,{...status,paid_provider_calls_require_verified_budget:false},{...status,included_usage:{...status.included_usage,enforcement_active:false}}, {...status,included_usage:{...status.included_usage,status:"period_unverified"}},{...status,included_usage:{...status.included_usage,period_end:"2026-12-31T00:00:00Z"}},{...status,included_usage:{...status.included_usage,remaining_micros:0}},{...status,included_usage:{...status.included_usage,ai_micros:null}}])assert.equal(coachUsageMeter(x,now),null);
 });
