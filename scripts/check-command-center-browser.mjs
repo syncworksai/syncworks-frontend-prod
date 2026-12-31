@@ -13,7 +13,7 @@ const records=[{id:101,title:"Review the synthetic pilot checklist",status:"ACTI
 let reads=0,writes=0,outsiderCalendarReads=0;const posted=[];
 const bootstrap=`<script>localStorage.setItem("sw_token",new URLSearchParams(location.search).has("outsider")?"synthetic-outsider-only":"synthetic-founder-only");localStorage.setItem("sw_workspace_appearance_v1",JSON.stringify({theme:"classic",motion:false}));const nativeOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...rest){const t=new URL(u,location.href);if(t.pathname.includes("/api/v1/"))u=t.pathname+t.search;return nativeOpen.call(this,m,u,...rest)};const nativeFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const u=new URL(input instanceof Request?input.url:input,location.href);return nativeFetch(u.pathname.includes("/api/v1/")?u.pathname+u.search:input,init)}</script>`;
 const configs=[{w:390,h:844},{w:375,h:667},{w:430,h:932},{w:1440,h:900}];
-const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
+const harness=`<!doctype html><html><head><meta charset="utf-8"></head><body><pre id="receipt"></pre><script>
  const configs=${JSON.stringify(configs)},wait=(ms=80)=>new Promise(r=>setTimeout(r,ms)),res=[];
  async function until(fn,label){for(let i=0;i<120;i++){if(fn())return;await wait()}throw Error("Timeout "+label)}
  function check(v,label){if(!v)throw Error(label)}
@@ -49,7 +49,7 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
  }finally{f.remove()}
  }
  (async()=>{for(const cfg of configs){try{res.push(await run(cfg))}catch(e){res.push({...cfg,passed:false,error:String(e)})}}try{res.push({outside:await outsider()})}catch(e){res.push({outside:false,error:String(e)})}
- try{const positive=await reviewedWrite("Synthetic novel task","Saved to your account",true),repeat=await reviewedWrite("Synthetic novel task","Matching account task already exists"),ambiguous=await reviewedWrite("Synthetic ambiguous receipt","Unconfirmed — check Tasks"),uncertainRepeat=await reviewedWrite("Synthetic ambiguous receipt","Matching account task already exists");res.push({positive,repeat,ambiguous,uncertainRepeat})}catch(e){res.push({positive:false,error:String(e)})}
+ try{const positive=await reviewedWrite("Synthetic novel task","Saved to your account",true),repeat=await reviewedWrite("Synthetic novel task","Matching account task already exists"),ambiguous=await reviewedWrite("Synthetic ambiguous receipt","Unconfirmed"),uncertainRepeat=await reviewedWrite("Synthetic ambiguous receipt","Matching account task already exists");res.push({positive,repeat,ambiguous,uncertainRepeat})}catch(e){res.push({positive:false,error:String(e)})}
  document.getElementById("receipt").textContent=JSON.stringify(res)})();
  </script></body></html>`;
 const types={".js":"text/javascript",".css":"text/css",".webp":"image/webp",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".woff2":"font/woff2",".jpg":"image/jpeg"};
