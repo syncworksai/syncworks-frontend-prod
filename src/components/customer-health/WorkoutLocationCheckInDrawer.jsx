@@ -1,5 +1,9 @@
 // src/components/customer-health/WorkoutLocationCheckInDrawer.jsx
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useAuth } from "../../auth/AuthContext";
+import { buildWorkoutLocationGroups, savedWorkoutLocationPage } from "./workoutLocationPicker.mjs";
+import "./workoutLocationPicker.css";
 
 import {
   readHealthCoachingContext,
@@ -146,60 +150,50 @@ function normalizeEquipment(value) {
     .filter(Boolean);
 }
 
-function LocationCard({ location, active, onClick }) {
-  const equipment = normalizeEquipment(location?.equipment);
-
+function LocationPill({ location, active, onClick }) {
+  const name = location?.name || "Training Location";
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-full rounded-[1.35rem] border p-4 text-left transition active:scale-[0.99] ${
-        active
-          ? "border-lime-300/60 bg-lime-300/[0.10] shadow-[0_0_28px_rgba(112,255,61,0.16)]"
-          : "border-white/10 bg-white/[0.035] hover:border-lime-300/25"
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-base font-black text-white">
-            {location?.name || "Training Location"}
-          </div>
-          <div className="mt-1 text-xs leading-5 text-slate-400">
-            {location?.description ||
-              location?.notes ||
-              "Use this location's saved equipment."}
-          </div>
-        </div>
-
-        <div
-          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-            active
-              ? "border-lime-300 bg-lime-300 text-black"
-              : "border-white/15 text-transparent"
-          }`}
-        >
-          <span className="text-xs font-black">OK</span>
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {(equipment.length ? equipment : ["Equipment not set"])
-          .slice(0, 6)
-          .map((item) => (
-            <span
-              key={item}
-              className="rounded-full border border-white/10 bg-black/25 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.1em] text-slate-300"
-            >
-              {item}
-            </span>
-          ))}
-        {equipment.length > 6 ? (
-          <span className="rounded-full border border-lime-300/20 bg-lime-300/[0.06] px-2.5 py-1 text-[9px] font-black text-lime-200">
-            +{equipment.length - 6} more
-          </span>
-        ) : null}
-      </div>
+    <button type="button" className="sw-location-pill" aria-pressed={active}
+      title={name} onClick={onClick}>
+      <span className="sw-location-pill-name">{name}</span>
+      <span className="sw-location-pill-indicator" aria-hidden="true">{active ? "✓" : ""}</span>
     </button>
+  );
+}
+
+function locationDescription(location) {
+  return location?.description || location?.notes || "Use this location's saved equipment.";
+}
+
+function LocationSummary({ location, onDetails }) {
+  const equipment = normalizeEquipment(location?.equipment);
+  if (!location) return <div className="sw-location-summary" aria-live="polite">Choose a location to review its equipment.</div>;
+  return (
+    <div className="sw-location-summary" aria-live="polite">
+      <div className="sw-location-summary-copy">
+        <strong title={location.name}>{location.name}</strong>
+        <small title={equipment.join(", ") || "Equipment not set"}>
+          {equipment.length ? `${equipment.length} equipment items · ${equipment.join(", ")}` : "Equipment not set"}
+        </small>
+      </div>
+      <button type="button" className="sw-location-secondary" onClick={onDetails}>Details</button>
+    </div>
+  );
+}
+
+function LocationDetails({ location }) {
+  const equipment = normalizeEquipment(location?.equipment);
+  return (
+    <div className="sw-location-details-card">
+      <h3>{location.name}</h3>
+      <p>{locationDescription(location)}</p>
+      {location?.notes && location.notes !== locationDescription(location) && <p>{location.notes}</p>}
+      {location?.dumbbell_max_lb && <p>Max dumbbell weight: {location.dumbbell_max_lb} lb</p>}
+      <h4>Available equipment</h4>
+      <div className="sw-location-equipment-list">
+        {(equipment.length ? equipment : ["Equipment not set"]).map((item, index) => <span key={`${item}-${index}`}>{item}</span>)}
+      </div>
+    </div>
   );
 }
 
@@ -228,6 +222,7 @@ function EquipmentChecklist({ selected, onToggle }) {
                   key={item}
                   type="button"
                   onClick={() => onToggle(item)}
+                  aria-pressed={active}
                   className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${
                     active
                       ? "border-lime-300/50 bg-lime-300/[0.10] text-lime-100"
@@ -241,7 +236,7 @@ function EquipmentChecklist({ selected, onToggle }) {
                         : "border-white/20 text-transparent"
                     }`}
                   >
-                    âœ“
+                    {active ? "✓" : ""}
                   </span>
                   <span className="text-xs font-bold">{item}</span>
                 </button>
@@ -253,8 +248,6 @@ function EquipmentChecklist({ selected, onToggle }) {
     </div>
   );
 }
-
-import {useAuth} from "../../auth/AuthContext";
 
 export default function WorkoutLocationCheckInDrawer(props){
   const {user}=useAuth();
@@ -271,25 +264,34 @@ function OwnedWorkoutLocationCheckInDrawer({
   const [savedGyms, setSavedGyms] = useState(() => readSavedGyms(owner));
   const [selectedId, setSelectedId] = useState("");
   const [showAddGym, setShowAddGym] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [savedPage, setSavedPage] = useState(0);
   const [gymName, setGymName] = useState("");
   const [selectedEquipment, setSelectedEquipment] = useState([]);
   const [dumbbellMax, setDumbbellMax] = useState("");
   const [notes, setNotes] = useState("");
 
-  const allLocations = useMemo(() => {
-    const savedIds = new Set(savedGyms.map((gym) => String(gym?.id || "")));
-
-    return [
-      ...savedGyms,
-      ...QUICK_LOCATIONS.filter((location) => !savedIds.has(location.id)),
-    ];
-  }, [savedGyms]);
+  const { allLocations, quickLocations, customLocations } = useMemo(
+    () => buildWorkoutLocationGroups(savedGyms, QUICK_LOCATIONS),
+    [savedGyms]
+  );
+  const saved = savedWorkoutLocationPage(customLocations, savedPage);
 
   if (!open) return null;
 
   const selected = allLocations.find(
     (location) => String(location?.id || "") === selectedId
   );
+
+  function chooseLocation(location) {
+    setSelectedId(String(location?.id || ""));
+    setShowDetails(false);
+  }
+
+  function backToLocations() {
+    setShowAddGym(false);
+    setShowDetails(false);
+  }
 
   function toggleEquipment(item) {
     setSelectedEquipment((previous) =>
@@ -323,6 +325,7 @@ function OwnedWorkoutLocationCheckInDrawer({
     setSavedGyms(next);
     writeSavedGyms(next,owner);
     setSelectedId(gym.id);
+    setSavedPage(savedWorkoutLocationPage([...customLocations, gym], Infinity).page);
     setShowAddGym(false);
     setGymName("");
     setSelectedEquipment([]);
@@ -367,134 +370,113 @@ function OwnedWorkoutLocationCheckInDrawer({
     onConfirm?.(location);
   }
 
-  return (
-    <div className="syncfit-location-check fixed inset-0 z-[145] flex items-end justify-center bg-black/90 p-3 backdrop-blur-xl sm:items-center">
-      <button
-        type="button"
-        aria-label="Close workout location"
-        onClick={onClose}
-        className="absolute inset-0"
-      />
+  const setupMode = showAddGym;
+  const detailMode = !setupMode && showDetails && Boolean(selected);
 
-      <section className="relative z-[146] flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] border border-lime-300/25 bg-[#040705] shadow-[0_30px_100px_rgba(0,0,0,0.78)]">
-        <header className="border-b border-white/10 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.22em] text-lime-300">
-                Workout Location Check-In
-              </div>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-white">
-                Where are you training?
-              </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
-                SYNC will adapt {workout?.workout_name || "today's workout"} to
-                the equipment and space available right now.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-sm font-black text-white"
-            >
-              X
-            </button>
+  return createPortal(
+    <div className="syncfit-location-check sw-location-picker" role="presentation">
+      <div aria-hidden="true" onClick={onClose} className="sw-location-backdrop" />
+      <section className={`sw-location-panel${setupMode ? " sw-location-panel-setup" : ""}`}
+        role="dialog" aria-modal="true" aria-labelledby="sw-location-title"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            if (setupMode || detailMode) backToLocations();
+            else onClose?.();
+          }
+        }}>
+        <header className="sw-location-header">
+          <div className="sw-location-header-copy">
+            <div className="sw-location-eyebrow">Workout location check-in</div>
+            <h2 id="sw-location-title">{setupMode ? "Build your gym" : detailMode ? "Location details" : "Where are you training?"}</h2>
+            {setupMode ? <p>Select the equipment available here.</p> : detailMode ? <p>Review your location and equipment.</p> : <p title={`SYNC will adapt ${workout?.workout_name || "today's workout"} to available equipment.`}>SYNC will adapt {workout?.workout_name || "today's workout"} to available equipment.</p>}
           </div>
+          <button type="button" className="sw-location-close"
+            aria-label={setupMode || detailMode ? "Back to locations" : "Close workout location"}
+            onClick={setupMode || detailMode ? backToLocations : onClose}>
+            {setupMode || detailMode ? "←" : "×"}
+          </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {allLocations.map((location) => (
-              <LocationCard
-                key={location.id}
-                location={location}
-                active={selectedId === location.id}
-                onClick={() => setSelectedId(location.id)}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowAddGym((current) => !current)}
-            className="mt-4 h-12 w-full rounded-2xl border border-dashed border-lime-300/35 bg-lime-300/[0.06] text-sm font-black text-lime-100"
-          >
-            {showAddGym ? "Cancel Gym Setup" : "Build and Save a Gym"}
-          </button>
-
-          {showAddGym ? (
-            <div className="mt-3 rounded-[1.5rem] border border-lime-300/20 bg-white/[0.035] p-4">
-              <div className="text-lg font-black text-white">Build your gym</div>
-              <div className="mt-1 text-xs leading-5 text-slate-400">
-                Tap the equipment available here. SYNC will use this list for
-                substitutions and future workouts.
+        {setupMode ? (
+          <main className="sw-location-secondary-body sw-location-builder">
+            <label className="sw-location-input-label">Gym name
+              <input value={gymName} onChange={(event) => setGymName(event.target.value)}
+                placeholder="YMCA, Planet Fitness, Home Gym..." />
+            </label>
+            <EquipmentChecklist selected={selectedEquipment} onToggle={toggleEquipment} />
+            <label className="sw-location-input-label">Max dumbbell weight (lb)
+              <input value={dumbbellMax} onChange={(event) => setDumbbellMax(event.target.value)}
+                inputMode="decimal" placeholder="Optional" />
+            </label>
+            <label className="sw-location-input-label">Notes
+              <input value={notes} onChange={(event) => setNotes(event.target.value)}
+                placeholder="Optional notes" />
+            </label>
+          </main>
+        ) : detailMode ? (
+          <main className="sw-location-secondary-body">
+            <LocationDetails location={selected} />
+          </main>
+        ) : (
+          <main className="sw-location-main">
+            {customLocations.length > 0 && (
+              <div className="sw-location-group" role="group" aria-label="Saved gyms">
+                <div className="sw-location-group-head">
+                  <span>Saved gyms <small>({customLocations.length})</small></span>
+                  {saved.pageCount > 1 && (
+                    <div className="sw-location-pagination">
+                      <button type="button" aria-label="Previous saved gyms"
+                        disabled={saved.page === 0} onClick={() => setSavedPage(saved.page - 1)}>‹</button>
+                      <span aria-live="polite">{saved.page + 1}/{saved.pageCount}</span>
+                      <button type="button" aria-label="Next saved gyms"
+                        disabled={saved.page + 1 >= saved.pageCount} onClick={() => setSavedPage(saved.page + 1)}>›</button>
+                    </div>
+                  )}
+                </div>
+                <div className="sw-location-grid">
+                  {saved.items.map((location, index) => (
+                    <LocationPill key={`${location.id}-${index}`} location={location}
+                      active={selectedId === String(location.id)} onClick={() => chooseLocation(location)} />
+                  ))}
+                </div>
               </div>
+            )}
 
-              <input
-                value={gymName}
-                onChange={(event) => setGymName(event.target.value)}
-                placeholder="Gym name, such as YMCA, Planet Fitness, or Home Gym"
-                className="mt-4 h-12 w-full rounded-2xl border border-white/10 bg-black/35 px-4 text-sm font-bold text-white outline-none placeholder:text-slate-600 focus:border-lime-300/45"
-              />
-
-              <div className="mt-4">
-                <EquipmentChecklist
-                  selected={selectedEquipment}
-                  onToggle={toggleEquipment}
-                />
+            <div className="sw-location-group" role="group" aria-label="Quick locations">
+              <div className="sw-location-group-head"><span>Quick locations</span></div>
+              <div className="sw-location-grid">
+                {quickLocations.map((location) => (
+                  <LocationPill key={location.id} location={location}
+                    active={selectedId === String(location.id)} onClick={() => chooseLocation(location)} />
+                ))}
               </div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <input
-                  value={dumbbellMax}
-                  onChange={(event) => setDumbbellMax(event.target.value)}
-                  inputMode="decimal"
-                  placeholder="Max dumbbell weight (lb)"
-                  className="h-12 w-full rounded-2xl border border-white/10 bg-black/35 px-4 text-sm font-bold text-white outline-none placeholder:text-slate-600 focus:border-lime-300/45"
-                />
-
-                <input
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  placeholder="Optional notes"
-                  className="h-12 w-full rounded-2xl border border-white/10 bg-black/35 px-4 text-sm font-bold text-white outline-none placeholder:text-slate-600 focus:border-lime-300/45"
-                />
-              </div>
-
-              <div className="mt-3 rounded-xl border border-white/10 bg-black/25 p-3 text-xs text-slate-400">
-                {selectedEquipment.length
-                  ? `${selectedEquipment.length} equipment items selected`
-                  : "No equipment selected yet"}
-              </div>
-
-              <button
-                type="button"
-                onClick={addGym}
-                disabled={!gymName.trim()}
-                className="mt-3 h-13 w-full rounded-2xl bg-lime-300 px-4 py-3 text-sm font-black text-black shadow-[0_0_26px_rgba(112,255,61,0.20)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Save and Select Gym
-              </button>
             </div>
-          ) : null}
-        </div>
 
-        <footer className="border-t border-white/10 bg-black/55 p-4">
-          <button
-            type="button"
-            disabled={!selected}
-            onClick={continueWorkout}
-            className="h-14 w-full rounded-2xl border border-lime-300/70 bg-lime-300 text-base font-black uppercase tracking-[0.1em] text-black shadow-[0_0_34px_rgba(112,255,61,0.24)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Adapt and Continue
-          </button>
+            <LocationSummary location={selected} onDetails={() => setShowDetails(true)} />
+            <button type="button" className="sw-location-build" onClick={() => setShowAddGym(true)}>
+              <span aria-hidden="true">+</span> Build and Save a Gym
+            </button>
+          </main>
+        )}
 
-          <div className="mt-2 text-center text-[10px] font-bold leading-4 text-slate-500">
-            Locations are saved for future sessions. You can change locations
-            every workout without losing progress.
-          </div>
+        <footer className="sw-location-footer">
+          {setupMode ? (
+            <>
+              <button type="button" className="sw-location-primary" onClick={addGym}
+                disabled={!gymName.trim()}>Save and Select Gym</button>
+              <small>{selectedEquipment.length} equipment items selected</small>
+            </>
+          ) : (
+            <>
+              <button type="button" className="sw-location-primary" disabled={!selected}
+                onClick={continueWorkout}>Adapt and Continue</button>
+              <small>Change locations any workout without losing progress.</small>
+            </>
+          )}
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
