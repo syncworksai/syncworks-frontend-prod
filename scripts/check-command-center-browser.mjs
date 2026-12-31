@@ -1,0 +1,66 @@
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import assert from "node:assert/strict";
+import {spawn,spawnSync} from "node:child_process";
+const chrome=["google-chrome","google-chrome-stable","chromium","chromium-browser"].find(x=>spawnSync(x,["--version"],{stdio:"ignore"}).status===0);
+assert.ok(chrome,"Existing runner Chromium required");
+const root=path.resolve("dist"),index=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const founderEmail=fs.readFileSync("src/components/customer/projectsScope.mjs","utf8").match(/==="([^"]+@[^"]+)"/)?.[1];assert.ok(founderEmail);
+const user={id:99201,email:founderEmail,username:"synthetic-command",first_name:"Synthetic",last_name:"Founder",entitlements:{},customer_settings:{},is_platform_admin:false};
+const outsider={...user,id:99202,email:"outside-fixture@example.invalid"};
+const records=[{id:101,title:"Review the synthetic pilot checklist",status:"ACTIVE",source:"MANUAL",metadata:{entity_type:"TASK",task_status:"OPEN",task_category:"SyncWorks pilot"}},{id:102,title:"Synthetic finance call",status:"ACTIVE",source:"MANUAL",metadata:{entity_type:"TASK",task_status:"DONE",task_category:"Finance"}},{id:103,title:"Synthetic launch project",status:"ACTIVE",source:"MANUAL",metadata:{entity_type:"PROJECT",project_type:"BUSINESS",project_status:"ACTIVE"}},{id:104,title:"Private calendar fixture",status:"ACTIVE",metadata:{}}];
+let reads=0,writes=0,outsiderCalendarReads=0;
+const bootstrap=`<script>localStorage.setItem("sw_token",new URLSearchParams(location.search).has("outsider")?"synthetic-outsider-only":"synthetic-founder-only");localStorage.setItem("sw_workspace_appearance_v1",JSON.stringify({theme:"classic",motion:false}));const nativeOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...rest){const t=new URL(u,location.href);if(t.pathname.includes("/api/v1/"))u=t.pathname+t.search;return nativeOpen.call(this,m,u,...rest)};const nativeFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const u=new URL(input instanceof Request?input.url:input,location.href);return nativeFetch(u.pathname.includes("/api/v1/")?u.pathname+u.search:input,init)}</script>`;
+const configs=[{w:390,h:844},{w:375,h:667},{w:430,h:932},{w:1440,h:900}];
+const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
+ const configs=${JSON.stringify(configs)},wait=(ms=80)=>new Promise(r=>setTimeout(r,ms)),res=[];
+ async function until(fn,label){for(let i=0;i<120;i++){if(fn())return;await wait()}throw Error("Timeout "+label)}
+ function check(v,label){if(!v)throw Error(label)}
+ async function run(cfg){const f=document.createElement("iframe");f.style.cssText="border:0;width:"+cfg.w+"px;height:"+cfg.h+"px";document.body.append(f);f.src="/customer/command-center";
+ const d=()=>f.contentDocument,q=s=>d().querySelector(s),button=text=>Array.from(d().querySelectorAll(".cc-center button")).find(b=>b.textContent.trim()===text);
+ async function tap(text){const b=button(text);check(b&&!b.disabled,"Unavailable button "+text);b.click();await wait()}
+ try{
+ await until(()=>q("[data-command-center]")&&q(".cc-message")?.textContent.includes("synced"),"founder account records");await wait(400);
+ const box=q(".cc-center").getBoundingClientRect(),header=q("[data-syncworks-global-header]")?.getBoundingClientRect(),dock=q("nav[data-simple-customer-nav]")?.getBoundingClientRect();
+ check(d().scrollingElement.scrollHeight<=cfg.h+1,"Root vertical overflow");check(d().documentElement.scrollWidth<=cfg.w+1,"Horizontal overflow");check(!header||box.top>=header.bottom-1,"Header overlap");check(!dock||!dock.height||box.bottom<=dock.top+1,"Dock overlap");
+ check(q(".cc-category").querySelectorAll("button").length===9,"Category grid");check(q(".cc-overview").scrollHeight<=q(".cc-overview").clientHeight+2,"Overview scroll");
+ const item=Array.from(q(".cc-category").querySelectorAll("button")).find(b=>b.textContent.includes("SyncWorks pilot"));check(item.textContent.includes("2 open"),"Account category count");item.click();await wait();
+ check(q(".cc-list").textContent.includes("Synthetic launch project")&&q(".cc-list").textContent.includes("Review the synthetic pilot checklist"),"Existing task and project not represented");
+ check(!q(".cc-list").textContent.includes("Private calendar fixture"),"Unrelated calendar item leaked");
+ await tap("Import");await tap("Use fictional example");await tap("Review summary");check(q(".cc-review").textContent.includes("Review the synthetic pilot checklist"),"Review missing");
+ await tap("Confirm: save one task");await until(()=>q(".cc-review")?.textContent.includes("Matching account task already exists"),"Duplicate confirmation");
+ return {w:cfg.w,h:cfg.h,passed:true,overviewFits:true,duplicateBlocked:true};
+ }finally{f.remove()}}
+ async function outsider(){const f=document.createElement("iframe");f.src="/customer/command-center?outsider=1";document.body.append(f);try{await until(()=>f.contentWindow.location.pathname==="/customer","outsider redirect");check(!f.contentDocument.querySelector("[data-command-center]"),"Outsider saw command center");return true}finally{f.remove()}}
+ (async()=>{for(const cfg of configs){try{res.push(await run(cfg))}catch(e){res.push({...cfg,passed:false,error:String(e)})}}try{res.push({outside:await outsider()})}catch(e){res.push({outside:false,error:String(e)})}document.getElementById("receipt").textContent=JSON.stringify(res)})();
+ </script></body></html>`;
+const types={".js":"text/javascript",".css":"text/css",".webp":"image/webp",".png":"image/png",".svg":"image/svg+xml",".json":"application/json",".woff2":"font/woff2",".jpg":"image/jpeg"};
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,"http://localhost");
+ res.setHeader("Content-Security-Policy","default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; frame-src 'self'; font-src 'self' data:; media-src 'self' data: blob:");
+ if(url.pathname.startsWith("/api/")){
+  res.setHeader("Content-Type","application/json");if(req.method!=="GET"){writes++;res.statusCode=405;return res.end("{}")}
+  reads++;const out=String(req.headers.authorization||"").includes("outsider"),account=out?outsider:user,p=url.pathname;
+  if(p.endsWith("/auth/me/"))return res.end(JSON.stringify(account));
+  if(p.endsWith("/identity/profile/"))return res.end(JSON.stringify({user:account,identity:{onboarding_completed:true}}));
+  if(p.endsWith("/personal-calendar/events/")){if(out)outsiderCalendarReads++;return res.end(JSON.stringify(out?[]:records))}
+  return res.end("[]");
+ }
+ if(url.pathname==="/fixture"){res.setHeader("Content-Type","text/html");return res.end(harness)}
+ if(url.pathname==="/customer/command-center"){res.setHeader("Content-Type","text/html");return res.end(index.replace("</head>",bootstrap+"</head>"))}
+ if(url.pathname==="/customer"){res.setHeader("Content-Type","text/html");return res.end(index)}
+ const disk=path.resolve(root,"."+url.pathname);
+ if(!disk.startsWith(root+path.sep)||!fs.existsSync(disk)||!fs.statSync(disk).isFile()){res.statusCode=404;return res.end("not in fixture")}
+ res.setHeader("Content-Type",types[path.extname(disk)]||"application/octet-stream");fs.createReadStream(disk).pipe(res);
+});
+async function runChrome(args){const child=spawn(chrome,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--disable-background-networking",...args]);let out="",err="";child.stdout.on("data",d=>out+=d);child.stderr.on("data",d=>err+=d);const timer=setTimeout(()=>child.kill("SIGKILL"),120000);const code=await new Promise(r=>child.on("close",r));clearTimeout(timer);assert.equal(code,0,err.slice(-1200));return out}
+try{
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port;
+ const out=await runChrome(["--virtual-time-budget=65000","--dump-dom",base+"/fixture"]);const encoded=out.match(/<pre id="receipt">([^<]*)<\/pre>/)?.[1];assert.ok(encoded,"Missing route receipt");
+ const results=JSON.parse(encoded.replaceAll("&quot;",'"').replaceAll("&amp;","&"));
+ console.log("Command Center actual synthetic route receipts",JSON.stringify(results),"reads",reads,"writes blocked",writes);
+ assert.ok(results.length===configs.length+1&&results.slice(0,-1).every(r=>r.passed)&&results.at(-1).outside,JSON.stringify(results));assert.equal(writes,0);assert.ok(reads>0);
+ fs.mkdirSync("command-center-screenshots",{recursive:true});
+ for(const [name,w,h] of [["phone",390,844],["desktop",1440,900]])await runChrome(["--window-size="+w+","+h,"--virtual-time-budget=12000","--screenshot="+path.resolve("command-center-screenshots/"+name+".png"),base+"/customer/command-center"]);
+}finally{server.closeAllConnections?.();await new Promise(r=>server.close(r))}
