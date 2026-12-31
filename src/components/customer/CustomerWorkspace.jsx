@@ -134,6 +134,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     ...(dayTradingEnabled && (panel === "business" || panel === "apps") ? [["Freelance Work", "/customer/freelance/overview", BriefcaseBusiness]] : []),
     ...(forgeEnabled && (panel === "apps" || panel === "personal") ? [["The Forge", "/customer/forge", Flame],["Secure Wallet (Pilot)", "/customer/secure-wallet", Wallet]] : []),
     ...(privateExecutivePilot && panel === "personal" ? [["Executive Closet", "/customer/executive-closet", ShoppingBag]] : []),
+    ...(privateExecutivePilot && panel === "personal" ? [["Vision Board", "/customer/vision-board", Sparkles]] : []),
   ];
   const appsPerPage=narrowApps?6:9;
   const appsPages=Math.max(1,Math.ceil(apps.length/appsPerPage));
@@ -172,7 +173,7 @@ export default function CustomerWorkspace({ settings, update, phoneMode = false,
     window.visualViewport?.addEventListener("scroll",schedule);
     return()=>{observer?.disconnect();window.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule);if(frame)cancelAnimationFrame(frame);};
   },[mobileAppPanel]);
-  const mobileApps=[...new Map([...apps,["Requests","/customer/tickets",LayoutGrid],["Sydney plans","/upgrade?product=assistant",Sparkles],["AI Workforce","/sync/assist/employees",Users],["AI Team","/customer?workspace=ai-team",Users],["SYNCSPORTS","/connect/sports",Trophy],["Office","/customer?workspace=office",BriefcaseBusiness],...(forgeEnabled?[["Sydney briefing","/sync/assist/chief",Sparkles]]:[]),...(privateExecutivePilot?[["Executive Closet","/customer/executive-closet",ShoppingBag]]:[])].map(row=>[row[1],row])).values()];
+  const mobileApps=[...new Map([...apps,["Requests","/customer/tickets",LayoutGrid],["Sydney plans","/upgrade?product=assistant",Sparkles],["AI Workforce","/sync/assist/employees",Users],["AI Team","/customer?workspace=ai-team",Users],["SYNCSPORTS","/connect/sports",Trophy],["Office","/customer?workspace=office",BriefcaseBusiness],...(forgeEnabled?[["Sydney briefing","/sync/assist/chief",Sparkles]]:[]),...(privateExecutivePilot?[["Executive Closet","/customer/executive-closet",ShoppingBag]]:[]),...(privateExecutivePilot?[["Vision Board","/customer/vision-board",Sparkles]]:[])].map(row=>[row[1],row])).values()];
   const propertyReady=propertyProof.owner===owner&&propertyProof.status==="ready";
   const businessShortcuts=businessChoices.length?[["Invoices","/sbo/invoices",ReceiptText],["Customers","/sbo/customers",Users],["Jobs & requests","/tickets",ClipboardList],["Business finance","/sbo/finance",Wallet],["Business settings","/sbo/settings",Settings]]:[];
   const propertyShortcuts=propertyReady?[["Properties","/pm/properties",Building2],["Rent & ledger","/pm/payments",ReceiptText],["Residents","/pm/tenants",Users],["Work orders","/pm/work-orders",ClipboardList],["Property calendar","/pm/calendar",CalendarDays],["Property settings","/pm/settings",Settings]]:[];
