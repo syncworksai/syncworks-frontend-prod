@@ -87,7 +87,7 @@ body:has(>.syncfit-location-check.sw-location-picker) .sw-role-mobile-nav{visibi
 .sw-location-builder button[aria-pressed=true]{border-color:var(--slc-gold)!important;background:rgba(217,196,157,.08)!important;color:var(--slc-ink)!important}
 @media(max-height:650px){
  .sw-location-header{padding:7px 10px 6px;gap:6px}
- .sw-location-main{padding:7px 10px;gap:5px}
+ .sw-location-main{padding:5px 10px;gap:4px}
  .sw-location-group{gap:4px}
  .sw-location-grid{gap:5px}
  .sw-location-footer{padding:7px 10px;gap:3px}
