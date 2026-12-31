@@ -44,7 +44,7 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
   await tap("Review summary");check(q(".cc-review").textContent.includes(title),"Reviewed title changed");
   await tap("Confirm: save one task");await until(()=>q(".cc-review")?.textContent.includes(expected),"receipt "+expected);
   check(button("Confirm: save one task")?.disabled||q(".cc-review").textContent.includes("Saved to your account"),"Repeat button still enabled");
-  if(verifyVisible){await until(()=>!button("Confirm: save one task")||button("Confirm: save one task").disabled,"save finished");await tap("Records");await until(()=>q(".cc-list")?.textContent.includes(title),"Saved task visible in account records")}
+  if(verifyVisible){await until(()=>button("Records")&&!button("Records").disabled,"save refresh finished");await tap("Records");await until(()=>q(".cc-list")?.textContent.includes(title),"Saved task visible in account records")}
   return true;
  }finally{f.remove()}
  }
