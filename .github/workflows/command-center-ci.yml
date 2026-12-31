@@ -1,0 +1,34 @@
+name: Founder Command Center CI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/pages/PrivateCommandCenter.*"
+      - "src/pages/commandCenterModel.mjs"
+      - "src/App.jsx"
+      - "src/components/customer/CustomerWorkspace.jsx"
+      - "src/components/customer/customerMobileLayout.mjs"
+      - "scripts/check-command-center*"
+      - ".github/workflows/command-center-ci.yml"
+jobs:
+  synthetic-command-center:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Review, ownership and dedupe contracts
+        run: node --test scripts/check-command-center.mjs
+      - name: Build app
+        run: npm run build
+      - name: Actual route and synthetic isolated browser verification
+        run: node scripts/check-command-center-browser.mjs
+      - name: Synthetic phone and desktop screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-center-synthetic-screenshots
+          path: command-center-screenshots/
+          if-no-files-found: error

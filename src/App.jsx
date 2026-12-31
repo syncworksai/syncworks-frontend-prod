@@ -171,6 +171,7 @@ import SyncVoiceDemo from "./pages/SyncVoiceDemo";
 import PrivateShowcase from "./pages/PrivateShowcase";
 
 const PrivateVisionBoard = lazy(() => import("./pages/PrivateVisionBoard"));
+const PrivateCommandCenter = lazy(() => import("./pages/PrivateCommandCenter"));
 const ConnectSportsBridge = lazy(() => import("./pages/ConnectSportsBridge"));
 const SportsHub = lazy(() => import("./pages/SportsHub"));
 const SportsTeamDashboard = lazy(() => import("./pages/SportsTeamDashboard"));
@@ -306,6 +307,7 @@ export default function App() {
         <Route path="/customer/forge" element={<ProtectedRoute founderOnly><CustomerForge /></ProtectedRoute>} />
         <Route path="/customer/executive-closet" element={<ProtectedRoute founderOnly><CustomerExecutiveCloset /></ProtectedRoute>} />
         <Route path="/customer/vision-board" element={<ProtectedRoute founderOnly><PrivateVisionBoard /></ProtectedRoute>} />
+        <Route path="/customer/command-center" element={<ProtectedRoute founderOnly><PrivateCommandCenter /></ProtectedRoute>} />
         <Route path="/customer/edge" element={<ProtectedRoute><CustomerEdgeBtc15m /></ProtectedRoute>} />
         <Route path="/customer/edge/sports" element={<ProtectedRoute><CustomerEdge /></ProtectedRoute>} />
         <Route path="/customer/day-trading-futures" element={<ProtectedRoute founderOnly><DayTradingFutures /></ProtectedRoute>} />
