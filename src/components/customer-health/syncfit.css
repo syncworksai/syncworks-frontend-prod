@@ -704,3 +704,49 @@ body:has([data-syncfit-mobile-canvas="true"]) :is(#root,.sw-autoglow,.sw-mobile-
   font-size: 12px;
   font-weight: 700;
 }
+
+/* Sophie mobile chat: one anchored visual-viewport sheet; the gym remains a
+   blurred backdrop. Only messages and expanded options may scroll. */
+@media (max-width:1023px) {
+  .syncfit-coach-drawer.sf-chat-overlay {
+    inset:auto 0 auto 0!important;top:var(--sf-chat-visible-top,0px)!important;
+    height:var(--sf-chat-visible-height,100dvh)!important;max-height:none!important;
+    align-items:stretch!important;
+    padding:max(6px,var(--sf-chat-safe-top,env(safe-area-inset-top,0px))) 6px max(6px,var(--sf-chat-safe-bottom,env(safe-area-inset-bottom,0px)))!important;
+    background:#08080880!important;backdrop-filter:blur(8px)!important;
+    -webkit-backdrop-filter:blur(8px)!important;
+  }
+  .syncfit-coach-drawer.sf-chat-overlay[data-sf-keyboard="true"] {
+    padding-bottom:4px!important;padding-top:6px!important;
+  }
+  .sf-chat-overlay .sf-chat-sheet {
+    display:flex!important;flex-direction:column!important;min-height:0!important;
+    width:100%!important;height:100%!important;max-height:none!important;
+    margin:0!important;background:#0e0b0ae8;border-color:#805b497a;
+    border-radius:20px;
+  }
+  .sf-chat-overlay .sf-chat-top {flex:0 0 auto;min-height:0;background:#171310ed;padding:8px}
+  .sf-chat-overlay .sf-chat-bar {gap:4px}
+  .sf-chat-overlay .sf-chat-person {gap:6px}
+  .sf-chat-overlay .sf-chat-subtitle {white-space:normal;overflow-wrap:anywhere}
+  .sf-chat-overlay .sf-chat-title {white-space:normal}
+  .sf-chat-overlay .sf-chat-actions {gap:0}
+  .sf-chat-overlay .sf-chat-actions button {width:44px;min-width:44px;height:44px}
+  .sf-chat-overlay .sf-chat-messages {flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;background:#08080830}
+  .sf-chat-overlay .sf-chat-extra {min-height:0;max-height:min(210px,30dvh);overflow:auto;overscroll-behavior:contain}
+  .sf-chat-overlay .syncfit-coach-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(176px,24dvh);overflow:auto;overscroll-behavior:contain}
+  .sf-chat-overlay .syncfit-coach-options button {min-height:44px}
+  .sf-chat-overlay .sf-chat-call-note {max-height:min(124px,19dvh);overflow:auto;overscroll-behavior:contain}
+  .sf-chat-overlay .sf-chat-plan-review {padding:6px 8px!important}
+  .sf-chat-overlay .sf-chat-composer {flex:0 0 auto!important;background:#171310ed!important}
+  .sf-chat-overlay[data-sf-keyboard="true"] .sf-chat-extra {max-height:76px}
+  .sf-chat-overlay[data-sf-keyboard="true"] .syncfit-coach-options {max-height:none}
+  .sf-chat-overlay[data-sf-keyboard="true"] .sf-chat-call-note {max-height:70px}
+}
+@media (max-width:350px) {
+  .sf-chat-overlay .sf-chat-person {gap:4px}
+  .sf-chat-overlay .sf-chat-actions button {width:36px;min-width:36px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .sf-chat-overlay .sf-chat-sheet {animation:none!important}
+}

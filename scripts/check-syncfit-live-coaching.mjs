@@ -311,3 +311,20 @@ test("guided panel gates actual parent start behind readiness, pauses on account
  assert.match(drawer,/allowed: adaptiveCoachAllowed&&!guidedLocal/);
  assert.match(drawer,/adaptiveRestDecision\(\{allowed:adaptiveCoachAllowed&&!guidedLocal/);
 });
+
+test("Sophie mobile overlay follows visual viewport and anchors independent chat controls",()=>{
+ const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
+ assert.match(coach,/visualViewport/);
+ assert.match(coach,/--sf-chat-visible-height/);
+ assert.match(coach,/data-sf-keyboard=/);
+ assert.match(coach,/aria-expanded=\{menuOpen\}/);
+ assert.match(coach,/aria-label="Coach message"/);
+ assert.match(css,/@media \(max-width:1023px\)\s*\{\s*\.syncfit-coach-drawer\.sf-chat-overlay/);
+ assert.match(css,/height:var\(--sf-chat-visible-height,100dvh\)/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-sheet\s*\{[^}]*display:flex!important/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-messages\s*\{[^}]*overflow-y:auto!important/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-composer\s*\{[^}]*flex:0 0 auto!important/);
+ assert.match(css,/\.sf-chat-overlay\[data-sf-keyboard="true"\] \.syncfit-coach-options/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\)\s*\{\s*\.sf-chat-overlay \.sf-chat-sheet\s*\{animation:none!important/);
+});
