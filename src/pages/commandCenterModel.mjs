@@ -27,22 +27,61 @@ export function normalizeLocal(value){
   return entries.filter((x,i,a)=>x.type!=="Task"&&a.findIndex(y=>localKey(y)===localKey(x))===i);
  }catch{return []}
 }
+export const UNSORTED="Unsorted";
+const labelKey=value=>canonical(value).replace(/[&+]/g," and ").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
+const CATEGORY_LABELS={
+ "Income & jobs":["income","jobs","income and jobs","job search","career","employment","freelance","work search"],
+ "Finance":["finance","personal finance","household finance","financial","debt","budget","budgeting","bills"],
+ "Health":["health","medical","wellness","healthcare","medical appointment"],
+ "SyncWorks pilot":["syncworks pilot","syncworks","business pilot","syncworks launch","syncworks business pilot"],
+ "SyncFit":["syncfit","sync fit","fitness","workout","workouts","gym","nutrition"],
+ "Social":["social","social media","syncsocial","social marketing"],
+ "SyncSports":["syncsports","sync sports","sports","softball"],
+ "Property":["property","property management","rental","rental property","tenant","rent"],
+ "Design ideas":["design ideas","design","ui design","ux design","interface design"]
+};
+const CATEGORY_BY_LABEL=new Map(Object.entries(CATEGORY_LABELS).flatMap(([category,labels])=>[category,...labels].map(label=>[labelKey(label),category])));
+const explicitCategory=value=>CATEGORY_BY_LABEL.get(labelKey(value))||null;
+const pathCategory=raw=>{
+ if(typeof raw!=="string"||!raw.startsWith("/")||raw.startsWith("//"))return null;
+ const path=raw.split(/[?#]/,1)[0].toLowerCase().replace(/\/+$/,"");
+ const matches=prefix=>path===prefix||path.startsWith(prefix+"/");
+ if(matches("/customer/freelance"))return "Income & jobs";
+ if(matches("/customer/finance"))return "Finance";
+ if(matches("/customer/health"))return "SyncFit";
+ if(matches("/connect/sports"))return "SyncSports";
+ if(matches("/connect"))return "Social";
+ if(matches("/pm")||matches("/customer/property"))return "Property";
+ return null;
+};
+function savedClassification(row){
+ const meta=row?.metadata||{};
+ // The explicitly reviewed Command Center category has authority; preserve the
+ // imported source ID and never write or silently reinterpret existing records.
+ if(CATEGORIES.includes(meta.command_center_category))return {category:meta.command_center_category,categoryEvidence:"Reviewed Command Center category"};
+ const candidates=[["task_category","Saved task category"],["planning_area","Saved planning area"],["planning_category","Saved planning category"],["category","Saved category"]].map(([key,categoryEvidence])=>({category:explicitCategory(meta[key]),categoryEvidence})).filter(x=>x.category);
+ if(new Set(candidates.map(c=>c.category)).size>1)return {category:UNSORTED,categoryEvidence:"Conflicting saved categories"};
+ if(candidates.length)return candidates[0];
+ const route=pathCategory(meta.action_url);
+ if(route)return {category:route,categoryEvidence:"Existing linked app"};
+ return null;
+}
 export function accountItems(rows){
  const source=Array.isArray(rows)?rows:[];
- const entities=source.filter(row=>/^[1-9]\d*$/.test(String(row?.id||""))&&String(row?.status||"").toUpperCase()==="ACTIVE"&&["TASK","PROJECT"].includes(row?.metadata?.entity_type));
- const categories=new Map(CATEGORIES.map(x=>[canonical(x),x]));
- function match(row){const m=row?.metadata||{};for(const raw of [m.command_center_category,m.planning_area,m.task_category,m.category]){const value=categories.get(canonical(raw));if(value)return value;}
-  const label=canonical([m.planning_area,m.task_category,m.category].filter(Boolean).join(" "));
-  if(/job|income|career|freelance|employment/.test(label))return "Income & jobs";
-  if(/fitness|syncfit|workout/.test(label))return "SyncFit";
-  if(/sport|softball/.test(label))return "SyncSports";
-  if(/property|rent|tenant/.test(label))return "Property";
-  if(/social|marketing|growth/.test(label))return "Social";
-  if(/design|idea/.test(label))return "Design ideas";
-  if(/syncworks|business|launch|pilot/.test(label)||m.project_type==="BUSINESS")return "SyncWorks pilot";
-  return null;}
- const projectCategory=new Map(entities.filter(x=>x.metadata.entity_type==="PROJECT").map(row=>[String(row.id),match(row)]));
- return entities.map(row=>({id:row.id,title:row.title||"Untitled",type:row.metadata.entity_type==="TASK"?"Task":"Project",category:match(row)||projectCategory.get(String(row.metadata.project_id))||"Uncategorized",status:row.metadata.entity_type==="TASK"?(row.metadata.task_status||"OPEN"):(row.metadata.project_status||"ACTIVE"),sourceDate:row.metadata.command_center_source_date||null,source:row.metadata.command_center_source||"SyncWorks account",raw:row})).filter(row=>row.status!=="ARCHIVED");
+ const entity=row=>String(row?.metadata?.entity_type||"").trim().toUpperCase();
+ const entities=source.filter(row=>/^[1-9]\d*$/.test(String(row?.id||""))&&String(row?.status||"").trim().toUpperCase()==="ACTIVE"&&["TASK","PROJECT"].includes(entity(row)));
+ const projectCategory=new Map(entities.filter(x=>entity(x)==="PROJECT").map(row=>[String(row.id),savedClassification(row)]));
+ return entities.map(row=>{
+  const own=savedClassification(row),project=projectCategory.get(String(row.metadata.project_id));
+  const inherited=project&&project.category!==UNSORTED?{category:project.category,categoryEvidence:"Existing categorized project"}:null;
+  const classification=own||inherited||{category:UNSORTED,categoryEvidence:"No matching saved category"};
+  const isTask=entity(row)==="TASK";
+  return {id:row.id,title:row.title||"Untitled",type:isTask?"Task":"Project",...classification,status:String(isTask?(row.metadata.task_status||"OPEN"):(row.metadata.project_status||"ACTIVE")).trim().toUpperCase(),sourceDate:row.metadata.command_center_source_date||null,source:row.metadata.command_center_source||"SyncWorks account",raw:row};
+ }).filter(row=>row.status!=="ARCHIVED");
+}
+export function categoryCounts(records,category){
+ const matches=(records||[]).filter(row=>row.category===category);
+ return {total:matches.length,open:matches.filter(x=>["OPEN","ACTIVE"].includes(x.status)).length};
 }
 export async function taskKey(item){
  const bytes=new TextEncoder().encode(localKey(item));
