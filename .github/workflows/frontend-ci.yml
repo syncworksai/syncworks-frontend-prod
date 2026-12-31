@@ -57,3 +57,6 @@ jobs:
 
       - name: Actual built Finance desktop route and protected shell (synthetic local-only reads)
         run: node scripts/check-finance-desktop-routed.mjs
+
+      - name: Actual Business quick intake drawer and isolated request receipt
+        run: node scripts/check-business-intake-drawer-browser.mjs

@@ -13,6 +13,7 @@ import { useAuth } from "../../auth/AuthContext";
 import useCustomerPhoneMode from "../customer/useCustomerPhoneMode";
 import SubcontractorQuickInvite from "./SubcontractorQuickInvite";
 import SboBusinessQr from "./SboBusinessQr";
+import BusinessQuickIntake from "../../pages/sbo/BusinessQuickIntake";
 
 const links = {
   more: [["Hire AI Agents","/sync/assist/employees"],["Team & employees","/team/invites"],["HR & timeclock","/sbo/settings/workforce"],["Finance","/sbo/finance"],["Invoices","/sbo/invoices"],["Customers","/sbo/customers"],["Leads & growth","/sbo/leads"],["Social marketing","/sbo/growth"],["Reports","/sbo/reports"],["Partners & subcontractors","/sbo/partners"],["Catalog & pricing","/sbo/catalog"],["Business settings","/sbo/settings"]],
@@ -68,8 +69,9 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
     return()=>{mq.removeEventListener?.("change",sync);window.removeEventListener("sw:workspace-appearance",preference);window.removeEventListener("storage",preference);};
   },[]);
   const motionEnabled=motionAllowed&&!reducedMotion;
-  const go=useCallback((path)=>nav(path,{viewTransition:motionEnabled}),[nav,motionEnabled]);
   const [panel,setPanel]=useState(null);
+  const [intakeOpen,setIntakeOpen]=useState(false);
+  const go=useCallback((path)=>{if(path==="/sbo/quick-intake"){setPanel(null);setIntakeOpen(true);return;}nav(path,{viewTransition:motionEnabled});},[nav,motionEnabled]);
   const rootRef=useRef(null);
   const triggerRef=useRef(null);
   const [popoverPosition,setPopoverPosition]=useState(null);
@@ -318,6 +320,7 @@ export default function SboCompactOffice({businessName,loading,err,ticketRows=[]
         <button onClick={event=>openPanel("operations",event)} className="sw-sbo-stat shrink-0 rounded-xl px-3 py-2 text-left text-xs">Route conflicts: {desktopOpsReady&&summary.route_conflicts!=null?fmt(summary.route_conflicts):"—"} · Travel delay: {desktopOpsReady&&summary.traffic_delay_minutes!=null?fmt(summary.traffic_delay_minutes):"—"} min</button>
       </aside>
     </div>
+    {intakeOpen&&<BusinessQuickIntake key={String(activeBusinessId||"")} onDismiss={()=>setIntakeOpen(false)} onCreated={()=>{onRefresh?.();setRefreshKey(v=>v+1);}}/>}
     {isBusinessOwner&&showBusinessQr&&<SboBusinessQr businessId={activeBusinessId} businessName={businessName} onClose={()=>setShowBusinessQr(false)}/>}
     {visibleQuickMessageTicket&&<TicketQuickMessage ticketId={visibleQuickMessageTicket} onClose={()=>setQuickMessageTicket(null)}/>}
     {panel&&<ResponsiveWorkspaceDrawer motionEnabled={motionEnabled} label={panel==="subcontractors"?"Subcontractors":menu.find(m=>m.id===panel)?.title||"Operations"} onDismiss={()=>setPanel(null)} desktopProps={{className:"sw-sbo-panel-shade absolute inset-0 z-40 flex items-end justify-end bg-[#010513]/65 p-2 backdrop-blur-sm sm:p-4",onClick:()=>setPanel(null)}}>

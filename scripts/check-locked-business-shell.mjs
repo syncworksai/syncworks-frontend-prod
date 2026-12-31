@@ -78,7 +78,7 @@ test("Sydney command center and Business Settings adopt neutral phone styles wit
 
 test("Business specialty form routes preserve real workflows and phone-only styling",()=>{
  const intake=readFileSync("src/pages/sbo/BusinessQuickIntake.jsx","utf8"),settings=readFileSync("src/pages/SboSettings.jsx","utf8"),catalog=readFileSync("src/pages/SboCatalog.jsx","utf8"),intakeCSS=readFileSync("src/pages/sbo/BusinessQuickIntake.css","utf8");
- assert.match(shell,/data-sbo-simple-detail/);assert.match(shell,/\/sbo\/settings\/practice\/automation/);assert.match(intake,/useMobileBusinessViewport\(!supportMode\)/);assert.match(intakeCSS,/data-sw-business-specialty="intake"/);assert.match(settings,/data-sbo-standalone-detail="true"/);assert.match(catalog,/data-sbo-standalone-detail="true"/);assert.match(settings,/saveSettings/);assert.match(css,/data-business-mobile-chrome="true"/);assert.match(css,/data-menu-theme="light"/);
+ assert.match(shell,/data-sbo-simple-detail/);assert.match(shell,/\/sbo\/settings\/practice\/automation/);assert.match(intake,/WorkspaceDrawer label="New business request"/);assert.match(intakeCSS,/data-intake-drawer/);assert.match(intake,/sw-intake-sticky-footer/);assert.match(intake,/onClick=\{save\} data-flow-primary/);assert.match(settings,/data-sbo-standalone-detail="true"/);assert.match(catalog,/data-sbo-standalone-detail="true"/);assert.match(settings,/saveSettings/);assert.match(css,/data-business-mobile-chrome="true"/);assert.match(css,/data-menu-theme="light"/);
 });
 
 test("Business phone at a glance uses scoped verified existing performance reads",()=>{
