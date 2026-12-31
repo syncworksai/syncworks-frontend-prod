@@ -2,6 +2,8 @@ import { createPortal } from "react-dom";
 // src/components/customer-health/PreWorkoutCheckInDrawer.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { classifyWorkout } from "./healthTrainingClassification";
+import { readinessBodyPage } from "./preWorkoutReadyPicker.mjs";
+import "./preWorkoutReadyPicker.css";
 
 const BODY_AREAS = [
   "Neck",
@@ -22,42 +24,39 @@ const BODY_AREAS = [
 
 const SEVERITY_OPTIONS = ["Mild", "Moderate", "Severe"];
 
-function cx(...parts) {
-  return parts.filter(Boolean).join(" ");
-}
-
 function toggleItem(values, value) {
   return values.includes(value)
     ? values.filter((item) => item !== value)
     : [...values, value];
 }
 
-function ChoiceButton({
-  active,
-  onClick,
-  children,
-  tone = "cyan",
-}) {
-  const activeClasses = {
-    cyan: "border-cyan-300/35 bg-cyan-300/15 text-cyan-100",
-    lime: "border-lime-300/35 bg-lime-300/15 text-lime-100",
-    amber: "border-amber-300/35 bg-amber-300/15 text-amber-100",
-    rose: "border-rose-300/35 bg-rose-300/15 text-rose-100",
-  };
-
+function ChoiceButton({ active, onClick, children }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cx(
-        "min-h-10 rounded-xl border px-2.5 py-2 text-[11px] font-black",
-        active
-          ? activeClasses[tone] || activeClasses.cyan
-          : "border-white/10 bg-white/[0.035] text-slate-400"
-      )}
-    >
+    <button type="button" className="sw-ready-pill" aria-pressed={active} onClick={onClick}>
       {children}
+    </button>
+  );
+}
+
+function ChoiceGroup({ title, options, value, onChange }) {
+  return (
+    <section className="sw-ready-choice-group" role="group" aria-label={title}>
+      <div className="sw-ready-label-row"><div className="sw-ready-label">{title}</div>{value && !options.includes(value) && <small className="sw-ready-current">Current: {value}</small>}</div>
+      <div className="sw-ready-grid">
+        {options.map(item => <ChoiceButton key={item} active={value === item} onClick={() => onChange(item)}>{item}</ChoiceButton>)}
+      </div>
+    </section>
+  );
+}
+
+function ReadyRow({ title, summary, action, onClick }) {
+  return (
+    <button type="button" className="sw-ready-row" onClick={onClick}>
+      <span className="sw-ready-row-copy">
+        <strong>{title}</strong>
+        <small>{summary}</small>
+      </span>
+      <span className="sw-ready-row-action">{action} <span aria-hidden="true">›</span></span>
     </button>
   );
 }
@@ -120,8 +119,10 @@ export default function PreWorkoutCheckInDrawer({
   const [painSeverity, setPainSeverity] = useState("None");
   const [avoidPainAreas, setAvoidPainAreas] = useState(true);
   const [adjustWorkout, setAdjustWorkout] = useState(true);
-  const [bodyStatusOpen, setBodyStatusOpen] = useState(false);
-  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [view, setView] = useState("summary");
+  const [bodyKind, setBodyKind] = useState("soreness");
+  const [bodyPage, setBodyPage] = useState(0);
+  const [planView, setPlanView] = useState("focus");
 
   useEffect(() => {
     if (!open) return;
@@ -143,8 +144,10 @@ export default function PreWorkoutCheckInDrawer({
     );
     setAvoidPainAreas(true);
     setAdjustWorkout(workout?.plan_control !== "locked");
-    setBodyStatusOpen(false);
-    setRevisionOpen(false);
+    setView("summary");
+    setBodyKind("soreness");
+    setBodyPage(0);
+    setPlanView("focus");
   }, [open, snapshot, workout]);
 
   const title =
@@ -249,305 +252,157 @@ export default function PreWorkoutCheckInDrawer({
     });
   }
 
+  const bodyOptions = readinessBodyPage(BODY_AREAS, bodyPage);
+  const bodySummary = painSelected
+    ? `${soreAreas.length} sore · ${painAreas.length} pain (${painSeverity})`
+    : soreAreas.length ? `${soreAreas.length} sore · No pain` : "Optional · None selected";
+  const bodyView = view === "body";
+  const planDetailView = view === "plan";
+  const heading = bodyView ? "Body check" : planDetailView ? "Plan details" : title;
+
+  function chooseBodyKind(kind) {
+    setBodyKind(kind);
+    setBodyPage(0);
+  }
+
+  function selectPainArea(item) {
+    setPainAreas((previous) => toggleItem(previous, item));
+    if (!painAreas.includes(item) && painSeverity === "None") {
+      setPainSeverity("Mild");
+    }
+  }
+
   return createPortal(
-    <div className="syncfit-precheck fixed inset-0 z-[170] flex items-end justify-center bg-black/85 p-3 backdrop-blur-md sm:items-center">
-      <button
-        type="button"
-        aria-label="Close pre-workout check-in"
-        onClick={onClose}
-        className="absolute inset-0"
-      />
+    <div className="syncfit-precheck sw-ready-check" role="presentation">
+      <div aria-hidden="true" onClick={onClose} className="sw-ready-backdrop" />
 
-      <section className="syncfit-ready-panel relative z-[171] flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-[2rem] border border-lime-300/20 bg-[radial-gradient(circle_at_top_left,rgba(57,255,136,0.10),transparent_30%),linear-gradient(180deg,#07111f,#040812)] shadow-[0_28px_90px_rgba(0,0,0,0.72)]">
-        <div className="syncfit-ready-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-lime-200">
-                Ready check
+      <section className="syncfit-ready-panel sw-ready-panel" role="dialog" aria-modal="true"
+        aria-labelledby="sw-ready-title" data-ready-view={view}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          if (view !== "summary") setView("summary");
+          else onClose?.();
+        }}>
+        <header className="sw-ready-header">
+          <div className="sw-ready-header-copy">
+            <div className="sw-ready-eyebrow">Ready check</div>
+            <h2 id="sw-ready-title" title={heading}>{heading}</h2>
+            {view === "summary" ? (
+              <div className="sw-ready-meta">
+                <span>{exerciseCount} exercises</span>
+                <span>{controlLabel(planControl)}</span>
               </div>
-              <h2 className="mt-1 truncate text-2xl font-black text-white">
-                {title}
-              </h2>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-cyan-100">
-                  {exerciseCount} exercises
-                </span>
-                <span className="rounded-full border border-fuchsia-300/20 bg-fuchsia-300/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-fuchsia-100">
-                  {controlLabel(planControl)}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-xs font-black text-white"
-            >
-              X
-            </button>
+            ) : <p title={title}>{title}</p>}
           </div>
+          <button type="button" className="sw-ready-close"
+            aria-label={view === "summary" ? "Close pre-workout check-in" : "Back to ready check"}
+            onClick={view === "summary" ? onClose : () => setView("summary")}>{view === "summary" ? "×" : "←"}</button>
+        </header>
 
-          <div className="mt-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.06] p-4">
-            <div className="text-[9px] font-black uppercase tracking-[0.18em] text-cyan-200">
-              Scientific focus
-            </div>
-            <div className="mt-2 text-lg font-black text-white">
-              {workoutClassification.scientific_title}
-            </div>
-            <div className="mt-1 text-xs text-slate-400">
-              {workoutClassification.body_region} · {workoutClassification.movement_pattern}
-            </div>
-            {workoutClassification.primary_muscles?.length ? (
-              <div className="mt-2 text-xs leading-5 text-slate-300">
-                Primary: {workoutClassification.primary_muscles.join(", ")}
-              </div>
+        {view === "summary" ? (
+          <main className="syncfit-ready-content sw-ready-main" aria-label="Readiness inputs">
+            <ChoiceGroup title="Readiness" options={["Low", "Good", "Ready"]} value={readiness} onChange={setReadiness} />
+            <ChoiceGroup title="Energy" options={["Low", "Good", "High"]} value={energy} onChange={setEnergy} />
+
+            <ReadyRow title="Soreness or pain today?" summary={bodySummary} action="Check" onClick={() => setView("body")} />
+
+            {planControl === "coach_assist" ? (
+              <label className="sw-ready-check-row">
+                <input type="checkbox" checked={adjustWorkout} onChange={event => setAdjustWorkout(event.target.checked)} />
+                <span>Allow suggested adjustments</span>
+              </label>
             ) : null}
-          </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div>
-              <div className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">
-                Readiness
+            <ReadyRow title={aiRevisedPlan ? "AI revised plan" : "Plan status"}
+              summary={`${workoutClassification.scientific_title} · ${aiRevisedPlan ? "Review changes" : "No revision needed"}`}
+              action="View" onClick={() => {setPlanView("focus");setView("plan");}} />
+          </main>
+        ) : bodyView ? (
+          <main className="syncfit-ready-content sw-ready-main sw-ready-body" aria-label="Body check input pages">
+            <div className="sw-ready-body-tabs" role="group" aria-label="Body check type">
+              <ChoiceButton active={bodyKind === "soreness"} onClick={() => chooseBodyKind("soreness")}>Soreness ({soreAreas.length})</ChoiceButton>
+              <ChoiceButton active={bodyKind === "pain"} onClick={() => chooseBodyKind("pain")}>Pain ({painAreas.length})</ChoiceButton>
+            </div>
+
+            <section className="sw-ready-choice-group" role="group" aria-label={bodyKind === "soreness" ? "Normal soreness" : "Existing pain"}>
+              <div className="sw-ready-page-head">
+                <span className="sw-ready-label">{bodyKind === "soreness" ? "Normal soreness" : "Existing pain"}</span>
+                <div className="sw-ready-pages">
+                  <button type="button" aria-label="Previous body areas"
+                    disabled={bodyOptions.page === 0} onClick={() => setBodyPage(bodyOptions.page - 1)}>‹</button>
+                  <span aria-live="polite">{bodyOptions.page + 1}/{bodyOptions.pageCount}</span>
+                  <button type="button" aria-label="Next body areas"
+                    disabled={bodyOptions.page + 1 >= bodyOptions.pageCount} onClick={() => setBodyPage(bodyOptions.page + 1)}>›</button>
+                </div>
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {["Low", "Good", "Ready"].map((item) => (
-                  <ChoiceButton
-                    key={item}
-                    active={readiness === item}
-                    onClick={() => setReadiness(item)}
-                    tone="cyan"
-                  >
-                    {item}
-                  </ChoiceButton>
+
+              <div className="sw-ready-grid sw-ready-body-grid">
+                {bodyOptions.items.map(item => (
+                  <ChoiceButton key={item} active={(bodyKind === "soreness" ? soreAreas : painAreas).includes(item)}
+                    onClick={bodyKind === "soreness" ? () => setSoreAreas(previous => toggleItem(previous, item)) : () => selectPainArea(item)}>{item}</ChoiceButton>
                 ))}
               </div>
+            </section>
+
+            {bodyKind === "pain" && painSelected ? (
+              <>
+                <ChoiceGroup title="Pain severity" options={SEVERITY_OPTIONS} value={painSeverity} onChange={setPainSeverity} />
+                <label className="sw-ready-check-row">
+                  <input type="checkbox" checked={avoidPainAreas} onChange={event => setAvoidPainAreas(event.target.checked)} />
+                  <span>Train around these areas</span>
+                </label>
+                <p className="sw-ready-help">Protect the painful area and use comfortable alternatives.</p>
+              </>
+            ) : <p className="sw-ready-help">Tap any relevant areas. Changing pages or returning to the ready check keeps your selections.</p>}
+          </main>
+        ) : (
+          <main className="syncfit-ready-content sw-ready-main sw-ready-plan" aria-label="Scientific focus and workout plan">
+            <div className="sw-ready-plan-tabs" role="group" aria-label="Plan detail views">
+              {[
+                ["focus", "Focus"], ["inputs", "Your inputs"], ["changes", "Changes"]
+              ].map(([key, label]) => <ChoiceButton key={key} active={planView === key} onClick={() => setPlanView(key)}>{label}</ChoiceButton>)}
             </div>
 
-            <div>
-              <div className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">
-                Energy
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {["Low", "Good", "High"].map((item) => (
-                  <ChoiceButton
-                    key={item}
-                    active={energy === item}
-                    onClick={() => setEnergy(item)}
-                    tone="lime"
-                  >
-                    {item}
-                  </ChoiceButton>
-                ))}
-              </div>
+            <div className="sw-ready-plan-content">
+              {planView === "focus" ? (
+                <section className="sw-ready-detail-card">
+                  <div className="sw-ready-label">Scientific focus</div>
+                  <h3>{workoutClassification.scientific_title}</h3>
+                  <p>{workoutClassification.body_region} · {workoutClassification.movement_pattern}</p>
+                  {workoutClassification.primary_muscles?.length ? <p>Primary: {workoutClassification.primary_muscles.join(", ")}</p> : null}
+                  <h4>{controlLabel(planControl)}</h4>
+                  <p>{coachSummary}</p>
+                  {planControl === "coach_assist" ? <p>SYNC may suggest safer or better options while keeping you in control.</p> : null}
+                </section>
+              ) : planView === "inputs" ? (
+                <section className="sw-ready-detail-card">
+                  <h3>Your inputs</h3>
+                  <p>Readiness: {readiness}</p>
+                  <p>Energy: {energy}</p>
+                  <p>Soreness: {soreAreas.length ? soreAreas.join(", ") : "None"}</p>
+                  <p>Pain: {painAreas.length ? `${painSeverity} — ${painAreas.join(", ")}` : "None"}</p>
+                  <p>Suggested adjustments: {effectiveAdjust ? "Enabled" : "Off"}</p>
+                </section>
+              ) : (
+                <section className="sw-ready-detail-card">
+                  <h3>What changed and why</h3>
+                  {aiRevisedPlan ? (
+                    <>
+                      {revisionReasons.map(reason => <p key={reason}>• {reason}</p>)}
+                      <p>• SYNC may revise exercise choice, load, set count, or rest while preserving the workout's intended training focus.</p>
+                    </>
+                  ) : <p>No revision was triggered. The original workout remains scheduled.</p>}
+                </section>
+              )}
             </div>
-          </div>
+          </main>
+        )}
 
-          <button
-            type="button"
-            onClick={() =>
-              setBodyStatusOpen((current) => !current)
-            }
-            className="mt-4 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-left"
-          >
-            <span>
-              <span className="block text-sm font-black text-white">
-                Soreness or pain today?
-              </span>
-              <span className="mt-0.5 block text-[11px] text-slate-500">
-                Optional — open only when your body needs an adjustment.
-              </span>
-            </span>
-            <span className="text-xs font-black text-cyan-200">
-              {bodyStatusOpen ? "Hide" : "Check"}
-            </span>
-          </button>
-
-          {bodyStatusOpen ? (
-            <div className="mt-3 space-y-3">
-              <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.055] p-3">
-                <div className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-200">
-                  Normal soreness
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {BODY_AREAS.map((item) => (
-                    <ChoiceButton
-                      key={item}
-                      active={soreAreas.includes(item)}
-                      onClick={() =>
-                        setSoreAreas((previous) =>
-                          toggleItem(previous, item)
-                        )
-                      }
-                      tone="amber"
-                    >
-                      {item}
-                    </ChoiceButton>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-rose-300/20 bg-rose-300/[0.05] p-3">
-                <div className="text-[9px] font-black uppercase tracking-[0.16em] text-rose-200">
-                  Existing pain
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {BODY_AREAS.map((item) => (
-                    <ChoiceButton
-                      key={item}
-                      active={painAreas.includes(item)}
-                      onClick={() => {
-                        setPainAreas((previous) =>
-                          toggleItem(previous, item)
-                        );
-                        if (
-                          !painAreas.includes(item) &&
-                          painSeverity === "None"
-                        ) {
-                          setPainSeverity("Mild");
-                        }
-                      }}
-                      tone="rose"
-                    >
-                      {item}
-                    </ChoiceButton>
-                  ))}
-                </div>
-
-                {painSelected ? (
-                  <>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {SEVERITY_OPTIONS.map((item) => (
-                        <ChoiceButton
-                          key={item}
-                          active={painSeverity === item}
-                          onClick={() => setPainSeverity(item)}
-                          tone="rose"
-                        >
-                          {item}
-                        </ChoiceButton>
-                      ))}
-                    </div>
-
-                    <label className="mt-3 flex items-start gap-3 rounded-xl border border-rose-300/20 bg-black/20 p-3">
-                      <input
-                        type="checkbox"
-                        checked={avoidPainAreas}
-                        onChange={(event) =>
-                          setAvoidPainAreas(event.target.checked)
-                        }
-                        className="mt-1"
-                      />
-                      <span>
-                        <span className="block text-xs font-black text-white">
-                          Train around these areas
-                        </span>
-                        <span className="mt-1 block text-[11px] leading-4 text-slate-500">
-                          Protect the painful area and use comfortable alternatives.
-                        </span>
-                      </span>
-                    </label>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {planControl === "coach_assist" ? (
-            <label className="mt-3 flex items-start gap-3 rounded-2xl border border-fuchsia-300/20 bg-fuchsia-300/[0.06] p-3">
-              <input
-                type="checkbox"
-                checked={adjustWorkout}
-                onChange={(event) =>
-                  setAdjustWorkout(event.target.checked)
-                }
-                className="mt-1"
-              />
-              <span>
-                <span className="block text-xs font-black text-white">
-                  Allow suggested adjustments
-                </span>
-                <span className="mt-1 block text-[11px] leading-4 text-slate-500">
-                  SYNC may suggest safer or better options while keeping you in control.
-                </span>
-              </span>
-            </label>
-          ) : null}
-
-          <div className="mt-3 overflow-hidden rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.06]">
-            <button
-              type="button"
-              onClick={() =>
-                setRevisionOpen((current) => !current)
-              }
-              className="flex w-full items-center justify-between gap-3 p-3 text-left"
-            >
-              <span>
-                <span className="block text-[9px] font-black uppercase tracking-[0.16em] text-cyan-200">
-                  {aiRevisedPlan ? "AI revised plan" : "Plan status"}
-                </span>
-                <span className="mt-1 block text-xs leading-5 text-slate-300">
-                  {coachSummary}
-                </span>
-              </span>
-              <span className="shrink-0 text-xs font-black text-cyan-100">
-                {revisionOpen ? "Hide" : "View"}
-              </span>
-            </button>
-
-            {revisionOpen ? (
-              <div className="border-t border-cyan-300/15 px-3 pb-3 pt-3">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                    <div className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">
-                      Your inputs
-                    </div>
-                    <div className="mt-2 space-y-1 text-[11px] leading-4 text-slate-300">
-                      <div>Readiness: {readiness}</div>
-                      <div>Energy: {energy}</div>
-                      <div>
-                        Soreness: {soreAreas.length ? soreAreas.join(", ") : "None"}
-                      </div>
-                      <div>
-                        Pain: {painAreas.length ? `${painSeverity} — ${painAreas.join(", ")}` : "None"}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-lime-300/15 bg-lime-300/[0.04] p-3">
-                    <div className="text-[9px] font-black uppercase tracking-[0.14em] text-lime-200">
-                      What changed and why
-                    </div>
-                    {aiRevisedPlan ? (
-                      <div className="mt-2 space-y-2 text-[11px] leading-4 text-slate-300">
-                        {revisionReasons.map((reason) => (
-                          <div key={reason}>• {reason}</div>
-                        ))}
-                        <div>
-                          • SYNC may revise exercise choice, load, set count, or rest while preserving the workout's intended training focus.
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-2 text-[11px] leading-4 text-slate-300">
-                        No revision was triggered. The original workout remains scheduled.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {!canBegin ? (
-            <div className="mt-3 rounded-2xl border border-rose-300/25 bg-rose-300/10 p-3 text-xs font-bold leading-5 text-rose-100">
-              Severe pain should not be pushed through. Continue only with an appropriate medically cleared plan.
-            </div>
-          ) : null}
-        </div>
-
-        <div className="syncfit-ready-actions shrink-0 border-t border-lime-300/15 bg-[#07111f]/98 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-xl">
-          <div className="grid grid-cols-[0.75fr_1.25fr] gap-2">
-            <button
-              type="button"
+        <footer className="syncfit-ready-actions sw-ready-actions">
+          {!canBegin ? <p className="sw-ready-warning" role="alert">Severe pain should not be pushed through. Continue only with an appropriate medically cleared plan.</p> : null}
+          <div className="sw-ready-action-grid">
+            <button type="button" className="sw-ready-quick-start"
               disabled={!canBegin || painSelected || soreAreas.length > 0}
               onClick={() =>
                 submit({
@@ -556,28 +411,17 @@ export default function PreWorkoutCheckInDrawer({
                   sore_areas: [],
                   preworkout_pain_areas: [],
                   preworkout_pain_severity: "None",
-                  adjust_workout:
-                    planControl === "adaptive",
+                  adjust_workout: planControl === "adaptive",
                   ai_revised_plan: false,
                   ai_revision_reasons: [],
                   quick_start: true,
                 })
-              }
-              className="h-12 rounded-2xl border border-white/10 bg-white/[0.04] px-2 text-xs font-black text-slate-200"
-            >
-              Feeling Good
-            </button>
-
-            <button
-              type="button"
-              disabled={!canBegin}
-              onClick={() => submit()}
-              className="h-12 rounded-2xl border border-lime-300/30 bg-lime-300/15 text-sm font-black text-lime-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
+              }>Feeling Good</button>
+            <button type="button" className="sw-ready-primary" disabled={!canBegin} onClick={() => submit()}>
               {aiRevisedPlan ? "Start Revised Workout" : "Start Workout"}
             </button>
           </div>
-        </div>
+        </footer>
       </section>
     </div>, document.body
   );
