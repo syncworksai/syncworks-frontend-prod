@@ -1,6 +1,6 @@
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {Link,Navigate} from "react-router-dom";
-import {ArrowLeft,RefreshCw,ClipboardList,FolderKanban,CalendarDays,FileText,Download,ChevronLeft,ChevronRight} from "lucide-react";
+import {ArrowLeft,RefreshCw,ClipboardList,FolderKanban,CalendarDays,FileText,Download,ChevronLeft,ChevronRight,LayoutGrid,Inbox,NotebookText,Upload,BriefcaseBusiness,Wallet,HeartPulse,Building2,Dumbbell,Users,Trophy,Home,Lightbulb,ListChecks,AlertCircle,Sparkles} from "lucide-react";
 import {useAuth} from "../auth/AuthContext";
 import {projectsFounderAccess} from "../components/customer/projectsScope.mjs";
 import api,{getToken} from "../api/client";
@@ -25,6 +25,8 @@ function useBounds(){
   return()=>{ro?.disconnect();mo?.disconnect();window.removeEventListener("resize",queue);window.removeEventListener("transitionend",queue,true);window.removeEventListener("animationend",queue,true);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue)};
  },[]);return bounds;
 }
+const desktopCategoryIcons=[BriefcaseBusiness,Wallet,HeartPulse,Building2,Dumbbell,Users,Trophy,Home,Lightbulb];
+const desktopTabIcons={Overview:LayoutGrid,Records:Inbox,Import:Upload,Notes:NotebookText};
 const recordStatus=x=>String(x.status||"Unknown").toLowerCase().replace(/_/g," ");
 const readLocal=key=>{try{return normalizeLocal(JSON.parse(localStorage.getItem(key)||"[]"))}catch{return []}};
 function downloadNotes(notes){
@@ -43,6 +45,9 @@ function Center({ownerId}){
  useEffect(()=>{active.current=true;refresh();return()=>{active.current=false;serial.current++}},[]);
  const account=useMemo(()=>accountItems(rows),[rows]);
  const unsorted=categoryCounts(account,UNSORTED);
+ const openRecords=account.filter(x=>["OPEN","ACTIVE"].includes(x.status));
+ const recentOpen=[...openRecords].sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,3);
+ const verifiedCount=n=>loadState==="ready"?n:"—";
  const current=account.filter(x=>(category==="All"||x.category===category)&&(filter==="All"||(filter==="Task"&&x.type==="Task")||(filter==="Project"&&x.type==="Project")||(filter==="Open"&&["OPEN","ACTIVE"].includes(x.status))||(filter==="Done"&&["DONE","COMPLETED"].includes(x.status))));
  const sorted=[...current].sort((a,b)=>Number(!["OPEN","ACTIVE"].includes(a.status))-Number(!["OPEN","ACTIVE"].includes(b.status))||Number(b.id)-Number(a.id));
  const perPage=3,maxPage=Math.max(0,Math.ceil(sorted.length/perPage)-1),selectedPage=Math.min(page,maxPage);
@@ -70,12 +75,28 @@ function Center({ownerId}){
  const localPages=Math.max(0,Math.ceil(notes.length/2)-1),localPage=Math.min(page,localPages);
  return <main className="cc-center" style={{"--cc-top":bounds.top+"px","--cc-bottom":bounds.bottom+"px"}} data-command-center>
   <header className="cc-header"><Link to="/customer" aria-label="Back to home"><ArrowLeft size={19}/></Link><div><small>PRIVATE FOUNDER PILOT</small><h1>Command Center</h1></div><button disabled={loadState==="loading"||busy} onClick={refresh} aria-label="Refresh account records"><RefreshCw size={18}/></button></header>
-  <nav className="cc-tabs" aria-label="Command Center sections">{["Overview","Records","Import","Notes"].map(v=><button key={v} aria-pressed={view===v||(v==="Import"&&view==="Review")} disabled={busy} onClick={()=>openView(v)}>{v}</button>)}</nav>
+  <nav className="cc-tabs" aria-label="Command Center sections"><div className="cc-desktop-only cc-sidebar-label"><small>COMMAND CENTER</small><strong>My workspace</strong></div>{["Overview","Records","Import","Notes"].map(v=>{const Icon=desktopTabIcons[v];return <button key={v} aria-pressed={view===v||(v==="Import"&&view==="Review")} disabled={busy} onClick={()=>openView(v)}><Icon className="cc-desktop-only" size={18} aria-hidden="true"/><span>{v}</span><ChevronRight className="cc-desktop-only cc-nav-arrow" size={15} aria-hidden="true"/></button>})}<div className="cc-desktop-only cc-sidebar-brand"><img src="/brands/syncworks-metallic-s-desktop.webp" alt=""/><strong>SyncWorks</strong></div></nav>
   <div className="cc-message" role={error?"alert":"status"}>{error||notice||(loadState==="ready"?"Account records synced. Categories use saved labels or linked apps.":loadState==="loading"?"Loading your account records…":"Account records are unavailable.")}</div>
   {view==="Overview"&&<section className="cc-overview">
-   <div className="cc-category" aria-label="Responsibility categories">{CATEGORIES.map(c=>{const counts=categoryCounts(account,c);return <button key={c} onClick={()=>openView("Records",c)}><strong>{c}</strong><small>{loadState==="ready"?counts.open+" open · "+counts.total+" total":"—"}</small></button>})}</div>
-   <div className="cc-overview-actions"><button className="cc-all" onClick={()=>openView("Records")}>All records {loadState==="ready"?"· "+account.length:""}</button><button className="cc-unsorted" onClick={()=>openView("Records",UNSORTED)}><strong>Review Unsorted {loadState==="ready"?"· "+unsorted.total:""}</strong><small>{loadState==="ready"?unsorted.open+" open · review saved categories":"Not yet loaded"}</small></button></div>
-   <div className="cc-links"><Link to="/customer/tasks"><ClipboardList size={15}/> Tasks</Link><Link to="/customer/projects?scope=personal"><FolderKanban size={15}/> Projects</Link><Link to="/calendar"><CalendarDays size={15}/> Calendar</Link><Link to="/sync/assist/chief"><FileText size={15}/> Sydney Brief</Link></div>
+   <div className="cc-main-dashboard">
+    <div className="cc-desktop-only cc-summary-heading"><small>YOUR WORK AT A GLANCE</small><h2>Stay on top of what matters.</h2><p>One place to review existing tasks, projects and decisions.</p></div>
+    <div className="cc-desktop-only cc-metrics" aria-label="Account overview metrics">
+     <button onClick={()=>openView("Records")}><Inbox size={20}/><small>Account records</small><strong>{verifiedCount(account.length)}</strong></button>
+     <button onClick={()=>{openView("Records");setFilter("Open")}}><ListChecks size={20}/><small>Open records</small><strong>{verifiedCount(openRecords.length)}</strong></button>
+     <button onClick={()=>openView("Records",UNSORTED)}><AlertCircle size={20}/><small>Unsorted records</small><strong>{verifiedCount(unsorted.total)}</strong></button>
+    </div>
+    <div className="cc-desktop-only cc-section-title"><LayoutGrid size={17}/><h2>Responsibility areas</h2><small>Choose an area to review its records</small></div>
+    <div className="cc-category" aria-label="Responsibility categories">{CATEGORIES.map((c,i)=>{const counts=categoryCounts(account,c),Icon=desktopCategoryIcons[i];return <button key={c} onClick={()=>openView("Records",c)}><Icon className="cc-desktop-only cc-area-icon" size={22} aria-hidden="true"/><strong>{c}</strong><small>{loadState==="ready"?counts.open+" open · "+counts.total+" total":"—"}</small><ChevronRight className="cc-desktop-only cc-area-arrow" size={15} aria-hidden="true"/></button>})}</div>
+   </div>
+   <aside className="cc-dashboard-rail">
+    <div className="cc-desktop-only cc-section-title"><AlertCircle size={17}/><h2>Needs review</h2></div>
+    <div className="cc-overview-actions"><button className="cc-all" onClick={()=>openView("Records")}>All records {loadState==="ready"?"· "+account.length:""}</button><button className="cc-unsorted" onClick={()=>openView("Records",UNSORTED)}><strong>Review Unsorted {loadState==="ready"?"· "+unsorted.total:""}</strong><small>{loadState==="ready"?unsorted.open+" open · review saved categories":"Not yet loaded"}</small></button></div>
+    <section className="cc-desktop-only cc-recent" aria-label="Recent open records"><div className="cc-section-title"><ListChecks size={17}/><h2>Recent open records</h2></div>
+      {loadState==="ready"?recentOpen.length?recentOpen.map(row=><button key={row.id} title={row.title} onClick={()=>{openView("Records",row.category);setFilter("Open");setDetail(row)}}><span><strong>{row.title}</strong><small>{row.category} · {row.type}</small></span><ChevronRight size={15}/></button>):<p>No open records.</p>:<p>Account records not yet confirmed.</p>}
+    </section>
+    <div className="cc-desktop-only cc-section-title"><Sparkles size={17}/><h2>Quick access</h2></div>
+    <div className="cc-links"><Link to="/customer/tasks"><ClipboardList size={15}/> Tasks</Link><Link to="/customer/projects?scope=personal"><FolderKanban size={15}/> Projects</Link><Link to="/calendar"><CalendarDays size={15}/> Calendar</Link><Link to="/sync/assist/chief"><FileText size={15}/> Sydney Brief</Link></div>
+   </aside>
   </section>}
   {view==="Records"&&<section className="cc-body">
    <div className="cc-select"><label>Area<select value={category} onChange={e=>{setCategory(e.target.value);setPage(0);setDetail(null)}}>{["All",...CATEGORIES,UNSORTED].map(x=><option key={x}>{x}</option>)}</select></label><label>Show<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);setDetail(null)}}>{["All","Open","Done","Task","Project"].map(x=><option key={x}>{x}</option>)}</select></label></div>
