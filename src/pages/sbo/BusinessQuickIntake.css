@@ -61,3 +61,22 @@ dialog[data-sw-business-theme="light"][data-intake-drawer] input,dialog[data-sw-
 }
 .sw-intake-route-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 @media(max-width:899px){.sw-intake-route-actions button{padding:7px 6px;font-size:11px;gap:4px}.sw-intake-route-actions button svg{width:15px;height:15px}.sw-intake-route-actions .sw-intake-mini span{white-space:normal;line-height:1.12}}
+/* Reuse the approved address/place lookup inline; search remains an explicit
+   action and results stay within the drawer instead of opening another page. */
+.sw-intake-place{min-width:0;display:flex;flex-direction:column;gap:5px}
+.sw-intake-place .sw-place-search-compact>span:first-child{font:inherit;letter-spacing:0;text-transform:none;margin:0;color:var(--intake-muted)}
+.sw-intake-place .sw-place-search-compact input{width:100%;min-width:0;height:40px;border-radius:12px;border:1px solid var(--intake-border)!important;background:#10100f!important;color:var(--intake-text)!important;padding:7px 24px 7px 29px;font:inherit}
+.sw-intake-place .sw-place-search-compact .flex.gap-2{gap:5px}
+.sw-intake-place .sw-place-search-compact .relative>svg{left:8px;color:var(--intake-gold);width:15px}
+.sw-intake-place .sw-place-search-compact button[aria-label="Search address"]{width:40px;min-width:40px;padding:0!important;display:grid;place-items:center}
+.sw-intake-place .sw-place-search-compact button[aria-label="Clear address"]{min-height:24px;height:24px;width:24px;padding:0!important;right:2px;border:0!important;background:transparent!important}
+.sw-intake-place .sw-place-search-compact button[aria-label="Clear address"] svg{width:13px;height:13px}
+.sw-intake-place .sw-place-search-results{display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto;border:1px solid var(--intake-border);border-radius:12px;padding:4px;background:var(--intake-bg);overscroll-behavior:contain}
+.sw-intake-place .sw-place-search-results button{border-radius:10px!important;padding:6px!important;font-size:11px!important;text-align:left}
+.sw-intake-place .sw-place-search-results button :is(b,span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-intake-place .sw-place-search-results svg{color:var(--intake-gold)}
+.sw-intake-place .sw-intake-saved-address{align-self:flex-start;display:flex;align-items:center;gap:4px;min-height:28px;padding:4px 7px;font-size:10px;color:var(--intake-gold)!important}
+@media(max-width:899px){.sw-intake-place .sw-place-search-compact input{font-size:16px;min-height:42px}.sw-intake-place .sw-place-search-compact button[aria-label="Clear address"]{min-height:24px!important}}
+.sw-intake-place{position:relative}
+.sw-intake-place .sw-intake-saved-address{position:absolute;top:-3px;right:0;min-height:22px!important;padding:3px 6px;font-size:10px}
+.sw-intake-place .sw-place-search-compact>span:first-child{padding-right:100px;min-height:17px}
