@@ -169,7 +169,7 @@ export default function GlobalModeBar() {
     navigate(target);
   };
 
-  useEffect(() => setOpen(false), [location.pathname, location.search]);
+  useEffect(() => setOpen(Boolean(location.pathname === "/customer" && location.state?.openSyncWorksDashboards)), [location.pathname, location.search, location.key]);
   useEffect(() => { if (open) { setMenuSection("dashboards"); setBusinessExpanded(mode === "SBO"); } }, [open, mode]);
   useEffect(()=>{const show=()=>{setMenuSection("dashboards");setOpen(true);};window.addEventListener("sw:dashboards-open",show);return()=>window.removeEventListener("sw:dashboards-open",show);},[]);
   useEffect(() => {
