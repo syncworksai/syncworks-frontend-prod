@@ -311,3 +311,30 @@ test("guided panel gates actual parent start behind readiness, pauses on account
  assert.match(drawer,/allowed: adaptiveCoachAllowed&&!guidedLocal/);
  assert.match(drawer,/adaptiveRestDecision\(\{allowed:adaptiveCoachAllowed&&!guidedLocal/);
 });
+
+test("Sophie mobile overlay follows visual viewport and anchors independent chat controls",()=>{
+ const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/customer-health/syncfit.css",import.meta.url),"utf8");
+ assert.match(coach,/visualViewport/);
+ assert.match(coach,/--sf-chat-visible-height/);
+ assert.match(coach,/data-sf-keyboard=/);
+ assert.match(coach,/aria-expanded=\{menuOpen\}/);
+ assert.match(coach,/aria-label="Coach message"/);
+ assert.match(css,/@media \(max-width:1023px\)\s*\{\s*\.syncfit-coach-drawer\.sf-chat-overlay/);
+ assert.match(css,/height:var\(--sf-chat-visible-height,100dvh\)/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-sheet\s*\{[^}]*display:flex!important/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-messages\s*\{[^}]*overflow-y:auto!important/);
+ assert.match(css,/\.sf-chat-overlay \.sf-chat-composer\s*\{[^}]*flex:0 0 auto!important/);
+ assert.match(css,/\.sf-chat-overlay\[data-sf-keyboard="true"\] \.syncfit-coach-options/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\)\s*\{\s*\.sf-chat-overlay \.sf-chat-sheet\s*\{animation:none!important/);
+});
+
+import {coachUsageMeter,coachUsageDollars} from "../src/components/customer-health/healthCoachUsageMeter.mjs";
+test("Sophie meter displays only the current enforced combined server ledger; no legacy, expired, inconsistent or invented number",()=>{
+ const now=new Date("2027-01-01T12:00:00Z"),status={paid_provider_calls_require_verified_budget:true,included_usage:{status:"ledger_available",enforcement_active:true,included_micros:2000000,ai_micros:600000,speech_micros:200000,remaining_micros:1200000,period_end:"2027-02-01T00:00:00Z"}};
+ const meter=coachUsageMeter(status,now);
+ assert.deepEqual([meter.used,meter.remaining,meter.percent,meter.aiPercent,meter.speechPercent],[800000,1200000,40,30,10]);
+ assert.equal(coachUsageDollars(800000),"$0.80");
+ const coach=readFileSync(new URL("../src/components/customer-health/CoachChatDrawer.jsx",import.meta.url),"utf8");assert.match(coach,/const \[usageRead,setUsageRead\]=useState\(null\)/);assert.match(coach,/getHealthAiStatus\(\).then/);assert.match(coach,/meter.percent>=80/);assert.match(coach,/meter.percent>=90/);assert.match(coach,/Included usage exhausted/);assert.equal(coachUsageDollars(1),"<$0.01");
+ for(const x of [null,{...status,paid_provider_calls_require_verified_budget:false},{...status,included_usage:{...status.included_usage,enforcement_active:false}}, {...status,included_usage:{...status.included_usage,status:"period_unverified"}},{...status,included_usage:{...status.included_usage,period_end:"2026-12-31T00:00:00Z"}},{...status,included_usage:{...status.included_usage,remaining_micros:0}},{...status,included_usage:{...status.included_usage,ai_micros:null}}])assert.equal(coachUsageMeter(x,now),null);
+});

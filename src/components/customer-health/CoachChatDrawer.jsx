@@ -9,12 +9,13 @@ import React, {
 
 import { Volume2, VolumeX, Ellipsis, X, Send, LoaderCircle, CalendarDays, Phone } from "lucide-react";
 import {SYNCFIT_SOPHIE_AVATAR} from "./healthCoachDock.mjs";
-import { createHealthCoachTurn, patchCustomerHealthProfile, getHealthLiveVoiceReadiness } from "../../api/customerHealth";
+import { createHealthCoachTurn, patchCustomerHealthProfile, getHealthLiveVoiceReadiness, getHealthAiStatus } from "../../api/customerHealth";
 import {getToken} from "../../api/client";
 import {readSavedGyms,readHealthCoachingContext} from "./healthCoachingContext";
 import {HEALTH_EXERCISE_CATALOG} from "./healthExerciseCatalog";
 import {prepareGroundedApproval} from "./healthGroundedWeeklyPlan.mjs";
 import {healthOwnerKey} from "./healthOwnedRecovery.mjs";
+import {coachUsageMeter,coachUsageDollars} from "./healthCoachUsageMeter.mjs";
 
 import {
   clearCoachPlanProposal,
@@ -32,6 +33,34 @@ import {
 
 function cx(...classes) {
   return classes.filter(Boolean).join(" ");
+}
+
+
+function CoachUsageMeter({read}) {
+  const meter=coachUsageMeter(read?.status);
+  const bar=(label,amount,percent,kind)=>(
+    <div className="sf-chat-meter-row">
+      <div><span>{label}</span><strong>{coachUsageDollars(amount)}</strong></div>
+      <div className={"sf-chat-meter-track "+kind} role="meter" aria-label={label+" of shared included usage"} aria-valuemin={0} aria-valuemax={meter.cap} aria-valuenow={amount} aria-valuetext={coachUsageDollars(amount)+" of "+coachUsageDollars(meter.cap)}>
+        <span style={{width:Math.min(100,percent)+"%"}}/>
+      </div>
+    </div>
+  );
+  return <section className="sf-chat-menu-usage" aria-label="Current billing period AI usage">
+    <div className="sf-chat-menu-heading">AI usage · Current billing period</div>
+    {read?.phase==="loading" ? <p role="status">Checking the usage ledger…</p> : !meter ?
+      <><div className="sf-chat-meter-unverified" aria-hidden="true"/><p role="status">Usage not verified. Paid AI unavailable until verified. Local planning and guidance remain available.</p></> :
+      <>
+        <p>{coachUsageDollars(meter.used)} used or reserved of {coachUsageDollars(meter.cap)} included · {coachUsageDollars(meter.remaining)} remaining</p>
+        {bar("Combined",meter.used,meter.percent,"sf-chat-meter-combined")}
+        {bar("AI · fitness + nutrition",meter.ai,meter.aiPercent,"sf-chat-meter-ai")}
+        {bar("Speech",meter.speech,meter.speechPercent,"sf-chat-meter-speech")}
+        {meter.percent>=80&&<p className={meter.percent>=90?"sf-chat-meter-warning sf-chat-meter-urgent":"sf-chat-meter-warning"} role="status">
+          {meter.percent>=100?"Included usage exhausted; local guidance remains available.":meter.percent>=90?"90%+ used or reserved. Review your remaining included allowance.":"80%+ used or reserved. Keep an eye on your included allowance."}
+        </p>}
+        <p>One shared included budget. Period ends {new Date(meter.periodEnd).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}. Top-ups not active.</p>
+      </>}
+  </section>;
 }
 
 function CoachAvatar({sarahAllowed}) {
@@ -349,6 +378,16 @@ export default function CoachChatDrawer({
     useState(false);
   const [menuOpen, setMenuOpen] =
     useState(false);
+  const [usageRead,setUsageRead]=useState(null);
+  useEffect(()=>{
+    if(!open||!menuOpen||!sarahAllowed||!planningOwner||getToken()!==authToken){setUsageRead(null);return;}
+    let active=true;
+    setUsageRead({owner:planningOwner,phase:"loading"});
+    // Existing authenticated GET only: no provider, reservation or paid operation.
+    getHealthAiStatus().then(status=>{if(active&&getToken()===authToken)setUsageRead({owner:planningOwner,phase:"loaded",status});})
+      .catch(()=>{if(active&&getToken()===authToken)setUsageRead({owner:planningOwner,phase:"unverified"});});
+    return()=>{active=false;};
+  },[open,menuOpen,sarahAllowed,planningOwner,authToken]);
   const [sending, setSending] =
     useState(false);
   const [providerNote, setProviderNote] =
@@ -724,7 +763,7 @@ export default function CoachChatDrawer({
   if (!open) return null;
 
   return (
-    <div className="syncfit-coach-drawer sf-chat-overlay" style={viewport?.keyboard?{position:"fixed",top:viewport.top,bottom:"auto",height:viewport.height,maxHeight:viewport.height}:undefined}>
+    <div className="syncfit-coach-drawer sf-chat-overlay" data-sf-keyboard={viewport?.keyboard ? "true" : "false"} style={viewport ? {"--sf-chat-visible-top":`${viewport.top}px`,"--sf-chat-visible-height":`${viewport.height}px`,...(viewport.keyboard ? {position:"fixed",top:viewport.top,bottom:"auto",height:viewport.height,maxHeight:viewport.height} : {})} : undefined}>
       <button
         type="button"
         aria-label="Close coach chat"
@@ -752,20 +791,35 @@ export default function CoachChatDrawer({
             <div className="sf-chat-actions">
               {sarahAllowed&&<button type="button" onClick={checkLiveCall} aria-label="Check Sophie live phone call availability" title="Check live call availability"><Phone size={19}/></button>}
               {sarahAllowed&&<button type="button" onClick={toggleAudio} aria-label={audioEnabled?"Mute coach":"Enable coach audio"} aria-pressed={audioEnabled}>{audioEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}
-              <button type="button" onClick={()=>setMenuOpen(v=>!v)} aria-label="Coach options"><Ellipsis size={20}/></button>
+              <button type="button" onClick={()=>setMenuOpen(v=>!v)} aria-label="Coach options" aria-expanded={menuOpen}><Ellipsis size={20}/></button>
               <button type="button" onClick={onClose} aria-label="Close coach"><X size={20}/></button>
             </div>
           </div>
-          {sarahAllowed&&callNote&&<div role="status" className="mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<div className="mt-2 flex items-center gap-3">{onOpenWorkout&&<button type="button" onClick={onOpenWorkout} className="underline font-bold">Open Workout for local guidance</button>}<button type="button" onClick={()=>setCallNote("")} className="underline">Dismiss</button></div></div>}
+          <div className="sf-chat-extra">
+          {sarahAllowed&&callNote&&<div role="status" className="sf-chat-call-note mx-2 my-1 rounded-xl border border-[#805b49]/50 bg-black/60 p-2 text-xs text-slate-200">{callNote}<div className="mt-2 flex items-center gap-3">{onOpenWorkout&&<button type="button" onClick={onOpenWorkout} className="underline font-bold">Open Workout for local guidance</button>}<button type="button" onClick={()=>setCallNote("")} className="underline">Dismiss</button></div></div>}
           {!menuOpen && <div className="syncfit-sarah-plan-actions" aria-label="Coach plan shortcuts"><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("build")}>Build plan</button><button type="button" disabled={coachAccessPending} onClick={()=>draftPlanIntent("adjust")}>Adjust plan</button></div>}
-          {menuOpen && <div className="syncfit-coach-options">
-            {sarahAllowed&&<><button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button><button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button></>}
-            <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
-            <button type="button" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}>Nutrition</button>
-            <button type="button" onClick={()=>{setShowPlan(v=>!v);setMenuOpen(false);}}>{showPlan?"Back to chat":"View saved plan"}</button>
-            <button type="button" onClick={()=>{setMenuOpen(false);jumpToLatest();}}>Latest message</button>
-            <button type="button" onClick={()=>{if(window.confirm("Reset this conversation?"))handleResetChat();}}>Reset conversation</button>
+          {menuOpen && <div className="syncfit-coach-options" aria-label="Coach menu">
+            {sarahAllowed&&<CoachUsageMeter read={usageRead?.owner===planningOwner&&getToken()===authToken?usageRead:null}/>}
+            <section className="sf-chat-menu-group" aria-label="Plan">
+              <h3 className="sf-chat-menu-heading">Plan</h3>
+              <button type="button" onClick={()=>{setMenuOpen(false);onBuildWorkout?.();}}>Workout plan</button>
+              <button type="button" onClick={()=>{setShowPlan(v=>!v);setMenuOpen(false);}}>{showPlan?"Back to chat":"View saved plan"}</button>
+              <button type="button" onClick={()=>{setMenuOpen(false);onOpenNutrition?.();}}>Nutrition</button>
+            </section>
+            {sarahAllowed&&<section className="sf-chat-menu-group sf-chat-menu-audio" aria-label="Audio and briefing">
+              <h3 className="sf-chat-menu-heading">Audio &amp; briefing</h3>
+              <button type="button" onClick={()=>{setMenuOpen(false);replayLatest();}}>Replay latest</button>
+              <button type="button" onClick={()=>{setMenuOpen(false);replayDailyBriefing();}}>Play briefing</button>
+            </section>}
+            <section className="sf-chat-menu-group" aria-label="Conversation">
+              <h3 className="sf-chat-menu-heading">Conversation</h3>
+              <button type="button" onClick={()=>{setMenuOpen(false);jumpToLatest();}}>Latest message</button>
+            </section>
+            <section className="sf-chat-menu-reset" aria-label="Reset conversation">
+              <button type="button" onClick={()=>{if(window.confirm("Reset this conversation?"))handleResetChat();}}>Reset conversation</button>
+            </section>
           </div>}
+          </div>
         </div>
 
         <div
@@ -797,7 +851,7 @@ export default function CoachChatDrawer({
           ) : null}
         </div>
 
-        {proposal?.status === "proposed" && proposal.version==="grounded-v1" && !showPlan && <div className="shrink-0 border-t border-[#805b49]/60 bg-[#181310] p-3" aria-label="Workout plan approval">
+        {proposal?.status === "proposed" && proposal.version==="grounded-v1" && !showPlan && <div className="sf-chat-plan-review shrink-0 border-t border-[#805b49]/60 bg-[#181310] p-3" aria-label="Workout plan approval">
           <p className="mb-2 text-xs text-[#e2b5a0]">{proposal.workouts?.length || 0} proposed workouts{proposal.start_ymd ? ` · starting ${proposal.start_ymd}` : ""}. Not scheduled yet.</p>
           <button type="button" onClick={()=>setShowPlan(true)} className="min-h-11 w-full rounded-xl border border-[#805b49] px-2 text-sm text-white">Review exact plan</button>
         </div>}
@@ -809,6 +863,7 @@ export default function CoachChatDrawer({
           <div className="sf-chat-input-row">
             <textarea
               ref={inputRef}
+              aria-label="Coach message"
               value={input}
               onChange={(event) =>
                 setInput(event.target.value)
