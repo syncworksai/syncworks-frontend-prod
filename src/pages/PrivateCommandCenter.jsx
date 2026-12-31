@@ -12,17 +12,17 @@ function useBounds(){
  const [bounds,setBounds]=useState({top:80,bottom:86});
  useEffect(()=>{let frame=0;
   const measure=()=>{const viewport=window.visualViewport,top=viewport?.offsetTop||0,end=Math.min(innerHeight,top+(viewport?.height||innerHeight));
-   const header=document.querySelector("[data-syncworks-global-header]")?.getBoundingClientRect();
+   const headerEl=document.querySelector("[data-syncworks-global-header]");if(headerEl)ro?.observe(headerEl);const header=headerEl?.getBoundingClientRect();
    const start=Math.max(top,header?.height?header.bottom:top+10)+6;
-   const docks=Array.from(document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav,.sw-global-sync-launcher")).map(el=>el.getBoundingClientRect()).filter(r=>r.height&&r.width&&r.top>start);
+   const docks=Array.from(document.querySelectorAll("nav[data-simple-customer-nav],nav.sw-role-mobile-nav,.sw-global-sync-launcher")).map(el=>{ro?.observe(el);return el.getBoundingClientRect()}).filter(r=>r.height&&r.width&&r.top>start);
    const bottom=Math.max(0,innerHeight-Math.max(start,Math.min(end-6,...docks.map(r=>r.top-6))));
    setBounds(v=>v.top===Math.round(start)&&v.bottom===Math.round(bottom)?v:{top:Math.round(start),bottom:Math.round(bottom)});};
   const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure)};
   const ro=typeof ResizeObserver==="function"?new ResizeObserver(queue):null;
   document.querySelectorAll("[data-syncworks-global-header],nav[data-simple-customer-nav],nav.sw-role-mobile-nav,.sw-global-sync-launcher").forEach(el=>ro?.observe(el));
   const mo=typeof MutationObserver==="function"?new MutationObserver(queue):null;mo?.observe(document.body,{childList:true,subtree:true});
-  queue();window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);window.visualViewport?.addEventListener("scroll",queue);
-  return()=>{cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue)};
+  queue();window.addEventListener("resize",queue);window.addEventListener("transitionend",queue,true);window.addEventListener("animationend",queue,true);window.visualViewport?.addEventListener("resize",queue);window.visualViewport?.addEventListener("scroll",queue);
+  return()=>{cancelAnimationFrame(frame);ro?.disconnect();mo?.disconnect();window.removeEventListener("resize",queue);window.removeEventListener("transitionend",queue,true);window.removeEventListener("animationend",queue,true);window.visualViewport?.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("scroll",queue)};
  },[]);return bounds;
 }
 const recordStatus=x=>String(x.status||"Unknown").toLowerCase().replace(/_/g," ");
