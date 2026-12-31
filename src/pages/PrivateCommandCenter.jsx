@@ -58,7 +58,7 @@ function Center({ownerId}){
   if(writing.current||busy||receipts[marker])return;
   writing.current=true;setBusy(true);setError("");setNotice("");
   try{
-   const result=await saveReviewedTask({item,scopeValid,readFresh:()=>{window.dispatchEvent(new Event("syncworks:tasks-changed"));return fetchPersonalCalendarEvents({maxDurationMs:18000})},post:payload=>api.post("/personal-calendar/events/",payload,{timeout:45000})});
+   const result=await saveReviewedTask({item,scopeValid,readFresh:()=>{window.dispatchEvent(new Event("syncworks:tasks-changed"));return fetchPersonalCalendarEvents({maxDurationMs:18000})},post:payload=>api.post("/personal-calendar/events/",payload,{timeout:45000,expectedAuthToken:session.current})});
    if(!scopeValid())return;
    if(result.status==="saved"){setReceipts(v=>({...v,[marker]:"Saved to your account"}));setNotice("One task saved. Open Tasks to see it; Sydney uses the existing account task feed when eligible for its brief.");window.dispatchEvent(new Event("syncworks:tasks-changed"));await refresh()}
    else if(result.status==="duplicate"){setReceipts(v=>({...v,[marker]:"Matching account task already exists"}));setNotice("Matching title/import already exists. No duplicate was created.");}
