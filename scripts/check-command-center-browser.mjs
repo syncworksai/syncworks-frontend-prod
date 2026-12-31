@@ -21,9 +21,9 @@ const harness=`<!doctype html><html><body><pre id="receipt"></pre><script>
  const d=()=>f.contentDocument,q=s=>d().querySelector(s),button=text=>Array.from(d().querySelectorAll(".cc-center button")).find(b=>b.textContent.trim()===text);
  async function tap(text){const b=button(text);check(b&&!b.disabled,"Unavailable button "+text);b.click();await wait()}
  try{
- await until(()=>q("[data-command-center]")&&q(".cc-message")?.textContent.includes("synced"),"founder account records");await wait(400);
+ await until(()=>q("[data-command-center]")&&q(".cc-message")?.textContent.includes("synced"),"founder account records");await until(()=>{const a=q(".cc-center")?.getBoundingClientRect(),h=q("[data-syncworks-global-header]")?.getBoundingClientRect();return a&&(!h||a.top>=h.bottom-1)},"settled header bounds");await wait(120);
  const box=q(".cc-center").getBoundingClientRect(),header=q("[data-syncworks-global-header]")?.getBoundingClientRect(),dock=q("nav[data-simple-customer-nav]")?.getBoundingClientRect();
- check(d().scrollingElement.scrollHeight<=cfg.h+1,"Root vertical overflow");check(d().documentElement.scrollWidth<=cfg.w+1,"Horizontal overflow");check(!header||box.top>=header.bottom-1,"Header overlap");check(!dock||!dock.height||box.bottom<=dock.top+1,"Dock overlap");
+ check(d().scrollingElement.scrollHeight<=cfg.h+1,"Root vertical overflow");check(d().documentElement.scrollWidth<=cfg.w+1,"Horizontal overflow");check(!header||box.top>=header.bottom-1,"Header overlap top="+box.top+" header="+header?.bottom);check(!dock||!dock.height||box.bottom<=dock.top+1,"Dock overlap");
  check(q(".cc-category").querySelectorAll("button").length===9,"Category grid");check(q(".cc-overview").scrollHeight<=q(".cc-overview").clientHeight+2,"Overview scroll");
  const item=Array.from(q(".cc-category").querySelectorAll("button")).find(b=>b.textContent.includes("SyncWorks pilot"));check(item.textContent.includes("2 open"),"Account category count");item.click();await wait();
  check(q(".cc-list").textContent.includes("Synthetic launch project")&&q(".cc-list").textContent.includes("Review the synthetic pilot checklist"),"Existing task and project not represented");
