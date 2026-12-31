@@ -257,8 +257,10 @@ export default function PreWorkoutCheckInDrawer({
     ? `${soreAreas.length} sore · ${painAreas.length} pain (${painSeverity})`
     : soreAreas.length ? `${soreAreas.length} sore · No pain` : "Optional · None selected";
   const bodyView = view === "body";
+  const painSettingsView = view === "pain-settings";
   const planDetailView = view === "plan";
-  const heading = bodyView ? "Body check" : planDetailView ? "Plan details" : title;
+  const heading = painSettingsView ? "Pain check" : bodyView ? "Body check" : planDetailView ? "Plan details" : title;
+  const backView = () => setView(painSettingsView ? "body" : "summary");
 
   function chooseBodyKind(kind) {
     setBodyKind(kind);
@@ -281,7 +283,7 @@ export default function PreWorkoutCheckInDrawer({
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           event.stopPropagation();
-          if (view !== "summary") setView("summary");
+          if (view !== "summary") backView();
           else onClose?.();
         }}>
         <header className="sw-ready-header">
@@ -296,8 +298,8 @@ export default function PreWorkoutCheckInDrawer({
             ) : <p title={title}>{title}</p>}
           </div>
           <button type="button" className="sw-ready-close"
-            aria-label={view === "summary" ? "Close pre-workout check-in" : "Back to ready check"}
-            onClick={view === "summary" ? onClose : () => setView("summary")}>{view === "summary" ? "×" : "←"}</button>
+            aria-label={view === "summary" ? "Close pre-workout check-in" : painSettingsView ? "Back to body check" : "Back to ready check"}
+            onClick={view === "summary" ? onClose : backView}>{view === "summary" ? "×" : "←"}</button>
         </header>
 
         {view === "summary" ? (
@@ -346,15 +348,22 @@ export default function PreWorkoutCheckInDrawer({
             </section>
 
             {bodyKind === "pain" && painSelected ? (
-              <>
-                <ChoiceGroup title="Pain severity" options={SEVERITY_OPTIONS} value={painSeverity} onChange={setPainSeverity} />
-                <label className="sw-ready-check-row">
-                  <input type="checkbox" checked={avoidPainAreas} onChange={event => setAvoidPainAreas(event.target.checked)} />
-                  <span>Train around these areas</span>
-                </label>
-                <p className="sw-ready-help">Protect the painful area and use comfortable alternatives.</p>
-              </>
+              <ReadyRow title="Pain severity & protection" summary={`${painSeverity} · Train around: ${avoidPainAreas ? "On" : "Off"}`}
+                action="Review" onClick={() => setView("pain-settings")} />
             ) : <p className="sw-ready-help">Tap any relevant areas. Changing pages or returning to the ready check keeps your selections.</p>}
+          </main>
+        ) : painSettingsView ? (
+          <main className="syncfit-ready-content sw-ready-main sw-ready-pain" aria-label="Pain severity and protection">
+            <section className="sw-ready-detail-card">
+              <div className="sw-ready-label">Existing pain · {painAreas.length} selected</div>
+              <p>{painAreas.join(", ")}</p>
+            </section>
+            <ChoiceGroup title="Pain severity" options={SEVERITY_OPTIONS} value={painSeverity} onChange={setPainSeverity} />
+            <label className="sw-ready-check-row">
+              <input type="checkbox" checked={avoidPainAreas} onChange={event => setAvoidPainAreas(event.target.checked)} />
+              <span>Train around these areas</span>
+            </label>
+            <p className="sw-ready-help">Protect the painful area and use comfortable alternatives.</p>
           </main>
         ) : (
           <main className="syncfit-ready-content sw-ready-main sw-ready-plan" aria-label="Scientific focus and workout plan">

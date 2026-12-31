@@ -35,6 +35,9 @@ test("body and plan navigation retains input state; choices expose accessible pr
  assert.match(drawer,/aria-pressed=\{active\}/);
  assert.match(drawer,/aria-modal="true"/);
  assert.match(drawer,/aria-label="Next body areas"/);
+ assert.match(drawer,/aria-label="Pain severity and protection"/);
+ assert.match(drawer,/Back to body check/);
+ assert.match(drawer,/setView\("pain-settings"\)/);
  assert.match(drawer,/aria-label="Plan detail views"/);
  assert.match(drawer,/aria-label="Scientific focus and workout plan"/);
  assert.match(drawer,/setAvoidPainAreas\(event.target.checked\)/);
