@@ -1,0 +1,8 @@
+.sw-connection-info{display:inline-grid;place-items:center;flex:none;min-height:44px;min-width:44px;color:#dfc18d;background:transparent;border:0;border-radius:50%;cursor:pointer}
+.sw-connection-info-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),460px);max-height:min(80dvh,600px);overflow:auto;background:#080808;color:#f5e8d5;border:1px solid #dfc18d66;border-radius:20px;padding:0;z-index:999}
+.sw-connection-info-dialog::backdrop{background:#0009;backdrop-filter:blur(7px)}
+.sw-connection-info-dialog header{position:sticky;top:0;background:#080808;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #dfc18d33}
+.sw-connection-info-dialog header h2{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.sw-connection-info-dialog header button{min-width:44px;min-height:44px;display:grid;place-items:center}
+.sw-connection-info-copy{padding:16px;display:grid;gap:12px;line-height:1.55;overflow-wrap:anywhere}
+.sw-connection-info:focus-visible,.sw-connection-info-dialog button:focus-visible{outline:2px solid #dfc18d;outline-offset:2px}

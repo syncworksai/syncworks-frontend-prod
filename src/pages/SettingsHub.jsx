@@ -20,6 +20,7 @@ import {
   WalletCards,
 } from "lucide-react";
 
+import ConnectionInfo,{INTEGRATION_REQUEST} from "../components/ConnectionInfo";
 import useCustomerPhoneMode from "../components/customer/useCustomerPhoneMode";
 import "./IdentitySettingsMobile.css";
 import ModeBar from "../components/ModeBar";
@@ -105,7 +106,7 @@ function Status({ active, label, warning = false }) {
 }
 
 function ConnectionCard({ icon: Icon, title, description, active, status, price, button, onClick, muted = false, detail, warning = false, compact = false }) {
-  if(compact)return <section className="sw-registry-item"><button type="button" onClick={onClick} className="sw-registry-action"><Icon size={21}/><span><strong>{title}</strong><small>{button}</small></span><Status active={active} label={status} warning={warning}/></button><details><summary>Details{price?` · ${price}`:""}</summary><p>{description}</p>{detail&&<p>{detail}</p>}</details></section>;
+  if(compact)return <section className="sw-registry-item sw-connection-card"><button type="button" onClick={onClick} className="sw-registry-action"><Icon size={21}/><span><strong>{title}</strong><small>{button}{price?` · ${price}`:""}</small></span><Status active={active} label={status} warning={warning}/></button><ConnectionInfo title={title}><p>{description}</p>{detail&&<p>{detail}</p>}{price&&<p>{price}</p>}</ConnectionInfo></section>;
   return (
     <div className={cx(
       "rounded-3xl border p-4 transition",
@@ -251,7 +252,7 @@ function SettingsRegistry({embeddedSection,onNavigate}) {
 
             {embeddedSection!=="workspaces"&&<Card title="External services & permissions" subtitle="Status is checked through the owning module.">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {embeddedSection!=="services"&&                <ConnectionCard compact={!!embeddedSection} icon={CalendarDays} title="External calendars" description="Google and Outlook connections feeding the master calendar." active={calendarConnected} status={!registry ? "Not verified" : registry?.calendar?.error ? "Needs attention" : calendarConnected ? `${registry.calendar.count} connected` : "Not connected"} detail={calendarConnected ? `${registry.calendar.providers.join(", ") || "Calendar"} · last sync ${formatSync(registry.calendar.lastSyncedAt)}` : "Open Calendar to connect Google or Outlook."} button="Manage calendars" onClick={() => nav("/calendar")} muted={!calendarConnected} warning={!!registry?.calendar?.error} />}
+                {embeddedSection!=="services"&&                <ConnectionCard compact={!!embeddedSection} icon={CalendarDays} title="External calendars" description="Google requests full Calendar access. Outlook requests calendar read/write and mail read/send permission." active={calendarConnected} status={!registry ? "Not verified" : registry?.calendar?.error ? "Needs attention" : calendarConnected ? `${registry.calendar.count} connected` : "Not connected"} detail={calendarConnected ? `${registry.calendar.providers.join(", ") || "Calendar"} · last sync ${formatSync(registry.calendar.lastSyncedAt)}` : "Open Calendar to connect Google or Outlook."} button="Manage calendars" onClick={() => nav("/calendar")} muted={!calendarConnected} warning={!!registry?.calendar?.error} />}
                 {embeddedSection!=="services"&&                <ConnectionCard compact={!!embeddedSection} icon={Banknote} title="Financial institutions" description="Read-only financial institution access; provider availability is checked inside Finance." active={bankConnected} status={!financeConnected ? "Requires Finance" : !registry ? "Not verified" : registry?.banks?.error ? "Needs attention" : bankConnected ? `${registry.banks.count} connected` : "Not connected"} detail={bankConnected ? `Last sync ${formatSync(registry.banks.lastSyncedAt)}` : "Connect or manage institutions inside Finance."} price={modulePrice("FINANCE")} button="Manage banks" onClick={() => nav("/customer/finance")} muted={!financeConnected || !bankConnected} warning={!!registry?.banks?.error} />}
                 <ConnectionCard compact={!!embeddedSection} icon={Network} title="Social publishing" description="Facebook / Instagram publishing connections used by Business Social Media." active={socialPublishingConnected} status={!growthConnected ? "Requires Social Media" : !registry ? "Not verified" : registry?.socialPublishing?.error ? "Needs attention" : socialPublishingConnected ? `${registry.socialPublishing.count} connected` : "Not connected"} detail={socialPublishingConnected ? registry.socialPublishing.providers.join(", ") : "Business social publishing is managed in Social Media."} button="Manage social" onClick={() => nav(growthConnected ? "/sbo/growth" : "/customer/plans")} muted={!growthConnected || !socialPublishingConnected} warning={!!registry?.socialPublishing?.error} />
                 <ConnectionCard compact={!!embeddedSection} icon={HeartPulse} title="Health devices" description="Wearables and device selections are owned by Health." active={healthConnected} status={healthConnected ? "Manage in Health" : "Requires Health"} detail="Device-level sync remains managed inside the Health module." price={`Premium ${modulePrice("FITNESS")}`} button="Manage devices" onClick={() => nav("/customer/health")} muted={!healthConnected} />
@@ -324,7 +325,7 @@ function SettingsRegistry({embeddedSection,onNavigate}) {
 
 
   </>);
-  if(embeddedSection)return <div data-embedded-registry="true">{["services","all"].includes(embeddedSection)&&<div className="sw-registry-refresh"><span role="status">{registryLoading?"Checking connections…":registry?.loadedAt?"Connection status checked":"Connection status unavailable"}</span><button type="button" onClick={refreshRegistry} disabled={registryLoading}><RefreshCw size={16}/>Refresh</button></div>}{detail}</div>;
+  if(embeddedSection)return <div data-embedded-registry="true">{["services","all"].includes(embeddedSection)&&<div className="sw-registry-refresh"><span role="status">{registryLoading?"Checking connections…":registry?.loadedAt?"Connection status checked":"Connection status unavailable"}</span><button type="button" onClick={refreshRegistry} disabled={registryLoading}><RefreshCw size={16}/>Refresh</button></div>}{detail}{["services","all"].includes(embeddedSection)&&<button className="sw-connection-cta" type="button" onClick={()=>nav(INTEGRATION_REQUEST)}>Request an integration</button>}</div>;
   return (
     <div data-simple-settings-hub="true" data-mobile-settings-overview={phone&&!opened?"true":undefined} className="min-h-dvh bg-[#020617] text-slate-100">
       <ModeBar title="SyncWorks" subtitle="Settings & connections" />

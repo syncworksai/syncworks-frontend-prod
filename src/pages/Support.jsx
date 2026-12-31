@@ -91,8 +91,8 @@ function SupportContent({auth}) {
   const [searchQ, setSearchQ] = useState("");
 
   const [form, setForm] = useState({
-    kind: "BILLING", // BILLING | BUG | ACCOUNT | FEATURE | OTHER (safe)
-    title: "",
+    kind: new URLSearchParams(location.search).get("integration")==="1"?"FEATURE":"BILLING",
+    title: new URLSearchParams(location.search).get("integration")==="1"?"Request an integration":"",
     body: "",
     include_business: false,
   });
