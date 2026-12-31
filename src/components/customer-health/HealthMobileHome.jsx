@@ -302,7 +302,7 @@ export default function HealthMobileHome({
     <section className="syncfit-lobby" data-simple-health-lobby={phoneMode?"true":undefined} aria-label="SYNCFIT training lobby">
       <header className="syncfit-lobby-head">
         <div><small>ATHLETE HQ · SYNCFIT</small><strong>{firstName}</strong></div>
-        <div className="syncfit-head-actions"><button type="button" className="syncfit-desktop-home" onClick={() => navigate("/customer")} aria-label="Return to SyncWorks home"><Home size={20}/></button><button type="button" onClick={() => onOpen?.("planner")} aria-label="Workout planner and calendar"><CalendarDays size={20}/></button><button type="button" onClick={() => onOpen?.("progress")} aria-label="Workout progress"><BarChart3 size={20}/></button><button type="button" onClick={() => setToolsOpen(true)} aria-label="Open training tools"><Menu size={22}/></button></div>
+        <div className="syncfit-head-actions"><button type="button" className="syncfit-desktop-home" title="Home" onClick={() => navigate("/customer")} aria-label="Return to SyncWorks home"><Home size={20}/></button><button type="button" onClick={() => onOpen?.("planner")} aria-label="Workout planner and calendar"><CalendarDays size={20}/></button><button type="button" onClick={() => onOpen?.("progress")} aria-label="Workout progress"><BarChart3 size={20}/></button><button type="button" onClick={() => setToolsOpen(true)} aria-label="Open training tools" aria-expanded={toolsOpen} title="Training tools"><Menu size={22}/></button></div>
       </header>
       <div className="syncfit-arena">
         <div className="syncfit-arena-light" aria-hidden="true" />
@@ -357,7 +357,7 @@ export default function HealthMobileHome({
                 { label: "Strength Progression", detail: "Personal weights, reps and improvement", icon: BarChart3, action: () => setProgressionOpen(true) },
                 { label: sarahAllowed ? "Sophie" : coachAccessPending ? "Coach" : "Free coach chat", detail: sarahAllowed ? "Ask questions, build or adjust your plan" : coachAccessPending ? "Checking coach access…" : "Rules-based workout guidance and planning", icon: BrainCircuit, action: () => onOpen?.("coach-chat") },
               ].map(({label,detail,icon:Icon,action}) => (
-                <button key={label} type="button" className="sw-health-tool-item"
+                <button key={label} type="button" className="sw-health-tool-item" title={detail} aria-label={label}
                   onClick={() => { setToolsOpen(false); action(); }}>
                   <span className="sw-health-tool-icon"><Icon size={20} /></span>
                   <span className="sw-health-tool-text"><strong>{label}</strong><small>{detail}</small></span>
