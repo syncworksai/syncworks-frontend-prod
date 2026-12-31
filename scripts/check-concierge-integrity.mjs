@@ -296,3 +296,6 @@ test("detailing asks mobile versus shop first and only explicit mobile may reach
   assert.equal(conciergeFulfillmentPreference(service,answers),"Mobile / at my location");
  }
 });
+
+// Keep the full phrase matrix in the existing automatic prebuild suite.
+import "./check-concierge-common-phrases.mjs";

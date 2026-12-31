@@ -1,3 +1,4 @@
+import {isNegativeConciergeRequest,isAdditionalImmediateDangerIntent,isClinicalAppointmentIntent} from "./conciergeCommonPhrases.mjs";
 // src/components/requests/new-request/requestMarketplaceCatalog.js
 
 export const MARKETPLACE_MODES = {
@@ -722,6 +723,7 @@ const conciergeClean = value => safeLower(value).replace(/[^a-z0-9]+/g, " ").tri
   .replace(/\b(?:cleaned|cleaning)\b/g, "clean");
 const conciergeContext = new Set("i me my we our a an the to for of in on at is are need want looking find someone somebody can you please help near local business businesses service services this next today tomorrow weekend get done home house work job place from going go with do some something repair fix install replace cut clean start work working".split(" "));
 export function isPassengerRideIntent(query) {
+  if(isNegativeConciergeRequest(query))return false;
   const q = conciergeClean(query);
   if (/\b(?:ride on|riding) (?:lawn )?mower\b/.test(q)) return false;
   return /\b(?:rides?|rideshare|ride share|taxi|cab|uber|lyft|shuttle|chauffeur|carpool|passenger transport|transportation|transport me|drive me|give me a lift|need a lift|pick me up|drop me off)\b/.test(q);
@@ -738,13 +740,14 @@ export function conciergeHvacIntent(value) {
   return "CLARIFY";
 }
 export function isImmediateDangerIntent(value) {
-  const q=conciergeClean(value);
-  if (/\b(?:no|not|without) (?:any )?(?:smoke|sparks?|fire|gas smell)\b/.test(q)) return false;
+  if(isAdditionalImmediateDangerIntent(value))return true;
+  // Negation applies to that individual hazard, not any positive hazard later.
+  const q=conciergeClean(value).replace(/\b(?:no|not|without) (?:any )?(?:smoke|sparks?|fire|gas smell|gas leak)(?: or (?:smoke|sparks?|fire|gas smell|gas leak))*\b/g," ");
   return /\b(?:smoke (?:coming|from)|(?:sparking|smoking) (?:outlet|wire|panel)|(?:outlet|wire|panel) (?:sparking|smoking)|electrical fire|smell(?:ing)? gas|gas leak|carbon monoxide alarm)\b/.test(q);
 }
 export function searchConciergeServices(query, limit = 50) {
   const q = conciergeClean(query);
-  if (!q || isPassengerRideIntent(q) || isImmediateDangerIntent(q)) return [];
+  if (!q || isPassengerRideIntent(q) || isImmediateDangerIntent(query) || isNegativeConciergeRequest(query) || isClinicalAppointmentIntent(query)) return [];
   const hvac=conciergeHvacIntent(query);
   const hvacKey={PROBLEM:"hvac_ac_not_cooling",MAINTENANCE:"hvac_maintenance",FILTER:"hvac_filter_change"}[hvac];
   if(hvac) return hvacKey ? [findServiceByKey(hvacKey)].filter(Boolean) : [];

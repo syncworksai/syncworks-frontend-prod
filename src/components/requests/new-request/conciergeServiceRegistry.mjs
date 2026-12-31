@@ -1,3 +1,4 @@
+import {commonConciergeGroups,isNegativeConciergeRequest,isClinicalAppointmentIntent} from "./conciergeCommonPhrases.mjs";
 import {KNOWN_CONCIERGE_LEAVES} from "./conciergeKnownLeaves.mjs";
 import {FLAT_MARKETPLACE_SERVICES, conciergeHvacIntent, isImmediateDangerIntent, isPassengerRideIntent} from "./requestMarketplaceCatalog.js";
 
@@ -119,7 +120,11 @@ export function conciergeCarCareIntent(query){
  if(/\b(?:detail(?:ed|ing)?)\b/.test(q))return "DETAIL";
  return "";
 }
+function explicitUnsupportedWashOnly(query){return conciergeCarCareIntent(query)==="WASH"&&/\b(?:wash only|no wax|without wax|do not wax|don t wax|dont wax)\b/.test(words(query));}
 export function conciergeClarifyingPrompt(query){
+ if(explicitUnsupportedWashOnly(query))return "A plain wash without wax is not verified. Keep this as a local plan; no request will be sent.";
+ if(isNegativeConciergeRequest(query))return "I won't start a new request. Tell me which service you actually want when you are ready.";
+ if(isClinicalAppointmentIntent(query)&&!isPassengerRideIntent(query))return "Routine medical appointments are not bookable here. Keep this as a private plan and contact your clinic directly; no request will be sent.";
  const car=conciergeCarCareIntent(query);
  if(car==="WASH")return "Are you looking for exterior wash & wax, a full interior detail, or interior shampoo? A plain wash-only service is not verified; choose only what you actually need.";
  if(car==="DETAIL")return "What type of car detailing do you need? Choose the exact service, not an estimate or booking.";
@@ -137,8 +142,9 @@ function resolveLeaf(leaf,index){
 }
 export function resolveKnownConciergeLeaf(key,index){const leaf=knownByKey.get(key);return leaf?resolveLeaf(leaf,index):null;}
 export function searchVerifiedConciergeLeaves(query,index,limit=50){
- const q=norm(query);if(!q||isPassengerRideIntent(query)||isImmediateDangerIntent(query))return [];
- const hvac=conciergeHvacIntent(query);if(hvac==="INSTALL"||hvac==="CLARIFY")return [];
+ const q=norm(query);if(!q||isPassengerRideIntent(query)||isImmediateDangerIntent(query)||isNegativeConciergeRequest(query)||isClinicalAppointmentIntent(query)||explicitUnsupportedWashOnly(query))return [];
+ const commonGroups=new Set(commonConciergeGroups(query));
+ const hvac=conciergeHvacIntent(query);if(hvac==="INSTALL"||(hvac==="CLARIFY"&&!contains(q,"HVAC inspection")&&!commonGroups.has("home-property-services--hvac")))return [];
  if(hvac==="MAINTENANCE"&&!contains(q,"furnace maintenance"))return [];
  if(hvac==="FILTER")return [];
  let matched=CONCIERGE_LEAVES.flatMap(leaf=>{
@@ -148,6 +154,9 @@ export function searchVerifiedConciergeLeaves(query,index,limit=50){
   const verified=resolveLeaf(leaf,index);return verified?[{...verified,score:exact?200:150,explicit:exact || (alias&&!["home-property-services--electrical--replace-outlet","automotive-transportation--auto-repair--starter-diagnosis"].includes(leaf.key))}]:[];
  });
  if(hvac==="PROBLEM")matched=CONCIERGE_LEAVES.filter(x=>x.key==="home-property-services--hvac--ac-not-cooling").map(x=>resolveLeaf(x,index)).filter(Boolean).map(x=>({...x,score:200,explicit:true}));
+ // When a conversational constraint and a leaf literal disagree, never silently
+ // choose a different service. User can clarify from the directory.
+ if(commonGroups.size&&matched.length&&matched.every(row=>!commonGroups.has(row.verifiedGroup)))return [];
  // Conversational car care is a family clarification, never implicit wash-and-wax.
  const car=conciergeCarCareIntent(query);
  if(car&&!matched.length){
@@ -155,7 +164,7 @@ export function searchVerifiedConciergeLeaves(query,index,limit=50){
  }
  // Exact leaf hits beat family suggestions. Never pick a family on the caller's behalf.
  if(!matched.length){
-  const selected=new Set(Object.entries(CONCIERGE_GROUPS).filter(([key,group])=>group.aliases.some(a=>contains(q,a))).map(([key])=>key));
+  const selected=commonGroups.size?commonGroups:new Set(Object.entries(CONCIERGE_GROUPS).filter(([key,group])=>group.aliases.some(a=>contains(q,a))).map(([key])=>key));
   matched=CONCIERGE_LEAVES.filter(leaf=>selected.has(leaf.groupKey)).map(x=>resolveLeaf(x,index)).filter(Boolean).map(x=>({...x,score:10,explicit:false}));
  }
  return matched.sort((a,b)=>b.score-a.score||a.label.localeCompare(b.label)).slice(0,limit);
@@ -164,6 +173,8 @@ export function searchVerifiedConciergeLeaves(query,index,limit=50){
 // A plain "and" splits only when both sides resolve to recognizable intents.
 export function splitConciergeNeeds(value,index){
  const text=String(value||"").trim();
+ // A safety stop applies to the entire conversation, not just one clause.
+ if(isImmediateDangerIntent(text)||explicitUnsupportedWashOnly(text))return text?[text]:[];
  const recognized=part=>isPassengerRideIntent(part)||isImmediateDangerIntent(part)||searchVerifiedConciergeLeaves(part,index,1).length>0;
  return text.split(/(?:[;\n]+|,\s*|\s+also\s+|\s+and\s+I need\s+)/i).flatMap(part=>{
   const bits=part.split(/\s+and\s+/i).map(x=>x.trim()).filter(Boolean);
