@@ -179,7 +179,8 @@ test("Marketplace onboarding explains matching, consent and provisional fees wit
  const wizard=read("src/components/sbo/SboSetupWizard.jsx");
  assert.match(wizard,/How Marketplace works/);
  assert.match(wizard,/accept or decline/);
- assert.match(wizard,/minimum \$0\.50, maximum \$20/);
+ assert.match(wizard,/BUSINESS_FEE_TEXT/);
+ assert.match(read("src/components/upgrade/approvedModuleCatalog.mjs"),/pre-tax service subtotal \(maximum \$50 per transaction\)/);
  assert.match(wizard,/not permission to publish a public profile/);
  assert.match(wizard,/Leave off or change later/);
  assert.match(wizard,/useState\(false\)/);

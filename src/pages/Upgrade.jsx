@@ -1,4 +1,4 @@
-import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED} from "../components/upgrade/approvedModuleCatalog.mjs";
+import {APPROVED_MODULES,modulePrice,CHECKOUT_RELEASED,businessIntroText} from "../components/upgrade/approvedModuleCatalog.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ModeBar from "../components/ModeBar";
@@ -483,7 +483,7 @@ export default function Upgrade() {
             title="Start a Business (SBO)"
             badge={promoApplied ? "Access Active" : "Business Owner"}
             price={promoApplied ? "$0 with access code" : modulePrice("SBO")}
-            subtitle="Run a service business with tickets, scheduling, payments, team management, and automation."
+            subtitle={businessIntroText("SBO")}
             bullets={[
               "Marketplace routing and customer requests",
               "Job tracking, invoices, and collections",
@@ -551,7 +551,7 @@ export default function Upgrade() {
           />
         </div>
 
-        <div className="mt-6 rounded-3xl border border-slate-800 p-4"><div className="font-semibold">Additional approved plans</div>{APPROVED_MODULES.filter(row=>["SYDNEY","LEADS","GROWTH"].includes(row.key)).map(row=><div key={row.key} className="mt-2 flex justify-between gap-3"><span>{row.name} · {row.detail}</span><span>{modulePrice(row.key)} · pending</span></div>)}</div>
+        <div className="mt-6 rounded-3xl border border-slate-800 p-4"><div className="font-semibold">Additional approved plans</div>{APPROVED_MODULES.filter(row=>["SYDNEY","LEADS","SBO_FLAT","GROWTH"].includes(row.key)).map(row=><div key={row.key} className="mt-2 flex justify-between gap-3"><span>{row.name} · {row.detail} {businessIntroText(row.key)}</span><span>{modulePrice(row.key)} · pending</span></div>)}</div>
         <div className="mt-8 rounded-3xl border border-slate-800 bg-slate-950/45 p-5">
           <div className="text-sm font-semibold text-slate-100">Optional add-ons</div>
           <div className="mt-2 text-sm text-slate-300 leading-relaxed">
@@ -597,15 +597,7 @@ export default function Upgrade() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/50 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-slate-100">Start a Business (SBO)</div>
-                <div className="text-xs text-slate-400 mt-1">Business operations and marketplace workflow.</div>
-              </div>
-              <Pill tone="indigo">$19.99 / mo</Pill>
-            </div>
-          </div>
+          {APPROVED_MODULES.filter(row=>["LEADS","SBO","SBO_FLAT"].includes(row.key)).map(row=><div key={row.key} className="rounded-3xl border border-slate-800 bg-slate-950/50 p-4"><div className="flex items-center justify-between gap-3"><div><div className="text-sm font-semibold text-slate-100">{row.name}</div><div className="text-xs text-slate-400 mt-1">{row.detail}</div><div className="text-xs text-slate-400 mt-1">{businessIntroText(row.key)}</div></div><Pill tone="indigo">{modulePrice(row.key)}</Pill></div></div>)}
 
           <div className="rounded-3xl border border-slate-800 bg-slate-950/50 p-4">
             <div className="flex items-center justify-between gap-3">
