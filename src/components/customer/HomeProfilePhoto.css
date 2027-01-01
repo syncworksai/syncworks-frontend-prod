@@ -1,0 +1,12 @@
+.sw-home-name-row{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.sw-home-name-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-home-profile-photo{box-sizing:border-box;position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid #be9c6c96;background:rgba(255,255,255,.035);color:var(--simple-accent,#e5c48f);display:grid;place-items:center;font-size:15px;font-weight:800;padding:0;isolation:isolate}
+.sw-home-profile-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sw-home-profile-photo .sw-home-profile-camera{position:absolute;bottom:-1px;right:-1px;border-radius:50%;background:#17130f;border:1px solid #a58d63;width:16px;height:16px;display:grid;place-items:center;color:#e5c48f}
+.sw-home-profile-photo:focus-visible{outline:2px solid #d8b77e;outline-offset:2px}
+.sw-home-photo-mobile-heading{display:flex;flex-direction:column;align-items:flex-start}
+.sw-home-photo-mobile-heading>.sw-home-name-row{height:44px;width:100%;line-height:1.15}
+.sw-simple-home-title .sw-home-photo-mobile-heading{line-height:1.1}
+.sw-desktop-home-hero .sw-home-name-row{display:inline-flex;vertical-align:middle;gap:10px;max-width:100%}
+@media(max-width:360px){.sw-home-name-row{gap:4px}.sw-home-profile-photo{flex-basis:44px}}
+[data-simple-theme=light] .sw-home-profile-photo{background:#fff9ee;color:#69491d;border-color:#92713e}

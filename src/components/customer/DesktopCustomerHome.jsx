@@ -11,6 +11,7 @@ import WorkspaceDrawer from "../shell/WorkspaceDrawer";
 import useDesktopWorkspaceSummary from "./useDesktopWorkspaceSummary";
 import {desktopTodayRows,desktopWeekRows,desktopExtraPinnedIds,desktopHomeVisibility} from "./desktopHomeReferenceModel.mjs";
 import "./DesktopCustomerHome.css";
+import HomeProfilePhoto from "./HomeProfilePhoto";
 
 const cardIcons={fitness:Dumbbell,finance:Wallet,sports:Trophy,projects:BriefcaseBusiness,weather:CloudSun,contacts:ContactRound,inbox:Inbox};
 const countText=value=>value==null?"—":String(value);
@@ -103,7 +104,7 @@ export default function DesktopCustomerHome({name,theme,brief,snapshotStatus,cal
    </aside>
    <div className="sw-desktop-home-main">
     <header className="sw-desktop-home-hero sw-desktop-home-panel">
-     <div className="sw-desktop-home-hero-text"><time dateTime={now.toISOString()}>{now.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"})} · {now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</time><h1>{greeting}, {name}</h1><p>Let's keep things moving.</p></div>
+     <div className="sw-desktop-home-hero-text"><time dateTime={now.toISOString()}>{now.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"})} · {now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</time><h1>{greeting}, <span className="sw-home-name-row"><span title={name}>{name}</span><HomeProfilePhoto name={name} owner={owner} onOpen={open("/profile")}/></span></h1><p>Let's keep things moving.</p></div>
      <button type="button" className="sw-desktop-home-weather" onClick={open(weatherState==="location_required"?"/profile?panel=location&return=%2Fcustomer":"/customer/weather")} aria-label={forecast.label} title={forecast.label}>
       <CloudSun size={28} aria-hidden="true"/><span className="sw-desktop-home-weather-temp"><strong>{forecast.temperature||"Weather"}</strong><small>{[forecast.source||forecast.condition,forecast.temperature&&forecast.source?forecast.condition:null,forecast.period,forecast.precip].filter(Boolean).join(" · ")}</small></span>{forecast.moisture?.humidity&&<span className="sw-desktop-home-moisture"><small>Humidity</small><strong>{forecast.moisture.humidity}</strong></span>}{forecast.moisture?.dewPoint&&<span className="sw-desktop-home-moisture"><small>Dew point</small><strong>{forecast.moisture.dewPoint}</strong></span>}
      </button>

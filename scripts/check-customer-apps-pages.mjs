@@ -1024,3 +1024,27 @@ test("personal phone Home quick action pills alter only existing dark viewport a
  assert.match(section,/background:rgba\(255,255,255,\.035\)!important/);
  assert.doesNotMatch(section,/padding:|margin:|height:|width:(?! 767px)|grid-template|display:|overflow:|outline:|transform:|backdrop-filter|nav\[/);
 });
+
+import {homePhotoResult,currentHomePhoto,homeAvatarInitials} from "../src/components/customer/homeProfilePhoto.mjs";
+test("Home optional photo uses the existing account owner, trusted media and session",()=>{
+ const base="https://syncworks-api.onrender.com/api/v1",app="https://syncworksapp.com";
+ const payload={user:{id:21},identity:{profile_photo_url:"/media/identity/profile_photos/sample.jpg"}};
+ assert.deepEqual(homePhotoResult(payload,"21",base,app),{verified:true,url:"https://syncworks-api.onrender.com/media/identity/profile_photos/sample.jpg"});
+ assert.deepEqual(homePhotoResult(payload,"22",base,app),{verified:false,url:null});
+ for(const raw of ["https://other.invalid/media/identity/profile_photos/sample.jpg","javascript:alert(1)","/media/private/sample.jpg","https://syncworks-api.onrender.com@other.invalid/media/identity/profile_photos/sample.jpg"])
+   assert.equal(homePhotoResult({...payload,identity:{profile_photo_url:raw}},"21",base,app).url,null);
+ assert.deepEqual(homePhotoResult({user:{id:21},identity:{profile_photo_url:null}},"21",base,app),{verified:true,url:null});
+ const receipt={owner:"21",session:"sample",url:"https://syncworks-api.onrender.com/media/identity/profile_photos/sample.jpg"};
+ assert.equal(currentHomePhoto(receipt,"21","sample"),receipt);
+ assert.equal(currentHomePhoto(receipt,"21","other"),null);
+ assert.equal(currentHomePhoto(receipt,"22","sample"),null);
+ assert.equal(currentHomePhoto(receipt,"21",""),null);
+ assert.equal(homeAvatarInitials("Jacob Lord"),"JL");
+ assert.equal(homeAvatarInitials(""),"");
+ const mobile=readFileSync("src/components/customer/MobileCustomerCommandCenter.jsx","utf8"),desktop=readFileSync("src/components/customer/DesktopCustomerHome.jsx","utf8"),avatar=readFileSync("src/components/customer/HomeProfilePhoto.jsx","utf8");
+ assert.match(mobile,/HomeProfilePhoto name=\{name\} owner=\{cardsOwner\}/);
+ assert.match(desktop,/HomeProfilePhoto name=\{name\} owner=\{owner\}/);
+ assert.match(avatar,/expectedAuthToken:session/);
+ assert.match(avatar,/referrerPolicy="no-referrer"/);
+ assert.doesNotMatch(avatar,/api\.(patch|post|delete)|localStorage/);
+});

@@ -370,15 +370,15 @@ export default function IdentitySettings() {
         <section className="sw-identity-summary overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_90%_10%,rgba(139,92,246,.18),transparent_35%),rgba(2,6,23,.88)] p-5">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex min-w-0 items-center gap-4">
-              <label className="sw-identity-photo relative grid h-20 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-cyan-400/25 bg-slate-900 shadow-[0_0_32px_rgba(34,211,238,.12)]">
+              <label className="sw-identity-photo focus-within:ring-2 focus-within:ring-amber-200 relative grid h-20 w-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-cyan-400/25 bg-slate-900 shadow-[0_0_32px_rgba(34,211,238,.12)]">
                 {profile?.identity?.profile_photo_url && !photoFailed ? <img onError={()=>setPhotoFailed(true)} src={profile.identity.profile_photo_url} alt="Profile" className="h-full w-full object-cover" /> : <UserRound className="h-8 w-8 text-cyan-200" />}
                 <span className="absolute inset-x-0 bottom-0 flex h-7 items-center justify-center bg-black/65"><Camera className="h-3.5 w-3.5 text-white" /></span>
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
+                <input type="file" accept="image/*" className="sr-only" aria-label="Choose a profile photo (optional)" disabled={saving} onChange={(e) => {uploadPhoto(e.target.files?.[0]);e.target.value="";}} />
               </label>
               <div className="min-w-0">
                 <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">SyncWorks Identity</div>
                 <h1 className="mt-1 truncate text-2xl font-black text-white sm:text-3xl">{form.display_name || `${form.first_name} ${form.last_name}`.trim() || "Your profile"}</h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400"><span>{profile?.user?.email}</span>{profile?.user?.email_verified ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-500/[.06] px-2 py-1 font-black text-emerald-200"><CheckCircle2 className="h-3 w-3" /> Verified email</span> : null}</div>
+                <p className="text-[11px] text-slate-400">Profile photo is optional. Change it with the camera icon; sharing follows Profile visibility settings.</p><div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400"><span>{profile?.user?.email}</span>{profile?.user?.email_verified ? <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-500/[.06] px-2 py-1 font-black text-emerald-200"><CheckCircle2 className="h-3 w-3" /> Verified email</span> : null}</div>
               </div>
             </div>
             <div className="min-w-[180px] rounded-2xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center justify-between text-xs"><span className="font-black text-white">Profile readiness</span><span className="font-black text-cyan-200">{completion}%</span></div><div className="sw-identity-readiness-track mt-2 h-2 overflow-hidden rounded-full bg-slate-900"><div className="sw-identity-readiness-fill h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500" style={{ width: `${completion}%` }} /></div><div className="mt-2 text-[10px] leading-4 text-slate-500">Ask once. Reuse safely across services, Social, SYNC and future discovery.</div></div>
