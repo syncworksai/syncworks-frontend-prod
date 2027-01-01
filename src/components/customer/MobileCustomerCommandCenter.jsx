@@ -6,6 +6,7 @@ import { Bell, CalendarDays, ChevronRight, ClipboardList, Inbox, LayoutGrid, Lis
 import { useAuth } from "../../auth/AuthContext";
 
 import "./MobileCustomerCommandCenter.css";
+import HomeProfilePhoto from "./HomeProfilePhoto";
 import {markWorkspaceTask} from "../../api/syncWorkspaceRecords";
 import "./MobileAttentionTopV35.css";
 import "./CustomerSimpleMobile.css";
@@ -131,7 +132,7 @@ export default function MobileCustomerCommandCenter({ name, brief, canReviewWeat
       {headerAttentionSlot&&createPortal(attentionButton,headerAttentionSlot)}
       <div className="sw-simple-home-content">
       <header className="sw-simple-home-heading">
-        <div className="sw-simple-home-title"><h1>{homeGreeting(now)}, {name}</h1><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
+        <div className="sw-simple-home-title"><h1 className="sw-home-photo-mobile-heading"><span>{homeGreeting(now)},</span><span className="sw-home-name-row"><span title={name}>{name}</span><HomeProfilePhoto name={name} owner={cardsOwner} onOpen={()=>open("/profile")}/></span></h1><p className="sw-simple-local-clock"><time dateTime={now.toISOString()}>{now.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})} · {now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</time></p></div><div className="sw-simple-home-actions">
         <button type="button" className="sw-simple-weather" data-weather-kind={weatherCard.kind} data-weather-moisture={weatherCard.moisture||weatherCard.wind?"true":undefined} onClick={()=>showPanel("weather")} aria-label={`Open 7-day forecast. ${weatherCard.label}`} title="Open 7-day forecast">
           <span className="sw-weather-main"><WeatherIcon size={19} strokeWidth={1.8} aria-hidden="true"/>{weatherCard.temperature?<><strong className="sw-weather-temperature">{weatherCard.temperature}</strong><span className="sw-weather-condition">{weatherCard.condition}</span></>:<strong className="sw-weather-status">Weather</strong>}</span>
           {weatherCard.temperature?<><span className="sw-weather-sub"><span>{weatherCard.period}</span>{weatherCard.precip&&<b>{weatherCard.precip}</b>}</span><span className="sw-weather-meta"><span>{weatherCard.source}</span><span>{weatherCard.freshness}</span></span>{(weatherCard.moisture||weatherCard.wind)&&<span className="sw-weather-moisture">{weatherCard.moisture?.humidity&&<span>Humidity {weatherCard.moisture.humidity}</span>}{weatherCard.moisture?.dewPoint&&<span>Dew {weatherCard.moisture.dewPoint}</span>}{weatherCard.wind&&<span>Wind {weatherCard.wind}</span>}</span>}</>:<><span className="sw-weather-sub sw-weather-status-line"><span>{weatherCard.condition}</span></span><span className="sw-weather-meta"><span>{weatherCard.period}</span></span></>}
