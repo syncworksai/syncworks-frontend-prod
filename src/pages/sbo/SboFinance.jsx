@@ -538,10 +538,10 @@ export default function SboFinance() {
                       {statusLabel(subscription?.subscription_status)}
                     </div>
                   </div>
-                  <div className="text-3xl font-black text-white">$19.99</div>
+                  <div className="text-3xl font-black text-white">Billing unverified</div>
                 </div>
 
-                <div className="mt-4 text-xs text-slate-400">per month</div>
+                <div className="mt-4 text-xs text-slate-400">Review your verified subscription separately.</div>
 
                 {subscription?.current_period_end ? (
                   <div className="mt-3 text-xs text-slate-400">
@@ -631,7 +631,7 @@ export default function SboFinance() {
           <BusinessFinanceDetail active={financeTab==="reconciliation"} label="Fee reconciliation" onClose={()=>setFinanceTab("overview")} error={error} message={message}><div className="sw-sbo-finance-drawer-heading"><div><span>FINANCE WORKSPACE</span><h2>Fee reconciliation</h2></div><button type="button" onClick={()=>setFinanceTab("overview")} aria-label="Close Fee reconciliation"><XCircle size={21}/></button></div>
           <GlassCard
             title="Platform fee reconciliation"
-            subtitle="SyncWorks tracks the 1% platform fee regardless of payment method."
+            subtitle="Planned CRM fee only: 1% of pre-tax subtotal, up to $50, including external payments. Flat CRM has no 1% fee; billing remains unverified."
             tone="amber"
           >
             <div className="grid gap-3 md:grid-cols-3">

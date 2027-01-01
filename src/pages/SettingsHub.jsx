@@ -28,7 +28,7 @@ import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { MobileNavSettings } from "../components/navigation/RoleAwareMobileNav";
 import { loadConnectedLifeRegistry } from "../api/connectedLife";
-import { modulePrice } from "../components/upgrade/approvedModuleCatalog.mjs";
+import { modulePrice,businessIntroText,BUSINESS_FEE_TEXT } from "../components/upgrade/approvedModuleCatalog.mjs";
 import { registryPhonePanel } from "./settingsRegistryNavigation.mjs";
 
 export function AIUsagePanel() {
@@ -306,15 +306,16 @@ function SettingsRegistry({embeddedSection,onNavigate}) {
             <div className="space-y-3">
               <FeeRow name="Personal" price="Free" note="Personal dashboard, requests, messaging and core account access." tone="emerald" />
               <FeeRow name="Sydney Premium" price={modulePrice("SYDNEY")} note="Optional personal AI assistance." />
-              <FeeRow name="Leads Only" price={modulePrice("LEADS")} note="Marketplace lead access." />
-              <FeeRow name="Business" price={modulePrice("SBO")} note="Business operations workspace." tone="violet" />
+              <FeeRow name="Leads Only" price={modulePrice("LEADS")} note={businessIntroText("LEADS")} />
+              <FeeRow name="Business CRM + 1%" price={modulePrice("SBO")} note={businessIntroText("SBO")} tone="violet" />
               <FeeRow name="Property Management" price={modulePrice("PM")} note="Property, unit, tenant and portfolio operations workspace." tone="violet" />
               <FeeRow name="Sales OS" price={modulePrice("SALESOS")} note="Pipeline and sales workflow workspace currently published in Upgrade." tone="emerald" />
               <FeeRow name="Finance" price={modulePrice("FINANCE")} note="Optional personal finance workspace." />
               <FeeRow name="SyncFit Premium" price={modulePrice("FITNESS")} note="Optional workout, nutrition and recovery workspace." tone="emerald" />
+              <FeeRow name="Business CRM Flat" price={modulePrice("SBO_FLAT")} note="No 1% platform fee." />
               <FeeRow name="Growth OS" price={modulePrice("GROWTH")} note="Standalone; $29.95/month with SBO, subject to eligibility." tone="violet" />
               <FeeRow name="Invite-based portals" price="Free" note="Tenant, employee and investor access is connected through scoped invites." tone="emerald" />
-              <FeeRow name="SyncWorks platform transaction fee" price="1% where applicable" note="Applied to eligible transactions handled through SyncWorks. Separate third-party processing fees are not SyncWorks platform fees." tone="amber" />
+              <FeeRow name="SyncWorks platform transaction fee" price="1% where applicable" note={BUSINESS_FEE_TEXT} tone="amber" />
             </div>
           </Card>
         ) : null}
